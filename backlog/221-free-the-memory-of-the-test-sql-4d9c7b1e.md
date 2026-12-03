@@ -5,7 +5,7 @@
 - **Epic**: Development process
 - **Type**: Tooling
 - **Interfaces**: none (`scripts/test-sql-container.common.ps1`, `scripts/test-fast.ps1`)
-- **Difficulty**: to-be-determined
+- **Difficulty**: moderate
 - **Stage**: 2-design
 
 ## Summary
@@ -100,5 +100,5 @@ running out of memory.
   sets no limit while a run uses it. The ownership check refuses to share one container between
   checkouts
   (`scripts/test-sql-container.common.ps1:180`, "if ($State.Project -ne $ComposeProject) {").
-- Spec: none — not started.
+- Spec: `docs/superpowers/specs/2026-12-03-free-the-test-sql-memory-design-221.md`
 - Plan: none — not started.
