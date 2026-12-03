@@ -207,8 +207,8 @@ function Add-CallLine([string] $Path, [string] $Line) {
 Add-CallLine (Join-Path $stubFolder 'docker-calls.txt') ($args -join ' ')
 
 # The shapes Start-AhkFlowTestSqlContainer needs. 'inspect' answers one blob carrying every field
-# the verification reads: the id, the running state, the image, the three ownership labels, and the
-# published port. A non-zero exit from 'inspect' means the container does not exist, which is how
+# the verification reads: the id, the running state, the image, both memory limits, the three
+# ownership labels, and the published port. A non-zero exit from 'inspect' means the container does not exist, which is how
 # the script decides to build one.
 #
 # Both ownership labels are read from files the fixture writes, and the fixture asks the real
@@ -226,7 +226,9 @@ switch ($args[0]) {
         $repositoryJson = $repository.Replace('\', '\\').Replace('"', '\"')
         Write-Output ('[{"Id":"stubcontainerid0000000000000000000000000000000000000000000000000000",' +
             '"State":{"Running":true},' +
+            '"HostConfig":{"Memory":2684354560},' +
             '"Config":{"Image":"mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04",' +
+            '"Env":["ACCEPT_EULA=Y","MSSQL_MEMORY_LIMIT_MB=2048"],' +
             '"Labels":{"com.ahkflowapp.role":"test-sql","com.ahkflowapp.compose-project":"' + $project + '"' +
             ',"com.ahkflowapp.repository":"' + $repositoryJson + '"}},' +
             '"NetworkSettings":{"Ports":{"1433/tcp":[{"HostIp":"127.0.0.1","HostPort":"14399"}]}}}]')

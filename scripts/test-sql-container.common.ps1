@@ -25,6 +25,15 @@ $script:AhkFlowTestSqlImage = if ([string]::IsNullOrWhiteSpace($env:AHKFLOW_TEST
 }
 $script:AhkFlowTestSqlPassword = 'AHKFlow!Test_2026'
 
+# Backlog 221. Two memory limits, and both are needed. SQL Server 2022 CU14 on cgroup v2 does not
+# size itself to the Docker limit, so without its own limit it grows until Docker stops it. 2048 MB
+# is the minimum Microsoft supports for SQL Server. The Docker limit leaves about 20 percent above
+# it for the rest of the process. tests/AHKFlowApp.TestUtilities/Fixtures/SqlContainerFixture.cs
+# holds the same two numbers, and a case in tests/TestSqlContainerLifecycle.Tests.ps1 keeps the two
+# files equal.
+$script:AhkFlowTestSqlDockerMemoryLimitMiB = 2560
+$script:AhkFlowTestSqlServerMemoryLimitMb = 2048
+
 # Reads one property without assuming it is there. docker inspect leaves fields out, and a caller
 # with Set-StrictMode turned on would throw on a missing property rather than reading it as $null.
 function Get-AhkFlowJsonMember {
@@ -144,6 +153,23 @@ function Get-AhkFlowTestSqlContainerState {
         $hostPort = [string](Get-AhkFlowJsonMember -Object $bindings[0] -Name 'HostPort')
     }
 
+    # The two memory limits. Docker reports its own limit in bytes, and 0 when there is none. The
+    # SQL Server limit is an environment entry. Assigned first and wrapped second, for the same
+    # Windows PowerShell 5.1 reason as the inspect result above.
+    $hostConfig = Get-AhkFlowJsonMember -Object $entry -Name 'HostConfig'
+    $memory = Get-AhkFlowJsonMember -Object $hostConfig -Name 'Memory'
+    $memoryBytes = [long]0
+    if ($null -ne $memory) { $memoryBytes = [long]$memory }
+
+    $envValue = Get-AhkFlowJsonMember -Object $config -Name 'Env'
+    $envEntries = @($envValue)
+    $sqlServerLimit = ''
+    foreach ($envEntry in $envEntries) {
+        if ($null -ne $envEntry -and ([string]$envEntry).StartsWith('MSSQL_MEMORY_LIMIT_MB=')) {
+            $sqlServerLimit = ([string]$envEntry).Substring('MSSQL_MEMORY_LIMIT_MB='.Length)
+        }
+    }
+
     [pscustomobject]@{
         Id       = [string](Get-AhkFlowJsonMember -Object $entry -Name 'Id')
         Running  = [bool](Get-AhkFlowJsonMember -Object $state -Name 'Running')
@@ -157,6 +183,8 @@ function Get-AhkFlowTestSqlContainerState {
         # agrees between them and cannot tell them apart on its own.
         Repository = [string](Get-AhkFlowJsonMember -Object $labels -Name $script:WorktreeTestSqlRepositoryLabel)
         HostPort = $hostPort
+        MemoryBytes = $memoryBytes
+        SqlServerMemoryLimitMb = $sqlServerLimit
     }
 }
 
@@ -233,6 +261,19 @@ function Test-AhkFlowTestSqlContainer {
     # The image comes first. Restarting a container built from the wrong image fixes nothing.
     if ($State.Image -ne $script:AhkFlowTestSqlImage) {
         return "it was built from image '$($State.Image)' and this run expects '$script:AhkFlowTestSqlImage'"
+    }
+
+    # The two memory limits come next, for the same reason: restarting a container built without
+    # them fixes nothing. Every container built before backlog 221 lacks both, so this check
+    # replaces it once, on the first run after the change.
+    $expectedMemoryBytes = [long]$script:AhkFlowTestSqlDockerMemoryLimitMiB * 1MB
+    if ($State.MemoryBytes -ne $expectedMemoryBytes) {
+        return "it has a Docker memory limit of $($State.MemoryBytes) bytes and this run expects $expectedMemoryBytes"
+    }
+
+    $expectedSqlServerLimit = [string]$script:AhkFlowTestSqlServerMemoryLimitMb
+    if ($State.SqlServerMemoryLimitMb -ne $expectedSqlServerLimit) {
+        return "it has MSSQL_MEMORY_LIMIT_MB '$($State.SqlServerMemoryLimitMb)' and this run expects '$expectedSqlServerLimit'"
     }
 
     # Scoped the same way Get-AhkFlowTestSqlContainerState scopes it: a failed 'docker start' is an
@@ -317,6 +358,10 @@ function New-AhkFlowTestSqlContainer {
         "MSSQL_SA_PASSWORD=$script:AhkFlowTestSqlPassword",
         '--env',
         'MSSQL_PID=Developer',
+        '--env',
+        "MSSQL_MEMORY_LIMIT_MB=$script:AhkFlowTestSqlServerMemoryLimitMb",
+        '--memory',
+        "$($script:AhkFlowTestSqlDockerMemoryLimitMiB)m",
         '--publish',
         '127.0.0.1::1433',
         $script:AhkFlowTestSqlImage

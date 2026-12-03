@@ -194,12 +194,20 @@ function ConvertTo-JsonText {
     return $Value.Replace('\', '\\').Replace('"', '\"')
 }
 
+# Backlog 221. Every shape carries both memory limits unless a case leaves one out. A container
+# without them is replaced, so the default must be the limits the script builds with: 2560 MiB for
+# Docker, which inspect reports in bytes, and 2048 MB for SQL Server.
 function Write-InspectJson {
-    param([bool] $Running, [string] $Image, [string] $Role, [string] $Project, [string] $HostPort, [string] $Repository)
+    param([bool] $Running, [string] $Image, [string] $Role, [string] $Project, [string] $HostPort, [string] $Repository,
+        [long] $MemoryBytes = 2684354560, [string] $SqlServerLimit = '2048')
     $ports = if ($HostPort) { '{"1433/tcp":[{"HostIp":"127.0.0.1","HostPort":"' + $HostPort + '"}]}' } else { '{}' }
+    $envEntries = '"ACCEPT_EULA=Y"'
+    if ($SqlServerLimit) { $envEntries += ',"MSSQL_MEMORY_LIMIT_MB=' + $SqlServerLimit + '"' }
     Write-Output ('[{"Id":"' + ('a' * 64) + '",' +
         '"State":{"Running":' + $Running.ToString().ToLowerInvariant() + '},' +
+        '"HostConfig":{"Memory":' + $MemoryBytes + '},' +
         '"Config":{"Image":"' + $Image + '",' +
+        '"Env":[' + $envEntries + '],' +
         '"Labels":{"com.ahkflowapp.role":"' + $Role + '","com.ahkflowapp.compose-project":"' + $Project + '"' +
         ',"com.ahkflowapp.repository":"' + (ConvertTo-JsonText $Repository) + '"}},' +
         '"NetworkSettings":{"Ports":' + $ports + '}}]')
@@ -233,6 +241,11 @@ switch ($args[0]) {
             # repository one. The ephemeral case used the 'healthy' shape before, which claimed a
             # repository label the run had never asked docker to write.
             'unlabelled'   { Write-InspectJson -Running $true  -Image $image -Role '' -Project '' -HostPort '14399' -Repository ''; exit 0 }
+            # Backlog 221. Owned containers built before the memory limits. Each lacks one limit
+            # only, and both are stopped, so a case proves each check on its own and proves that it
+            # runs before 'docker start'.
+            'nosqllimit'    { Write-InspectJson -Running $false -Image $image -Role 'test-sql' -Project $project -HostPort '14399' -Repository $repository -SqlServerLimit ''; exit 0 }
+            'nodockerlimit' { Write-InspectJson -Running $false -Image $image -Role 'test-sql' -Project $project -HostPort '14399' -Repository $repository -MemoryBytes 0; exit 0 }
             default        { Write-Output 'Error: No such object'; exit 1 }
         }
     }
@@ -420,6 +433,25 @@ Invoke-TestCase 'A container built from the wrong image is replaced, not restart
     } finally { Remove-SqlContainerFixture -Root $root }
 }
 
+Invoke-TestCase 'An owned container without a memory limit is replaced, and the new one carries both' {
+    # Backlog 221. Every checkout already holds a container built without the limits. Reusing it
+    # would keep the memory this item frees, so verification must replace it. The check sits before
+    # 'docker start', like the image check: restarting a container without the limits fixes
+    # nothing. Each shape lacks one limit only, so each check is proved on its own.
+    foreach ($shape in @('nosqllimit', 'nodockerlimit')) {
+        $root = New-SqlContainerFixture -InspectPlan @($shape, 'healthy', 'healthy')
+        try {
+            $out = Invoke-InFixture -Root $root -Expression '$r = Start-AhkFlowTestSqlContainer -RepoRoot <ROOT>; "reused=$($r.Reused)"'
+            Assert-True ($out -match 'reused=False') "${shape}: a replaced container must not report reused. Got: $out"
+            Assert-True ((Get-DockerCallCount -Root $root -Verb 'rm') -eq 1) "${shape}: expected exactly one docker rm. Got $(Get-DockerCallCount -Root $root -Verb 'rm')."
+            Assert-True ((Get-DockerCallCount -Root $root -Verb 'run') -eq 1) "${shape}: expected exactly one docker run. Got $(Get-DockerCallCount -Root $root -Verb 'run')."
+            Assert-True ((Get-DockerCallCount -Root $root -Verb 'start') -eq 0) "${shape}: the old container must not be started first. Got $(Get-DockerCallCount -Root $root -Verb 'start')."
+            $limited = @(Get-DockerCall -Root $root -Verb 'run' | Where-Object { $_ -match '--memory 2560m' -and $_ -match '--env MSSQL_MEMORY_LIMIT_MB=2048' })
+            Assert-True ($limited.Count -eq 1) "${shape}: the new container must be built with --memory 2560m and --env MSSQL_MEMORY_LIMIT_MB=2048. Run calls: $(@(Get-DockerCall -Root $root -Verb 'run') -join ' | ')"
+        } finally { Remove-SqlContainerFixture -Root $root }
+    }
+}
+
 Invoke-TestCase 'A replacement that fails verification too stops the run and says so' {
     $root = New-SqlContainerFixture -InspectPlan @('noport')
     try {
@@ -598,7 +630,7 @@ Invoke-TestCase 'Windows PowerShell 5.1 reads docker stderr as data, not as an e
 
         $out = Invoke-InFixture -Root $root -HostExe $windowsPowerShell -Expression (
             '$s = Get-AhkFlowTestSqlContainerState -ContainerName probe; "state-null=$($null -eq $s)"; ' +
-            '$stopped = [pscustomobject]@{ Image = $script:AhkFlowTestSqlImage; Running = $false; HostPort = ''1'' }; ' +
+            '$stopped = [pscustomobject]@{ Image = $script:AhkFlowTestSqlImage; Running = $false; HostPort = ''1''; MemoryBytes = 2684354560; SqlServerMemoryLimitMb = ''2048'' }; ' +
             '"start=$(Test-AhkFlowTestSqlContainer -ContainerName probe -State $stopped)"; ' +
             'try { $null = New-AhkFlowTestSqlContainer -ContainerName probe } catch { "run=$($_.Exception.Message)" }; ' +
             'try { Wait-AhkFlowTestSqlReady -ContainerName probe -Password p -TimeoutSeconds 1 } catch { "wait=$($_.Exception.Message)" }; ' +
@@ -1113,4 +1145,4 @@ if ($failures.Count -gt 0) {
     throw "Test SQL container lifecycle rules failed with $($failures.Count) problem(s). See the detail above."
 }
 
-Write-Host 'Test SQL container lifecycle rules passed. 41 cases.'
+Write-Host 'Test SQL container lifecycle rules passed. 42 cases.'
