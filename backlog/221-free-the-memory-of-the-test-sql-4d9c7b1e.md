@@ -101,4 +101,4 @@ running out of memory.
   checkouts
   (`scripts/test-sql-container.common.ps1:180`, "if ($State.Project -ne $ComposeProject) {").
 - Spec: `docs/superpowers/specs/2026-12-03-free-the-test-sql-memory-design-221.md`
-- Plan: none — not started.
+- Plan: `docs/superpowers/plans/2026-12-03-free-the-test-sql-memory-plan-221.md`
