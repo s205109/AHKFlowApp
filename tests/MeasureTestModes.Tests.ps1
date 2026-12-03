@@ -140,9 +140,9 @@ function Start-AhkFlowTestSqlContainer {
     }
 }
 
-function Stop-AhkFlowTestSqlContainer {
+function Remove-AhkFlowTestSqlContainer {
     param([string]$ContainerName)
-    Add-Content -LiteralPath $script:FakeSqlLog -Value "stop $ContainerName"
+    Add-Content -LiteralPath $script:FakeSqlLog -Value "remove $ContainerName"
 }
 '@
 
@@ -716,15 +716,15 @@ Invoke-TestCase 'Soak mode prepares one container for the whole soak and leaves 
 
         $sql = @(Get-Content -LiteralPath (Join-Path $root 'sql-calls.txt'))
         $started = @($sql | Where-Object { $_ -like 'start *' })
-        $stopped = @($sql | Where-Object { $_ -like 'stop *' })
+        $removed = @($sql | Where-Object { $_ -like 'remove *' })
 
         # One start for three repetitions. Backlog 133: every SQL-backed test drops the database it
         # needs empty, so run two meets a warm server the way a real second run does.
         Assert-True ($started.Count -eq 1) "Expected 1 container start, got $($started.Count). Log: $($sql -join ' | ')"
 
-        # And no stop at all. A soak that removed its container would hide the very state the
+        # And no removal at all. A soak that removed its container would hide the very state the
         # reuse exists to soak.
-        Assert-True ($stopped.Count -eq 0) "Expected no container stop, got $($stopped.Count). Log: $($sql -join ' | ')"
+        Assert-True ($removed.Count -eq 0) "Expected no container removal, got $($removed.Count). Log: $($sql -join ' | ')"
 
         # The same run holds the lock for every repetition. Backlog 201 merged that check here.
         $signals = @(Get-Content -LiteralPath (Join-Path $root 'stub\signals.txt'))

@@ -406,6 +406,26 @@ function New-AhkFlowTestSqlResult {
     }
 }
 
+# Which Reused test server a checkout owns: its Compose project, its container name and its clone.
+# Start-AhkFlowTestSqlContainer and Stop-AhkFlowReusedTestServer both call this, so the stop names
+# the container exactly the way the start does.
+function Get-AhkFlowReusedTestServerIdentity {
+    [CmdletBinding()]
+    param([string]$RepoRoot)
+
+    $composeProject = Get-AhkFlowTestSqlComposeProject -RepoRoot $RepoRoot
+
+    # An empty RepoRoot means the checkout this script lives in. Get-AhkFlowTestSqlComposeProject
+    # applies the same default.
+    $repositoryRoot = if ([string]::IsNullOrWhiteSpace($RepoRoot)) { Split-Path -Parent $PSScriptRoot } else { $RepoRoot }
+
+    [pscustomobject]@{
+        ComposeProject = $composeProject
+        ContainerName  = Get-WorktreeTestSqlContainerName -ComposeProject $composeProject
+        RepositoryId   = Get-WorktreeRepositoryId -RepoRoot $repositoryRoot
+    }
+}
+
 function Start-AhkFlowTestSqlContainer {
     [CmdletBinding()]
     param(
@@ -438,7 +458,7 @@ function Start-AhkFlowTestSqlContainer {
             }
         }
         catch {
-            Stop-AhkFlowTestSqlContainer -ContainerName $containerName
+            Remove-AhkFlowTestSqlContainer -ContainerName $containerName
             throw
         }
 
@@ -447,14 +467,10 @@ function Start-AhkFlowTestSqlContainer {
         return (New-AhkFlowTestSqlResult -State $state -ContainerName $containerName -Reused $false -Stopwatch $stopwatch)
     }
 
-    $composeProject = Get-AhkFlowTestSqlComposeProject -RepoRoot $RepoRoot
-    $containerName = Get-WorktreeTestSqlContainerName -ComposeProject $composeProject
-
-    # Resolved once, and used by every ownership check and every removal below. An empty RepoRoot
-    # means the checkout this script lives in, which is the same default Get-AhkFlowTestSqlComposeProject
-    # applies above.
-    $repositoryRoot = if ([string]::IsNullOrWhiteSpace($RepoRoot)) { Split-Path -Parent $PSScriptRoot } else { $RepoRoot }
-    $repositoryId = Get-WorktreeRepositoryId -RepoRoot $repositoryRoot
+    $identity = Get-AhkFlowReusedTestServerIdentity -RepoRoot $RepoRoot
+    $composeProject = $identity.ComposeProject
+    $containerName = $identity.ContainerName
+    $repositoryId = $identity.RepositoryId
 
     # -Fresh must leave a new container behind or stop the run. Two things would break that if the
     # removal happened first and unchecked. A container carrying this name that this script did not
@@ -576,20 +592,64 @@ function Wait-AhkFlowTestSqlReady {
     throw "Shared SQL test container '$ContainerName' did not become ready within $TimeoutSeconds seconds. Last sqlcmd output: $lastOutput$([Environment]::NewLine)Docker logs:$([Environment]::NewLine)$($logs -join [Environment]::NewLine)"
 }
 
+# Stops the Reused test server of one checkout, so it gives its memory back between runs. The
+# container stays, with its warm schema, and the next run starts it again.
+#
+# scripts/test-fast.ps1, scripts/run-coverage.ps1 and scripts/measure-test-modes.ps1 call this in
+# their finally blocks, before they release their Lanes and the test-run lock. So it never throws:
+# a failure only warns, and the run keeps its own result.
+#
+# Nothing is stopped by name alone. The function runs the full ownership check and stops the
+# container by the ID it inspected. A missing or stopped container has no memory to free, so the
+# function then does nothing and prints nothing.
+function Stop-AhkFlowReusedTestServer {
+    [CmdletBinding()]
+    param([string]$RepoRoot)
+
+    # The two preferences every docker function in this file scopes, for the same reasons. The
+    # third one is for the caller: a run started with -WarningAction Stop would otherwise turn the
+    # warning below into a throw.
+    $PSNativeCommandUseErrorActionPreference = $false
+    $ErrorActionPreference = 'Continue'
+    $WarningPreference = 'Continue'
+
+    $containerName = ''
+    try {
+        if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { return }
+
+        $identity = Get-AhkFlowReusedTestServerIdentity -RepoRoot $RepoRoot
+        $containerName = $identity.ContainerName
+
+        $state = Get-AhkFlowTestSqlContainerState -ContainerName $containerName
+        if (-not $state -or -not $state.Running) { return }
+
+        Assert-AhkFlowTestSqlOwnership -ContainerName $containerName -State $state -ComposeProject $identity.ComposeProject -RepositoryId $identity.RepositoryId
+
+        $output = & docker stop $state.Id 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            throw "docker stop failed: $($output -join [Environment]::NewLine)"
+        }
+    }
+    catch {
+        $subject = if ($containerName) { "The test SQL server '$containerName'" } else { 'The test SQL server' }
+        Write-Warning "$subject was not stopped, so it still holds its memory: $($_.Exception.Message)"
+    }
+}
+
 # Removes one container by name. A throwaway container carries no ownership labels, so a caller
 # that owns one passes no -ExpectedProject, and the removal runs on the name alone.
 #
 # scripts/measure-tests.ps1 calls this. It removes the throwaway container it built with
 # -Ephemeral. This file calls it too, inside Start-AhkFlowTestSqlContainer, to remove an ephemeral
-# container that failed its own verification.
+# container that failed its own verification. It removes only throwaway containers.
 #
-# scripts/test-fast.ps1, scripts/run-coverage.ps1, and scripts/measure-test-modes.ps1 no longer
-# call this function. Each of them shares one container between runs. Each leaves that container
-# running when it finishes. Nothing they do removes it by name.
+# scripts/test-fast.ps1, scripts/run-coverage.ps1 and scripts/measure-test-modes.ps1 never call
+# this function. They share one Reused test server between runs, and they call
+# Stop-AhkFlowReusedTestServer instead, which stops it and keeps it.
 #
 # -ExpectedProject stays optional, so a future caller can ask for that check without breaking one
 # that does not.
-function Stop-AhkFlowTestSqlContainer {
+function Remove-AhkFlowTestSqlContainer {
     [CmdletBinding()]
     param(
         [string]$ContainerName,

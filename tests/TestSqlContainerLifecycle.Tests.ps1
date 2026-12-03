@@ -288,6 +288,7 @@ switch ($args[0]) {
         exit 0
     }
     'start' { exit (Get-StubExit 'start') }
+    'stop'  { exit (Get-StubExit 'stop') }
     'exec'  { exit (Get-StubExitAfterFailures 'exec') }
     'logs'  { Write-Output 'stub docker logs'; exit 0 }
     'rm'    { exit (Get-StubExit 'rm') }
@@ -448,6 +449,64 @@ Invoke-TestCase 'An owned container without a memory limit is replaced, and the 
             Assert-True ((Get-DockerCallCount -Root $root -Verb 'start') -eq 0) "${shape}: the old container must not be started first. Got $(Get-DockerCallCount -Root $root -Verb 'start')."
             $limited = @(Get-DockerCall -Root $root -Verb 'run' | Where-Object { $_ -match '--memory 2560m' -and $_ -match '--env MSSQL_MEMORY_LIMIT_MB=2048' })
             Assert-True ($limited.Count -eq 1) "${shape}: the new container must be built with --memory 2560m and --env MSSQL_MEMORY_LIMIT_MB=2048. Run calls: $(@(Get-DockerCall -Root $root -Verb 'run') -join ' | ')"
+        } finally { Remove-SqlContainerFixture -Root $root }
+    }
+}
+
+Invoke-TestCase 'The stop acts only on an owned server, by its ID, and a failure only warns' {
+    # Backlog 221. The three locked scripts call Stop-AhkFlowReusedTestServer in their finally
+    # blocks. It must never stop another checkout's server, never act by name alone, and never
+    # throw: a run keeps its own result, and still releases its Lanes and its lock.
+    $expression = 'Stop-AhkFlowReusedTestServer -RepoRoot <ROOT>; ''returned'''
+    $ownedId = 'stop ' + ('a' * 64)
+
+    # Owned and running, under both hosts. The coverage runner supports Windows PowerShell 5.1.
+    foreach ($hostExe in @('pwsh', $windowsPowerShell)) {
+        $label = if ($hostExe -eq 'pwsh') { 'pwsh' } else { 'Windows PowerShell 5.1' }
+        $root = New-SqlContainerFixture -InspectPlan @('healthy')
+        try {
+            $out = Invoke-InFixture -Root $root -HostExe $hostExe -Expression $expression
+            Assert-True ($out -match 'returned' -and $out -notmatch 'THREW') "${label}: the stop must return. Got: $out"
+            Assert-True ($out -notmatch 'WARNING:') "${label}: an owned server must stop without a warning. Got: $out"
+            $stops = @(Get-DockerCall -Root $root -Verb 'stop')
+            Assert-True ($stops.Count -eq 1 -and $stops[0] -eq $ownedId) "${label}: expected one 'docker stop' by the inspected ID. Got: $($stops -join ' | ')"
+        } finally { Remove-SqlContainerFixture -Root $root }
+    }
+
+    # Not owned: another checkout's server at this name. The ownership check refuses it.
+    $root = New-SqlContainerFixture -InspectPlan @('wrongproject')
+    try {
+        $out = Invoke-InFixture -Root $root -Expression $expression
+        Assert-True ($out -match 'returned' -and $out -notmatch 'THREW') "Not owned: the stop must return. Got: $out"
+        Assert-True ($out -match 'was not stopped') "Not owned: the warning must say the server was not stopped. Got: $out"
+        Assert-True ($out -match 'ahkflowapp_someone_else_c0ffee01') "Not owned: the warning must name the other checkout. Got: $out"
+        Assert-True ((Get-DockerCallCount -Root $root -Verb 'stop') -eq 0) "Not owned: no docker stop may run. Got $(Get-DockerCallCount -Root $root -Verb 'stop')."
+    } finally { Remove-SqlContainerFixture -Root $root }
+
+    # Refused by docker, once plainly and once under a caller's -WarningAction Stop.
+    foreach ($prefix in @('', '$WarningPreference = ''Stop''; ')) {
+        $label = if ($prefix) { 'Refused under WarningPreference Stop' } else { 'Refused' }
+        $root = New-SqlContainerFixture -InspectPlan @('healthy')
+        try {
+            Set-Content -LiteralPath (Join-Path (Join-Path $root 'stub') 'stop-exit.txt') -Value '1'
+            $out = Invoke-InFixture -Root $root -Expression ($prefix + $expression)
+            Assert-True ($out -match 'returned' -and $out -notmatch 'THREW') "${label}: the stop must return. Got: $out"
+            Assert-True ($out -match 'was not stopped') "${label}: the warning must say the server was not stopped. Got: $out"
+            if (-not $prefix) {
+                Assert-True ($out -match 'docker stop failed') "${label}: the warning must name the docker stop failure. Got: $out"
+            }
+            Assert-True ((Get-DockerCallCount -Root $root -Verb 'stop') -eq 1) "${label}: expected one docker stop. Got $(Get-DockerCallCount -Root $root -Verb 'stop')."
+        } finally { Remove-SqlContainerFixture -Root $root }
+    }
+
+    # Nothing to stop: no container, or one that is already stopped. No memory to free, no output.
+    foreach ($shape in @('missing', 'stopped')) {
+        $root = New-SqlContainerFixture -InspectPlan @($shape)
+        try {
+            $out = Invoke-InFixture -Root $root -Expression $expression
+            Assert-True ($out -match 'returned' -and $out -notmatch 'THREW') "${shape}: the stop must return. Got: $out"
+            Assert-True ($out -notmatch 'WARNING:') "${shape}: nothing to stop must print nothing. Got: $out"
+            Assert-True ((Get-DockerCallCount -Root $root -Verb 'stop') -eq 0) "${shape}: no docker stop may run. Got $(Get-DockerCallCount -Root $root -Verb 'stop')."
         } finally { Remove-SqlContainerFixture -Root $root }
     }
 }
@@ -1145,4 +1204,4 @@ if ($failures.Count -gt 0) {
     throw "Test SQL container lifecycle rules failed with $($failures.Count) problem(s). See the detail above."
 }
 
-Write-Host 'Test SQL container lifecycle rules passed. 42 cases.'
+Write-Host 'Test SQL container lifecycle rules passed. 43 cases.'
