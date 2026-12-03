@@ -6,7 +6,7 @@
 - **Type**: Tooling
 - **Interfaces**: none (`scripts/test-sql-container.common.ps1`, `scripts/test-fast.ps1`)
 - **Difficulty**: moderate
-- **Stage**: 2-design
+- **Stage**: 3-plan
 
 ## Summary
 
