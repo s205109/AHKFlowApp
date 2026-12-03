@@ -48,8 +48,11 @@ WebApplication.CreateBuilder();"). Each app boot asks for about 1 000 `_framewor
 each new E2E test that boots the app adds to the total. PR #453 added one, and that crossed
 10 MB.
 
-The check was green again on PRs #484 to #500, with about 4 070 tests. No change to the
-logging explains that, so the margin under 10 MB is unknown. The Plan stage measures it again.
+The check was green again on PRs #484 to #500, with about 4 070 tests. A local run on
+2026-12-03 shows why: the largest text node was 9 784 440 characters, just under the 10 MB
+limit. In that run the node was the run-level `TestRun/ResultSummary/Output/StdOut`, not one
+test's StdOut. Of its 38 875 console logger header lines, 37 939 were
+`info Microsoft.AspNetCore.*`. The plan holds the full counts.
 
 ## Notes / dependencies
 
@@ -67,4 +70,4 @@ logging explains that, so the margin under 10 MB is unknown. The Plan stage meas
 - Taken out of the icebox on 2026-12-03, at the human's request. The fix is small, and it stops
   the error coming back as E2E tests are added.
 - Spec: none — moderate, no spec.
-- Plan: none — written at the Plan stage.
+- Plan: `docs/superpowers/plans/2026-12-03-turn-down-e2e-spa-host-logging-plan-200.md`
