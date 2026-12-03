@@ -116,7 +116,8 @@ function Remove-WorktreeDockerProject {
 
 # --- the reused test SQL container -------------------------------------------------------------
 #
-# Backlog 133. One SQL Server container per checkout stays alive between test runs. It is started
+# Backlog 133. One SQL Server container per checkout stays between test runs. Since backlog 221 a
+# run stops it when it ends, and the next run starts it again. It is started
 # with plain 'docker run', so Compose does not know it exists and 'docker compose down' cannot
 # remove it. Ownership is carried by these two labels instead: the role label says the container is
 # a test server, and the project label says which checkout owns it, which is what makes an orphan

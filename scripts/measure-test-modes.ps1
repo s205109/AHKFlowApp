@@ -43,7 +43,9 @@
   start cost about 11 s, so a thirty-run soak used to spend roughly five and a half minutes on
   starts alone.
 
-  The container is left running when the soak ends, the same way scripts/test-fast.ps1 leaves it.
+  The soak stops the container once, when it ends, before it releases the lock. Timing mode calls
+  scripts/test-fast.ps1, which stops it after each run, so each counted SQL-backed run includes
+  the restart of a stopped server.
 
   Backlog 188. -Mode Gate times the five steps of the Gate instead of one test Mode: the build,
   the format check, the PowerShell Mode, the Coverage Mode, and git diff --check. Every run builds,
@@ -815,6 +817,7 @@ try {
     # holding it, which is a loud failure rather than a corrupted measurement.
     $lockMode = if ($isSoak) { "Soak:$Soak" } else { "Measure:$Mode" }
     $lock = $null
+    $soakPreparationAttempted = $false
     $previousConnectionString = $env:AHKFLOW_TEST_SQL_CONNECTION_STRING
     try {
         $lock = Enter-AhkFlowTestRunLock -RepoRoot $repoRoot -Mode $lockMode
@@ -833,6 +836,7 @@ try {
 
             # One container for the whole soak. It also makes each repetition identical to a real
             # second Integration run, which is the thing the soak is meant to be repeating.
+            $soakPreparationAttempted = $true
             $container = Start-AhkFlowTestSqlContainer -RepoRoot $repoRoot
             $env:AHKFLOW_TEST_SQL_CONNECTION_STRING = $container.ConnectionString
             Write-Host ("Soak container: {0} ({1})" -f $container.ContainerName, $container.ContainerId)
@@ -904,8 +908,16 @@ try {
     }
     finally {
         # Soak mode sets this once, before its loop. Timing mode never sets it, so restoring it is
-        # a no-op there. The container itself is left running, as backlog 133 requires.
+        # a no-op there.
         $env:AHKFLOW_TEST_SQL_CONNECTION_STRING = $previousConnectionString
+
+        # Backlog 221. The soak stops its container once, before it releases the lock, so an idle
+        # server holds no memory. Timing mode never prepares the server itself: test-fast.ps1 stops
+        # it after each run.
+        if ($soakPreparationAttempted) {
+            Stop-AhkFlowReusedTestServer -RepoRoot $repoRoot
+        }
+
         Exit-AhkFlowTestRunLock -Handle $lock
     }
 
