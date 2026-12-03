@@ -367,8 +367,8 @@ _Avoid_: environment, instance, rig, harness
 
 **Reused test server**:
 The SQL Server container that one checkout keeps between test runs, instead of building a new one
-for each run. A run starts it and stops it again when the run ends, so it holds no memory while no
-run uses it. One checkout has at most one, and two checkouts never share one.
+for each run. A run that uses it normally stops it again when the run ends. While stopped, it uses
+no memory. One checkout has at most one, and two checkouts never share one.
 _Avoid_: shared container, warm container, persistent database
 
 **Run-independent test**:
