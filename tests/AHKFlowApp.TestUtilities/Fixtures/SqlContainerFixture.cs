@@ -1,3 +1,5 @@
+using System.Globalization;
+using Docker.DotNet.Models;
 using Testcontainers.MsSql;
 using Xunit;
 
@@ -9,6 +11,13 @@ public sealed class SqlContainerFixture : IAsyncLifetime
 
     public const string SqlServerImage = "mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04";
 
+    // Backlog 221. The same two memory limits scripts/test-sql-container.common.ps1 gives its
+    // container. SQL Server 2022 CU14 on cgroup v2 does not size itself to the Docker limit, so it
+    // needs its own. A case in tests/TestSqlContainerLifecycle.Tests.ps1 keeps the two files equal.
+    public const int DockerMemoryLimitMiB = 2560;
+
+    public const int SqlServerMemoryLimitMb = 2048;
+
     private readonly MsSqlContainer? _container;
     private string? _connectionString;
 
@@ -17,12 +26,26 @@ public sealed class SqlContainerFixture : IAsyncLifetime
         string? sharedSqlConnectionString = Environment.GetEnvironmentVariable(SharedSqlConnectionStringEnvironmentVariable);
         if (string.IsNullOrWhiteSpace(sharedSqlConnectionString))
         {
-            _container = new MsSqlBuilder(SqlServerImage).Build();
+            _container = CreateContainer();
             return;
         }
 
         _connectionString = CreateTestDatabaseConnectionString(sharedSqlConnectionString);
     }
+
+    // Testcontainers has no builder method for a memory limit, so the create-parameter modifier
+    // sets it. Its documentation says that modifier comes with no backwards compatibility.
+    // SqlContainerFixtureTests.CreateContainer_WhenStarted_CarriesBothMemoryLimits catches a break:
+    // it starts the container and reads both limits back from Docker.
+    public static MsSqlContainer CreateContainer() =>
+        new MsSqlBuilder(SqlServerImage)
+            .WithEnvironment("MSSQL_MEMORY_LIMIT_MB", SqlServerMemoryLimitMb.ToString(CultureInfo.InvariantCulture))
+            .WithCreateParameterModifier(parameters =>
+            {
+                parameters.HostConfig ??= new HostConfig();
+                parameters.HostConfig.Memory = DockerMemoryLimitMiB * 1024L * 1024L;
+            })
+            .Build();
 
     public string ConnectionString => _connectionString
         ?? throw new InvalidOperationException("SQL test container has not been initialized.");

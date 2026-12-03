@@ -453,6 +453,39 @@ Invoke-TestCase 'An owned container without a memory limit is replaced, and the 
     }
 }
 
+Invoke-TestCase 'The container script and the Testcontainers fixture pin the same image and memory limits' {
+    # Backlog 221. A plain 'dotnet test' builds its SQL container through SqlContainerFixture, and
+    # the scripts build theirs here. Both must run the same SQL Server with the same limits, or a
+    # test can pass one way and fail the other. Each value is read with its own pattern per file.
+    $scriptText = Get-Content -LiteralPath (Join-Path (Join-Path $repoRoot 'scripts') 'test-sql-container.common.ps1') -Raw
+    $fixtureText = Get-Content -LiteralPath ([System.IO.Path]::Combine($repoRoot, 'tests', 'AHKFlowApp.TestUtilities', 'Fixtures', 'SqlContainerFixture.cs')) -Raw
+
+    $values = @(
+        @{ Name = 'image'
+            Script = '\$script:AhkFlowTestSqlImage\s*=\s*if[^{]*\{\s*''([^'']+)'''
+            Fixture = 'SqlServerImage\s*=\s*"([^"]+)"' },
+        @{ Name = 'Docker memory limit (MiB)'
+            Script = '\$script:AhkFlowTestSqlDockerMemoryLimitMiB\s*=\s*(\d+)'
+            Fixture = 'DockerMemoryLimitMiB\s*=\s*(\d+)' },
+        @{ Name = 'SQL Server memory limit (MB)'
+            Script = '\$script:AhkFlowTestSqlServerMemoryLimitMb\s*=\s*(\d+)'
+            Fixture = 'SqlServerMemoryLimitMb\s*=\s*(\d+)' }
+    )
+
+    foreach ($value in $values) {
+        $inScript = [regex]::Match($scriptText, $value.Script)
+        $inFixture = [regex]::Match($fixtureText, $value.Fixture)
+        Assert-True $inScript.Success "The $($value.Name) was not found in test-sql-container.common.ps1."
+        Assert-True $inFixture.Success "The $($value.Name) was not found in SqlContainerFixture.cs."
+        if ($inScript.Success -and $inFixture.Success) {
+            $scriptValue = $inScript.Groups[1].Value
+            $fixtureValue = $inFixture.Groups[1].Value
+            Assert-True ($scriptValue -eq $fixtureValue) `
+                "The $($value.Name) differs: test-sql-container.common.ps1 has $scriptValue and SqlContainerFixture.cs has $fixtureValue."
+        }
+    }
+}
+
 Invoke-TestCase 'The stop acts only on an owned server, by its ID, and a failure only warns' {
     # Backlog 221. The three locked scripts call Stop-AhkFlowReusedTestServer in their finally
     # blocks. It must never stop another checkout's server, never act by name alone, and never
@@ -1204,4 +1237,4 @@ if ($failures.Count -gt 0) {
     throw "Test SQL container lifecycle rules failed with $($failures.Count) problem(s). See the detail above."
 }
 
-Write-Host 'Test SQL container lifecycle rules passed. 43 cases.'
+Write-Host 'Test SQL container lifecycle rules passed. 44 cases.'
