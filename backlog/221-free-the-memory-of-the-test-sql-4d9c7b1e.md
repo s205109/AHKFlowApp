@@ -85,7 +85,7 @@ running out of memory.
     cache was about 170 MB. BARTM16 runs WSL with `autoMemoryReclaim=gradual`.
   - After `docker stop`, WSL fell from 3.1 GB to 0.9 GB within one minute. The commit charge fell
     by about 2 GB.
-- The container keeps running on purpose. Before this item, the comment on `-FreshSql` in
+- Before this item, the container kept running on purpose. The comment on `-FreshSql` in
   `scripts/test-fast.ps1` said that a second run then starts in about a second instead of
   sixteen. This item rewrote that comment.
   A run starts a stopped container again
@@ -105,9 +105,15 @@ running out of memory.
 
 ## Record
 
-Measured on BARTM16 on 3 December 2026, from 23:14 to 23:25, at commit `d77c8f2c` of this branch,
-after the change. Docker Desktop 28.5.1. Other Claude sessions ran at the same time: the commit
-charge of Windows was about 25.5 GB before the runs, against 18.1 GB in the spec's measurement.
+Measured on BARTM16 on 4 December 2026, from 02:50 to 02:59, at commit `506f3377` of this
+branch, after the change. Docker Desktop 28.5.1. The laptop ran on mains power. Other Claude
+sessions ran at the same time: the commit charge of Windows was about 23 GB before the runs,
+against 18.1 GB in the spec's measurement.
+
+A first measurement on 3 December, from 23:14 to 23:25, ran while the laptop was on battery. It
+gave the same pattern, but a slower start: 7680 ms for the restart of a stopped server, and
+15705 ms for a new container. This record uses the measurement on mains power. The raw files of
+both are in `.superpowers/221-measure/`.
 
 ### The approach
 
@@ -125,31 +131,32 @@ The spec `docs/superpowers/specs/2026-12-03-free-the-test-sql-memory-design-221.
 
 - Before, from the spec: an idle container held 1.40 to 1.77 GiB, and WSL held 2.6 to 4.3 GB.
 - After: an idle container is stopped and holds no memory. The sampler read `container=stopped`
-  in every sample of the 180 s after each run. WSL held 1070 to 1158 MB at the end of each idle
+  in every sample of the 180 s after each run. WSL held 1139 to 1142 MB at the end of each idle
   period.
 
 ### How long the memory takes to come back
 
-The sampler `.superpowers/221-measure/sample-memory.ps1` wrote 103 samples, one every 5 to 7 s.
+The sampler `.superpowers/221-measure/sample-memory.ps1` wrote 92 samples, one every 5 to 7 s.
 None read `vmmemWSL=unavailable`, so every sample counts.
 
-- The base level is 890 MB: the median `vmmemWSL` of the 11 samples from 23:15:15 to 23:16:10,
-  in the 60 s before the `run 1` mark at 23:16:14. A level of 1090 MB or less counts as
+- The base level is 1048 MB: the median `vmmemWSL` of the 12 samples from 02:50:18 to 02:51:14,
+  in the 60 s before the `run 1` mark at 02:51:16. A level of 1248 MB or less counts as
   recovered.
-- Run 1 builds the container. It exited 0 at 23:18:09.
-  - The container: the first sample after the exit, at 23:18:13, read `container=stopped`. That
-    is 4 s after the exit.
-  - WSL: 3645 MB at the exit, and 1158 MB at the last idle sample, 23:21:07. It fell by 2487 MB.
-    The first sample at 1090 MB or less was 1087 MB at 23:20:55, 166 s after the exit.
-- Run 2 starts the stopped server again. It exited 0 at 23:22:29.
-  - The container: the sample at 23:22:30 read `container=stopped`. That is 1 s after the exit.
-  - WSL: 3518 MB at the exit, and 1070 MB at the last idle sample, 23:25:28. It fell by 2448 MB.
-    The first sample at 1090 MB or less was 1025 MB at 23:25:17, 168 s after the exit.
+- Run 1 builds the container. It exited 0 at 02:52:20.
+  - The container: the first sample after the exit, at 02:52:22, read `container=stopped`. That
+    is 2 s after the exit.
+  - WSL: 3698 MB at the exit, and 1139 MB at the last idle sample, 02:55:17. It fell by 2559 MB.
+    The first sample at 1248 MB or less was 1196 MB at 02:54:55, 155 s after the exit.
+- Run 2 starts the stopped server again. It exited 0 at 02:55:54.
+  - The container: the sample at 02:55:55 read `container=stopped`. That is 1 s after the exit.
+  - WSL: 3579 MB at the exit, and 1142 MB at the last idle sample, 02:58:50. It fell by 2437 MB.
+    The first sample at 1248 MB or less was 1194 MB at 02:58:39, 165 s after the exit.
 
 So the container gives its memory back within 5 s after a run ends. WSL gives it back to Windows
-within 170 s. It first stays near 2.8 GB for about 100 s, and then falls in steps. BARTM16 runs
-WSL with `autoMemoryReclaim=gradual`. In the spec's measurement, WSL fell within 40 s after a
-`docker stop` on a machine with less other load. This record does not explain the difference.
+within 170 s. It first stays near 2.8 GB for about 2 minutes, and then falls in steps. BARTM16
+runs WSL with `autoMemoryReclaim=gradual`. The measurement on battery showed the same: 166 s and
+168 s. In the spec's measurement, WSL fell within 40 s after a `docker stop`. This record does not
+explain the difference.
 
 ### The memory limits
 
@@ -161,7 +168,7 @@ Both kinds of test SQL container get both limits.
   about 20 percent above it (D3).
 - The shared container of `scripts/test-fast.ps1`: after each run, `docker inspect` printed
   `inspect: false memory=2684354560 MSSQL_MEMORY_LIMIT_MB=2048`. 2684354560 bytes is 2560 MiB.
-  During the runs the container used at most 1.545 GiB of its 2.5 GiB.
+  During the runs the container used at most 1.542 GiB of its 2.5 GiB.
 - The container of `Testcontainers.MsSql`: `SqlContainerFixture.CreateContainer` gives it the same
   two limits. `SqlContainerFixtureTests.CreateContainer_WhenStarted_CarriesBothMemoryLimits`
   starts it and reads both limits back from `docker inspect`, and it passed.
@@ -172,11 +179,8 @@ Both kinds of test SQL container get both limits.
 ### The SQL Server start time of a second Integration run
 
 - Before, from the spec: 440.566 ms, with the server still running.
-- After: 7680.293 ms, from a stopped server. Run 2 printed
-  `Shared SQL test container reused in 7680.293 ms`.
+- After: 5431.991 ms, from a stopped server. Run 2 printed
+  `Shared SQL test container reused in 5431.991 ms`.
 - For comparison: the spec measured 5344.712 ms to start a stopped container without the limits.
-  Run 1 built a new container in 15704.955 ms, and the spec's run 1 took 10258.742 ms.
-
-Run 1 also printed a warning that it could not save its progress timings, because a file could
-not be replaced. The run still exited 0. The warning comes from the progress module, which this
-item did not change.
+  Run 1 built a new container in 9991.914 ms, and the spec's run 1 took 10258.742 ms. So the
+  limits do not slow the start.
