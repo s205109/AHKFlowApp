@@ -991,7 +991,7 @@ Invoke-TestCase 'A run stops the server under the lock after a failed start, and
         Assert-True ($stops.Count -eq 1) "${Row}: expected one docker stop by the inspected ID. Docker calls: $((Get-StubCall $Root 'docker-calls.txt') -join ' | ')"
         $owners = @(Get-StubCall $Root 'stop-owner.txt')
         Assert-True ($owners.Count -ge 1 -and @($owners | Where-Object { $_ -ne 'True' }).Count -eq 0) "${Row}: the stop must run while the lock is held. Owner at stop: $($owners -join ', ')"
-        Assert-True (-not (Test-Path -LiteralPath (Join-Path $Root '.test-run.lock.owner'))) "${Row}: the lock owner file must be gone after the run."
+        Assert-True (-not (Test-Path -LiteralPath (Get-AhkFlowTestRunLockOwnerPath -RepoRoot $Root))) "${Row}: the lock owner file must be gone after the run."
     }
 
     $rows = @(

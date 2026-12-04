@@ -162,13 +162,8 @@ function Get-AhkFlowTestSqlContainerState {
     if ($null -ne $memory) { $memoryBytes = [long]$memory }
 
     $envValue = Get-AhkFlowJsonMember -Object $config -Name 'Env'
-    $envEntries = @($envValue)
-    $sqlServerLimit = ''
-    foreach ($envEntry in $envEntries) {
-        if ($null -ne $envEntry -and ([string]$envEntry).StartsWith('MSSQL_MEMORY_LIMIT_MB=')) {
-            $sqlServerLimit = ([string]$envEntry).Substring('MSSQL_MEMORY_LIMIT_MB='.Length)
-        }
-    }
+    $limitEntry = @($envValue) | Where-Object { $_ -like 'MSSQL_MEMORY_LIMIT_MB=*' } | Select-Object -First 1
+    $sqlServerLimit = [string]$limitEntry -replace '^MSSQL_MEMORY_LIMIT_MB=', ''
 
     [pscustomobject]@{
         Id       = [string](Get-AhkFlowJsonMember -Object $entry -Name 'Id')
@@ -413,16 +408,16 @@ function Get-AhkFlowReusedTestServerIdentity {
     [CmdletBinding()]
     param([string]$RepoRoot)
 
-    $composeProject = Get-AhkFlowTestSqlComposeProject -RepoRoot $RepoRoot
+    # An empty RepoRoot means the checkout this script lives in. Resolved once, so the project and
+    # the clone always come from the same root.
+    if ([string]::IsNullOrWhiteSpace($RepoRoot)) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
 
-    # An empty RepoRoot means the checkout this script lives in. Get-AhkFlowTestSqlComposeProject
-    # applies the same default.
-    $repositoryRoot = if ([string]::IsNullOrWhiteSpace($RepoRoot)) { Split-Path -Parent $PSScriptRoot } else { $RepoRoot }
+    $composeProject = Get-AhkFlowTestSqlComposeProject -RepoRoot $RepoRoot
 
     [pscustomobject]@{
         ComposeProject = $composeProject
         ContainerName  = Get-WorktreeTestSqlContainerName -ComposeProject $composeProject
-        RepositoryId   = Get-WorktreeRepositoryId -RepoRoot $repositoryRoot
+        RepositoryId   = Get-WorktreeRepositoryId -RepoRoot $RepoRoot
     }
 }
 
