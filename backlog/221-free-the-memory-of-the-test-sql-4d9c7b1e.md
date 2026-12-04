@@ -102,3 +102,81 @@ running out of memory.
   (`scripts/test-sql-container.common.ps1:180`, "if ($State.Project -ne $ComposeProject) {").
 - Spec: `docs/superpowers/specs/2026-12-03-free-the-test-sql-memory-design-221.md`
 - Plan: `docs/superpowers/plans/2026-12-03-free-the-test-sql-memory-plan-221.md`
+
+## Record
+
+Measured on BARTM16 on 3 December 2026, from 23:14 to 23:25, at commit `d77c8f2c` of this branch,
+after the change. Docker Desktop 28.5.1. Other Claude sessions ran at the same time: the commit
+charge of Windows was about 25.5 GB before the runs, against 18.1 GB in the spec's measurement.
+
+### The approach
+
+The spec `docs/superpowers/specs/2026-12-03-free-the-test-sql-memory-design-221.md` chose it.
+
+- D1. A run stops its checkout's Reused test server before it releases the test-run lock.
+  `scripts/test-fast.ps1`, `scripts/run-coverage.ps1` and the soak of
+  `scripts/measure-test-modes.ps1` call `Stop-AhkFlowReusedTestServer` in their `finally` blocks.
+  It runs the ownership check, stops the container by its ID, and only warns when it cannot. The
+  container stays, with its warm schema, and the next run starts it again.
+- D2 and D3. Every test SQL container gets two memory limits: a Docker limit of 2560 MiB, and
+  `MSSQL_MEMORY_LIMIT_MB=2048` for SQL Server.
+
+### Idle memory, before and after
+
+- Before, from the spec: an idle container held 1.40 to 1.77 GiB, and WSL held 2.6 to 4.3 GB.
+- After: an idle container is stopped and holds no memory. The sampler read `container=stopped`
+  in every sample of the 180 s after each run. WSL held 1070 to 1158 MB at the end of each idle
+  period.
+
+### How long the memory takes to come back
+
+The sampler `.superpowers/221-measure/sample-memory.ps1` wrote 103 samples, one every 5 to 7 s.
+None read `vmmemWSL=unavailable`, so every sample counts.
+
+- The base level is 890 MB: the median `vmmemWSL` of the 11 samples from 23:15:15 to 23:16:10,
+  in the 60 s before the `run 1` mark at 23:16:14. A level of 1090 MB or less counts as
+  recovered.
+- Run 1 builds the container. It exited 0 at 23:18:09.
+  - The container: the first sample after the exit, at 23:18:13, read `container=stopped`. That
+    is 4 s after the exit.
+  - WSL: 3645 MB at the exit, and 1158 MB at the last idle sample, 23:21:07. It fell by 2487 MB.
+    The first sample at 1090 MB or less was 1087 MB at 23:20:55, 166 s after the exit.
+- Run 2 starts the stopped server again. It exited 0 at 23:22:29.
+  - The container: the sample at 23:22:30 read `container=stopped`. That is 1 s after the exit.
+  - WSL: 3518 MB at the exit, and 1070 MB at the last idle sample, 23:25:28. It fell by 2448 MB.
+    The first sample at 1090 MB or less was 1025 MB at 23:25:17, 168 s after the exit.
+
+So the container gives its memory back within 5 s after a run ends. WSL gives it back to Windows
+within 170 s. It first stays near 2.8 GB for about 100 s, and then falls in steps. BARTM16 runs
+WSL with `autoMemoryReclaim=gradual`. In the spec's measurement, WSL fell within 40 s after a
+`docker stop` on a machine with less other load. This record does not explain the difference.
+
+### The memory limits
+
+Both kinds of test SQL container get both limits.
+
+- Why: SQL Server on Linux takes up to 80 percent of the memory it sees. SQL Server 2022 CU14 on
+  cgroup v2 does not size itself to the Docker limit, so it needs `MSSQL_MEMORY_LIMIT_MB` as well
+  (D2). 2048 MB is the minimum that Microsoft supports, and the Docker limit of 2560 MiB leaves
+  about 20 percent above it (D3).
+- The shared container of `scripts/test-fast.ps1`: after each run, `docker inspect` printed
+  `inspect: false memory=2684354560 MSSQL_MEMORY_LIMIT_MB=2048`. 2684354560 bytes is 2560 MiB.
+  During the runs the container used at most 1.545 GiB of its 2.5 GiB.
+- The container of `Testcontainers.MsSql`: `SqlContainerFixture.CreateContainer` gives it the same
+  two limits. `SqlContainerFixtureTests.CreateContainer_WhenStarted_CarriesBothMemoryLimits`
+  starts it and reads both limits back from `docker inspect`, and it passed.
+- With the limits, both Integration runs passed, and a plain
+  `dotnet test tests/AHKFlowApp.Infrastructure.Tests --configuration Release --no-build`, with
+  `AHKFLOW_TEST_SQL_CONNECTION_STRING` empty, passed 25 of 25 tests.
+
+### The SQL Server start time of a second Integration run
+
+- Before, from the spec: 440.566 ms, with the server still running.
+- After: 7680.293 ms, from a stopped server. Run 2 printed
+  `Shared SQL test container reused in 7680.293 ms`.
+- For comparison: the spec measured 5344.712 ms to start a stopped container without the limits.
+  Run 1 built a new container in 15704.955 ms, and the spec's run 1 took 10258.742 ms.
+
+Run 1 also printed a warning that it could not save its progress timings, because a file could
+not be replaced. The run still exited 0. The warning comes from the progress module, which this
+item did not change.
