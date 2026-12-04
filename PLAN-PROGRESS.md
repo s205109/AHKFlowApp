@@ -41,3 +41,8 @@ Outside review round 2 of a863ba11, one required correctness finding, CONFIRMED.
 
 **Recovery task:** R3: a failed inspect counts as a missing container only when one output line is exactly 'Error: No such object: <container name>'; the stub's missing shape prints the name, and a new row with the phrase in an unrelated error expects a warning and no docker stop.
 
+
+- R3: done at 7ed1157f. Tests: pass. The new phrase-elsewhere row failed first (no warning), then the lifecycle suite passed with 44 cases. A real missing container still reads as missing under pwsh and Windows PowerShell 5.1. Deferrals: none.
+- Closing: Simplify. Nothing to simplify: one exact-line match replaces one regex.
+- Closing: Verify. The artifact is tests/TestSqlContainerLifecycle.Tests.ps1 (phrase-elsewhere row; the missing shape now prints the name as docker does).
+- Closing: Document. All four acceptance boxes stay true. Nothing to document.
