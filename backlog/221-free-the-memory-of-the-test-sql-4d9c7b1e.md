@@ -23,15 +23,15 @@ running out of memory.
 
 ## Acceptance criteria
 
-- [ ] A record in this item names the chosen approach. It states the memory that an idle test
+- [x] A record in this item names the chosen approach. It states the memory that an idle test
       SQL container holds in WSL before and after the change, measured as in the Notes.
-- [ ] A checkout's test SQL container that no run uses gives its memory back within a time that
+- [x] A checkout's test SQL container that no run uses gives its memory back within a time that
       the record names.
-- [ ] The record says whether the test SQL containers get a memory limit, and why. This covers
+- [x] The record says whether the test SQL containers get a memory limit, and why. This covers
       the shared container of `scripts/test-fast.ps1` and the container of `Testcontainers.MsSql`.
       When a container gets a limit, `docker inspect` shows that limit on it, and an Integration
       run passes with it.
-- [ ] The record states the start time of the SQL Server in a second Integration run, before and
+- [x] The record states the start time of the SQL Server in a second Integration run, before and
       after the change.
 
 ## Out of scope
