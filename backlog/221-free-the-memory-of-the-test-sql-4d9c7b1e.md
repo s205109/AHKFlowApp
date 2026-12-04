@@ -184,3 +184,8 @@ Both kinds of test SQL container get both limits.
 - For comparison: the spec measured 5344.712 ms to start a stopped container without the limits.
   Run 1 built a new container in 9991.914 ms, and the spec's run 1 took 10258.742 ms. So the
   limits do not slow the start.
+- The stop itself also runs inside the test-run lock. Three timed calls of
+  `Stop-AhkFlowReusedTestServer` on a ready server took 1600, 1674 and 1495 ms, with the
+  ownership check included. Docker's stop timeout is 10 s, so the server never waits for it.
+  So a second SQL-backed run now takes about 6.5 s longer: about 1.6 s for the stop, and about
+  5 s more for the start.
