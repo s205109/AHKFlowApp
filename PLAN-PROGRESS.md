@@ -24,3 +24,8 @@ Outside review round 1 of 1c362a8e, two required correctness findings, both CONF
 
 **Recovery task:** R1: the stop warns when docker inspect fails for any reason other than a missing container (switch on Get-AhkFlowTestSqlContainerState, used only by Stop-AhkFlowReusedTestServer), with a daemon-error row in TestSqlContainerLifecycle.Tests.ps1. R2: the SQL Server limit is read case-sensitively (-clike, -creplace), with a lowercase-only entry in the limit case.
 
+
+- R1 and R2: done at cc77219f. Tests: pass. The new daemon-error row and the lowercase-limit row failed first (7 problems), then the lifecycle suite passed with 44 cases. The stop warning now says "may still hold its memory". Deferrals: none.
+- Closing: Simplify. Nothing to simplify: the fix adds one switch and two comparison operators.
+- Closing: Verify. The artifact is tests/TestSqlContainerLifecycle.Tests.ps1 (daemon-error row, lowercase-limit shape).
+- Closing: Document. All four acceptance boxes stay true. Nothing to document: testing-workflow.md already says a failed stop only warns.
