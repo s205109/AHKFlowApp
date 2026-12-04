@@ -20,7 +20,8 @@ param(
 
     # Integration and E2E modes only. Removes the checkout's SQL test container and builds a new
     # one, so the run starts from an empty server. Every other run reuses the container the last
-    # one left, which is what makes a second run start in about a second instead of sixteen.
+    # one left, which keeps the schema warm. A run stops the container when it ends, so the next
+    # run starts the stopped server again in about 5 seconds. Building a new one takes about 10.
     [switch]$FreshSql,
 
     # Coverage mode only. Runs the slice even when the filter excludes every changed path.
@@ -425,6 +426,7 @@ function Invoke-TestRun {
 }
 
 $sharedSqlContainer = $null
+$sqlPreparationAttempted = $false
 $testRunLock = $null
 $laneRun = $null
 $previousSharedSqlConnectionString = $env:AHKFLOW_TEST_SQL_CONNECTION_STRING
@@ -509,6 +511,7 @@ try {
 
     if ($Mode -eq 'Integration' -or $Mode -eq 'E2E') {
         Write-Step 'Preparing shared SQL test container'
+        $sqlPreparationAttempted = $true
         $sharedSqlContainer = Start-AhkFlowTestSqlContainer -Fresh:$FreshSql -RepoRoot $repoRoot
         $env:AHKFLOW_TEST_SQL_CONNECTION_STRING = $sharedSqlContainer.ConnectionString
 
@@ -589,10 +592,16 @@ try {
     $summaries | Format-Table -AutoSize
 }
 finally {
-    # The container is deliberately left running, whether the run passed or failed. A failed run is
-    # the one whose next attempt most wants a warm schema. Three things remove it: -FreshSql, a
+    # Backlog 221. The run stops the container whether it passed or failed, so an idle server holds
+    # no memory. It stops it before it releases its Lanes and the lock, so no other run can start
+    # to use the server while it shuts down. A failed stop only warns, and the run keeps its own
+    # result. The container stays, with its warm schema. Three things remove it: -FreshSql, a
     # verification the next run cannot repair, and cleanup when the worktree goes away.
     $env:AHKFLOW_TEST_SQL_CONNECTION_STRING = $previousSharedSqlConnectionString
+
+    if ($sqlPreparationAttempted) {
+        Stop-AhkFlowReusedTestServer -RepoRoot $repoRoot
+    }
 
     Exit-AhkFlowLaneRun -State $laneRun
     Exit-AhkFlowTestRunLock -Handle $testRunLock

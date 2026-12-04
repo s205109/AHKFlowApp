@@ -45,6 +45,7 @@ $sharedSqlScript = Join-Path $PSScriptRoot 'test-sql-container.common.ps1'
 . "$PSScriptRoot\slice-runner.common.ps1"
 
 $laneRun = $null
+$sqlPreparationAttempted = $false
 $testRunLock = Enter-AhkFlowTestRunLock -RepoRoot $repoRoot -Mode 'Coverage'
 Push-Location $repoRoot
 try {
@@ -99,11 +100,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "dotnet build failed" }
     Stop-ProgressUnit -Tracker $progress
 
-    # The unit covers the start only, and on a reused container that is a fraction of a second.
-    # The container stays up for the whole project loop and past the end of this run: coverage
+    # The unit covers the start only. A reused container is stopped, so that is about 5 seconds. The
+    # container stays up for the whole project loop, and the outer finally stops it. Coverage
     # shares one container per checkout with scripts/test-fast.ps1, and both hold the test-run
     # lock, so they never prepare it at the same time.
     Start-ProgressUnit -Tracker $progress -Name 'sql container'
+    $sqlPreparationAttempted = $true
     $sharedSqlContainer = Start-AhkFlowTestSqlContainer -RepoRoot $repoRoot
     Stop-ProgressUnit -Tracker $progress
 
@@ -134,7 +136,7 @@ try {
         $sliceResult = @(Invoke-AhkFlowSliceSet -Slice $ordered -SlicesAtOnce $sliceCount -WorkingDirectory $repoRoot -Tracker $progress)
     }
     finally {
-        # Left running on purpose, the same way scripts/test-fast.ps1 leaves it.
+        # The outer finally stops the container, the same way scripts/test-fast.ps1 stops it.
         $env:AHKFLOW_TEST_SQL_CONNECTION_STRING = $previousSharedSqlConnectionString
     }
 
@@ -218,6 +220,11 @@ Make sure no other test run is active, then run this script again.
 }
 finally {
     Pop-Location
+    # Backlog 221. Stopped before the Lanes and the lock are released, whether the run passed or
+    # failed. A failed stop only warns, so the run keeps its own result.
+    if ($sqlPreparationAttempted) {
+        Stop-AhkFlowReusedTestServer -RepoRoot $repoRoot
+    }
     Exit-AhkFlowLaneRun -State $laneRun
     Exit-AhkFlowTestRunLock -Handle $testRunLock
 }

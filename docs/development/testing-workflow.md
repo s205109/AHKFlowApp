@@ -226,16 +226,25 @@ failing Slice. Each Slice writes `<project>.log` and `<project>.trx` into its ow
 Use this for EF Core, migrations, use case handlers that touch `AppDbContext`, API behavior, CLI integration flows, SQL query behavior, and anything that changes persistence wiring.
 
 The script prepares one SQL Server container for the selected SQL-backed projects and passes the
-server connection to the test processes. The container stays alive when the run ends, so the next
-run reuses it instead of paying about sixteen seconds to start a new one. One checkout has at most
-one, named after its Compose project, and two checkouts never share one. Direct `dotnet test` still
-falls back to the per-project Testcontainers fixture path.
+server connection to the test processes. One checkout has at most one, named after its Compose
+project, and two checkouts never share one.
+
+The run stops the container when it ends, whether it passed or failed. It stops it before it
+releases its test-run lock. A stopped container uses no memory. The container itself stays, with
+its warm schema. The next run starts it again in about 5 seconds, which is cheaper than building a
+new one. A failed stop only prints a warning, and the run keeps its own result (backlog 221).
+
+Every container carries two memory limits: a Docker limit of 2560 MiB and
+`MSSQL_MEMORY_LIMIT_MB=2048` for SQL Server. Direct `dotnet test` still falls back to the
+per-project Testcontainers fixture path, and `SqlContainerFixture` gives that container the same
+two limits.
 
 Three things remove the container. `-FreshSql` on `test-fast.ps1` replaces it. A verification the
-script cannot repair replaces it: before a run trusts a container it checks the image, that it is
-running, that it publishes a port, and that it answers a trivial query, and it starts a stopped one
-rather than rebuilding it. Removing the worktree removes it, and
-`scripts/prune-worktree-docker.ps1` reclaims one whose checkout is gone.
+script cannot repair replaces it. Before a run trusts a container, it checks the image, both memory
+limits, that it is running, that it publishes a port, and that it answers a trivial query. It
+starts a stopped container rather than rebuilding it, but a container without the memory limits is
+replaced. Removing the worktree removes it, and `scripts/prune-worktree-docker.ps1` reclaims one
+whose checkout is gone.
 
 ### Every SQL-backed test must be run-independent
 
@@ -271,7 +280,7 @@ Only mixed projects use `Category=Integration` in v1. Whole-project SQL/API suit
 pwsh .\scripts\test-fast.ps1 -Mode E2E
 ```
 
-E2E mode runs `AHKFlowApp.E2E.Tests`. Use it for browser flows, Playwright-covered UI behavior, mobile viewport behavior, and changes to the E2E fixture or published Blazor output. The script prepares the same shared SQL Server container Integration mode uses, and leaves it running when the run ends. `-FreshSql` replaces it here too. The suite runs in four groups at once, and each group names its own database on that one server.
+E2E mode runs `AHKFlowApp.E2E.Tests`. Use it for browser flows, Playwright-covered UI behavior, mobile viewport behavior, and changes to the E2E fixture or published Blazor output. The script prepares the same shared SQL Server container Integration mode uses, and stops it when the run ends. `-FreshSql` replaces it here too. The suite runs in four groups at once, and each group names its own database on that one server.
 
 E2E mode does not test published service-worker caching. The E2E fixture serves the published
 app on `127.0.0.1`. `wwwroot/js/registerServiceWorker.js` turns off service-worker registration
@@ -489,7 +498,7 @@ request.
 pwsh .\scripts\test-fast.ps1 -Mode Coverage
 ```
 
-Coverage mode delegates to `scripts/run-coverage.ps1`. Run it before you mark a PR ready; CI enforces the same coverage + threshold gate on every pull request with at least one changed path that `.github/code-paths-filter.yml` does not exclude. The pre-push hook itself only runs quick checks (an incremental build + the fast slice, and only when the branch changed a path `.github/code-paths-filter.yml` does not exclude, or one of the fifteen scripts under its `coverage-tooling` key — see `scripts/pre-push-quick-checks.ps1`), not this full coverage path. The local coverage script prepares the same shared SQL container Integration mode uses, and leaves it running when the run ends, for the SQL-backed suites. `-FreshSql` is not available in Coverage mode. Coverage mode skips itself when the branch changed no compiled file — see the Gate section above for the condition and the `-Force` switch. `run-coverage.ps1` makes no such check: calling it directly always runs the full slice.
+Coverage mode delegates to `scripts/run-coverage.ps1`. Run it before you mark a PR ready; CI enforces the same coverage + threshold gate on every pull request with at least one changed path that `.github/code-paths-filter.yml` does not exclude. The pre-push hook itself only runs quick checks (an incremental build + the fast slice, and only when the branch changed a path `.github/code-paths-filter.yml` does not exclude, or one of the fifteen scripts under its `coverage-tooling` key — see `scripts/pre-push-quick-checks.ps1`), not this full coverage path. The local coverage script prepares the same shared SQL container Integration mode uses, for the SQL-backed suites, and stops it when the run ends. `-FreshSql` is not available in Coverage mode. Coverage mode skips itself when the branch changed no compiled file — see the Gate section above for the condition and the `-Force` switch. `run-coverage.ps1` makes no such check: calling it directly always runs the full slice.
 
 Each test project runs as its own Slice, through `scripts/slice-runner.common.ps1` (backlog 204).
 `-SlicesAtOnce` sets how many Slices run at the same time. It takes a whole number of at least 1,

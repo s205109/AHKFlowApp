@@ -25,6 +25,15 @@ $script:AhkFlowTestSqlImage = if ([string]::IsNullOrWhiteSpace($env:AHKFLOW_TEST
 }
 $script:AhkFlowTestSqlPassword = 'AHKFlow!Test_2026'
 
+# Backlog 221. Two memory limits, and both are needed. SQL Server 2022 CU14 on cgroup v2 does not
+# size itself to the Docker limit, so without its own limit it grows until Docker stops it. 2048 MB
+# is the minimum Microsoft supports for SQL Server. The Docker limit leaves about 20 percent above
+# it for the rest of the process. tests/AHKFlowApp.TestUtilities/Fixtures/SqlContainerFixture.cs
+# holds the same two numbers, and a case in tests/TestSqlContainerLifecycle.Tests.ps1 keeps the two
+# files equal.
+$script:AhkFlowTestSqlDockerMemoryLimitMiB = 2560
+$script:AhkFlowTestSqlServerMemoryLimitMb = 2048
+
 # Reads one property without assuming it is there. docker inspect leaves fields out, and a caller
 # with Set-StrictMode turned on would throw on a missing property rather than reading it as $null.
 function Get-AhkFlowJsonMember {
@@ -108,7 +117,13 @@ function Get-AhkFlowTestSqlComposeProject {
 # it rather than about one field at a time. Returns $null when the container does not exist.
 function Get-AhkFlowTestSqlContainerState {
     [CmdletBinding()]
-    param([Parameter(Mandatory = $true)][string]$ContainerName)
+    param(
+        [Parameter(Mandatory = $true)][string]$ContainerName,
+        # Backlog 221. Without it, every failed inspect reads as a missing container, which suits the
+        # start: a real Docker failure then fails the build that follows. The stop has no build to
+        # fail, so it asks for a throw on any failure other than docker's 'No such object'.
+        [switch]$ThrowOnDockerError
+    )
 
     # A container that does not exist is the normal case on a first run, and docker says so with a
     # non-zero exit code. PowerShell 7.4 turns that into a terminating error while
@@ -123,7 +138,14 @@ function Get-AhkFlowTestSqlContainerState {
     $ErrorActionPreference = 'Continue'
 
     $output = & docker inspect $ContainerName 2>&1
-    if ($LASTEXITCODE -ne 0) { return $null }
+    if ($LASTEXITCODE -ne 0) {
+        # Missing means docker's own line for this exact name. The phrase inside another error, such
+        # as a Docker context of that name, proves nothing.
+        $missingLine = "Error: No such object: $ContainerName"
+        $isMissing = @($output | Where-Object { ([string]$_).Trim() -ceq $missingLine }).Count -gt 0
+        if ($ThrowOnDockerError -and -not $isMissing) { throw "docker inspect failed: $($output -join [Environment]::NewLine)" }
+        return $null
+    }
 
     # Two steps, for Windows PowerShell 5.1. Its ConvertFrom-Json returns a JSON array as one
     # object, so @() around the pipeline wrapped the whole array as a single element, and every
@@ -144,6 +166,19 @@ function Get-AhkFlowTestSqlContainerState {
         $hostPort = [string](Get-AhkFlowJsonMember -Object $bindings[0] -Name 'HostPort')
     }
 
+    # The two memory limits. Docker reports its own limit in bytes, and 0 when there is none. The
+    # SQL Server limit is an environment entry. Assigned first and wrapped second, for the same
+    # Windows PowerShell 5.1 reason as the inspect result above.
+    $hostConfig = Get-AhkFlowJsonMember -Object $entry -Name 'HostConfig'
+    $memory = Get-AhkFlowJsonMember -Object $hostConfig -Name 'Memory'
+    $memoryBytes = [long]0
+    if ($null -ne $memory) { $memoryBytes = [long]$memory }
+
+    $envValue = Get-AhkFlowJsonMember -Object $config -Name 'Env'
+    # Case-sensitive on purpose: Linux environment names are, so SQL Server ignores any other case.
+    $limitEntry = @($envValue) | Where-Object { $_ -clike 'MSSQL_MEMORY_LIMIT_MB=*' } | Select-Object -First 1
+    $sqlServerLimit = [string]$limitEntry -creplace '^MSSQL_MEMORY_LIMIT_MB=', ''
+
     [pscustomobject]@{
         Id       = [string](Get-AhkFlowJsonMember -Object $entry -Name 'Id')
         Running  = [bool](Get-AhkFlowJsonMember -Object $state -Name 'Running')
@@ -157,6 +192,8 @@ function Get-AhkFlowTestSqlContainerState {
         # agrees between them and cannot tell them apart on its own.
         Repository = [string](Get-AhkFlowJsonMember -Object $labels -Name $script:WorktreeTestSqlRepositoryLabel)
         HostPort = $hostPort
+        MemoryBytes = $memoryBytes
+        SqlServerMemoryLimitMb = $sqlServerLimit
     }
 }
 
@@ -206,13 +243,13 @@ function Assert-AhkFlowTestSqlOwnership {
     }
 }
 
-# Everything a container must prove before a run trusts it: the right image, running, a published
-# port, and an answer to a trivial query. Returns $null when it passes, or a sentence saying what
-# failed.
+# Everything a container must prove before a run trusts it: the right image, both memory limits,
+# running, a published port, and an answer to a trivial query. Returns $null when it passes, or a
+# sentence saying what failed.
 #
-# A stopped container is repaired rather than replaced. Docker Desktop restarting, or the machine
-# rebooting, leaves a good container in the exited state, and removing it would throw away the warm
-# schema this reuse exists to keep.
+# A stopped container is repaired rather than replaced. Every run stops its container when it ends
+# (backlog 221), and Docker Desktop restarting or the machine rebooting stops it too. Removing a
+# good stopped container would throw away the warm schema this reuse exists to keep.
 #
 # Nothing here covers a container that dies during a run. That boundary is deliberate: recovering
 # would mean rebuilding the databases the run had already migrated and restarting the tests that
@@ -233,6 +270,19 @@ function Test-AhkFlowTestSqlContainer {
     # The image comes first. Restarting a container built from the wrong image fixes nothing.
     if ($State.Image -ne $script:AhkFlowTestSqlImage) {
         return "it was built from image '$($State.Image)' and this run expects '$script:AhkFlowTestSqlImage'"
+    }
+
+    # The two memory limits come next, for the same reason: restarting a container built without
+    # them fixes nothing. Every container built before backlog 221 lacks both, so this check
+    # replaces it once, on the first run after the change.
+    $expectedMemoryBytes = [long]$script:AhkFlowTestSqlDockerMemoryLimitMiB * 1MB
+    if ($State.MemoryBytes -ne $expectedMemoryBytes) {
+        return "it has a Docker memory limit of $($State.MemoryBytes) bytes and this run expects $expectedMemoryBytes"
+    }
+
+    $expectedSqlServerLimit = [string]$script:AhkFlowTestSqlServerMemoryLimitMb
+    if ($State.SqlServerMemoryLimitMb -ne $expectedSqlServerLimit) {
+        return "it has MSSQL_MEMORY_LIMIT_MB '$($State.SqlServerMemoryLimitMb)' and this run expects '$expectedSqlServerLimit'"
     }
 
     # Scoped the same way Get-AhkFlowTestSqlContainerState scopes it: a failed 'docker start' is an
@@ -317,6 +367,10 @@ function New-AhkFlowTestSqlContainer {
         "MSSQL_SA_PASSWORD=$script:AhkFlowTestSqlPassword",
         '--env',
         'MSSQL_PID=Developer',
+        '--env',
+        "MSSQL_MEMORY_LIMIT_MB=$script:AhkFlowTestSqlServerMemoryLimitMb",
+        '--memory',
+        "$($script:AhkFlowTestSqlDockerMemoryLimitMiB)m",
         '--publish',
         '127.0.0.1::1433',
         $script:AhkFlowTestSqlImage
@@ -361,6 +415,26 @@ function New-AhkFlowTestSqlResult {
     }
 }
 
+# Which Reused test server a checkout owns: its Compose project, its container name and its clone.
+# Start-AhkFlowTestSqlContainer and Stop-AhkFlowReusedTestServer both call this, so the stop names
+# the container exactly the way the start does.
+function Get-AhkFlowReusedTestServerIdentity {
+    [CmdletBinding()]
+    param([string]$RepoRoot)
+
+    # An empty RepoRoot means the checkout this script lives in. Resolved once, so the project and
+    # the clone always come from the same root.
+    if ([string]::IsNullOrWhiteSpace($RepoRoot)) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
+
+    $composeProject = Get-AhkFlowTestSqlComposeProject -RepoRoot $RepoRoot
+
+    [pscustomobject]@{
+        ComposeProject = $composeProject
+        ContainerName  = Get-WorktreeTestSqlContainerName -ComposeProject $composeProject
+        RepositoryId   = Get-WorktreeRepositoryId -RepoRoot $RepoRoot
+    }
+}
+
 function Start-AhkFlowTestSqlContainer {
     [CmdletBinding()]
     param(
@@ -393,7 +467,7 @@ function Start-AhkFlowTestSqlContainer {
             }
         }
         catch {
-            Stop-AhkFlowTestSqlContainer -ContainerName $containerName
+            Remove-AhkFlowTestSqlContainer -ContainerName $containerName
             throw
         }
 
@@ -402,14 +476,10 @@ function Start-AhkFlowTestSqlContainer {
         return (New-AhkFlowTestSqlResult -State $state -ContainerName $containerName -Reused $false -Stopwatch $stopwatch)
     }
 
-    $composeProject = Get-AhkFlowTestSqlComposeProject -RepoRoot $RepoRoot
-    $containerName = Get-WorktreeTestSqlContainerName -ComposeProject $composeProject
-
-    # Resolved once, and used by every ownership check and every removal below. An empty RepoRoot
-    # means the checkout this script lives in, which is the same default Get-AhkFlowTestSqlComposeProject
-    # applies above.
-    $repositoryRoot = if ([string]::IsNullOrWhiteSpace($RepoRoot)) { Split-Path -Parent $PSScriptRoot } else { $RepoRoot }
-    $repositoryId = Get-WorktreeRepositoryId -RepoRoot $repositoryRoot
+    $identity = Get-AhkFlowReusedTestServerIdentity -RepoRoot $RepoRoot
+    $composeProject = $identity.ComposeProject
+    $containerName = $identity.ContainerName
+    $repositoryId = $identity.RepositoryId
 
     # -Fresh must leave a new container behind or stop the run. Two things would break that if the
     # removal happened first and unchecked. A container carrying this name that this script did not
@@ -531,20 +601,65 @@ function Wait-AhkFlowTestSqlReady {
     throw "Shared SQL test container '$ContainerName' did not become ready within $TimeoutSeconds seconds. Last sqlcmd output: $lastOutput$([Environment]::NewLine)Docker logs:$([Environment]::NewLine)$($logs -join [Environment]::NewLine)"
 }
 
+# Stops the Reused test server of one checkout, so it gives its memory back between runs. The
+# container stays, with its warm schema, and the next run starts it again.
+#
+# scripts/test-fast.ps1, scripts/run-coverage.ps1 and scripts/measure-test-modes.ps1 call this in
+# their finally blocks, before they release their Lanes and the test-run lock. So it never throws:
+# a failure only warns, and the run keeps its own result.
+#
+# Nothing is stopped by name alone. The function runs the full ownership check and stops the
+# container by the ID it inspected. A missing or stopped container has no memory to free, so the
+# function then does nothing and prints nothing. Any other inspect failure, such as a Docker daemon
+# that does not answer, proves nothing about the server, so it warns.
+function Stop-AhkFlowReusedTestServer {
+    [CmdletBinding()]
+    param([string]$RepoRoot)
+
+    # The two preferences every docker function in this file scopes, for the same reasons. The
+    # third one is for the caller: a run started with -WarningAction Stop would otherwise turn the
+    # warning below into a throw.
+    $PSNativeCommandUseErrorActionPreference = $false
+    $ErrorActionPreference = 'Continue'
+    $WarningPreference = 'Continue'
+
+    $containerName = ''
+    try {
+        if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { return }
+
+        $identity = Get-AhkFlowReusedTestServerIdentity -RepoRoot $RepoRoot
+        $containerName = $identity.ContainerName
+
+        $state = Get-AhkFlowTestSqlContainerState -ContainerName $containerName -ThrowOnDockerError
+        if (-not $state -or -not $state.Running) { return }
+
+        Assert-AhkFlowTestSqlOwnership -ContainerName $containerName -State $state -ComposeProject $identity.ComposeProject -RepositoryId $identity.RepositoryId
+
+        $output = & docker stop $state.Id 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            throw "docker stop failed: $($output -join [Environment]::NewLine)"
+        }
+    }
+    catch {
+        $subject = if ($containerName) { "The test SQL server '$containerName'" } else { 'The test SQL server' }
+        Write-Warning "$subject was not stopped, so it may still hold its memory: $($_.Exception.Message)"
+    }
+}
+
 # Removes one container by name. A throwaway container carries no ownership labels, so a caller
 # that owns one passes no -ExpectedProject, and the removal runs on the name alone.
 #
 # scripts/measure-tests.ps1 calls this. It removes the throwaway container it built with
 # -Ephemeral. This file calls it too, inside Start-AhkFlowTestSqlContainer, to remove an ephemeral
-# container that failed its own verification.
+# container that failed its own verification. It removes only throwaway containers.
 #
-# scripts/test-fast.ps1, scripts/run-coverage.ps1, and scripts/measure-test-modes.ps1 no longer
-# call this function. Each of them shares one container between runs. Each leaves that container
-# running when it finishes. Nothing they do removes it by name.
+# scripts/test-fast.ps1, scripts/run-coverage.ps1 and scripts/measure-test-modes.ps1 never call
+# this function. They share one Reused test server between runs, and they call
+# Stop-AhkFlowReusedTestServer instead, which stops it and keeps it.
 #
 # -ExpectedProject stays optional, so a future caller can ask for that check without breaking one
 # that does not.
-function Stop-AhkFlowTestSqlContainer {
+function Remove-AhkFlowTestSqlContainer {
     [CmdletBinding()]
     param(
         [string]$ContainerName,

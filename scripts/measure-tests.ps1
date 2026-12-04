@@ -340,7 +340,7 @@ try {
 finally {
     $env:AHKFLOW_TEST_SQL_CONNECTION_STRING = $previousSharedSqlConnectionString
     if ($sharedSqlContainer) {
-        Stop-AhkFlowTestSqlContainer -ContainerName $sharedSqlContainer.ContainerName
+        Remove-AhkFlowTestSqlContainer -ContainerName $sharedSqlContainer.ContainerName
     }
 
     Pop-Location

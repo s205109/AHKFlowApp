@@ -207,8 +207,8 @@ function Add-CallLine([string] $Path, [string] $Line) {
 Add-CallLine (Join-Path $stubFolder 'docker-calls.txt') ($args -join ' ')
 
 # The shapes Start-AhkFlowTestSqlContainer needs. 'inspect' answers one blob carrying every field
-# the verification reads: the id, the running state, the image, the three ownership labels, and the
-# published port. A non-zero exit from 'inspect' means the container does not exist, which is how
+# the verification reads: the id, the running state, the image, both memory limits, the three
+# ownership labels, and the published port. A non-zero exit from 'inspect' means the container does not exist, which is how
 # the script decides to build one.
 #
 # Both ownership labels are read from files the fixture writes, and the fixture asks the real
@@ -224,9 +224,16 @@ switch ($args[0]) {
         # The repository label is a Windows path, so every separator in it has to be escaped before
         # it goes into JSON.
         $repositoryJson = $repository.Replace('\', '\\').Replace('"', '\"')
+        # A case writes wrong-image.txt to make verification fail, which is the way to make the
+        # start throw after the container exists.
+        $image = 'mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04'
+        $wrongImagePath = Join-Path $stubFolder 'wrong-image.txt'
+        if (Test-Path -LiteralPath $wrongImagePath) { $image = (Get-Content -LiteralPath $wrongImagePath -Raw).Trim() }
         Write-Output ('[{"Id":"stubcontainerid0000000000000000000000000000000000000000000000000000",' +
             '"State":{"Running":true},' +
-            '"Config":{"Image":"mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04",' +
+            '"HostConfig":{"Memory":2684354560},' +
+            '"Config":{"Image":"' + $image + '",' +
+            '"Env":["ACCEPT_EULA=Y","MSSQL_MEMORY_LIMIT_MB=2048"],' +
             '"Labels":{"com.ahkflowapp.role":"test-sql","com.ahkflowapp.compose-project":"' + $project + '"' +
             ',"com.ahkflowapp.repository":"' + $repositoryJson + '"}},' +
             '"NetworkSettings":{"Ports":{"1433/tcp":[{"HostIp":"127.0.0.1","HostPort":"14399"}]}}}]')
@@ -234,6 +241,28 @@ switch ($args[0]) {
     }
     'ps' { exit 0 }
     'start' { exit 0 }
+    'stop' {
+        # Backlog 221. What the run still holds when it stops the server. The owner file says
+        # whether it holds the test-run lock, for the reason the dotnet stub gives. With a Lane
+        # pool, the count is the Lane files another process holds open, the same test
+        # Test-AhkFlowLaneFileHeld makes, written out here so the stub loads nothing it tests.
+        $owner = Test-Path -LiteralPath (Join-Path (Split-Path -Parent $stubFolder) '.test-run.lock.owner')
+        Add-CallLine (Join-Path $stubFolder 'stop-owner.txt') ([string] $owner)
+        if (-not [string]::IsNullOrWhiteSpace($env:AHKFLOW_TEST_LANES_ROOT)) {
+            $held = 0
+            foreach ($lane in @(Get-ChildItem -LiteralPath $env:AHKFLOW_TEST_LANES_ROOT -Filter 'lane-*.lock' -File)) {
+                try { [System.IO.File]::Open($lane.FullName, 'OpenOrCreate', 'ReadWrite', 'None').Dispose() }
+                catch { $held++ }
+            }
+            Add-CallLine (Join-Path $stubFolder 'stop-lanes.txt') ([string] $held)
+        }
+        $stopExitPath = Join-Path $stubFolder 'stop-exit.txt'
+        if (Test-Path -LiteralPath $stopExitPath) {
+            Write-Output 'stub docker: refused to stop'
+            exit ([int] (Get-Content -LiteralPath $stopExitPath -Raw).Trim())
+        }
+        exit 0
+    }
     'exec' { exit 0 }
     'logs' { Write-Output 'stub docker logs'; exit 0 }
     'rm' { exit 0 }
@@ -824,6 +853,9 @@ Invoke-TestCase 'A failing Integration Slice does not stop the others, and the r
         Assert-True ($result.ExitCode -ne 0) "Expected a failure. Output: $($result.Output)"
         Assert-True (@(Get-StubCall $root | Where-Object { $_.StartsWith('test ') }).Count -eq 4) 'Not every Slice ran.'
         Assert-True ($result.Output.Contains('dotnet test failed for: AHKFlowApp.API.Tests, AHKFlowApp.Infrastructure.Tests.')) "Output: $($result.Output)"
+        # Backlog 221. A failing test still stops the server.
+        $stops = @(Get-StubCall $root 'docker-calls.txt' | Where-Object { $_.StartsWith('stop ') })
+        Assert-True ($stops.Count -eq 1) "A failing run must still stop the server once. Docker calls: $((Get-StubCall $root 'docker-calls.txt') -join ' | ')"
     }
     finally { Remove-CoverageFixture -Root $root }
 }
@@ -945,6 +977,86 @@ Invoke-TestCase 'Cancellation releases Lane and checkout ownership in a survivin
     $root = New-CoverageFixture
     try { Test-DotnetLaneCancellation -Root $root -ScriptName 'run-coverage.ps1' }
     finally { Remove-CoverageFixture $root }
+}
+
+Invoke-TestCase 'A run stops the server under the lock after a failed start, and a refused stop keeps the run result' {
+    # Backlog 221. Each script that prepares the server stops it in its finally block, before it
+    # releases its Lanes and the test-run lock. A start that throws after the container runs must
+    # still stop it. A refused stop only warns, so the run keeps its own result.
+    $rowFailures = New-Object System.Collections.Generic.List[string]
+
+    function Assert-StoppedUnderLock {
+        param([string] $Root, [string] $Row)
+        $stops = @(Get-StubCall $Root 'docker-calls.txt' | Where-Object { $_.StartsWith('stop stubcontainerid') })
+        Assert-True ($stops.Count -eq 1) "${Row}: expected one docker stop by the inspected ID. Docker calls: $((Get-StubCall $Root 'docker-calls.txt') -join ' | ')"
+        $owners = @(Get-StubCall $Root 'stop-owner.txt')
+        Assert-True ($owners.Count -ge 1 -and @($owners | Where-Object { $_ -ne 'True' }).Count -eq 0) "${Row}: the stop must run while the lock is held. Owner at stop: $($owners -join ', ')"
+        Assert-True (-not (Test-Path -LiteralPath (Get-AhkFlowTestRunLockOwnerPath -RepoRoot $Root))) "${Row}: the lock owner file must be gone after the run."
+    }
+
+    $rows = @(
+        @{ Name = 'Failed start, Integration'; Body = {
+                param($root)
+                Add-IntegrationProject $root
+                Set-StubMarker $root 'wrong-image.txt' 'mcr.microsoft.com/mssql/server:2022-latest'
+                $result = Invoke-IntegrationRun $root
+                Assert-True ($result.ExitCode -ne 0) "Failed start, Integration: expected a failure. Output: $($result.Output)"
+                Assert-True ($result.Output.Contains('failed verification')) "Failed start, Integration: the output must name the failed verification. Output: $($result.Output)"
+            }
+        },
+        @{ Name = 'Failed start, Coverage'; Body = {
+                param($root)
+                Set-StubMarker $root 'wrong-image.txt' 'mcr.microsoft.com/mssql/server:2022-latest'
+                $result = Invoke-CoverageRun -Root $root
+                Assert-True ($result.ExitCode -ne 0) "Failed start, Coverage: expected a failure. Output: $($result.Output)"
+                Assert-True ($result.Output.Contains('failed verification')) "Failed start, Coverage: the output must name the failed verification. Output: $($result.Output)"
+            }
+        },
+        @{ Name = 'Refused stop, passing Coverage run'; Body = {
+                param($root)
+                Set-StubMarker $root 'stop-exit.txt' '1'
+                $pool = New-PinnedLanePool 4
+                try {
+                    $result = Use-LaneEnvironment -Value @{ AHKFLOW_TEST_LANES_ROOT = $pool.Root; AHKFLOW_TEST_LANES_HOLDER = '  ' } -Body {
+                        Invoke-CoverageRun -Root $root
+                    }
+                    Assert-True ($result.ExitCode -eq 0) "Refused stop, passing run: expected exit code 0, got $($result.ExitCode). Output: $($result.Output)"
+                    Assert-True ($result.Output.Contains('was not stopped')) "Refused stop, passing run: the output must warn. Output: $($result.Output)"
+                    # The pin holds lane-99, so more than 1 means the run still held a Lane of its
+                    # own when docker stop ran. And none once the run has ended.
+                    $lanes = @(Get-StubCall $root 'stop-lanes.txt')
+                    Assert-True ($lanes.Count -eq 1 -and [int] $lanes[0] -gt 1) "Refused stop, passing run: the run must still hold a Lane at the stop. Held at stop: $($lanes -join ', ')"
+                    $after = Get-RunLaneCount $pool
+                    Assert-True ($after -eq 0) "Refused stop, passing run: the run must release its Lanes. Still held: $after"
+                }
+                finally { Remove-PinnedLanePool $pool }
+            }
+        },
+        @{ Name = 'Refused stop, failing Integration run'; Body = {
+                param($root)
+                Add-IntegrationProject $root
+                Set-StubMarker $root 'fail-projects.txt' 'AHKFlowApp.API.Tests'
+                Set-StubMarker $root 'stop-exit.txt' '1'
+                $result = Invoke-IntegrationRun $root
+                Assert-True ($result.ExitCode -ne 0) "Refused stop, failing run: expected a failure. Output: $($result.Output)"
+                Assert-True ($result.Output.Contains('dotnet test failed for: AHKFlowApp.API.Tests')) "Refused stop, failing run: the output must name the failing project. Output: $($result.Output)"
+                Assert-True ($result.Output.Contains('was not stopped')) "Refused stop, failing run: the output must warn. Output: $($result.Output)"
+            }
+        }
+    )
+
+    # Every row runs, and every failure is reported, so one broken row cannot hide another.
+    foreach ($row in $rows) {
+        $root = New-CoverageFixture
+        try {
+            & $row.Body $root
+            Assert-StoppedUnderLock -Root $root -Row $row.Name
+        }
+        catch { $rowFailures.Add($_.Exception.Message) }
+        finally { Remove-CoverageFixture -Root $root }
+    }
+
+    Assert-True ($rowFailures.Count -eq 0) ($rowFailures -join [Environment]::NewLine)
 }
 
 if ($script:Failures.Count -gt 0) {

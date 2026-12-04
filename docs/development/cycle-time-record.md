@@ -1851,3 +1851,10 @@ After the reverts, every case of the four suites that the commits changed passed
 - Backlog 220, "Show a test host crash next to a failing test in a Slice", on the branch
   `fix/wt-show-a-test-host-crash-next-to-b556987e`. In the Integration and Coverage Modes, a
   failing test hides a test host crash in the same Slice (D9). This item did not change that.
+
+## Free the memory of the test SQL container (backlog 221)
+
+From this change on, every SQL-backed test run stops its SQL Server container when it ends. So
+every SQL-backed figure measured after it includes the restart of a stopped server, about 5 s on
+BARTM16. Figures measured before it started from a running server. Nothing compares older figures
+with newer ones automatically, so compare them by hand only with this difference in mind.

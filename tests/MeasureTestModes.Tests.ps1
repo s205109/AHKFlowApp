@@ -140,9 +140,17 @@ function Start-AhkFlowTestSqlContainer {
     }
 }
 
-function Stop-AhkFlowTestSqlContainer {
+function Remove-AhkFlowTestSqlContainer {
     param([string]$ContainerName)
-    Add-Content -LiteralPath $script:FakeSqlLog -Value "stop $ContainerName"
+    Add-Content -LiteralPath $script:FakeSqlLog -Value "remove $ContainerName"
+}
+
+# Logs whether the run still holds the test-run lock when it stops the server. The owner file, not
+# .test-run.lock, for the reason the dotnet stub gives.
+function Stop-AhkFlowReusedTestServer {
+    param([string]$RepoRoot)
+    $owner = Test-Path -LiteralPath (Join-Path $RepoRoot '.test-run.lock.owner')
+    Add-Content -LiteralPath $script:FakeSqlLog -Value "server-stop owner=$owner"
 }
 '@
 
@@ -708,7 +716,7 @@ Invoke-TestCase 'The report names the spread and how old the build was' {
     finally { Remove-HarnessFixture -Root $root }
 }
 
-Invoke-TestCase 'Soak mode prepares one container for the whole soak and leaves it running' {
+Invoke-TestCase 'Soak mode prepares one container for the whole soak and stops it once, before it releases the lock' {
     $root = New-HarnessFixture
     try {
         $result = Invoke-Harness -Root $root -Arguments @('-Soak', 'tests/FakeProject', '-Runs', '3', '-NoBuild')
@@ -716,15 +724,22 @@ Invoke-TestCase 'Soak mode prepares one container for the whole soak and leaves 
 
         $sql = @(Get-Content -LiteralPath (Join-Path $root 'sql-calls.txt'))
         $started = @($sql | Where-Object { $_ -like 'start *' })
-        $stopped = @($sql | Where-Object { $_ -like 'stop *' })
+        $removed = @($sql | Where-Object { $_ -like 'remove *' })
 
         # One start for three repetitions. Backlog 133: every SQL-backed test drops the database it
-        # needs empty, so run two meets a warm server the way a real second run does.
+        # needs empty, so run two meets a warm schema the way a real second run does. A real second
+        # run also restarts the server, because each run stops it (backlog 221). The soak does not.
         Assert-True ($started.Count -eq 1) "Expected 1 container start, got $($started.Count). Log: $($sql -join ' | ')"
 
-        # And no stop at all. A soak that removed its container would hide the very state the
+        # And no removal at all. A soak that removed its container would hide the very state the
         # reuse exists to soak.
-        Assert-True ($stopped.Count -eq 0) "Expected no container stop, got $($stopped.Count). Log: $($sql -join ' | ')"
+        Assert-True ($removed.Count -eq 0) "Expected no container removal, got $($removed.Count). Log: $($sql -join ' | ')"
+
+        # Backlog 221. One stop, after the last repetition, while the soak still holds the lock. A
+        # stop after the release could stop a server another run has just started to use.
+        $serverStops = @($sql | Where-Object { $_ -like 'server-stop *' })
+        Assert-True ($serverStops.Count -eq 1 -and $serverStops[0] -eq 'server-stop owner=True') `
+            "Expected one server stop under the lock. Log: $($sql -join ' | ')"
 
         # The same run holds the lock for every repetition. Backlog 201 merged that check here.
         $signals = @(Get-Content -LiteralPath (Join-Path $root 'stub\signals.txt'))
