@@ -30,3 +30,14 @@ Outside review round 1 of 1c362a8e, two required correctness findings, both CONF
 - Closing: Verify. The artifact is tests/TestSqlContainerLifecycle.Tests.ps1 (daemon-error row, lowercase-limit shape).
 - Closing: Document. All four acceptance boxes stay true. Nothing to document: testing-workflow.md already says a failed stop only warns.
 - Gate green at 174cde51: Release build 0 errors, dotnet format clean, 75 of 75 PowerShell suites, Coverage passed with every threshold met, git diff --check clean.
+
+## Failure edge to 4-execute (2026-12-04)
+
+**Red evidence:**
+
+```
+Outside review round 2 of a863ba11, one required correctness finding, CONFIRMED. Get-AhkFlowTestSqlContainerState -ThrowOnDockerError treats any inspect failure whose text contains 'No such object' as a missing container. With DOCKER_CONTEXT set to a context named 'No such object', docker exits 1 with 'context "No such object": context not found', and Stop-AhkFlowReusedTestServer prints no warning.
+```
+
+**Recovery task:** R3: a failed inspect counts as a missing container only when one output line is exactly 'Error: No such object: <container name>'; the stub's missing shape prints the name, and a new row with the phrase in an unrelated error expects a warning and no docker stop.
+
