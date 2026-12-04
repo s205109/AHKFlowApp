@@ -29,3 +29,4 @@ Outside review round 1 of 1c362a8e, two required correctness findings, both CONF
 - Closing: Simplify. Nothing to simplify: the fix adds one switch and two comparison operators.
 - Closing: Verify. The artifact is tests/TestSqlContainerLifecycle.Tests.ps1 (daemon-error row, lowercase-limit shape).
 - Closing: Document. All four acceptance boxes stay true. Nothing to document: testing-workflow.md already says a failed stop only warns.
+- Gate green at 174cde51: Release build 0 errors, dotnet format clean, 75 of 75 PowerShell suites, Coverage passed with every threshold met, git diff --check clean.
