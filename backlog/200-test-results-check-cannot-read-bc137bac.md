@@ -44,9 +44,9 @@ put the whole run's console output there.
 
 Most of those lines are `Microsoft.AspNetCore.Hosting.Diagnostics[1]`, `[2]` and
 `StaticFileMiddleware[2]`. That `category[event id]` form is the default console logger. The
-SPA host builds with `WebApplication.CreateBuilder()` and sets no log filter
-(`tests/AHKFlowApp.E2E.Tests/Fixtures/SpaHost.cs:20`, "WebApplicationBuilder builder =
-WebApplication.CreateBuilder();"). Each app boot asks for about 1 000 `_framework` files, so
+SPA host builds with `WebApplication.CreateBuilder()`, and before this fix it set no log filter:
+(`tests/AHKFlowApp.E2E.Tests/Fixtures/SpaHost.cs:23`, "WebApplicationBuilder builder = WebApplication.CreateBuilder();").
+Each app boot asks for about 1 000 `_framework` files, so
 each new E2E test that boots the app adds to the total. PR #453 added one, and that crossed
 10 MB.
 
