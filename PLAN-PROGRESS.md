@@ -19,7 +19,7 @@ Plan: docs/superpowers/plans/2026-12-03-free-the-test-sql-memory-plan-221.md (fr
 **Red evidence:**
 
 ```
-Outside review round 1 of 1c362a8e, two required correctness findings, both CONFIRMED. (1) scripts/test-sql-container.common.ps1:135 returns null for any non-zero docker inspect exit, and :619 then returns silently, so a daemon error skips the stop with no warning; docker prints 'Error: No such object: <name>' only for a missing container. (2) scripts/test-sql-container.common.ps1:165-166 match case-insensitively: 'mssql_memory_limit_mb=2048' -like 'MSSQL_MEMORY_LIMIT_MB=*' returns True (introduced in 4101a869; the old StartsWith returned False).
+Outside review round 1 of 1c362a8e, two required correctness findings, both CONFIRMED. (1) Get-AhkFlowTestSqlContainerState returns null for any non-zero docker inspect exit, and Stop-AhkFlowReusedTestServer then returns silently, so a daemon error skips the stop with no warning; docker prints 'Error: No such object: <name>' only for a missing container. (2) the state reader's MSSQL_MEMORY_LIMIT_MB match is case-insensitive: 'mssql_memory_limit_mb=2048' -like 'MSSQL_MEMORY_LIMIT_MB=*' returns True (introduced in 4101a869; the old StartsWith returned False).
 ```
 
 **Recovery task:** R1: the stop warns when docker inspect fails for any reason other than a missing container (switch on Get-AhkFlowTestSqlContainerState, used only by Stop-AhkFlowReusedTestServer), with a daemon-error row in TestSqlContainerLifecycle.Tests.ps1. R2: the SQL Server limit is read case-sensitively (-clike, -creplace), with a lowercase-only entry in the limit case.
