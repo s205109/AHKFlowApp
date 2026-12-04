@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Logging;
 using Yarp.ReverseProxy.Forwarder;
 
 namespace AHKFlowApp.E2E.Tests.Fixtures;
@@ -13,6 +14,8 @@ public sealed class SpaHost : IAsyncDisposable
     private readonly WebApplication _app;
     public string BaseUrl { get; }
 
+    internal ILoggerFactory LoggerFactory => _app.Services.GetRequiredService<ILoggerFactory>();
+
     private SpaHost(WebApplication app, string baseUrl) { _app = app; BaseUrl = baseUrl; }
 
     public static async Task<SpaHost> StartAsync(string publishedWwwroot, HttpMessageInvoker apiInvoker, string apiBaseUrl)
@@ -20,6 +23,12 @@ public sealed class SpaHost : IAsyncDisposable
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddHttpForwarder();
+
+        // Each request writes Information lines, and VSTest keeps the whole run's console output
+        // in one run-level StdOut node of the .trx file. That node must stay under the 10 MB
+        // limit of the Test Results reporter (backlog 200). Warning and higher still print.
+        builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+        builder.Logging.AddFilter("Yarp", LogLevel.Warning);
 
         WebApplication app = builder.Build();
         IHttpForwarder forwarder = app.Services.GetRequiredService<IHttpForwarder>();
