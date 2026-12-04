@@ -22,9 +22,11 @@ test passes, so that a red check always means a failing test.
 
 ## Acceptance criteria
 
-- [ ] The `Test Results` check reads every `.trx` file that CI writes, with no parse error.
-  CI evidence pending: needs the `Test Results` run on the pushed Execute revision. Task 3 of
-  the plan records it.
+- [x] The `Test Results` check reads every `.trx` file that CI writes, with no parse error.
+  CI run `47288704981` on `4dbf7c1e159b525a8ee353d1ada7496bc8921a69` ended green. The check
+  concluded `success` with the title "All 4 072 tests pass in 8m 19s", and its summary reads
+  `9 files` and `4 073 runs`. The same run's log gives `e2e=98`, `sum=4073` and `files=9`, so
+  the reporter read every report, the E2E one included.
 - [x] The root cause, meaning which test writes the long text node, is written into this item.
 - [x] The largest StdOut node in a local E2E `.trx` file is well under 10 MB.
 - [x] The E2E hosts still write `Warning` and higher log lines, so a failing test still shows
