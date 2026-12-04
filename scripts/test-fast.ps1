@@ -21,7 +21,7 @@ param(
     # Integration and E2E modes only. Removes the checkout's SQL test container and builds a new
     # one, so the run starts from an empty server. Every other run reuses the container the last
     # one left, which keeps the schema warm. A run stops the container when it ends, so the next
-    # run starts the stopped server again in 5 to 8 seconds. Building a new one takes 10 to 16.
+    # run starts the stopped server again in about 5 seconds. Building a new one takes about 10.
     [switch]$FreshSql,
 
     # Coverage mode only. Runs the slice even when the filter excludes every changed path.

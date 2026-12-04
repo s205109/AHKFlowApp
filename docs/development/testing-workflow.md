@@ -231,7 +231,7 @@ project, and two checkouts never share one.
 
 The run stops the container when it ends, whether it passed or failed. It stops it before it
 releases its test-run lock. A stopped container uses no memory. The container itself stays, with
-its warm schema. The next run starts it again in 5 to 8 seconds, which is cheaper than building a
+its warm schema. The next run starts it again in about 5 seconds, which is cheaper than building a
 new one. A failed stop only prints a warning, and the run keeps its own result (backlog 221).
 
 Every container carries two memory limits: a Docker limit of 2560 MiB and

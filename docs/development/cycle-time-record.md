@@ -1855,6 +1855,6 @@ After the reverts, every case of the four suites that the commits changed passed
 ## Free the memory of the test SQL container (backlog 221)
 
 From this change on, every SQL-backed test run stops its SQL Server container when it ends. So
-every SQL-backed figure measured after it includes the restart of a stopped server, 5 to 8 s on
+every SQL-backed figure measured after it includes the restart of a stopped server, about 5 s on
 BARTM16. Figures measured before it started from a running server. Nothing compares older figures
 with newer ones automatically, so compare them by hand only with this difference in mind.
