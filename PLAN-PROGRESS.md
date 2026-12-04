@@ -1,2 +1,6 @@
 - Task 1: done at 639cd51e. Tests: pass (E2E 98/98, largest trx text node 244 138). Deferrals: none.
 - Task 2: done at 595d465d. Tests: n/a (item file only). Deferrals: box 1 waits on CI, Task 3.
+- Simplify: nothing to simplify.
+- Verify: SpaHostTests RED then GREEN; full E2E 98/98; largest trx text node 244 138.
+- Document: boxes 2-4 ticked, box 1 pending CI (Task 3); nothing else to document.
+- Gate green at c31bd3f9.
