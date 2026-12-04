@@ -23,9 +23,11 @@ test passes, so that a red check always means a failing test.
 ## Acceptance criteria
 
 - [ ] The `Test Results` check reads every `.trx` file that CI writes, with no parse error.
-- [ ] The root cause, meaning which test writes the long text node, is written into this item.
-- [ ] The largest StdOut node in a local E2E `.trx` file is well under 10 MB.
-- [ ] The E2E hosts still write `Warning` and higher log lines, so a failing test still shows
+  CI evidence pending: needs the `Test Results` run on the pushed Execute revision. Task 3 of
+  the plan records it.
+- [x] The root cause, meaning which test writes the long text node, is written into this item.
+- [x] The largest StdOut node in a local E2E `.trx` file is well under 10 MB.
+- [x] The E2E hosts still write `Warning` and higher log lines, so a failing test still shows
   real problems.
 
 ## Out of scope
@@ -53,6 +55,11 @@ The check was green again on PRs #484 to #500, with about 4 070 tests. A local r
 limit. In that run the node was the run-level `TestRun/ResultSummary/Output/StdOut`, not one
 test's StdOut. Of its 38 875 console logger header lines, 37 939 were
 `info Microsoft.AspNetCore.*`. The plan holds the full counts.
+
+So the source is the SPA host's default console logger, and the node is the run-level StdOut.
+The fix filters `Microsoft.AspNetCore` and `Yarp` in the SPA host to `Warning` and higher. A
+local run on 2026-12-04 with the fix passed all 98 E2E tests. Its largest text node was
+244 138 characters, against 9 784 440 before the fix.
 
 ## Notes / dependencies
 
