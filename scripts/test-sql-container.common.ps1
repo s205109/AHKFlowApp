@@ -139,8 +139,11 @@ function Get-AhkFlowTestSqlContainerState {
 
     $output = & docker inspect $ContainerName 2>&1
     if ($LASTEXITCODE -ne 0) {
-        $message = $output -join [Environment]::NewLine
-        if ($ThrowOnDockerError -and $message -notmatch 'No such object') { throw "docker inspect failed: $message" }
+        # Missing means docker's own line for this exact name. The phrase inside another error, such
+        # as a Docker context of that name, proves nothing.
+        $missingLine = "Error: No such object: $ContainerName"
+        $isMissing = @($output | Where-Object { ([string]$_).Trim() -ceq $missingLine }).Count -gt 0
+        if ($ThrowOnDockerError -and -not $isMissing) { throw "docker inspect failed: $($output -join [Environment]::NewLine)" }
         return $null
     }
 

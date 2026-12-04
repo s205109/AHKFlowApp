@@ -222,7 +222,8 @@ switch ($args[0]) {
     }
     'inspect' {
         switch (Get-NextInspectShape) {
-            'missing'      { Write-Output 'Error: No such object'; exit 1 }
+            # Docker's own line for a missing container names it, and only this line means missing.
+            'missing'      { Write-Output "Error: No such object: $($args[1])"; exit 1 }
             'healthy'      { Write-InspectJson -Running $true  -Image $image -Role 'test-sql' -Project $project -HostPort '14399' -Repository $repository; exit 0 }
             'stopped'      { Write-InspectJson -Running $false -Image $image -Role 'test-sql' -Project $project -HostPort '14399' -Repository $repository; exit 0 }
             'noport'       { Write-InspectJson -Running $true  -Image $image -Role 'test-sql' -Project $project -HostPort '' -Repository $repository; exit 0 }
@@ -251,7 +252,9 @@ switch ($args[0]) {
             'lowersqllimit' { Write-InspectJson -Running $false -Image $image -Role 'test-sql' -Project $project -HostPort '14399' -Repository $repository -SqlServerLimitKey 'mssql_memory_limit_mb'; exit 0 }
             # Docker cannot answer at all. Only 'No such object' says the container is missing.
             'daemondown'   { Write-Output 'Cannot connect to the Docker daemon at npipe:////./pipe/docker_engine. Is the docker daemon running?'; exit 1 }
-            default        { Write-Output 'Error: No such object'; exit 1 }
+            # An unrelated error that only contains the phrase, from a Docker context of that name.
+            'phraseelsewhere' { Write-Output 'Failed to initialize: unable to resolve docker endpoint: context "No such object": context not found'; exit 1 }
+            default        { Write-Output "Error: No such object: $($args[1])"; exit 1 }
         }
     }
     'ps' {
@@ -546,6 +549,15 @@ Invoke-TestCase 'The stop acts only on an owned server, by its ID, and a failure
         Assert-True ($out -match 'was not stopped') "Docker error: the warning must say the server was not stopped. Got: $out"
         Assert-True ($out -match 'Cannot connect to the Docker daemon') "Docker error: the warning must carry docker's message. Got: $out"
         Assert-True ((Get-DockerCallCount -Root $root -Verb 'stop') -eq 0) "Docker error: no docker stop may run. Got $(Get-DockerCallCount -Root $root -Verb 'stop')."
+    } finally { Remove-SqlContainerFixture -Root $root }
+
+    # The phrase inside an unrelated error is not docker saying the container is missing.
+    $root = New-SqlContainerFixture -InspectPlan @('phraseelsewhere')
+    try {
+        $out = Invoke-InFixture -Root $root -Expression $expression
+        Assert-True ($out -match 'returned' -and $out -notmatch 'THREW') "Phrase elsewhere: the stop must return. Got: $out"
+        Assert-True ($out -match 'was not stopped') "Phrase elsewhere: the warning must say the server was not stopped. Got: $out"
+        Assert-True ((Get-DockerCallCount -Root $root -Verb 'stop') -eq 0) "Phrase elsewhere: no docker stop may run. Got $(Get-DockerCallCount -Root $root -Verb 'stop')."
     } finally { Remove-SqlContainerFixture -Root $root }
 
     # Nothing to stop: no container, or one that is already stopped. No memory to free, no output.
