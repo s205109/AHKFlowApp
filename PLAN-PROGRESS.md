@@ -46,3 +46,4 @@ Outside review round 2 of a863ba11, one required correctness finding, CONFIRMED.
 - Closing: Simplify. Nothing to simplify: one exact-line match replaces one regex.
 - Closing: Verify. The artifact is tests/TestSqlContainerLifecycle.Tests.ps1 (phrase-elsewhere row; the missing shape now prints the name as docker does).
 - Closing: Document. All four acceptance boxes stay true. Nothing to document.
+- Gate green at 9f6090d3: Release build 0 errors, dotnet format clean, 75 of 75 PowerShell suites, Coverage passed with every threshold met, git diff --check clean.
