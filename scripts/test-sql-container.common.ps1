@@ -234,13 +234,13 @@ function Assert-AhkFlowTestSqlOwnership {
     }
 }
 
-# Everything a container must prove before a run trusts it: the right image, running, a published
-# port, and an answer to a trivial query. Returns $null when it passes, or a sentence saying what
-# failed.
+# Everything a container must prove before a run trusts it: the right image, both memory limits,
+# running, a published port, and an answer to a trivial query. Returns $null when it passes, or a
+# sentence saying what failed.
 #
-# A stopped container is repaired rather than replaced. Docker Desktop restarting, or the machine
-# rebooting, leaves a good container in the exited state, and removing it would throw away the warm
-# schema this reuse exists to keep.
+# A stopped container is repaired rather than replaced. Every run stops its container when it ends
+# (backlog 221), and Docker Desktop restarting or the machine rebooting stops it too. Removing a
+# good stopped container would throw away the warm schema this reuse exists to keep.
 #
 # Nothing here covers a container that dies during a run. That boundary is deliberate: recovering
 # would mean rebuilding the databases the run had already migrated and restarting the tests that

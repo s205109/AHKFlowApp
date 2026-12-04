@@ -834,8 +834,9 @@ try {
             $failed = @()
             $empty = @()
 
-            # One container for the whole soak. It also makes each repetition identical to a real
-            # second Integration run, which is the thing the soak is meant to be repeating.
+            # One container for the whole soak. Each repetition meets the warm schema of a real
+            # second Integration run, which is the thing the soak is meant to be repeating. It does
+            # not restart the server between repetitions, so it does not measure that restart.
             $soakPreparationAttempted = $true
             $container = Start-AhkFlowTestSqlContainer -RepoRoot $repoRoot
             $env:AHKFLOW_TEST_SQL_CONNECTION_STRING = $container.ConnectionString

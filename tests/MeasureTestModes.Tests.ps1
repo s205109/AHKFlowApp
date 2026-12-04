@@ -727,7 +727,8 @@ Invoke-TestCase 'Soak mode prepares one container for the whole soak and stops i
         $removed = @($sql | Where-Object { $_ -like 'remove *' })
 
         # One start for three repetitions. Backlog 133: every SQL-backed test drops the database it
-        # needs empty, so run two meets a warm server the way a real second run does.
+        # needs empty, so run two meets a warm schema the way a real second run does. A real second
+        # run also restarts the server, because each run stops it (backlog 221). The soak does not.
         Assert-True ($started.Count -eq 1) "Expected 1 container start, got $($started.Count). Log: $($sql -join ' | ')"
 
         # And no removal at all. A soak that removed its container would hide the very state the
