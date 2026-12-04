@@ -4,3 +4,4 @@
 - Verify: SpaHostTests RED then GREEN; full E2E 98/98; largest trx text node 244 138.
 - Document: boxes 2-4 ticked, box 1 pending CI (Task 3); nothing else to document.
 - Gate green at c31bd3f9.
+- Task 3: done at e0ae666b. Tests: CI run 47288704981 green; Test Results success, 9 files, 4 073 runs. Deferrals: none.
