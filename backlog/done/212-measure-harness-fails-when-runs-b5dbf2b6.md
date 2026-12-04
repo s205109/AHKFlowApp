@@ -41,7 +41,7 @@ removed" and "tests cover the new API" cannot.
   Linux-only failure shows up.
 - The rounding of real measured runs. A real Mode run takes seconds, never under 5 ms.
 - A case that always reaches the session-name suffix loop:
-  (`scripts/measure-test-modes.ps1:939`, "while (Test-Path -LiteralPath $runRoot) {"). Today only
+  (`scripts/measure-test-modes.ps1:940`, "while (Test-Path -LiteralPath $runRoot) {"). Today only
   "Two measurements in one Mode keep both sessions" can reach it, and only when its two
   invocations start in the same second. The plan review of `8a0cd44` found this.
 
@@ -53,7 +53,7 @@ removed" and "tests cover the new API" cannot.
   passes, because each stubbed run takes at least 0.01 s there.
 - Root cause, with evidence from the issue and from `main` at `fcf2c959`:
   1. The harness rounds each run's time to two decimals: (`scripts/measure-test-modes.ps1:416`, "$elapsed = [Math]::Round($stopwatch.Elapsed.TotalSeconds, 2)").
-  2. The report computes the spread of the counted runs: (`scripts/measure-test-modes.ps1:1102`, "(Get-AhkFlowRelativeSpread -Values $seconds))").
+  2. The report computes the spread of the counted runs: (`scripts/measure-test-modes.ps1:1103`, "(Get-AhkFlowRelativeSpread -Values $seconds))").
   3. The spread refuses a median of zero: (`scripts/test-results.common.ps1:167`, "throw 'Get-AhkFlowRelativeSpread needs a median above zero.'").
   4. The failing run logged "run 1 of 2: 0.00 s" and "run 2 of 2: 0.00 s". The harness exited 1,
      and the case failed on its first assertion.
