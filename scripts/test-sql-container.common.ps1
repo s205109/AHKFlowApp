@@ -117,7 +117,13 @@ function Get-AhkFlowTestSqlComposeProject {
 # it rather than about one field at a time. Returns $null when the container does not exist.
 function Get-AhkFlowTestSqlContainerState {
     [CmdletBinding()]
-    param([Parameter(Mandatory = $true)][string]$ContainerName)
+    param(
+        [Parameter(Mandatory = $true)][string]$ContainerName,
+        # Backlog 221. Without it, every failed inspect reads as a missing container, which suits the
+        # start: a real Docker failure then fails the build that follows. The stop has no build to
+        # fail, so it asks for a throw on any failure other than docker's 'No such object'.
+        [switch]$ThrowOnDockerError
+    )
 
     # A container that does not exist is the normal case on a first run, and docker says so with a
     # non-zero exit code. PowerShell 7.4 turns that into a terminating error while
@@ -132,7 +138,11 @@ function Get-AhkFlowTestSqlContainerState {
     $ErrorActionPreference = 'Continue'
 
     $output = & docker inspect $ContainerName 2>&1
-    if ($LASTEXITCODE -ne 0) { return $null }
+    if ($LASTEXITCODE -ne 0) {
+        $message = $output -join [Environment]::NewLine
+        if ($ThrowOnDockerError -and $message -notmatch 'No such object') { throw "docker inspect failed: $message" }
+        return $null
+    }
 
     # Two steps, for Windows PowerShell 5.1. Its ConvertFrom-Json returns a JSON array as one
     # object, so @() around the pipeline wrapped the whole array as a single element, and every
@@ -162,8 +172,9 @@ function Get-AhkFlowTestSqlContainerState {
     if ($null -ne $memory) { $memoryBytes = [long]$memory }
 
     $envValue = Get-AhkFlowJsonMember -Object $config -Name 'Env'
-    $limitEntry = @($envValue) | Where-Object { $_ -like 'MSSQL_MEMORY_LIMIT_MB=*' } | Select-Object -First 1
-    $sqlServerLimit = [string]$limitEntry -replace '^MSSQL_MEMORY_LIMIT_MB=', ''
+    # Case-sensitive on purpose: Linux environment names are, so SQL Server ignores any other case.
+    $limitEntry = @($envValue) | Where-Object { $_ -clike 'MSSQL_MEMORY_LIMIT_MB=*' } | Select-Object -First 1
+    $sqlServerLimit = [string]$limitEntry -creplace '^MSSQL_MEMORY_LIMIT_MB=', ''
 
     [pscustomobject]@{
         Id       = [string](Get-AhkFlowJsonMember -Object $entry -Name 'Id')
@@ -596,7 +607,8 @@ function Wait-AhkFlowTestSqlReady {
 #
 # Nothing is stopped by name alone. The function runs the full ownership check and stops the
 # container by the ID it inspected. A missing or stopped container has no memory to free, so the
-# function then does nothing and prints nothing.
+# function then does nothing and prints nothing. Any other inspect failure, such as a Docker daemon
+# that does not answer, proves nothing about the server, so it warns.
 function Stop-AhkFlowReusedTestServer {
     [CmdletBinding()]
     param([string]$RepoRoot)
@@ -615,7 +627,7 @@ function Stop-AhkFlowReusedTestServer {
         $identity = Get-AhkFlowReusedTestServerIdentity -RepoRoot $RepoRoot
         $containerName = $identity.ContainerName
 
-        $state = Get-AhkFlowTestSqlContainerState -ContainerName $containerName
+        $state = Get-AhkFlowTestSqlContainerState -ContainerName $containerName -ThrowOnDockerError
         if (-not $state -or -not $state.Running) { return }
 
         Assert-AhkFlowTestSqlOwnership -ContainerName $containerName -State $state -ComposeProject $identity.ComposeProject -RepositoryId $identity.RepositoryId
@@ -627,7 +639,7 @@ function Stop-AhkFlowReusedTestServer {
     }
     catch {
         $subject = if ($containerName) { "The test SQL server '$containerName'" } else { 'The test SQL server' }
-        Write-Warning "$subject was not stopped, so it still holds its memory: $($_.Exception.Message)"
+        Write-Warning "$subject was not stopped, so it may still hold its memory: $($_.Exception.Message)"
     }
 }
 

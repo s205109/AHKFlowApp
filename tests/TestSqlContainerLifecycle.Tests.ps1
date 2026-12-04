@@ -199,10 +199,10 @@ function ConvertTo-JsonText {
 # Docker, which inspect reports in bytes, and 2048 MB for SQL Server.
 function Write-InspectJson {
     param([bool] $Running, [string] $Image, [string] $Role, [string] $Project, [string] $HostPort, [string] $Repository,
-        [long] $MemoryBytes = 2684354560, [string] $SqlServerLimit = '2048')
+        [long] $MemoryBytes = 2684354560, [string] $SqlServerLimit = '2048', [string] $SqlServerLimitKey = 'MSSQL_MEMORY_LIMIT_MB')
     $ports = if ($HostPort) { '{"1433/tcp":[{"HostIp":"127.0.0.1","HostPort":"' + $HostPort + '"}]}' } else { '{}' }
     $envEntries = '"ACCEPT_EULA=Y"'
-    if ($SqlServerLimit) { $envEntries += ',"MSSQL_MEMORY_LIMIT_MB=' + $SqlServerLimit + '"' }
+    if ($SqlServerLimit) { $envEntries += ',"' + $SqlServerLimitKey + '=' + $SqlServerLimit + '"' }
     Write-Output ('[{"Id":"' + ('a' * 64) + '",' +
         '"State":{"Running":' + $Running.ToString().ToLowerInvariant() + '},' +
         '"HostConfig":{"Memory":' + $MemoryBytes + '},' +
@@ -246,6 +246,11 @@ switch ($args[0]) {
             # runs before 'docker start'.
             'nosqllimit'    { Write-InspectJson -Running $false -Image $image -Role 'test-sql' -Project $project -HostPort '14399' -Repository $repository -SqlServerLimit ''; exit 0 }
             'nodockerlimit' { Write-InspectJson -Running $false -Image $image -Role 'test-sql' -Project $project -HostPort '14399' -Repository $repository -MemoryBytes 0; exit 0 }
+            # Linux environment names are case-sensitive, so SQL Server ignores this entry. The
+            # container has no SQL Server limit, and the check must not read one from it.
+            'lowersqllimit' { Write-InspectJson -Running $false -Image $image -Role 'test-sql' -Project $project -HostPort '14399' -Repository $repository -SqlServerLimitKey 'mssql_memory_limit_mb'; exit 0 }
+            # Docker cannot answer at all. Only 'No such object' says the container is missing.
+            'daemondown'   { Write-Output 'Cannot connect to the Docker daemon at npipe:////./pipe/docker_engine. Is the docker daemon running?'; exit 1 }
             default        { Write-Output 'Error: No such object'; exit 1 }
         }
     }
@@ -438,8 +443,9 @@ Invoke-TestCase 'An owned container without a memory limit is replaced, and the 
     # Backlog 221. Every checkout already holds a container built without the limits. Reusing it
     # would keep the memory this item frees, so verification must replace it. The check sits before
     # 'docker start', like the image check: restarting a container without the limits fixes
-    # nothing. Each shape lacks one limit only, so each check is proved on its own.
-    foreach ($shape in @('nosqllimit', 'nodockerlimit')) {
+    # nothing. Each shape lacks one limit only, so each check is proved on its own. The lowercase
+    # entry is no limit at all, because Linux environment names are case-sensitive.
+    foreach ($shape in @('nosqllimit', 'nodockerlimit', 'lowersqllimit')) {
         $root = New-SqlContainerFixture -InspectPlan @($shape, 'healthy', 'healthy')
         try {
             $out = Invoke-InFixture -Root $root -Expression '$r = Start-AhkFlowTestSqlContainer -RepoRoot <ROOT>; "reused=$($r.Reused)"'
@@ -531,6 +537,16 @@ Invoke-TestCase 'The stop acts only on an owned server, by its ID, and a failure
             Assert-True ((Get-DockerCallCount -Root $root -Verb 'stop') -eq 1) "${label}: expected one docker stop. Got $(Get-DockerCallCount -Root $root -Verb 'stop')."
         } finally { Remove-SqlContainerFixture -Root $root }
     }
+
+    # Docker cannot answer. That is not proof the server is gone, so the stop warns.
+    $root = New-SqlContainerFixture -InspectPlan @('daemondown')
+    try {
+        $out = Invoke-InFixture -Root $root -Expression $expression
+        Assert-True ($out -match 'returned' -and $out -notmatch 'THREW') "Docker error: the stop must return. Got: $out"
+        Assert-True ($out -match 'was not stopped') "Docker error: the warning must say the server was not stopped. Got: $out"
+        Assert-True ($out -match 'Cannot connect to the Docker daemon') "Docker error: the warning must carry docker's message. Got: $out"
+        Assert-True ((Get-DockerCallCount -Root $root -Verb 'stop') -eq 0) "Docker error: no docker stop may run. Got $(Get-DockerCallCount -Root $root -Verb 'stop')."
+    } finally { Remove-SqlContainerFixture -Root $root }
 
     # Nothing to stop: no container, or one that is already stopped. No memory to free, no output.
     foreach ($shape in @('missing', 'stopped')) {
