@@ -41,10 +41,10 @@ running out of memory.
 - The `dotnet` build servers. The watch in the Notes shows that they stop by themselves.
 - The SQL Server of `docker-compose.yml`.
 - The throwaway container that `-Ephemeral` builds. Its caller removes it after the run
-  (`scripts/test-sql-container.common.ps1:537`, "It removes the throwaway container it built with").
+  (`scripts/test-sql-container.common.ps1:642`, "It removes the throwaway container it built with").
 - The memory that the container of `Testcontainers.MsSql` holds after a plain `dotnet test`. The
   fixture disposes of that container at the end of the run
-  (`tests/AHKFlowApp.TestUtilities/Fixtures/SqlContainerFixture.cs:50`, "await _container.DisposeAsync();").
+  (`tests/AHKFlowApp.TestUtilities/Fixtures/SqlContainerFixture.cs:73`, "await _container.DisposeAsync();").
   Its memory limit during a run is part of the third criterion, because `dotnet test` is the way
   to run all tests
   (`AGENTS.md:23`, "dotnet test --configuration Release --no-build --verbosity normal").
@@ -67,9 +67,9 @@ running out of memory.
 - No start time of a second run is measured yet. The measured run built a new container, and its
   log says: Shared SQL test container started in 9276.889 ms. The word "started" means a new
   container, and "reused" means one that was already there
-  (`scripts/test-fast.ps1:519`, "$sharedSqlVerb = if ($sharedSqlContainer.Reused) { 'reused' } else { 'started' }").
+  (`scripts/test-fast.ps1:522`, "$sharedSqlVerb = if ($sharedSqlContainer.Reused) { 'reused' } else { 'started' }").
   A stopped container that a run starts again also counts as reused
-  (`scripts/test-sql-container.common.ps1:442`, "$reused = $true").
+  (`scripts/test-sql-container.common.ps1:503`, "$reused = $true").
   So the start of a stopped container is not measured either. Measure the start time with the
   current code, before you change it.
 - Watched for 20 minutes after that run, with a sample every 30 seconds:
@@ -85,11 +85,11 @@ running out of memory.
     cache was about 170 MB. BARTM16 runs WSL with `autoMemoryReclaim=gradual`.
   - After `docker stop`, WSL fell from 3.1 GB to 0.9 GB within one minute. The commit charge fell
     by about 2 GB.
-- The container keeps running on purpose. The comment on `-FreshSql` says that a second run then
-  starts in about a second instead of sixteen
-  (`scripts/test-fast.ps1:23`, "one left, which is what makes a second run start in about a second instead of sixteen.").
+- The container keeps running on purpose. Before this item, the comment on `-FreshSql` in
+  `scripts/test-fast.ps1` said that a second run then starts in about a second instead of
+  sixteen. This item rewrote that comment.
   A run starts a stopped container again
-  (`scripts/test-sql-container.common.ps1:247`, "$output = & docker start $ContainerName 2>&1").
+  (`scripts/test-sql-container.common.ps1:288`, "$output = & docker start $ContainerName 2>&1").
 - SQL Server on Linux takes up to 80% of the memory that it sees, unless `memory.memorylimitmb`
   or `MSSQL_MEMORY_LIMIT_MB` says otherwise. It needs at least 2 GB to start. Microsoft
   recommends a Docker memory limit with headroom, and `MSSQL_MEMORY_LIMIT_MB` below it:
@@ -99,7 +99,7 @@ running out of memory.
   each run; a stop after a time without runs. A stop frees the memory of an idle container, but it
   sets no limit while a run uses it. The ownership check refuses to share one container between
   checkouts
-  (`scripts/test-sql-container.common.ps1:180`, "if ($State.Project -ne $ComposeProject) {").
+  (`scripts/test-sql-container.common.ps1:208`, "if ($State.Project -ne $ComposeProject) {").
 - Spec: `docs/superpowers/specs/2026-12-03-free-the-test-sql-memory-design-221.md`
 - Plan: `docs/superpowers/plans/2026-12-03-free-the-test-sql-memory-plan-221.md`
 
