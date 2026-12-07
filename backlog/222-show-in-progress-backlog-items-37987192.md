@@ -74,5 +74,5 @@ It must look up the item's path, because the item can live in a subfolder
 
 - Filed from a chat about an `in-progress/` folder. The chat decided against the folder.
 - Spec: none — a `moderate` item jumps from Pickup to Plan and needs no spec.
-- Stage 3 adds the plan pointer bullet.
+- Plan: `docs/superpowers/plans/2026-12-07-show-in-progress-backlog-items-plan-222.md`
 - Open question for Plan: should the script also list remote branches that have no pull request?
