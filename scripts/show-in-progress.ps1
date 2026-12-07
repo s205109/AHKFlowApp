@@ -34,19 +34,29 @@ $script:GitHubRepo = 's205109/AHKFlowApp'
 $script:RoundBranch = 'chore/wt-backlog-housekeeping'
 $script:ItemPathPattern = '^backlog/' + $WorktreeBacklogSubfolderPattern + $WorktreeBacklogNumberPattern + '-[^/]*\.md$'
 
-# The one function that calls gh. gh writes UTF-8, and on Windows PowerShell decodes native
-# output with the OEM code page, so an em dash in a title would arrive damaged without the switch.
-function Invoke-GhApi {
-    param([string[]] $Arguments)
+# Runs a native call with its output decoded as UTF-8. gh and git both write UTF-8, and on Windows
+# PowerShell decodes native output with the OEM code page. An em dash in a title, or a non-ASCII
+# letter in a worktree path, would arrive damaged without the switch.
+function Invoke-Utf8Native {
+    param([scriptblock] $Action)
 
     $previousEncoding = [Console]::OutputEncoding
     try {
         [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-        $output = @(& gh api @Arguments 2>&1)
-        $exitCode = $LASTEXITCODE
+        $output = @(& $Action)
+        return [pscustomobject]@{ Output = $output; ExitCode = $LASTEXITCODE }
     } finally {
         [Console]::OutputEncoding = $previousEncoding
     }
+}
+
+# The one function that calls gh.
+function Invoke-GhApi {
+    param([string[]] $Arguments)
+
+    $result = Invoke-Utf8Native { & gh api @Arguments 2>&1 }
+    $output = $result.Output
+    $exitCode = $result.ExitCode
 
     # 2>&1 mixes stderr in as ErrorRecord objects. They are kept out of the JSON.
     $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
@@ -177,7 +187,8 @@ function New-PullRequestRow {
 }
 
 # D7. A worktree with no pull request, paired with its item by the slug in its name. Only file
-# names are listed, so the one matching item is the only file read.
+# names are listed, so the one matching item is the only file read. A folder that cannot be
+# listed fails the run, because 'no item' would be a wrong answer.
 function New-WorktreeRow {
     param([string] $Path)
 
@@ -191,7 +202,8 @@ function New-WorktreeRow {
         $relative = if ($folder) { "backlog/$folder" } else { 'backlog' }
         $full = Join-Path $Path $relative
         if (-not (Test-Path -LiteralPath $full -PathType Container)) { continue }
-        Get-ChildItem -LiteralPath $full -Filter "*-$slug.md" -File |
+        # No -Filter: on Windows it answers an unreadable folder with no files and no error.
+        Get-ChildItem -LiteralPath $full -File -ErrorAction Stop |
             Where-Object { $_.Name -match $leafPattern } |
             ForEach-Object { [pscustomobject]@{ Full = $_.FullName; Relative = "$relative/$($_.Name)" } }
     })
@@ -207,15 +219,21 @@ function Get-InProgressRow {
 
     $pullRequests = @(Get-GhList -Endpoint "repos/$script:GitHubRepo/pulls?per_page=100" |
         Sort-Object { [int] $_.number })
-    $openBranches = @($pullRequests | ForEach-Object { [string] $_.head.ref })
+    # Only a pull request from this repository stands for one of its branches. A fork can use the
+    # same branch name for unrelated work. GitHub sends head.repo as null for a deleted fork.
+    $openBranches = @($pullRequests |
+        Where-Object { $_.head.repo -and [string] $_.head.repo.full_name -eq $script:GitHubRepo } |
+        ForEach-Object { [string] $_.head.ref })
     foreach ($pullRequest in $pullRequests) { New-PullRequestRow -PullRequest $pullRequest }
 
-    $porcelain = @(& git -C $RepoRoot worktree list --porcelain)
-    if ($LASTEXITCODE -ne 0) { throw "git worktree list failed in '$RepoRoot'." }
+    $listing = Invoke-Utf8Native { & git -C $RepoRoot worktree list --porcelain }
+    if ($listing.ExitCode -ne 0) { throw "git worktree list failed in '$RepoRoot'." }
     # The parser returns its list as one object, so it is unrolled by the assignment before the
-    # pipeline. The first record is the main working tree.
-    $records = ConvertFrom-WorktreePorcelain $porcelain
-    $linked = @($records | Select-Object -Skip 1)
+    # pipeline. The first record is the main working tree. A record whose folder is gone is a
+    # stale one that git marks prunable: it is no worktree, and must not hide its branch.
+    $records = ConvertFrom-WorktreePorcelain $listing.Output
+    $linked = @($records | Select-Object -Skip 1 |
+        Where-Object { Test-Path -LiteralPath $_.Path -PathType Container })
     @($linked | Where-Object { $_.Branch -notin $openBranches } |
         ForEach-Object { New-WorktreeRow -Path $_.Path }) | Sort-Object Source
 

@@ -179,13 +179,21 @@ $sha506 = 'a506'.PadRight(40, '0')
 $sha507 = 'a507'.PadRight(40, '0')
 $shaFiling = 'c330'.PadRight(40, '0')
 $shaMerged = 'm000'.PadRight(40, '0')
+$sha508 = 'a508'.PadRight(40, '0')
+$sha509 = 'a509'.PadRight(40, '0')
+$sha510 = 'a510'.PadRight(40, '0')
+$shaGone = 'g000'.PadRight(40, '0')
 $longTitle = 'Show every piece of work in progress — pull requests, worktrees and branches — in one list that a person reads without scrolling'
 
 function ConvertTo-Page { param([object[]] $Page) return (ConvertTo-Json -InputObject @(, $Page) -Depth 6 -Compress) }
 
 function New-PullRequest {
-    param([int] $Number, [string] $Ref, [string] $Sha, [string] $Title, [AllowNull()][object] $Body)
-    return [ordered]@{ number = $Number; title = $Title; body = $Body; head = [ordered]@{ ref = $Ref; sha = $Sha } }
+    param([int] $Number, [string] $Ref, [string] $Sha, [string] $Title, [AllowNull()][object] $Body,
+          [string] $HeadRepo = $repoName)
+    return [ordered]@{
+        number = $Number; title = $Title; body = $Body
+        head = [ordered]@{ ref = $Ref; sha = $Sha; repo = [ordered]@{ full_name = $HeadRepo } }
+    }
 }
 
 function New-BaseAnswers {
@@ -193,13 +201,25 @@ function New-BaseAnswers {
     $pr505 = New-PullRequest 505 'chore/wt-backlog-housekeeping' $sha505 'chore: housekeeping round' "Gate green at abc`r`nStage: 8-review"
     $pr506 = New-PullRequest 506 'fix/wt-b' $sha506 'fix: no item here' $null
     $pr507 = New-PullRequest 507 'fix/wt-has-pr' $sha507 'Fix blocked thing (backlog 320)' 'Sessions: two'
+    # Two pull requests from a fork, on branch names this repository also uses. They print their
+    # own rows, and must hide neither the local worktree nor the remote branch of that name.
+    $pr508 = New-PullRequest 508 'fix/wt-unpaired' $sha508 'Fork work on a shared name' 'from a fork' -HeadRepo 'someone/AHKFlowApp'
+    $pr509 = New-PullRequest 509 'ccr-filing' $sha509 'Fork work on another shared name' 'from a fork' -HeadRepo 'someone/AHKFlowApp'
+    # Two candidate items, and a title that names neither: rule 7.
+    $pr510 = New-PullRequest 510 'fix/wt-c' $sha510 'Two things at once' 'Sessions: three'
 
     $item222 = @("# 222 - $longTitle", '', '## Metadata', '', '- **Stage**: 3-plan') -join "`n"
     $item320 = @('# 320 - Blocked thing', '', '- **Stage**: 4-execute') -join "`n"
+    $docsOnly = ConvertTo-Page @((New-DiffEntry 'docs/readme.md' 'modified'))
 
     return @{
         "api repos/$repoName/pulls?per_page=100 --paginate --slurp" =
-            (ConvertTo-Json -InputObject @(@($pr504, $pr505), @($pr506, $pr507)) -Depth 6 -Compress)
+            (ConvertTo-Json -InputObject @(@($pr504, $pr505), @($pr506, $pr507), @($pr508, $pr509, $pr510)) -Depth 6 -Compress)
+        "api repos/$repoName/pulls/508/files?per_page=100 --paginate --slurp" = $docsOnly
+        "api repos/$repoName/pulls/509/files?per_page=100 --paginate --slurp" = $docsOnly
+        "api repos/$repoName/pulls/510/files?per_page=100 --paginate --slurp" = (ConvertTo-Page @(
+            (New-DiffEntry 'backlog/341-b.md' 'added')
+            (New-DiffEntry 'backlog/340-a.md' 'added')))
         "api repos/$repoName/pulls/504/files?per_page=100 --paginate --slurp" = (ConvertTo-Page @(
             (New-DiffEntry 'backlog/222-show-work.md' 'added')
             (New-DiffEntry 'scripts/x.ps1' 'added')))
@@ -220,7 +240,11 @@ function New-BaseAnswers {
             [ordered]@{ name = 'chore/wt-a'; commit = [ordered]@{ sha = $sha504 } }
             [ordered]@{ name = 'fix/wt-paired-item'; commit = [ordered]@{ sha = 'b310000000000000000000000000000000000000' } }
             [ordered]@{ name = 'ccr-filing'; commit = [ordered]@{ sha = $shaFiling } }
-            [ordered]@{ name = 'merged-branch'; commit = [ordered]@{ sha = $shaMerged } }))
+            [ordered]@{ name = 'merged-branch'; commit = [ordered]@{ sha = $shaMerged } }
+            # The branch of a worktree whose folder is gone. Its stale record must not hide it.
+            [ordered]@{ name = 'fix/wt-gone'; commit = [ordered]@{ sha = $shaGone } }))
+        "api repos/$repoName/compare/main...$shaGone" = (ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{
+            ahead_by = 2; files = @((New-DiffEntry 'docs/gone.md' 'added')) }))
         "api repos/$repoName/compare/main...$shaFiling" = (ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{
             ahead_by = 1; files = @((New-DiffEntry 'backlog/330-filed.md' 'added')) }))
         "api repos/$repoName/compare/main...$shaMerged" = (ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{
@@ -242,15 +266,22 @@ function New-InProgressRepo {
     & git -C $repo add README.md *> $null
     & git -C $repo commit -q -m 'seed' *> $null
 
-    foreach ($name in 'wt-paired-item', 'wt-iced-item', 'wt-unpaired', 'wt-has-pr') {
-        & git -C $repo worktree add -q -b "fix/$name" (Join-Path $base $name) *> $null
+    # wt-cafe-item sits under a folder with a non-ASCII name. git prints that path as UTF-8, and the
+    # suite runs at code page 437, so a wrong decode names a folder that does not exist.
+    $cafe = 'caf' + [char] 0xE9
+    foreach ($name in 'wt-paired-item', 'wt-iced-item', 'wt-unpaired', 'wt-has-pr', "$cafe/wt-cafe-item", 'wt-gone') {
+        $leaf = Split-Path -Leaf $name
+        & git -C $repo worktree add -q -b "fix/$leaf" (Join-Path $base $name) *> $null
         if ($LASTEXITCODE -ne 0) { throw "git worktree add failed for $name." }
     }
+    # Removed by hand, not by 'git worktree remove', so git keeps a prunable record of it.
+    Remove-Item -LiteralPath (Join-Path $base 'wt-gone') -Recurse -Force
 
     # Uncommitted, as an item is in a worktree before its first commit.
     foreach ($item in @(
         @{ Folder = 'wt-paired-item/backlog'; File = '310-paired-item.md'; Heading = '# 310 - Paired item' }
-        @{ Folder = 'wt-iced-item/backlog/icebox'; File = '311-iced-item.md'; Heading = '# 311 - Iced item' })) {
+        @{ Folder = 'wt-iced-item/backlog/icebox'; File = '311-iced-item.md'; Heading = '# 311 - Iced item' }
+        @{ Folder = "$cafe/wt-cafe-item/backlog"; File = '312-cafe-item.md'; Heading = '# 312 - Cafe item' })) {
         $folder = Join-Path $base $item.Folder
         New-Item -ItemType Directory -Path $folder -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $folder $item.File) -Encoding utf8 `
@@ -284,16 +315,28 @@ try {
     Assert-Line 'blocked folder on a pull request' $out '^#507\s+320\s+blocked\s+Blocked thing$'
     Assert-Line 'worktree paired with its item' $out '^worktree wt-paired-item\s+310\s+0-intake\s+Paired item$'
     Assert-Line 'worktree item in the icebox' $out '^worktree wt-iced-item\s+311\s+icebox\s+Iced item$'
+    # Also proves that the fork pull request #508 on 'fix/wt-unpaired' does not hide this worktree.
     Assert-Line 'worktree with no backlog folder' $out '^worktree wt-unpaired\s+-\s+no item\s'
+    Assert-Line 'worktree under a non-ASCII folder' $out '^worktree wt-cafe-item\s+312\s+0-intake\s+Cafe item$'
+    Assert-Line 'fork pull request prints its own row' $out '^#508\s+-\s+no item\s+Fork work on a shared name$'
+    Assert-Line 'several items, title names none' $out '^#510\s+340, 341\s+several items\s+Two things at once$'
     if (@($out | Where-Object { $_ -match 'wt-has-pr' })) {
         $failures += "A worktree whose branch has an open pull request must print no line. Output:`n$($out -join "`n")"
     }
-    $branchLines = @($out | Where-Object { $_ -match '^branch ' })
-    if ($branchLines.Count -ne 1 -or $branchLines[0] -cnotmatch '^branch ccr-filing\s+330\s+1-pickup\s+Filed item$') {
-        $failures += "Exactly one branch line must print: 'branch ccr-filing 330 1-pickup Filed item'. Output:`n$($out -join "`n")"
+    if (@($out | Where-Object { $_ -match '^worktree wt-gone' })) {
+        $failures += "A worktree whose folder is gone must print no line. Output:`n$($out -join "`n")"
     }
-    if ($out.Count -eq 0 -or $out[-1] -cne 'Done: 8 row(s).') {
-        $failures += "The last line must be 'Done: 8 row(s).'. Output:`n$($out -join "`n")"
+    # ccr-filing is also the head of the fork pull request #509, which must not hide it.
+    $branchLines = @($out | Where-Object { $_ -match '^branch ' })
+    $expectedBranches = @(
+        '^branch ccr-filing\s+330\s+1-pickup\s+Filed item$'
+        '^branch fix/wt-gone\s+-\s+no item\s+-$'
+    )
+    if ($branchLines.Count -ne 2 -or $branchLines[0] -cnotmatch $expectedBranches[0] -or $branchLines[1] -cnotmatch $expectedBranches[1]) {
+        $failures += "Exactly two branch lines must print, ccr-filing then fix/wt-gone. Output:`n$($out -join "`n")"
+    }
+    if ($out.Count -eq 0 -or $out[-1] -cne 'Done: 13 row(s).') {
+        $failures += "The last line must be 'Done: 13 row(s).'. Output:`n$($out -join "`n")"
     }
     if ($run.Exit -ne 0) { $failures += "The good run must exit 0, got $($run.Exit)." }
 
@@ -320,6 +363,28 @@ try {
         $failures += "A failed run must end with 'Failed:'. Output:`n$($fout -join "`n")"
     }
     if ($failed.Exit -ne 1) { $failures += "A failed run must exit 1, got $($failed.Exit)." }
+
+    # --- A backlog folder the script cannot list ---
+    # On Windows, 'Get-ChildItem -Filter' answers an unreadable folder with no files and no error,
+    # so the worktree printed 'no item' for an item it never saw. The run must fail instead.
+
+    $denied = Join-Path (Split-Path -Parent $repo) 'wt-paired-item/backlog'
+    $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    & icacls $denied /deny "${user}:(RD)" *> $null
+    if ($LASTEXITCODE -ne 0) { throw "icacls could not deny listing on '$denied'." }
+    try {
+        $unreadable = Invoke-ShowInProgress -Gh (New-FakeGh -Answers (New-BaseAnswers)) -Repo $repo
+    } finally {
+        & icacls $denied /remove:d $user *> $null
+    }
+    $uout = $unreadable.Lines
+    if (@($uout | Where-Object { $_ -match '^(#|worktree|branch )' })) {
+        $failures += "A run that cannot list a backlog folder must print no row. Output:`n$($uout -join "`n")"
+    }
+    if ($uout.Count -eq 0 -or $uout[-1] -notmatch '^Failed: ') {
+        $failures += "A run that cannot list a backlog folder must end with 'Failed:'. Output:`n$($uout -join "`n")"
+    }
+    if ($unreadable.Exit -ne 1) { $failures += "A run that cannot list a backlog folder must exit 1, got $($unreadable.Exit)." }
 }
 finally {
     foreach ($root in $script:roots) {
