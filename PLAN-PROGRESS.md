@@ -19,3 +19,19 @@ Plan: `docs/superpowers/plans/2026-12-07-show-in-progress-backlog-items-plan-222
 - Verify: `tests/ShowInProgress.Tests.ps1` green after Simplify, live run `Done: 3 row(s).`. Final review (opus): 0 Critical, 0 Important, 5 Minor deferred.
 - Document: all 11 acceptance boxes ticked; workflow.md section 4 names the script. Nothing else to document.
 - Gate green at da420271. The first run failed CitationFreshness (two citations moved by the parser move); fixed in da420271.
+
+## Failure edge to 4-execute (2026-12-07)
+
+**Red evidence:**
+
+```
+Review round 1 of PR #504 at 8ba865c6, Outside review, four required findings, all CONFIRMED.
+Reproduced with a throwaway script on Windows:
+O1 git worktree list decoded at code page 437: "C:/.../caf<e9>/wt-x exists=False"; decoded as UTF-8: exists=True.
+O2 scripts/show-in-progress.ps1:210 and :223 compare head.ref only, so a fork PR on a same-named branch hides a local worktree and a remote branch.
+O3 a removed worktree stays in the porcelain as "prunable gitdir file points to non-existent location" and still gets a row, and its branch is skipped.
+O4 Get-ChildItem -Filter on a folder with read denied: "no error, count=0"; without -Filter: "Access to the path ... is denied."
+```
+
+**Recovery task:** Task 3: fix review round 1 findings. O1 decode git worktree list as UTF-8. O2 only a pull request whose head repository is s205109/AHKFlowApp covers a worktree or a remote branch. O3 skip worktree records whose folder is gone. O4 list backlog folders without -Filter, so an access error ends in Failed:. Also Claude finding 2 (optional, same pass): end-to-end cases for the several-items row and the no-item remote branch row.
+
