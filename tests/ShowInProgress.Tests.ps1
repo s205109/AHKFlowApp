@@ -173,12 +173,12 @@ function Get-GitState {
 
 $repoName = 's205109/AHKFlowApp'
 $rawHeader = 'Accept: application/vnd.github.raw+json'
-$sha504 = 'a504000000000000000000000000000000000000'
-$sha505 = 'a505000000000000000000000000000000000000'
-$sha506 = 'a506000000000000000000000000000000000000'
-$sha507 = 'a507000000000000000000000000000000000000'
-$shaFiling = 'c330000000000000000000000000000000000000'
-$shaMerged = 'm000000000000000000000000000000000000000'
+$sha504 = 'a504'.PadRight(40, '0')
+$sha505 = 'a505'.PadRight(40, '0')
+$sha506 = 'a506'.PadRight(40, '0')
+$sha507 = 'a507'.PadRight(40, '0')
+$shaFiling = 'c330'.PadRight(40, '0')
+$shaMerged = 'm000'.PadRight(40, '0')
 $longTitle = 'Show every piece of work in progress — pull requests, worktrees and branches — in one list that a person reads without scrolling'
 
 function ConvertTo-Page { param([object[]] $Page) return (ConvertTo-Json -InputObject @(, $Page) -Depth 6 -Compress) }
@@ -247,15 +247,15 @@ function New-InProgressRepo {
         if ($LASTEXITCODE -ne 0) { throw "git worktree add failed for $name." }
     }
 
-    $paired = Join-Path $base 'wt-paired-item/backlog'
-    New-Item -ItemType Directory -Path $paired -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $paired '310-paired-item.md') -Encoding utf8 `
-        -Value @('# 310 - Paired item', '', '- **Stage**: 0-intake')
-
-    $iced = Join-Path $base 'wt-iced-item/backlog/icebox'
-    New-Item -ItemType Directory -Path $iced -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $iced '311-iced-item.md') -Encoding utf8 `
-        -Value @('# 311 - Iced item', '', '- **Stage**: 0-intake')
+    # Uncommitted, as an item is in a worktree before its first commit.
+    foreach ($item in @(
+        @{ Folder = 'wt-paired-item/backlog'; File = '310-paired-item.md'; Heading = '# 310 - Paired item' }
+        @{ Folder = 'wt-iced-item/backlog/icebox'; File = '311-iced-item.md'; Heading = '# 311 - Iced item' })) {
+        $folder = Join-Path $base $item.Folder
+        New-Item -ItemType Directory -Path $folder -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $folder $item.File) -Encoding utf8 `
+            -Value @($item.Heading, '', '- **Stage**: 0-intake')
+    }
 
     return $repo
 }

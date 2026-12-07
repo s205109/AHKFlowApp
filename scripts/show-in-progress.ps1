@@ -27,9 +27,8 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
 . (Join-Path $PSScriptRoot 'backlog.common.ps1')
-# This one dot-sources worktree-git.common.ps1, which holds the path patterns and the porcelain
-# parser.
 . (Join-Path $PSScriptRoot 'backlog-snapshot.common.ps1')
+. (Join-Path $PSScriptRoot 'worktree-git.common.ps1')
 
 $script:GitHubRepo = 's205109/AHKFlowApp'
 $script:RoundBranch = 'chore/wt-backlog-housekeeping'
@@ -125,38 +124,29 @@ function Select-InProgressItem {
 function New-ItemRow {
     param([string] $Source, [string] $Path, [string[]] $Lines)
 
-    $stage = if ($Path -match '(^|/)backlog/blocked/') {
-        'blocked'
-    } elseif ($Path -match '(^|/)backlog/icebox/') {
-        'icebox'
+    $stage = if ($Path -match '(^|/)backlog/(?<folder>blocked|icebox)/') {
+        $Matches.folder
     } else {
         $field = Get-SingleBacklogStage -Lines $Lines
         if ($field) { $field } else { 'no stage' }
     }
 
-    $title = 'Untitled'
-    if ($Lines -and $Lines.Count -gt 0) {
-        $first = $Lines[0].TrimStart([char] 0xFEFF)
-        if ($first -match '^#\s*\S+\s*-\s*(?<title>.+?)\s*$') { $title = $Matches.title }
-    }
+    $first = if ($Lines) { $Lines[0].TrimStart([char] 0xFEFF) } else { '' }
+    $title = if ($first -match '^#\s*\S+\s*-\s*(?<title>.+?)\s*$') { $Matches.title } else { 'Untitled' }
 
-    return [pscustomobject]@{
-        Source = $Source
-        Item   = Get-BacklogNumberFromPath -Path $Path
-        Stage  = $stage
-        Title  = $title
-    }
+    return New-PlainRow -Source $Source -Item (Get-BacklogNumberFromPath -Path $Path) -Stage $stage -Title $title
 }
 
+# The defaults are the row for a source that holds no item.
 function New-PlainRow {
-    param([string] $Source, [string] $Item, [string] $Stage, [string] $Title)
+    param([string] $Source, [string] $Item = '-', [string] $Stage = 'no item', [string] $Title = '-')
     return [pscustomobject]@{ Source = $Source; Item = $Item; Stage = $Stage; Title = $Title }
 }
 
 # D1 applied to one branch at one commit: the item row, the 'several items' row, or $null when the
-# branch touches no item.
+# branch touches no item. A remote branch has no title, so its 'several items' row shows '-'.
 function New-BranchItemRow {
-    param([string] $Source, [object[]] $File, [string] $Title, [string] $Sha, [string] $SeveralTitle)
+    param([string] $Source, [object[]] $File, [string] $Title, [string] $Sha)
 
     $paths = @(Select-InProgressItem -File $File -Title $Title)
     if ($paths.Count -eq 0) { return $null }
@@ -164,7 +154,7 @@ function New-BranchItemRow {
         return New-ItemRow -Source $Source -Path $paths[0] -Lines (Get-GhFileLine -Path $paths[0] -Sha $Sha)
     }
     $numbers = @($paths | ForEach-Object { Get-BacklogNumberFromPath -Path $_ } | Sort-Object) -join ', '
-    return New-PlainRow -Source $Source -Item $numbers -Stage 'several items' -Title $SeveralTitle
+    return New-PlainRow -Source $Source -Item $numbers -Stage 'several items' -Title ($Title ? $Title : '-')
 }
 
 # D3, plus D1 for every other pull request.
@@ -174,41 +164,41 @@ function New-PullRequestRow {
     $number = [int] $PullRequest.number
     $source = "#$number"
     $title = [string] $PullRequest.title
-    # GitHub sends a missing description as null.
-    $body = if ($null -eq $PullRequest.body) { '' } else { [string] $PullRequest.body }
-    $bodyStage = if ($body -match '(?m)^Stage: (\S+)') { $Matches[1] } else { '' }
 
     if ([string] $PullRequest.head.ref -ne $script:RoundBranch) {
         $files = @(Get-GhList -Endpoint "repos/$script:GitHubRepo/pulls/$number/files?per_page=100")
-        $row = New-BranchItemRow -Source $source -File $files -Title $title `
-                                 -Sha ([string] $PullRequest.head.sha) -SeveralTitle $title
+        $row = New-BranchItemRow -Source $source -File $files -Title $title -Sha ([string] $PullRequest.head.sha)
         if ($row) { return $row }
     }
 
-    $stage = if ($bodyStage) { $bodyStage } else { 'no item' }
-    return New-PlainRow -Source $source -Item '-' -Stage $stage -Title $title
+    # GitHub sends a missing description as null, and '$null -match' is simply false.
+    $stage = if ($PullRequest.body -match '(?m)^Stage: (\S+)') { $Matches[1] } else { 'no item' }
+    return New-PlainRow -Source $source -Stage $stage -Title $title
 }
 
-# D7. A worktree with no pull request, paired with its item by the slug in its name.
+# D7. A worktree with no pull request, paired with its item by the slug in its name. Only file
+# names are listed, so the one matching item is the only file read.
 function New-WorktreeRow {
     param([string] $Path)
 
     $name = Split-Path -Leaf ($Path.TrimEnd('\', '/'))
     $source = "worktree $name"
-    $none = New-PlainRow -Source $source -Item '-' -Stage 'no item' -Title '-'
-
-    $backlog = Join-Path $Path 'backlog'
     $slug = Get-WorktreeSlugFromName -WorktreeName $name
-    # Get-BacklogItem starts with Resolve-Path, which throws on a missing folder.
-    if (-not $slug -or -not (Test-Path -LiteralPath $backlog -PathType Container)) { return $none }
+    if (-not $slug) { return New-PlainRow -Source $source }
 
     $leafPattern = '^' + $WorktreeBacklogNumberPattern + '-' + [regex]::Escape($slug) + '\.md$'
-    $items = @(Get-BacklogItem -BacklogRoot $backlog |
-        Where-Object { (Split-Path -Leaf $_.Path) -match $leafPattern })
-    if ($items.Count -ne 1) { return $none }
+    $items = @(foreach ($folder in @('') + $script:BacklogItemSubfolder) {
+        $relative = if ($folder) { "backlog/$folder" } else { 'backlog' }
+        $full = Join-Path $Path $relative
+        if (-not (Test-Path -LiteralPath $full -PathType Container)) { continue }
+        Get-ChildItem -LiteralPath $full -Filter "*-$slug.md" -File |
+            Where-Object { $_.Name -match $leafPattern } |
+            ForEach-Object { [pscustomobject]@{ Full = $_.FullName; Relative = "$relative/$($_.Name)" } }
+    })
+    if ($items.Count -ne 1) { return New-PlainRow -Source $source }
 
-    $lines = @(Get-Content -LiteralPath $items[0].Path -Encoding utf8)
-    return New-ItemRow -Source $source -Path $items[0].RelativePath -Lines $lines
+    $lines = @(Get-Content -LiteralPath $items[0].Full -Encoding utf8)
+    return New-ItemRow -Source $source -Path $items[0].Relative -Lines $lines
 }
 
 # Every row, built before anything is printed.
@@ -225,15 +215,12 @@ function Get-InProgressRow {
     # The parser returns its list as one object, so it is unrolled by the assignment before the
     # pipeline. The first record is the main working tree.
     $records = ConvertFrom-WorktreePorcelain $porcelain
-    $worktrees = @($records | Select-Object -Skip 1 |
-        Where-Object { $_.Branch -notin $openBranches } |
-        Sort-Object { Split-Path -Leaf ($_.Path.TrimEnd('\', '/')) })
-    foreach ($worktree in $worktrees) { New-WorktreeRow -Path $worktree.Path }
+    $linked = @($records | Select-Object -Skip 1)
+    @($linked | Where-Object { $_.Branch -notin $openBranches } |
+        ForEach-Object { New-WorktreeRow -Path $_.Path }) | Sort-Object Source
 
     # D8. A remote branch that has neither a pull request nor a linked worktree.
-    $worktreeBranches = @($records | Select-Object -Skip 1 | Where-Object { $_.Branch } |
-        ForEach-Object { $_.Branch })
-    $skip = @('main') + $openBranches + $worktreeBranches
+    $skip = @('main') + $openBranches + @($linked | Where-Object { $_.Branch } | ForEach-Object { $_.Branch })
     $branches = @(Get-GhList -Endpoint "repos/$script:GitHubRepo/branches?per_page=100" |
         Where-Object { [string] $_.name -notin $skip } |
         Sort-Object { [string] $_.name })
@@ -251,11 +238,9 @@ function New-RemoteBranchRow {
     if ([int] $compare.ahead_by -eq 0) { return }
 
     $source = "branch $name"
-    $filesProperty = $compare.PSObject.Properties['files']
-    $files = if ($filesProperty) { @($filesProperty.Value) } else { @() }
-    $row = New-BranchItemRow -Source $source -File $files -Title '' -Sha $sha -SeveralTitle '-'
+    $row = New-BranchItemRow -Source $source -File @($compare.files) -Title '' -Sha $sha
     if ($row) { return $row }
-    return New-PlainRow -Source $source -Item '-' -Stage 'no item' -Title '-'
+    return New-PlainRow -Source $source
 }
 
 # D10. One text line per row. The first three fields are padded to their column; the title comes
@@ -283,7 +268,7 @@ try {
         Write-Output 'Nothing to do: no open pull request, worktree or branch holds work.'
         exit 0
     }
-    Format-InProgressRow -Row $rows | Write-Output
+    Format-InProgressRow -Row $rows
     Write-Output "Done: $($rows.Count) row(s)."
     exit 0
 } catch {
