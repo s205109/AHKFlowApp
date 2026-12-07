@@ -28,7 +28,7 @@ Plan: `docs/superpowers/plans/2026-12-07-show-in-progress-backlog-items-plan-222
 Review round 1 of PR #504 at 8ba865c6, Outside review, four required findings, all CONFIRMED.
 Reproduced with a throwaway script on Windows:
 O1 git worktree list decoded at code page 437: "C:/.../caf<e9>/wt-x exists=False"; decoded as UTF-8: exists=True.
-O2 scripts/show-in-progress.ps1:210 and :223 compare head.ref only, so a fork PR on a same-named branch hides a local worktree and a remote branch.
+O2 scripts/show-in-progress.ps1, at revision 8ba865c6, built the open-branch list and the branch skip list from head.ref only, so a fork PR on a same-named branch hides a local worktree and a remote branch.
 O3 a removed worktree stays in the porcelain as "prunable gitdir file points to non-existent location" and still gets a row, and its branch is skipped.
 O4 Get-ChildItem -Filter on a folder with read denied: "no error, count=0"; without -Filter: "Access to the path ... is denied."
 ```
