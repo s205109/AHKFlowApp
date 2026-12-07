@@ -229,6 +229,33 @@ function Get-InProgressRow {
         Where-Object { $_.Branch -notin $openBranches } |
         Sort-Object { Split-Path -Leaf ($_.Path.TrimEnd('\', '/')) })
     foreach ($worktree in $worktrees) { New-WorktreeRow -Path $worktree.Path }
+
+    # D8. A remote branch that has neither a pull request nor a linked worktree.
+    $worktreeBranches = @($records | Select-Object -Skip 1 | Where-Object { $_.Branch } |
+        ForEach-Object { $_.Branch })
+    $skip = @('main') + $openBranches + $worktreeBranches
+    $branches = @(Get-GhList -Endpoint "repos/$script:GitHubRepo/branches?per_page=100" |
+        Where-Object { [string] $_.name -notin $skip } |
+        Sort-Object { [string] $_.name })
+    foreach ($branch in $branches) { New-RemoteBranchRow -Branch $branch }
+}
+
+# D8. A branch is compared and read at the one SHA the branch list returned, so a push between the
+# two calls cannot mix two commits. It gets no row when main already holds every commit on it.
+function New-RemoteBranchRow {
+    param([object] $Branch)
+
+    $name = [string] $Branch.name
+    $sha = [string] $Branch.commit.sha
+    $compare = Invoke-GhApi -Arguments @("repos/$script:GitHubRepo/compare/main...$sha") | ConvertFrom-Json
+    if ([int] $compare.ahead_by -eq 0) { return }
+
+    $source = "branch $name"
+    $filesProperty = $compare.PSObject.Properties['files']
+    $files = if ($filesProperty) { @($filesProperty.Value) } else { @() }
+    $row = New-BranchItemRow -Source $source -File $files -Title '' -Sha $sha -SeveralTitle '-'
+    if ($row) { return $row }
+    return New-PlainRow -Source $source -Item '-' -Stage 'no item' -Title '-'
 }
 
 # D10. One text line per row. The first three fields are padded to their column; the title comes

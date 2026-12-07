@@ -870,7 +870,8 @@ The field lives in the work branch during a task. The draft pull request is the 
 pointer from `main`. If branch name, pull request state, and field disagree, the field
 wins. The others are evidence. To see every live pointer at once, run
 `scripts/show-in-progress.ps1`. It prints one line for each open pull request, with its item
-and Stage, and one for each worktree that has no pull request yet. It only reads.
+and Stage, and one for each worktree that has no pull request yet, and one for each remote
+branch that has neither. It only reads.
 
 **Two-repo transitions (Design, Plan).** Commits are ordered. First the artifact to the
 private plans repo (`git -C docs/superpowers commit`), then the Stage-field update to the

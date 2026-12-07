@@ -177,6 +177,8 @@ $sha504 = 'a504000000000000000000000000000000000000'
 $sha505 = 'a505000000000000000000000000000000000000'
 $sha506 = 'a506000000000000000000000000000000000000'
 $sha507 = 'a507000000000000000000000000000000000000'
+$shaFiling = 'c330000000000000000000000000000000000000'
+$shaMerged = 'm000000000000000000000000000000000000000'
 $longTitle = 'Show every piece of work in progress — pull requests, worktrees and branches — in one list that a person reads without scrolling'
 
 function ConvertTo-Page { param([object[]] $Page) return (ConvertTo-Json -InputObject @(, $Page) -Depth 6 -Compress) }
@@ -209,6 +211,22 @@ function New-BaseAnswers {
             (New-DiffEntry 'backlog/blocked/320-c.md' 'renamed' 'backlog/320-c.md')))
         "api -H $rawHeader repos/$repoName/contents/backlog/222-show-work.md?ref=$sha504" = $item222
         "api -H $rawHeader repos/$repoName/contents/backlog/blocked/320-c.md?ref=$sha507" = $item320
+
+        # D8. Remote branches. main, the head of #504 and a worktree branch get no line. Of the
+        # other two, only the one with commits that main lacks gets one. The compare and the file
+        # read both use the SHA from the branch list; a compare by branch name is not answered.
+        "api repos/$repoName/branches?per_page=100 --paginate --slurp" = (ConvertTo-Page @(
+            [ordered]@{ name = 'main'; commit = [ordered]@{ sha = 'f000000000000000000000000000000000000000' } }
+            [ordered]@{ name = 'chore/wt-a'; commit = [ordered]@{ sha = $sha504 } }
+            [ordered]@{ name = 'fix/wt-paired-item'; commit = [ordered]@{ sha = 'b310000000000000000000000000000000000000' } }
+            [ordered]@{ name = 'ccr-filing'; commit = [ordered]@{ sha = $shaFiling } }
+            [ordered]@{ name = 'merged-branch'; commit = [ordered]@{ sha = $shaMerged } }))
+        "api repos/$repoName/compare/main...$shaFiling" = (ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{
+            ahead_by = 1; files = @((New-DiffEntry 'backlog/330-filed.md' 'added')) }))
+        "api repos/$repoName/compare/main...$shaMerged" = (ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{
+            ahead_by = 0; files = @() }))
+        "api -H $rawHeader repos/$repoName/contents/backlog/330-filed.md?ref=$shaFiling" =
+            (@('# 330 - Filed item', '', '- **Stage**: 1-pickup') -join "`n")
     }
 }
 
@@ -270,8 +288,12 @@ try {
     if (@($out | Where-Object { $_ -match 'wt-has-pr' })) {
         $failures += "A worktree whose branch has an open pull request must print no line. Output:`n$($out -join "`n")"
     }
-    if ($out.Count -eq 0 -or $out[-1] -cne 'Done: 7 row(s).') {
-        $failures += "The last line must be 'Done: 7 row(s).'. Output:`n$($out -join "`n")"
+    $branchLines = @($out | Where-Object { $_ -match '^branch ' })
+    if ($branchLines.Count -ne 1 -or $branchLines[0] -cnotmatch '^branch ccr-filing\s+330\s+1-pickup\s+Filed item$') {
+        $failures += "Exactly one branch line must print: 'branch ccr-filing 330 1-pickup Filed item'. Output:`n$($out -join "`n")"
+    }
+    if ($out.Count -eq 0 -or $out[-1] -cne 'Done: 8 row(s).') {
+        $failures += "The last line must be 'Done: 8 row(s).'. Output:`n$($out -join "`n")"
     }
     if ($run.Exit -ne 0) { $failures += "The good run must exit 0, got $($run.Exit)." }
 

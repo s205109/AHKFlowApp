@@ -59,6 +59,8 @@ It must look up the item's path, because the item can live in a subfolder
 - [ ] The script calls only `gh api` REST endpoints, so it also runs in a cloud session, where
       `gh pr list` is refused
 - [ ] The script writes nothing: no file, no commit, no push, no pull request change
+- [ ] A remote branch with no pull request and no local worktree prints a line, when it holds
+      commits that `main` does not have
 - [ ] A PowerShell suite proves the rows from fixture data, and `tests/powershell-suites.json` lists
       it with a `platform` array
 - [ ] `docs/development/workflow.md` section 4 names the script next to the sentence about the
@@ -75,4 +77,6 @@ It must look up the item's path, because the item can live in a subfolder
 - Filed from a chat about an `in-progress/` folder. The chat decided against the folder.
 - Spec: none — a `moderate` item jumps from Pickup to Plan and needs no spec.
 - Plan: `docs/superpowers/plans/2026-12-07-show-in-progress-backlog-items-plan-222.md`
-- Open question for Plan: should the script also list remote branches that have no pull request?
+- Answered in Plan: the script also lists a remote branch that has no pull request and no local
+  worktree, when the branch holds commits that `main` does not have. The human chose this on
+  2026-12-07. See D8 of the plan.
