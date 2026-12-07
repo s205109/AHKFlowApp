@@ -15,3 +15,6 @@ Plan: `docs/superpowers/plans/2026-12-07-show-in-progress-backlog-items-plan-222
     branch ccr-62c2caec-elcjpw                         222  1-pickup   Show in-progress backlog items in one list
     Done: 3 row(s).
     ```
+- Simplify: done at 38de0126. The worktree lookup lists file names instead of reading every item file. There is one row constructor with no-item defaults, and the several-items title is derived. Skipped: a shared common file with take-stage-transition.ps1 (outside this diff), parallel gh calls, and `--jq` (D5).
+- Verify: `tests/ShowInProgress.Tests.ps1` green after Simplify, live run `Done: 3 row(s).`. Final review (opus): 0 Critical, 0 Important, 5 Minor deferred.
+- Document: all 11 acceptance boxes ticked; workflow.md section 4 names the script. Nothing else to document.

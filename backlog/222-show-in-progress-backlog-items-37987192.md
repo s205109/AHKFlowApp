@@ -45,25 +45,25 @@ It must look up the item's path, because the item can live in a subfolder
 
 ## Acceptance criteria
 
-- [ ] `scripts/show-in-progress.ps1` prints one row for each open pull request, draft or ready.
+- [x] `scripts/show-in-progress.ps1` prints one row for each open pull request, draft or ready.
       Each row holds the item number, the item title, the Stage and the pull request number
-- [ ] The script reads the Stage from the item file on `origin/<branch>`, in any backlog folder,
+- [x] The script reads the Stage from the item file on `origin/<branch>`, in any backlog folder,
       and not from the pull request title
-- [ ] A row for an item in `backlog/blocked/` on its branch says `blocked`, because the folder
+- [x] A row for an item in `backlog/blocked/` on its branch says `blocked`, because the folder
       supersedes the Stage field
-- [ ] A row for a housekeeping round shows the `Stage:` line from the round pull request body
-- [ ] A pull request with no backlog item and no `Stage:` line still prints a row, marked
+- [x] A row for a housekeeping round shows the `Stage:` line from the round pull request body
+- [x] A pull request with no backlog item and no `Stage:` line still prints a row, marked
       `no item`
-- [ ] A local worktree with no pull request prints a row with its name and the Stage from its
+- [x] A local worktree with no pull request prints a row with its name and the Stage from its
       working copy
-- [ ] The script calls only `gh api` REST endpoints, so it also runs in a cloud session, where
+- [x] The script calls only `gh api` REST endpoints, so it also runs in a cloud session, where
       `gh pr list` is refused
-- [ ] The script writes nothing: no file, no commit, no push, no pull request change
-- [ ] A remote branch with no pull request and no local worktree prints a line, when it holds
+- [x] The script writes nothing: no file, no commit, no push, no pull request change
+- [x] A remote branch with no pull request and no local worktree prints a line, when it holds
       commits that `main` does not have
-- [ ] A PowerShell suite proves the rows from fixture data, and `tests/powershell-suites.json` lists
+- [x] A PowerShell suite proves the rows from fixture data, and `tests/powershell-suites.json` lists
       it with a `platform` array
-- [ ] `docs/development/workflow.md` section 4 names the script next to the sentence about the
+- [x] `docs/development/workflow.md` section 4 names the script next to the sentence about the
       live pointer from `main`
 
 ## Out of scope
