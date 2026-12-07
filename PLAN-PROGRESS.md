@@ -35,3 +35,8 @@ O4 Get-ChildItem -Filter on a folder with read denied: "no error, count=0"; with
 
 **Recovery task:** Task 3: fix review round 1 findings. O1 decode git worktree list as UTF-8. O2 only a pull request whose head repository is s205109/AHKFlowApp covers a worktree or a remote branch. O3 skip worktree records whose folder is gone. O4 list backlog folders without -Filter, so an access error ends in Failed:. Also Claude finding 2 (optional, same pass): end-to-end cases for the several-items row and the no-item remote branch row.
 
+
+- Task 3: done at 8f648242. Tests: pass. Deferrals: none. RED first: 8 failures for O1 to O4. GREEN after the fix. UTF-8 mutation on the new shared helper: the em dash, café and row-count assertions failed, then passed once the line was restored.
+- Simplify: nothing to simplify. The fix adds one helper, Invoke-Utf8Native, which replaces the encoding code in Invoke-GhApi, so no copy is left.
+- Verify: tests/ShowInProgress.Tests.ps1 green; live run Done: 3 row(s).
+- Document: the 11 acceptance boxes are still true. The workflow.md sentence names the ahead-of-main condition (42498227). Nothing else to document.
