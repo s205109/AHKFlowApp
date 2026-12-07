@@ -59,7 +59,7 @@ It must look up the item's path, because the item can live in a subfolder
 - [ ] The script calls only `gh api` REST endpoints, so it also runs in a cloud session, where
       `gh pr list` is refused
 - [ ] The script writes nothing: no file, no commit, no push, no pull request change
-- [ ] A Pester suite proves the rows from fixture data, and `tests/powershell-suites.json` lists
+- [ ] A PowerShell suite proves the rows from fixture data, and `tests/powershell-suites.json` lists
       it with a `platform` array
 - [ ] `docs/development/workflow.md` section 4 names the script next to the sentence about the
       live pointer from `main`
