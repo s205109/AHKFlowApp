@@ -51,16 +51,16 @@ So whatever answers this item must not reintroduce patch-text comparison. Findin
 the pickup's job; this item states the outcome only.
 
 The sweep then takes the silent skip
-(`scripts/cleanup-merged-worktrees.ps1:287`, "if (-not (Test-BranchOwnWorkWasMerged"). Three of the
+(`scripts/cleanup-merged-worktrees.ps1:258`, "if (-not (Test-BranchOwnWorkWasMerged"). Three of the
 four other refusal paths write a `Kept:` line through `Write-SweepOutcome`. The locked path runs
 before the merged check
-(`scripts/cleanup-merged-worktrees.ps1:126`, "Write-SweepOutcome -RepoRoot $RepoRoot").
+(`scripts/cleanup-merged-worktrees.ps1:97`, "Write-SweepOutcome -RepoRoot $RepoRoot").
 The plan guard and the dirty check run after it. The merged-check skip writes nothing, so
 `worktree-removal.log` held no record of the decision.
 
 A second refusal path is silent in the same way. When `git status` itself fails, the sweep keeps the
 worktree and writes only to stderr
-(`scripts/cleanup-merged-worktrees.ps1:185`, "git -C $wtFull status --porcelain"). No outcome line
+(`scripts/cleanup-merged-worktrees.ps1:156`, "git -C $wtFull status --porcelain"). No outcome line
 reaches the log there either.
 
 The third defect showed up while clearing this up by hand. `remove-worktree-local-dev.ps1` run on a
@@ -100,9 +100,9 @@ of the log cannot tell a real refusal from "there was nothing here".
       No test covers commit signing.
 - [x] Every worktree the sweep declines to remove has exactly one line in `worktree-removal.log`
       saying why, including a merged-check refusal
-      (`scripts/cleanup-merged-worktrees.ps1:146`, "$mergedVerdict = Get-BranchMergedVerdict")
+      (`scripts/cleanup-merged-worktrees.ps1:117`, "$mergedVerdict = Get-BranchMergedVerdict")
 - [x] A worktree the sweep keeps because `git status` failed has a line in `worktree-removal.log`
-      saying so (`scripts/cleanup-merged-worktrees.ps1:185`, "git -C $wtFull status --porcelain")
+      saying so (`scripts/cleanup-merged-worktrees.ps1:156`, "git -C $wtFull status --porcelain")
 - [x] The log line for a merged-check refusal names which of the five signals refused
       (`scripts/worktree-git.common.ps1:1060`, "function Get-BranchMergedVerdict {")
 - [x] `remove-worktree-local-dev.ps1` run on a folder that no longer exists writes an outcome line
