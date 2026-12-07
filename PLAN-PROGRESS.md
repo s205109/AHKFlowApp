@@ -40,3 +40,4 @@ O4 Get-ChildItem -Filter on a folder with read denied: "no error, count=0"; with
 - Simplify: nothing to simplify. The fix adds one helper, Invoke-Utf8Native, which replaces the encoding code in Invoke-GhApi, so no copy is left.
 - Verify: tests/ShowInProgress.Tests.ps1 green; live run Done: 3 row(s).
 - Document: the 11 acceptance boxes are still true. The workflow.md sentence names the ahead-of-main condition (42498227). Nothing else to document.
+- Gate green at 0e2108a1. The coverage step failed once on E2E VersionHistoryFlowTests.RestoreOfSnapshotFailingCurrentRules_WarnsThenStillSaysWhyAfterAReload, with "Locator expected to be visible". It passed on a rerun. This branch changes no compiled code. An earlier run failed CitationFreshness on a bare citation in the failure record, fixed in 0e2108a1.
