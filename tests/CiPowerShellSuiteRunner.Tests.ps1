@@ -543,6 +543,43 @@ Invoke-TestCase 'A suite file missing from the manifest fails the run' {
     }
 }
 
+Invoke-TestCase 'A Suite shard runs only its own Suites' {
+    # Backlog 223. With baselines 3, 2 and 1, the longest Suite goes to shard 1, so shard 2 of 2
+    # holds the other two. A shard that holds no Suite refuses the run.
+    $root = New-SuiteFixture
+    try {
+        $baseline = [ordered]@{ '01-three.Tests.ps1' = 3; '02-two.Tests.ps1' = 2; '03-one.Tests.ps1' = 1 }
+        foreach ($name in $baseline.Keys) { Add-FakeSuite -Root $root -Name $name -Ending 'pass' }
+        Set-FixtureManifest -Root $root -Entry @($baseline.Keys | ForEach-Object {
+                [ordered]@{ name = $_; jobs = @('suites'); platform = @('windows', 'linux'); execution = 'parallel'; baselineSeconds = $baseline[$_] }
+            })
+
+        $result = Invoke-RunnerInProcess -Argument @{ SuiteRoot = $root; Shard = '2'; ShardCount = '2' }
+        Assert-True ($result.ExitCode -eq 0) "Expected exit code 0, got $($result.ExitCode). Output: $($result.Output)"
+        Assert-True (-not (Test-MarkerExists -Root $root -Name '01-three.Tests.ps1')) 'The Suite of shard 1 must not run in shard 2.'
+        Assert-True (Test-MarkerExists -Root $root -Name '02-two.Tests.ps1') 'Shard 2 must run the Suite with baseline 2.'
+        Assert-True (Test-MarkerExists -Root $root -Name '03-one.Tests.ps1') 'Shard 2 must run the Suite with baseline 1.'
+        Assert-True ($result.Output.Contains('Suite shard: 2 of 2, 2 of 3 Suite(s)')) "The run must say which shard it kept. Output: $($result.Output)"
+    } finally {
+        Remove-SuiteFixture -Root $root
+    }
+
+    $root = New-SuiteFixture
+    try {
+        Add-FakeSuite -Root $root -Name '01-pass.Tests.ps1' -Ending 'pass'
+        Add-FakeSuite -Root $root -Name '02-pass.Tests.ps1' -Ending 'pass'
+        Set-FixtureManifest -Root $root
+
+        $result = Invoke-RunnerInProcess -Argument @{ SuiteRoot = $root; Shard = '3'; ShardCount = '3' }
+        Assert-True ($result.ExitCode -eq 1) "An empty shard must fail the run, got $($result.ExitCode). Output: $($result.Output)"
+        Assert-True ($result.Output.Contains('holds no Suite')) "The message must say the shard is empty. Output: $($result.Output)"
+        Assert-True (-not (Test-MarkerExists -Root $root -Name '01-pass.Tests.ps1')) 'No Suite may run for an empty shard.'
+        Assert-True (-not (Test-MarkerExists -Root $root -Name '02-pass.Tests.ps1')) 'No Suite may run for an empty shard.'
+    } finally {
+        Remove-SuiteFixture -Root $root
+    }
+}
+
 # Writes a manifest into a scratch folder and returns its path, so a unit case can call
 # Read-SuiteManifest without building a folder of fake suites.
 function New-ManifestFile {
