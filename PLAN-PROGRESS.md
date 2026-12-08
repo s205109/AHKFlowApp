@@ -54,3 +54,10 @@ O3 the stale-record filter only tests whether the folder exists. A record that g
 
 **Recovery task:** Task 4: fix review round 2 findings. O2 compare branch names with case in both skip checks (-cnotin). O3 skip worktree records that git marks prunable, as well as records whose folder is gone; ConvertFrom-WorktreePorcelain records the prunable line. Also the Claude optional citation: tests/CitationFreshness.Tests.ps1 must cite workflow.md:903.
 
+
+
+- Task 4: done at b5e73be8. Tests: pass. Deferrals: none. RED first: 3 failures (no wt-C worktree line, a wt-emptied worktree line, branch lines missing fix/wt-B and fix/wt-emptied). GREEN after the fix. tests/WorktreeLockHonored.Tests.ps1 still passes with the new Prunable field.
+- Citation fix for the Claude round 2 finding at 7aa22c24.
+- Simplify: nothing to simplify. The fix changes two operators and one filter, and adds one parser field.
+- Verify: tests/ShowInProgress.Tests.ps1 green.
+- Document: the 11 acceptance boxes are still true. Nothing else to document.
