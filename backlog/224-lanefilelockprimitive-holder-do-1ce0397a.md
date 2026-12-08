@@ -40,10 +40,60 @@ Write each criterion as state a reader can observe in the repository, not as a c
 - Evidence: CI run 42247854240 (2026-11-06) and CI run 44584436752 (2026-11-19). Both failed in the
   job `powershell-suites`, step `Run PowerShell suites`, and both passed on attempt 2. Backlog 196
   lists them in `docs/development/cycle-time-record.md`, under `## After, measures 3 to 5 (backlog 196)`.
-- The message comes from `tests/LaneFileLockPrimitive.Tests.ps1:152`, in `Wait-Ready`, after a wait of
-  10 seconds for the holder process. The log shows no error from the holder. A slow start on a loaded
+- The message comes from `Wait-Ready`, after a wait of 10 seconds for the holder process
+  (`tests/LaneFileLockPrimitive.Tests.ps1:152`, "Holder did not acknowledge acquisition. stderr:"). The log shows no error from the holder. A slow start on a loaded
   runner is one possible cause. It is not proven.
 - Backlog 196 judged the flaky failures at 3.18 per 30 days, against a target of 1 or less. This
   Suite caused 2 of the 5.
 - Spec: none — a bug with an unknown cause.
 - Plan: none — written at the Plan stage.
+
+## Investigation (2-design, 2026-12-08)
+
+The cause is still not known. The fault did not reproduce in about 2,000 runs on hosted runners.
+
+### What the three failures share
+
+- A third failure has the same message: CI run 47199752342 (2026-12-03), job 144588404107,
+  attempt 1, on a pull request.
+- In all three, the failing holder is the first one that the Windows PowerShell 5.1 child starts.
+  The call sits outside any case (`tests/LaneFileLockPrimitive.Tests.ps1:247`, "$holder = Start-Holder $paths").
+  The other five holders in the same run never failed.
+- The runner was not slow overall. The 2026-12-03 run took 17.0 s. The median of 99 recent runs is
+  7.6 s. So the run lost about the 10-second wait and nothing more.
+- The empty stderr proves nothing. `Get-Stderr` returns text only after the holder closes stderr
+  (`tests/LaneFileLockPrimitive.Tests.ps1:138`, "function Get-Stderr($Child) {"). A holder that is
+  still alive always shows an empty stderr.
+
+### What was ruled out
+
+- **CPU load.** On a 16-thread laptop, 80 copies of the Suite (16 at once) and 96 instrumented
+  copies (24 at once) all passed. Under that load the pwsh holders got closest to the limit: 8.7 s
+  at most. The 5.1 holders reached 3.0 s at most. In CI only a 5.1 holder ever failed.
+- **A cold module analysis cache.** With a new, empty `PSModuleAnalysisCachePath`, a 5.1 holder took
+  750 ms, against about 400 ms with a warm cache.
+- **The neighbour Suites.** The schedule runs the longest Suite first, so passing runs have the same
+  neighbours as failing ones.
+- **Another Suite killing the holder.** Every Suite kills only a process ID it started itself. A
+  killed holder would also end with "Holder exited before acquisition acknowledgement".
+
+### The stress runs on hosted runners
+
+A throwaway workflow on the branch `fix/wt-exp-lane-holder-probe` ran the Suite on `windows-latest`.
+It started each Suite the way the Suite runner does
+(`scripts/powershell-suites.common.ps1:301`, "$output = & $HostExe -NoProfile -File $Path 2>&1 | Out-String"). An instrumented copy
+stamped each holder step into a trace file: script start, files opened, `READY` written. On a late
+holder it also recorded the holder's threads and the processes started in the 30 s before.
+
+| Round | Run | What ran | Runs | Late holders |
+|---|---|---|---|---|
+| 1 | 48131831249 | Instrumented Suite alone, 4 at once, 3 runners | 900 | 0 |
+| 2 | 48135203023 | Full `run-powershell-suites.ps1`, instrumented Suite in its slot and in a loop beside it, 4 runners | 423 | 0 |
+| 3 | 48139191846 | As round 2, with the original Suite, 6 runners | 670 | 0 |
+
+At the CI rate of 2 to 3 failures in 100 runs, round 3 alone should have shown more than 10. In
+round 1, the slowest of 2,700 holders under Windows PowerShell 5.1 took 1.4 s, against the 10 s
+limit.
+
+So the trigger is not in this Suite, and not in the full Suite run on a fresh hosted runner. It is
+outside anything these rounds reproduced: for example, load on the host machine under the runner.
