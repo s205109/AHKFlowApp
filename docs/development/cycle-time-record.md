@@ -1914,3 +1914,60 @@ runs the last job was `powershell-suites`.
 
 **Median: 752.5 s.** The sorted values are 526, 568, 616, 633, 734, 771, 807, 814, 814 and 880.
 The 5th and the 6th are 734 and 771, and their mean is 752.5.
+
+### 4. Gate-required stage exits per item
+
+The method is the one under `## Before`, with `4-execute` in place of `6-verify`. These are the
+rules this measure adds:
+
+- The first command lists a file name again when an item left `backlog/done/` and came back. The
+  helper keeps the first time each name appears, and takes the first 10 names. The helper adds the
+  commit hash to the first command, so it can check that each file was added after `aba473c2`.
+  The names are the same.
+- A file that came from another file under `backlog/done/` was renumbered, not shipped, and does
+  not count. No file in this sample was renumbered.
+- The helper pairs the removed and the added `- **Stage**:` line of each commit. It compares the
+  numbers before the dash. A pair counts when its old stage is `4-execute` or `8-review` and its
+  new number is higher.
+- A pair that holds a retired stage (5, 6 or 7) comes from before backlog 191, so the after sample
+  does not count it. No pair in this sample held one.
+- The history of an item is its whole history, as in the before measure. It is not cut at the
+  window start.
+
+Origin/main was at `10043dcf` when the helper ran.
+
+```powershell
+git log origin/main --no-renames --diff-filter=A --name-only --format= -- backlog/done/
+git log origin/main --follow -p --format=%H -- backlog/done/<file>
+```
+
+Proof on the before data: the helper ran with `6-verify` and `8-review`, without the retired-stage
+rule, on the 10 before items: 186, 185, 168, 183, 184, 174, 176, 171, 172 and 181. Every item
+gave 1 and 1, and the median was 2, as in `## Before`.
+
+| Item | Exits from 4-execute | Exits from 8-review | Total |
+|---|---|---|---|
+| 222 | 3 | 1 | 4 |
+| 200 | 1 | 1 | 2 |
+| 221 | 3 | 1 | 4 |
+| 220 | 2 | 1 | 3 |
+| 219 | 1 | 1 | 2 |
+| 218 | 1 | 1 | 2 |
+| 217 | 1 | 1 | 2 |
+| 216 | 1 | 1 | 2 |
+| 068 | 2 | 0 | 2 |
+| 215 | 1 | 1 | 2 |
+
+**Median: 2 per item.** The totals in order are 2, 2, 2, 2, 2, 2, 2, 3, 4 and 4. The 5th and the
+6th are both 2.
+
+- Item 068 shipped in the same merge as 216. It went from `4-execute` straight to `9-ship`, so
+  it has no exit from `8-review`. It has two exits from `4-execute`. The first is the commit
+  `34cc8140` on 2026-10-18, before the window start. The commit `0f6fd014` on the same day moved
+  the item back to `4-execute`. The second is the commit `1ea67bb1` on 2026-11-23. The whole
+  history counts, so both are in the row. The median is 2 with either count.
+- Items 222, 221 and 220 have more than one exit from `4-execute`. Each of them went back from
+  `8-review` to `4-execute` by a failure edge, after a review round, and then left `4-execute`
+  again. The move back does not count, and each new exit from `4-execute` does.
+
+This is a proxy. It does not see failed Gate attempts or repeated Gates inside one stage.
