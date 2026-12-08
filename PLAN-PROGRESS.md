@@ -9,3 +9,8 @@ Task 2: 720b3070; proof: before items gave 1 and 1 each, Median 2; after median 
 Task 3: 6827d8d9; proof: before window gave ci.yml 300 runs 304 attempts 57 failures 4 flaky (same four runs and Suites), shipping 330/330/14/0, no difference; after window cutoff 2026-12-08T12:51:34Z: ci.yml 415 runs 5 flaky, shipping 452 runs 0 flaky, 5 flaky in 47.1570 days = 3.18 per 30 days; end check passed; deferrals: none. Note: run 42232877462 is a .NET E2E test (build-test), not a Suite; cause unknown, raise it in the final report.
 
 Task 4: c65b98cc; check: 19 run ids exist, medians 752.5 s and 2 recompute, rate 3.18 recomputes, verdicts follow (3 missed, 4 met, 5 missed); deferrals: none.
+
+Closing steps:
+- Simplify: nothing to simplify. The branch changes one record file, the item file and this file; no code.
+- Verify: exemption 1, docs only. Targeted text checks stand in for a test: the three proof runs of Tasks 1 to 3, and the text check of Task 4 (19 run ids exist, both medians and the rate recompute, verdicts follow their rows). Diff review of the branch against main: 3 files.
+- Document: the three boxes of the item are ticked (debc9ce9). Nothing else to document.
