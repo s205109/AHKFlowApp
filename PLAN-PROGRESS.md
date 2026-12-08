@@ -12,3 +12,5 @@ Check at the start of the before runs: "Done: on mains power (battery status 2);
 Check at the start of the after runs: "Done: on mains power (battery status 2); CPU 5.3 % average over 7 samples in 10.4 s, limit 20 %". After them: "Done: no power source change since 2026-12-08T23:17:51.3109132+00:00; on mains power (battery status 2); CPU 7.4 % average over 7 samples in 10.5 s, limit 20 %".
 
 Task 2: 81ed2fc7; proof: SuiteShard and CiPowerShellSuiteRunner passed; the six shard cases failed before the functions existed, and two mutations of the split rule each failed one case; baseline 0.9 s between two passing checks; deferrals: none. Note: the plan gave shards A,D and B,C for the no-baseline case; its own tie rule gives A,C and B,D, and the test asserts that.
+
+Task 3: d804e812; proof: six Suites that read ci.yml passed; the two wiring cases failed before the change; the collector script run with bash -e gave exit 0 only for three successes, and 1 for a failure, a cancel and a skip; the citation check passes; deferrals: the first real CI run is Task 4.
