@@ -7,3 +7,5 @@ Task 1: d5077761; proof: helper gave all 10 before values and Median 771 s; afte
 Task 2: 720b3070; proof: before items gave 1 and 1 each, Median 2; after median 2 (items 222 200 221 220 219 218 217 216 068 215, none renumbered, no retired pair); deferrals: none. Note: item 068 counts 2 exits from 4-execute (34cc8140 on 2026-10-18, before the window, reverted by 0f6fd014; 1ea67bb1 on 2026-11-23). The plan said "straight to 9-ship" and did not know of the first. The median is 2 either way. The method is unchanged and the record says so.
 
 Task 3: 6827d8d9; proof: before window gave ci.yml 300 runs 304 attempts 57 failures 4 flaky (same four runs and Suites), shipping 330/330/14/0, no difference; after window cutoff 2026-12-08T12:51:34Z: ci.yml 415 runs 5 flaky, shipping 452 runs 0 flaky, 5 flaky in 47.1570 days = 3.18 per 30 days; end check passed; deferrals: none. Note: run 42232877462 is a .NET E2E test (build-test), not a Suite; cause unknown, raise it in the final report.
+
+Task 4: c65b98cc; check: 19 run ids exist, medians 752.5 s and 2 recompute, rate 3.18 recomputes, verdicts follow (3 missed, 4 met, 5 missed); deferrals: none.
