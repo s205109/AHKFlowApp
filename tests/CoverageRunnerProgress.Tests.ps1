@@ -501,7 +501,7 @@ Invoke-TestCase 'The run saves a timing for every unit under its own key' {
 }
 
 Invoke-TestCase 'The coverage store never mixes with a test-fast store' {
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     try {
         # A real test-fast store, seeded before the run. The coverage run must not read it, write
         # it, or add a key of its own beside it.
@@ -530,7 +530,7 @@ Invoke-TestCase 'The coverage store never mixes with a test-fast store' {
 }
 
 Invoke-TestCase 'A second run reads the first run timings back as an estimate' {
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     try {
         $first = Invoke-CoverageRun -Root $root
         Assert-True ($first.ExitCode -eq 0) "First run: expected exit code 0, got $($first.ExitCode). Output: $($first.Output)"
@@ -607,7 +607,7 @@ Invoke-TestCase 'Coverage through test-fast prints one sequence, not two' {
 Invoke-TestCase 'A failing report step saves no timings' {
     # The save sits behind the report step, not in a finally. An interrupted run must teach the
     # store nothing, which is the rule the module already keeps for a single unit.
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     try {
         Set-Content -LiteralPath (Join-Path (Join-Path $root 'stub') 'report-fail.txt') `
             -Value 'fail' -Encoding utf8
@@ -651,7 +651,7 @@ Invoke-TestCase 'A solution with no coverage project fails before it restores' {
     # Reading the project list first is what makes the mixed unit list possible. It also moves
     # this check ahead of the restore, the build, and the container, so the run fails in seconds
     # rather than minutes.
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     try {
         Set-Content -LiteralPath (Join-Path (Join-Path $root 'stub') 'projects.txt') `
             -Value '' -Encoding utf8
@@ -746,7 +746,7 @@ Invoke-TestCase 'A coverage Slice that ran zero tests fails the run and names it
 }
 
 Invoke-TestCase 'A failing test still builds the report when every project has coverage' {
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     try {
         Set-StubMarker $root 'fail-after-coverage.txt' 'Alpha.Tests'
         $result = Invoke-CoverageRun -Root $root
@@ -774,7 +774,7 @@ Invoke-TestCase "At the value 1 the coverage step keeps today's order" {
 }
 
 Invoke-TestCase 'test-fast refuses -SlicesAtOnce outside Integration and Coverage' {
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     try {
         $result = Invoke-InFixture -Root $root -ScriptName 'test-fast.ps1' -Argument @('-Mode', 'Fast', '-SlicesAtOnce', '2')
         Assert-True ($result.ExitCode -ne 0) "Expected a failure. Output: $($result.Output)"
@@ -811,7 +811,7 @@ function Invoke-IntegrationRun {
 }
 
 Invoke-TestCase 'Integration without -NoBuild builds once, before any Slice' {
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     try {
         Add-IntegrationProject $root
         $result = Invoke-IntegrationRun $root
@@ -876,7 +876,7 @@ Invoke-TestCase 'Each Integration Slice keeps its own results folder and log' {
 }
 
 Invoke-TestCase 'The Integration Mode marks its results with the attempt it belongs to' {
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     try {
         Add-IntegrationProject $root
         $attemptPath = Join-Path $root 'TestResults/test-fast/Integration/attempt.txt'
@@ -915,7 +915,7 @@ Invoke-TestCase 'Coverage Lane route: direct failure' {
 
 
 Invoke-TestCase 'The coverage step marks its results with the attempt it belongs to' {
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     try {
         $attemptPath = Join-Path $root 'TestResults/coverage/attempt.txt'
         $with = Use-RunAttempt 'attempt-204' { Invoke-CoverageRun -Root $root }
@@ -956,7 +956,7 @@ Invoke-TestCase 'Side by side the coverage step starts the longest Slice first' 
 
 Invoke-TestCase 'The coverage step and the Integration Mode run at Budget by default' {
     # Backlog 204 measured Budget and made it the default. Every other case passes its own value.
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     $pool = New-PinnedLanePool 4
     try {
         Add-IntegrationProject $root
@@ -974,7 +974,7 @@ Invoke-TestCase 'The coverage step and the Integration Mode run at Budget by def
 }
 
 Invoke-TestCase 'Cancellation releases Lane and checkout ownership in a surviving host' {
-    $root = New-CoverageFixture
+    $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
     try { Test-DotnetLaneCancellation -Root $root -ScriptName 'run-coverage.ps1' }
     finally { Remove-CoverageFixture $root }
 }
@@ -1047,7 +1047,7 @@ Invoke-TestCase 'A run stops the server under the lock after a failed start, and
 
     # Every row runs, and every failure is reported, so one broken row cannot hide another.
     foreach ($row in $rows) {
-        $root = New-CoverageFixture
+        $root = New-CoverageFixture -ProjectName @('Alpha.Tests')
         try {
             & $row.Body $root
             Assert-StoppedUnderLock -Root $root -Row $row.Name
