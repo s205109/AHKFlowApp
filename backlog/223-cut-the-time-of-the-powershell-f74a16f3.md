@@ -5,7 +5,7 @@
 - **Epic**: Development process
 - **Type**: Tooling
 - **Interfaces**: none (CI job `powershell-suites`)
-- **Difficulty**: to-be-determined
+- **Difficulty**: moderate
 - **Stage**: 2-design
 
 ## Summary
@@ -43,5 +43,5 @@ Write each criterion as state a reader can observe in the repository, not as a c
 - Backlog 188 and backlog 195 already cut Suite time. The CI result is still 752.5 s, so check how the
   Workers share the Suites in CI before cutting more Suite time. CI has fewer logical processors than
   the local laptop.
-- Spec: none — the work starts with a measurement.
+- Spec: `docs/superpowers/specs/2026-12-08-cut-the-powershell-suites-ci-time-design-223.md`
 - Plan: none — written at the Plan stage.

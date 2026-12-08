@@ -354,6 +354,12 @@ One of the places inside a single run of the Suite runner where a Suite can run.
 belongs to that run alone. A Worker still needs a free Lane before its Suite starts.
 _Avoid_: lane, thread, runspace, job
 
+**Suite shard**:
+One part of the Suites that a single CI job runs, when CI splits those Suites over several jobs on
+separate machines. Each Suite belongs to exactly one Suite shard, and each Suite shard has its own
+Workers.
+_Avoid_: partition, chunk, batch, matrix leg
+
 **Collection**:
 The xUnit grouping that decides what may run at the same time. Two tests in one Collection never
 run at the same time. Sharing one fixture instance across test classes requires putting those
