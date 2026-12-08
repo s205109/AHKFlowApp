@@ -41,6 +41,7 @@
     { "name": "ShippedPlanTicked.Tests.ps1", "jobs": ["suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": 20.1 },
     { "name": "ShippingPrClosesItem.Tests.ps1", "jobs": ["invariants", "suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": 14.5 },
     { "name": "ShippingPrClosesItemWorkflow.Tests.ps1", "jobs": ["suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": null },
+    { "name": "ShowInProgress.Tests.ps1", "jobs": ["suites"], "platform": ["windows"], "execution": "parallel", "baselineSeconds": null },
     { "name": "SkillLayout.Tests.ps1", "jobs": ["suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": 0.6 },
     { "name": "SkillParity.Tests.ps1", "jobs": ["invariants", "suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": 1.4 },
     { "name": "StageTransition.Tests.ps1", "jobs": ["suites"], "platform": ["windows"], "execution": "parallel", "baselineSeconds": 127.6, "reuse": {"eligible": true} },
