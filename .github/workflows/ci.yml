@@ -14,8 +14,8 @@ permissions:
 jobs:
   repo-invariants:
     runs-on: ubuntu-latest
-    # Every other job waits on this one, so a hang here stalls the whole run. The job takes about
-    # 75 seconds; ten minutes is a wide margin that still fails fast when a suite hangs.
+    # codex-skills-hash-parity and bicep-lint wait on this job. The others start at once. The job
+    # takes about 75 seconds; ten minutes is a wide margin that still fails fast when a suite hangs.
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +30,8 @@ jobs:
   build-test:
     # Pinned: ubuntu-latest became Ubuntu 26.04, and Playwright does not support chromium there.
     runs-on: ubuntu-24.04
-    needs: repo-invariants
+    # No needs: key, so this job starts at once. Backlog 223. repo-invariants still reports its
+    # result in about a minute.
     permissions:
       contents: read
       pull-requests: write
@@ -139,9 +140,13 @@ jobs:
       - if: steps.filter.outputs.code == 'true'
         run: dotnet format AHKFlowApp.slnx --verify-no-changes
 
-  powershell-suites:
+  # Backlog 223. The suites job runs as three Suite shards, each on a Windows runner of its own, and
+  # none waits for another job. The runner splits the selection by itself, so a new Suite needs no
+  # change here. Three named jobs, not a matrix: GitHub documents needs.<job_id>.result for one job,
+  # and not how the jobs of a matrix combine into that result. The powershell-suites job below
+  # collects the three results. tests/SuiteShard.Tests.ps1 checks this wiring.
+  powershell-suites-1:
     runs-on: windows-latest
-    needs: repo-invariants
     steps:
       - uses: actions/checkout@v4
         with:
@@ -159,7 +164,69 @@ jobs:
       # silently - see backlog/done/066-ci-swallows-powershell-suite-failures-in-worktree-powershell-tests.md.
       - name: Run PowerShell suites
         shell: pwsh
-        run: ./scripts/run-powershell-suites.ps1
+        run: ./scripts/run-powershell-suites.ps1 -Shard 1 -ShardCount 3
+
+  powershell-suites-2:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Tier 3 of the citation check diffs against the merge base with origin/main.
+          fetch-depth: 0
+      # tests/CoverageInputCompleteness.Tests.ps1 runs `dotnet sln list` and the coverage gate.
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # The script runs every tests/*.Tests.ps1 as its own process, so one failing suite fails
+      # this job and the rest still run. Listing the suites here let fifteen of them fail
+      # silently - see backlog/done/066-ci-swallows-powershell-suite-failures-in-worktree-powershell-tests.md.
+      - name: Run PowerShell suites
+        shell: pwsh
+        run: ./scripts/run-powershell-suites.ps1 -Shard 2 -ShardCount 3
+
+  powershell-suites-3:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Tier 3 of the citation check diffs against the merge base with origin/main.
+          fetch-depth: 0
+      # tests/CoverageInputCompleteness.Tests.ps1 runs `dotnet sln list` and the coverage gate.
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # The script runs every tests/*.Tests.ps1 as its own process, so one failing suite fails
+      # this job and the rest still run. Listing the suites here let fifteen of them fail
+      # silently - see backlog/done/066-ci-swallows-powershell-suite-failures-in-worktree-powershell-tests.md.
+      - name: Run PowerShell suites
+        shell: pwsh
+        run: ./scripts/run-powershell-suites.ps1 -Shard 3 -ShardCount 3
+
+  # Branch protection requires a check with this name. It passes only when every Suite shard passed.
+  # if: always(), not !cancelled(): a skipped job reports Success, so a cancelled run would turn this
+  # required check green. The job checks nothing out, so it cannot hang on a cancelled run.
+  powershell-suites:
+    runs-on: ubuntu-latest
+    needs: [powershell-suites-1, powershell-suites-2, powershell-suites-3]
+    if: always()
+    steps:
+      - name: Require every Suite shard
+        run: |
+          failed=0
+          check() {
+            echo "$1: $2"
+            if [ "$2" != "success" ]; then failed=1; fi
+          }
+          check powershell-suites-1 "${{ needs.powershell-suites-1.result }}"
+          check powershell-suites-2 "${{ needs.powershell-suites-2.result }}"
+          check powershell-suites-3 "${{ needs.powershell-suites-3.result }}"
+          exit "$failed"
 
   codex-skills-hash-parity:
     # Runs on Linux: the bash setup script refuses under Windows Git Bash, and this

@@ -4,7 +4,7 @@
   Runs every PowerShell test suite in tests/ and fails when any of them fails.
 .DESCRIPTION
   Run it locally before a push, and read the table it prints. CI runs the same script in the
-  powershell-suites job in .github/workflows/ci.yml.
+  powershell-suites-1 to -3 jobs in .github/workflows/ci.yml.
 
   This script needs PowerShell 7. Start it with pwsh, which is what every documented command
   already does. tests/powershell-suites.json is the one record of which suites exist and which

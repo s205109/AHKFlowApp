@@ -136,6 +136,72 @@ Invoke-TestCase 'Bad shard arguments are refused' {
     Assert-True ($good.Shard -eq 2 -and $good.Count -eq 3 -and $null -eq $good.Error) "2 of 3 must be accepted. Error: $($good.Error)"
 }
 
+# --- ci.yml runs the Suite shards ---
+
+# The text of each job in ci.yml, by job id, without comment lines. A comment must not satisfy an
+# assertion about what a job does.
+function Get-CiJobBlock {
+    $blocks = [ordered]@{}
+    $inJobs = $false
+    $name = $null
+    foreach ($line in (Get-Content -LiteralPath (Join-Path $repoRoot '.github/workflows/ci.yml'))) {
+        if ($line -match '^jobs:\s*$') { $inJobs = $true; continue }
+        if (-not $inJobs -or $line -match '^\s*#') { continue }
+        if ($line -match '^[^\s]') { break }
+        if ($line -match '^  (?<quote>[''"]?)(?<name>[A-Za-z0-9_-]+)\k<quote>:\s*$') {
+            $name = $Matches.name
+            $blocks[$name] = ''
+            continue
+        }
+        if ($null -ne $name) { $blocks[$name] += $line + "`n" }
+    }
+    return $blocks
+}
+
+function Get-ShardJobName {
+    param([System.Collections.IDictionary] $Block)
+    return @($Block.Keys | Where-Object { $_ -match '^powershell-suites-\d+$' } | Sort-Object)
+}
+
+Invoke-TestCase 'ci.yml runs every Suite shard exactly once' {
+    $blocks = Get-CiJobBlock
+    $shardJobs = @(Get-ShardJobName $blocks)
+    Assert-True ($shardJobs.Count -ge 2) "ci.yml must define at least two Suite shard jobs. Found: $($shardJobs -join ', ')"
+
+    $numbers = @($shardJobs | ForEach-Object { [int] ($_ -replace '^powershell-suites-', '') } | Sort-Object)
+    Assert-True (($numbers -join ',') -ceq ((1..$shardJobs.Count) -join ',')) "The Suite shard jobs must be numbered 1 to $($shardJobs.Count). Found: $($numbers -join ', ')"
+
+    foreach ($job in $shardJobs) {
+        $number = $job -replace '^powershell-suites-', ''
+        $calls = @([regex]::Matches($blocks[$job], 'run-powershell-suites\.ps1[^
+]*') | ForEach-Object { $_.Value.Trim() })
+        Assert-True ($calls.Count -eq 1) "$job must call the runner exactly once. Found: $($calls.Count)"
+        Assert-True ($calls[0] -ceq "run-powershell-suites.ps1 -Shard $number -ShardCount $($shardJobs.Count)") "$job must run shard $number of $($shardJobs.Count). Found: $($calls[0])"
+    }
+}
+
+Invoke-TestCase 'The powershell-suites job fails unless every Suite shard passed' {
+    $blocks = Get-CiJobBlock
+    $shardJobs = @(Get-ShardJobName $blocks)
+    Assert-True ($shardJobs.Count -ge 2) "ci.yml must define the Suite shard jobs. Found: $($shardJobs -join ', ')"
+    Assert-True ($blocks.Contains('powershell-suites')) "ci.yml must define the job 'powershell-suites', the name branch protection requires."
+    $block = $blocks['powershell-suites']
+
+    # always(), not !cancelled(): a skipped job reports Success, so a cancelled run would pass the
+    # required check.
+    Assert-True ($block -match '(?m)^    if: always\(\)\s*$') "The job must run with 'if: always()'."
+
+    $needs = [regex]::Match($block, '(?m)^    needs: \[(?<list>[^\]]*)\]\s*$')
+    Assert-True $needs.Success "The job must name the jobs it needs as one list."
+    $named = @($needs.Groups['list'].Value -split ',' | ForEach-Object { $_.Trim() } | Sort-Object)
+    Assert-True (($named -join ',') -ceq ($shardJobs -join ',')) "The job must need exactly the Suite shard jobs. Needs: $($named -join ', ')"
+
+    $run = [regex]::Match($block, '(?ms)^        run: \|(?<text>.*)').Groups['text'].Value
+    foreach ($job in $shardJobs) {
+        Assert-True ($run.Contains("needs.$job.result")) "The run text must read the result of $job."
+    }
+}
+
 Write-Host ''
 if ($script:Failures.Count -gt 0) {
     Write-Host "FAILED: $($script:Failures.Count) test(s)" -ForegroundColor Red
