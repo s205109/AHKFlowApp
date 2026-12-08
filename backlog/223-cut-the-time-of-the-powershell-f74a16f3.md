@@ -6,7 +6,7 @@
 - **Type**: Tooling
 - **Interfaces**: none (CI job `powershell-suites`)
 - **Difficulty**: moderate
-- **Stage**: 2-design
+- **Stage**: 3-plan
 
 ## Summary
 
