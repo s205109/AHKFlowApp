@@ -6,7 +6,7 @@
 - **Type**: Tooling
 - **Interfaces**: none (measurement record)
 - **Difficulty**: moderate
-- **Stage**: 1-pickup
+- **Stage**: 3-plan
 
 ## Summary
 
