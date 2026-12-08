@@ -183,6 +183,8 @@ $sha508 = 'a508'.PadRight(40, '0')
 $sha509 = 'a509'.PadRight(40, '0')
 $sha510 = 'a510'.PadRight(40, '0')
 $shaGone = 'g000'.PadRight(40, '0')
+$shaEmptied = 'e000'.PadRight(40, '0')
+$shaCase = 'b000'.PadRight(40, '0')
 $longTitle = 'Show every piece of work in progress — pull requests, worktrees and branches — in one list that a person reads without scrolling'
 
 function ConvertTo-Page { param([object[]] $Page) return (ConvertTo-Json -InputObject @(, $Page) -Depth 6 -Compress) }
@@ -242,7 +244,15 @@ function New-BaseAnswers {
             [ordered]@{ name = 'ccr-filing'; commit = [ordered]@{ sha = $shaFiling } }
             [ordered]@{ name = 'merged-branch'; commit = [ordered]@{ sha = $shaMerged } }
             # The branch of a worktree whose folder is gone. Its stale record must not hide it.
-            [ordered]@{ name = 'fix/wt-gone'; commit = [ordered]@{ sha = $shaGone } }))
+            [ordered]@{ name = 'fix/wt-gone'; commit = [ordered]@{ sha = $shaGone } }
+            # The branch of a worktree whose folder was emptied. git marks the record prunable.
+            [ordered]@{ name = 'fix/wt-emptied'; commit = [ordered]@{ sha = $shaEmptied } }
+            # Differs only by case from 'fix/wt-b', the head of #506. It is a separate branch.
+            [ordered]@{ name = 'fix/wt-B'; commit = [ordered]@{ sha = $shaCase } }))
+        "api repos/$repoName/compare/main...$shaEmptied" = (ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{
+            ahead_by = 1; files = @((New-DiffEntry 'docs/emptied.md' 'added')) }))
+        "api repos/$repoName/compare/main...$shaCase" = (ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{
+            ahead_by = 1; files = @((New-DiffEntry 'docs/case.md' 'added')) }))
         "api repos/$repoName/compare/main...$shaGone" = (ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{
             ahead_by = 2; files = @((New-DiffEntry 'docs/gone.md' 'added')) }))
         "api repos/$repoName/compare/main...$shaFiling" = (ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{
@@ -269,13 +279,17 @@ function New-InProgressRepo {
     # wt-cafe-item sits under a folder with a non-ASCII name. git prints that path as UTF-8, and the
     # suite runs at code page 437, so a wrong decode names a folder that does not exist.
     $cafe = 'caf' + [char] 0xE9
-    foreach ($name in 'wt-paired-item', 'wt-iced-item', 'wt-unpaired', 'wt-has-pr', "$cafe/wt-cafe-item", 'wt-gone') {
+    # wt-C has the branch 'fix/wt-C', which differs only by case from 'fix/wt-c', the head of #510.
+    foreach ($name in 'wt-paired-item', 'wt-iced-item', 'wt-unpaired', 'wt-has-pr', "$cafe/wt-cafe-item", 'wt-gone', 'wt-emptied', 'wt-C') {
         $leaf = Split-Path -Leaf $name
         & git -C $repo worktree add -q -b "fix/$leaf" (Join-Path $base $name) *> $null
         if ($LASTEXITCODE -ne 0) { throw "git worktree add failed for $name." }
     }
     # Removed by hand, not by 'git worktree remove', so git keeps a prunable record of it.
     Remove-Item -LiteralPath (Join-Path $base 'wt-gone') -Recurse -Force
+    # Emptied, not removed: the folder exists, but git still marks the record prunable.
+    Remove-Item -LiteralPath (Join-Path $base 'wt-emptied') -Recurse -Force
+    New-Item -ItemType Directory -Path (Join-Path $base 'wt-emptied') | Out-Null
 
     # Uncommitted, as an item is in a worktree before its first commit.
     foreach ($item in @(
@@ -320,23 +334,30 @@ try {
     Assert-Line 'worktree under a non-ASCII folder' $out '^worktree wt-cafe-item\s+312\s+0-intake\s+Cafe item$'
     Assert-Line 'fork pull request prints its own row' $out '^#508\s+-\s+no item\s+Fork work on a shared name$'
     Assert-Line 'several items, title names none' $out '^#510\s+340, 341\s+several items\s+Two things at once$'
+    Assert-Line 'worktree branch differs by case from a pull request head' $out '^worktree wt-C\s+-\s+no item\s'
     if (@($out | Where-Object { $_ -match 'wt-has-pr' })) {
         $failures += "A worktree whose branch has an open pull request must print no line. Output:`n$($out -join "`n")"
     }
-    if (@($out | Where-Object { $_ -match '^worktree wt-gone' })) {
-        $failures += "A worktree whose folder is gone must print no line. Output:`n$($out -join "`n")"
+    if (@($out | Where-Object { $_ -match '^worktree wt-(gone|emptied)' })) {
+        $failures += "A worktree whose folder is gone or whose record is prunable must print no line. Output:`n$($out -join "`n")"
     }
     # ccr-filing is also the head of the fork pull request #509, which must not hide it.
     $branchLines = @($out | Where-Object { $_ -match '^branch ' })
     $expectedBranches = @(
         '^branch ccr-filing\s+330\s+1-pickup\s+Filed item$'
+        '^branch fix/wt-B\s+-\s+no item\s+-$'
+        '^branch fix/wt-emptied\s+-\s+no item\s+-$'
         '^branch fix/wt-gone\s+-\s+no item\s+-$'
     )
-    if ($branchLines.Count -ne 2 -or $branchLines[0] -cnotmatch $expectedBranches[0] -or $branchLines[1] -cnotmatch $expectedBranches[1]) {
-        $failures += "Exactly two branch lines must print, ccr-filing then fix/wt-gone. Output:`n$($out -join "`n")"
+    $branchesMatch = $branchLines.Count -eq $expectedBranches.Count
+    for ($i = 0; $branchesMatch -and $i -lt $expectedBranches.Count; $i++) {
+        $branchesMatch = $branchLines[$i] -cmatch $expectedBranches[$i]
     }
-    if ($out.Count -eq 0 -or $out[-1] -cne 'Done: 13 row(s).') {
-        $failures += "The last line must be 'Done: 13 row(s).'. Output:`n$($out -join "`n")"
+    if (-not $branchesMatch) {
+        $failures += "Exactly four branch lines must print: ccr-filing, fix/wt-B, fix/wt-emptied, fix/wt-gone. Output:`n$($out -join "`n")"
+    }
+    if ($out.Count -eq 0 -or $out[-1] -cne 'Done: 16 row(s).') {
+        $failures += "The last line must be 'Done: 16 row(s).'. Output:`n$($out -join "`n")"
     }
     if ($run.Exit -ne 0) { $failures += "The good run must exit 0, got $($run.Exit)." }
 

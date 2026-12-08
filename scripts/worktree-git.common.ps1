@@ -1692,7 +1692,7 @@ function Test-WorktreePlanWasImplemented {
         -PlanPath $planPath -TickedCount $ticked -UntickedCount $unticked
 }
 
-# Parses `git worktree list --porcelain` into { Path; Branch; LockReason } records. Branch is the
+# Parses `git worktree list --porcelain` into { Path; Branch; LockReason; Prunable } records. Branch is the
 # short name for a normal worktree, and $null for a detached-HEAD or bare entry.
 #
 # LockReason is $null when there is no 'locked' line, '' for a bare 'locked', and the text after
@@ -1706,7 +1706,7 @@ function ConvertFrom-WorktreePorcelain {
         if ($line -like 'worktree *') {
             if ($current) { $worktrees += $current }
             $current = [pscustomobject]@{
-                Path = $line.Substring('worktree '.Length); Branch = $null; LockReason = $null
+                Path = $line.Substring('worktree '.Length); Branch = $null; LockReason = $null; Prunable = $false
             }
         } elseif ($current -and ($line -like 'branch refs/heads/*')) {
             $current.Branch = $line.Substring('branch refs/heads/'.Length)
@@ -1714,6 +1714,8 @@ function ConvertFrom-WorktreePorcelain {
             $current.LockReason = ''
         } elseif ($current -and ($line -like 'locked *')) {
             $current.LockReason = $line.Substring('locked '.Length)
+        } elseif ($current -and ($line -eq 'prunable' -or $line -like 'prunable *')) {
+            $current.Prunable = $true
         }
     }
     if ($current) { $worktrees += $current }

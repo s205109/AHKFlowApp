@@ -229,18 +229,19 @@ function Get-InProgressRow {
     $listing = Invoke-Utf8Native { & git -C $RepoRoot worktree list --porcelain }
     if ($listing.ExitCode -ne 0) { throw "git worktree list failed in '$RepoRoot'." }
     # The parser returns its list as one object, so it is unrolled by the assignment before the
-    # pipeline. The first record is the main working tree. A record whose folder is gone is a
-    # stale one that git marks prunable: it is no worktree, and must not hide its branch.
+    # pipeline. The first record is the main working tree. A stale record is no worktree, and must
+    # not hide its branch: git marks it prunable, and its folder can be gone or only an empty one.
     $records = ConvertFrom-WorktreePorcelain $listing.Output
     $linked = @($records | Select-Object -Skip 1 |
-        Where-Object { Test-Path -LiteralPath $_.Path -PathType Container })
-    @($linked | Where-Object { $_.Branch -notin $openBranches } |
+        Where-Object { -not $_.Prunable -and (Test-Path -LiteralPath $_.Path -PathType Container) })
+    # Branch names are compared with case: 'fix/wt-b' and 'fix/wt-B' are two branches.
+    @($linked | Where-Object { $_.Branch -cnotin $openBranches } |
         ForEach-Object { New-WorktreeRow -Path $_.Path }) | Sort-Object Source
 
     # D8. A remote branch that has neither a pull request nor a linked worktree.
     $skip = @('main') + $openBranches + @($linked | Where-Object { $_.Branch } | ForEach-Object { $_.Branch })
     $branches = @(Get-GhList -Endpoint "repos/$script:GitHubRepo/branches?per_page=100" |
-        Where-Object { [string] $_.name -notin $skip } |
+        Where-Object { [string] $_.name -cnotin $skip } |
         Sort-Object { [string] $_.name })
     foreach ($branch in $branches) { New-RemoteBranchRow -Branch $branch }
 }
