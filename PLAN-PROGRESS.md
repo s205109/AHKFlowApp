@@ -3,3 +3,6 @@
 Plan: docs/superpowers/plans/2026-12-08-cut-the-powershell-suites-ci-time-plan-223.md
 
 Task 1 in progress, steps 1 to 5: 880fdb63; proof: one run of the Suite gave 30 PASS, 0 FAIL, exit 0, in 197.7 s. Before median 210.4 s (216.5, 210.4, 204.9 s), 30 PASS in each run. A first set of before runs (median 214.1 s) is not used: the check after it failed on CPU 34.5 %.
+
+Task 1 in progress, steps 6 and 7: 90d94aca; proof: four Suites passed three times, 30 PASS, 0 FAIL, the same case names as before the split; a failing probe case exits 1 through Complete-CoverageRunnerSuite; the citation check passes. Four Suites, not three: the Lane group had a median of 77.3 s, above the 75 s limit.
+Open: steps 8 to 11. The timings of the four Suites are not usable: the check after them failed (CPU 24.6 %), and the next start check failed (CPU 71.4 %). Indicative only: Lanes 37.2 s, Lifecycle 40.6 s, Progress 57.6 s, Slices 60.2 s.
