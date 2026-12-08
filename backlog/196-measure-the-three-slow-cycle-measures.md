@@ -43,7 +43,7 @@ The last 10 runs of `ci.yml` with event `pull_request`, conclusion `success` and
 run's critical path is the latest `completedAt` among its required CI jobs, minus the run's
 `startedAt`. Read the required jobs from branch protection again; on 2026-10-18 they were
 `build-test`, `powershell-suites`, `bicep-lint`, `codex-skills-hash-parity` and
-`repo-invariants`. Report each run id, its value, and the median.
+`repo-invariants`. On 2026-12-08 they were the same. Report each run id, its value, and the median.
 
 ```powershell
 gh api repos/s205109/AHKFlowApp/branches/main/protection/required_status_checks --jq .contexts
@@ -76,18 +76,35 @@ attempt of the same run, or a later run of the same workflow on the same `headSh
 Report the count per 30 days, and each flaky failure's run, date, Suite and case.
 
 ```powershell
-gh run list --repo s205109/AHKFlowApp --workflow ci.yml --created ">=<window start>" --limit 500 --json databaseId,attempt,conclusion,headSha,createdAt
-gh run list --repo s205109/AHKFlowApp --workflow shipping-pr-closes-item.yml --created ">=<window start>" --limit 500 --json databaseId,attempt,conclusion,headSha,createdAt
+gh run list --repo s205109/AHKFlowApp --workflow ci.yml --created ">=<window start>" --limit 1000 --json databaseId,attempt,conclusion,headSha,createdAt
+gh run list --repo s205109/AHKFlowApp --workflow shipping-pr-closes-item.yml --created ">=<window start>" --limit 1000 --json databaseId,attempt,conclusion,headSha,createdAt
 ```
+
+The limit was 500 when this item was filed. On 2026-12-08 the window already held 411 runs of
+`ci.yml` and 448 runs of `shipping-pr-closes-item.yml`, so 500 would soon cut the list without a
+warning. When a list returns exactly as many runs as the limit, it was cut: split the window into
+two date ranges and join the results.
 
 ## The windows
 
 - CI critical path and flaky failures: the window starts at backlog 188's last merge into `main`.
-- Stage exits: the window starts at backlog 191's merge into `main`.
+  That is pull request #454, merge commit `1e65ea1a`, at 2026-10-22 09:05:28 UTC.
+- Stage exits: the window starts at backlog 191's merge into `main`. That is pull request #470,
+  merge commit `aba473c2`, at 2026-10-31 09:13:11 UTC.
 - A window is ready when all three of these have passed since its start, whichever comes last:
   30 days, 10 pull-request runs of `ci.yml`, and 10 tracked items shipped into `backlog/done/`.
 
-Do not measure a window before it is ready. Until then, this item waits at `0-intake`.
+Do not measure a window before it is ready.
+
+Both windows were ready on 2026-12-08:
+
+| Window | Days | Pull-request runs of `ci.yml` | Items added to `backlog/done/` |
+|---|---|---|---|
+| From backlog 188 | 47 | 411 | 37 |
+| From backlog 191 | 38 | 213 | 25 |
+
+The item counts come from `git log origin/main --first-parent --no-renames --diff-filter=A
+--name-only --format= <merge commit>..origin/main -- backlog/done/`.
 
 ## Out of scope
 
