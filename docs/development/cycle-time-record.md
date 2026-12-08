@@ -302,6 +302,7 @@ Approved by the user on 2026-10-19.
 
 - Measures 1 and 2 are judged at 188's closure, in its after record.
 - Measures 3, 4 and 5 move to the follow-up item, with their targets, and are judged there.
+- Backlog 196 judged measures 3, 4 and 5 in `## After, measures 3 to 5 (backlog 196)`.
 - Measure 4 stays at 2 or less. After the process item merges, the counted stages are `4-execute`
   and `8-review`, so two exits per item remain normal.
 
@@ -2046,3 +2047,18 @@ check, after that hook ended, and the end check are:
 
 These numbers come from GitHub timestamps and from git, so the power and load of this laptop
 cannot change them.
+
+### Verdict
+
+| # | Measure | Before | After | Target | Verdict |
+|---|---|---|---|---|---|
+| 3 | CI critical path | 771 s | 752.5 s | 450 s or less | **missed** |
+| 4 | Gate-required stage exits per item | 2 | 2 | 2 or less | met |
+| 5 | Flaky failures per 30 days | 4 | 3.18 (5 in 47.1570 days) | 1 or less | **missed** |
+
+Measure 3 fell by 18.5 s, which is 2.4 percent, and still misses its target by 302.5 s. In all 20
+runs, before and after, the last job was `powershell-suites`. Measure 4 stayed at 2 exits per item
+and meets its target, but three of the 10 items had 3 or 4 exits. Measure 5 fell from 4 to 3.18 per
+30 days and misses its target. Four of its five failures were in `powershell-suites`:
+`LaneFileLockPrimitive.Tests.ps1` twice, and `WorktreeMergedCleanupSweep.Tests.ps1` and
+`WorktreeRemoveHook.Tests.ps1` once each. The fifth was in a .NET E2E test of `build-test`.
