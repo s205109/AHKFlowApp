@@ -1858,3 +1858,59 @@ From this change on, every SQL-backed test run stops its SQL Server container wh
 every SQL-backed figure measured after it includes the restart of a stopped server, about 5 s on
 BARTM16. Figures measured before it started from a running server. Nothing compares older figures
 with newer ones automatically, so compare them by hand only with this difference in mind.
+
+## After, measures 3 to 5 (backlog 196)
+
+Measured on 2026-12-08. This section repeats the methods of measures 3, 4 and 5 from `## Before`,
+and judges each one against its target in `## Targets`.
+
+- The CI critical path and the flaky failures use the window that starts at pull request #454,
+  merge commit `1e65ea1a`, at 2026-10-22 09:05:28 UTC.
+- The stage exits use the window that starts at pull request #470, merge commit `aba473c2`, at
+  2026-10-31 09:13:11 UTC.
+- One helper script took all three measures: `.superpowers/196-measure/Measure-CycleHistory.ps1`
+  in the work branch's worktree. Git does not track it. The commands under each measure repeat
+  the measure without it.
+- Each method was proved first. The helper ran on the before data, and it gave back the numbers
+  in `## Before`. Only then did it measure the after window.
+
+### 3. CI critical path
+
+The method is the one under `## Before`. These are the rules this measure adds:
+
+- The runs come from the first 40 rows that the list command returns. Of those, the first 10
+  with `attempt` 1 count. The list is sorted with the newest run first.
+- Each of the 10 runs was created after the window start. The helper stops when one is not.
+- A run's critical path is in whole seconds. The record also names the job that finished last,
+  because that job set the path.
+
+Branch protection listed `build-test`, `powershell-suites`, `bicep-lint`,
+`codex-skills-hash-parity`, `repo-invariants` and `shipping-pr-closes-item` on 2026-12-08. The
+last one runs in another workflow. The other five are the jobs of `ci.yml`, and each has no
+`name:` key, so its name is its job id.
+
+```powershell
+gh api repos/s205109/AHKFlowApp/branches/main/protection/required_status_checks --jq .contexts
+gh run list --repo s205109/AHKFlowApp --workflow ci.yml --event pull_request --status success --limit 40 --json databaseId,attempt,startedAt,createdAt
+gh run view <id> --repo s205109/AHKFlowApp --json jobs,startedAt
+```
+
+Proof on the before data: the helper measured the 10 runs from `## Before`, 39143056466 to
+39135420630. Every value was the same as in `## Before`, and the median was 771 s. In all 10
+runs the last job was `powershell-suites`.
+
+| Run | Critical path | Last job |
+|---|---|---|
+| 48051820345 | 807 s | `powershell-suites` |
+| 48051790317 | 734 s | `powershell-suites` |
+| 48028391109 | 616 s | `powershell-suites` |
+| 48026415770 | 771 s | `powershell-suites` |
+| 48026300964 | 814 s | `powershell-suites` |
+| 48023855425 | 568 s | `powershell-suites` |
+| 47855482550 | 633 s | `powershell-suites` |
+| 47855319762 | 880 s | `powershell-suites` |
+| 47848575187 | 814 s | `powershell-suites` |
+| 47837050006 | 526 s | `powershell-suites` |
+
+**Median: 752.5 s.** The sorted values are 526, 568, 616, 633, 734, 771, 807, 814, 814 and 880.
+The 5th and the 6th are 734 and 771, and their mean is 752.5.
