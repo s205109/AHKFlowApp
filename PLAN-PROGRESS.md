@@ -41,3 +41,16 @@ O4 Get-ChildItem -Filter on a folder with read denied: "no error, count=0"; with
 - Verify: tests/ShowInProgress.Tests.ps1 green; live run Done: 3 row(s).
 - Document: the 11 acceptance boxes are still true. The workflow.md sentence names the ahead-of-main condition (42498227). Nothing else to document.
 - Gate green at 0e2108a1. The coverage step failed once on E2E VersionHistoryFlowTests.RestoreOfSnapshotFailingCurrentRules_WarnsThenStillSaysWhyAfterAReload, with "Locator expected to be visible". It passed on a rerun. This branch changes no compiled code. An earlier run failed CitationFreshness on a bare citation in the failure record, fixed in 0e2108a1.
+
+## Failure edge to 4-execute (2026-12-08)
+
+**Red evidence:**
+
+```
+Review round 2 of PR #504 at d1c67720, Outside review, two required findings still open, both CONFIRMED.
+O2 scripts/show-in-progress.ps1 uses -notin for both skip checks, which ignores case, so a pull request on fix/wt-case hides the distinct branch fix/wt-Case.
+O3 the stale-record filter only tests whether the folder exists. A record that git marks prunable, with an empty folder recreated at its path, still prints a worktree row and hides its remote branch.
+```
+
+**Recovery task:** Task 4: fix review round 2 findings. O2 compare branch names with case in both skip checks (-cnotin). O3 skip worktree records that git marks prunable, as well as records whose folder is gone; ConvertFrom-WorktreePorcelain records the prunable line. Also the Claude optional citation: tests/CitationFreshness.Tests.ps1 must cite workflow.md:903.
+
