@@ -119,4 +119,4 @@ The item counts come from `git log origin/main --first-parent --no-renames --dif
   `WorktreeMergedCleanupSweep.Tests.ps1`, on 2026-10-19, outside CI. It does not count here, which
   covers CI runs only.
 - Spec: none — the methods are in backlog 188's record and spec.
-- Plan: none yet — written at Stage 3.
+- Plan: `docs/superpowers/plans/2026-12-08-measure-the-three-slow-cycle-measures-plan-196.md`
