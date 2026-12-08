@@ -1971,3 +1971,78 @@ gave 1 and 1, and the median was 2, as in `## Before`.
   again. The move back does not count, and each new exit from `4-execute` does.
 
 This is a proxy. It does not see failed Gate attempts or repeated Gates inside one stage.
+
+### 5. Flaky failures
+
+The method is the one under `## Before`. These are the rules this measure adds:
+
+- A failure is an attempt whose conclusion is `failure`, `timed_out` or `startup_failure`. An
+  attempt whose conclusion is `cancelled` or `skipped` is not a failure. `## Before` does not say
+  how it treated these values.
+- `gh run list` shows only the latest attempt of a run. For a run with `attempt` above 1, the
+  helper reads each earlier attempt with `gh api repos/s205109/AHKFlowApp/actions/runs/<id>/attempts/<n>`.
+- The window ends at one cutoff, the same for both workflows. The helper takes the cutoff before
+  its first list call. The lists hold the runs created from the window start to the cutoff.
+- An attempt counts when it was complete by the cutoff. Its completion time is its `updated_at`.
+  An attempt that was not complete by the cutoff is left out. Only a success that was complete by
+  the cutoff makes a failure flaky. So a replay with the same cutoff gives the same result.
+- A list that reaches 1000 runs would be split in two date ranges and joined. No list did. Each
+  list below holds fewer than 1000 runs.
+- The helper compares the number of runs it parsed with a separate count from `--jq length`. The
+  two numbers were the same in every list.
+- The count stays literal, as the method says. Each flaky failure gets a cause. When the log names
+  the failing step and not the cause, the cause is `unknown`.
+- Per 30 days means: the flaky count, times 30, divided by the window length in days.
+
+Window: from 2026-10-22 09:05:28 UTC to the cutoff, 2026-12-08 12:51:34 UTC. That is 47.1570 days.
+
+```powershell
+gh run list --repo s205109/AHKFlowApp --workflow ci.yml --created "2026-10-22T09:05:28Z..2026-12-08T12:51:34Z" --limit 1000 --json databaseId,attempt,conclusion,headSha,createdAt,status,updatedAt
+gh run list --repo s205109/AHKFlowApp --workflow shipping-pr-closes-item.yml --created "2026-10-22T09:05:28Z..2026-12-08T12:51:34Z" --limit 1000 --json databaseId,attempt,conclusion,headSha,createdAt,status,updatedAt
+gh api repos/s205109/AHKFlowApp/actions/runs/<id>/attempts/<n>
+gh run view <id> --repo s205109/AHKFlowApp --attempt <n> --json jobs
+gh run view <id> --repo s205109/AHKFlowApp --attempt <n> --log-failed
+```
+
+Proof on the before data: the helper ran from 2026-09-18 to 2026-10-19, the day after the before
+listing. It gave the numbers of `## Before` for both workflows, and the four flaky runs with their
+Suites and dates. Nothing differed.
+
+- `ci.yml`: 300 runs, 304 attempts, 57 failures, 4 flaky.
+- `shipping-pr-closes-item.yml`: 330 runs, 330 attempts, 14 failures, 0 flaky.
+
+Result for the after window:
+
+- `ci.yml`: 415 runs, 420 attempts, 67 failures, 5 flaky. Two attempts were left out: runs
+  48062094888 and 48062124721 had not finished when the lists were read.
+- `shipping-pr-closes-item.yml`: 452 runs, 452 attempts, 19 failures, 0 flaky. None was left out.
+- Attempts per conclusion, for the 418 counted attempts of `ci.yml`: 351 `success` and 67
+  `failure`. For the 452 attempts of `shipping-pr-closes-item.yml`: 431 `success`, 19 `failure` and
+  2 `cancelled`. The two `cancelled` attempts are not failures.
+
+| Run | Failed attempt | Date | Later success | Job and step | Suite | Failing case | Cause |
+|---|---|---|---|---|---|---|---|
+| 40477106001 | 1 | 2026-10-27 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `WorktreeMergedCleanupSweep.Tests.ps1` | not named in the log | An array reached a boolean parameter: "Cannot convert value System.Object[] to type System.Boolean". Backlog 217 names the cause as `Get-Content -Raw`, which can return an array, and fixed that read. This log does not show the read. |
+| 42232877462 | 1 | 2026-11-06 | attempt 2 | `build-test`, `E2E tests with coverage` | none, a .NET E2E test | `HotstringsCrudFlowTests.RowButtons_OnDesktopViewport_SitInsideTheActionsCellOnOneLine` | `unknown`. The row buttons sat 48 px lower than the first one, so they were not on one line. |
+| 42247854240 | 1 | 2026-11-06 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `LaneFileLockPrimitive.Tests.ps1` | Windows PowerShell 5.1 repeats native cases | `unknown`. The holder process did not acknowledge the lock, and its stderr was empty. |
+| 43973543752 | 1 | 2026-11-16 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `WorktreeRemoveHook.Tests.ps1` | the `Watcher spawned` check of the locked-helper case, "Expected the hook to reach the spawn" | `Get-Content -Raw` returned an array while the watcher appended to the log. Backlog 216 found this, and fixed the read. |
+| 44584436752 | 1 | 2026-11-19 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `LaneFileLockPrimitive.Tests.ps1` | Windows PowerShell 5.1 repeats native cases | `unknown`. The holder process did not acknowledge the lock, and its stderr was empty. |
+
+**Flaky count: 5 in 47.1570 days. Per 30 days: 3.18** (unrounded 3.1808629857995085).
+
+- One flaky failure is not in a PowerShell Suite: run 42232877462 failed in a .NET E2E test, a
+  layout check of a Blazor page. Its cause is unknown, so this record cannot say whether the test,
+  the page or the runner was at fault.
+- Backlog 216 and backlog 217 changed the reads that match two of the five failures. The count
+  stays literal, so both are in it.
+
+Machine conditions, quoted from `segocom-measure-conditions`. The first start check printed
+`Failed: CPU 22.6 % average over 7 samples in 10.5 s, above the limit of 20 %`, because the
+pre-push hook of a stage transition was still running. Nothing was recorded then. The second start
+check, after that hook ended, and the end check are:
+
+- Start: `Done: on mains power (battery status 2); CPU 5.7 % average over 7 samples in 10.5 s, limit 20 %; top process names by CPU during the sample, of those still running: com.docker.backend 1.3 %, MsMpEng 1.2 %, explorer 0.7 %, pwsh 0.5 %, System 0.4 %; commit charge 22.5 of 41.7 GB; free memory 14 GB; 7 claude processes; power scheme Balanced. Start time: 2026-12-08T12:41:05.3549399+00:00`
+- End: `Done: no power source change since 2026-12-08T12:41:05.3549399+00:00; on mains power (battery status 2); CPU 10.6 % average over 7 samples in 10.5 s, limit 20 %; top process names by CPU during the sample, of those still running: MsMpEng 2.6 %, svchost 0.6 %, pwsh 0.5 %, System 0.4 %, dwm 0.4 %; commit charge 23.4 of 41.7 GB; free memory 13.6 GB; 7 claude processes; power scheme Balanced.`
+
+These numbers come from GitHub timestamps and from git, so the power and load of this laptop
+cannot change them.
