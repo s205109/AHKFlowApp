@@ -61,3 +61,4 @@ O3 the stale-record filter only tests whether the folder exists. A record that g
 - Simplify: nothing to simplify. The fix changes two operators and one filter, and adds one parser field.
 - Verify: tests/ShowInProgress.Tests.ps1 green.
 - Document: the 11 acceptance boxes are still true. Nothing else to document.
+- Gate green at ebf0507f. All five steps passed on the first run.
