@@ -6,7 +6,7 @@
 - **Type**: Bug
 - **Interfaces**: none (`tests/LaneFileLockPrimitive.Tests.ps1`)
 - **Difficulty**: to-be-determined
-- **Stage**: 1-pickup
+- **Stage**: 2-design
 
 ## Summary
 
