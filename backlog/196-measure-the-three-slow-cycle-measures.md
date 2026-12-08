@@ -21,10 +21,10 @@ measured after backlog 188, so that I know whether its changes made the cycle fa
 
 ## Acceptance criteria
 
-- [ ] `docs/development/cycle-time-record.md` holds an after value for each of the three measures,
+- [x] `docs/development/cycle-time-record.md` holds an after value for each of the three measures,
       taken with the commands below, in a window that is ready.
-- [ ] Each measure carries a verdict, met or missed, against its target below.
-- [ ] A missed target is reported as missed.
+- [x] Each measure carries a verdict, met or missed, against its target below.
+- [x] A missed target is reported as missed.
 
 ## The three measures
 
