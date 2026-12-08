@@ -19,7 +19,7 @@ GitHub issue #488 reported one cause. A run on 2026-11-18 found a second cause f
    startup with `A positional parameter cannot be found that accepts argument 'ci'.`
    (`PositionalParameterNotFound`). Commit `4233e9b7` on this branch already fixes both calls.
 2. With that fixed, the run stops at the SQL container step. The module runs
-   (`scripts/test-sql-container.common.ps1:125`, "$output = & docker inspect $ContainerName 2>&1"),
+   (`scripts/test-sql-container.common.ps1:140`, "$output = & docker inspect $ContainerName 2>&1"),
    and the call sat at line 118 before this item's fix. When no test SQL container exists yet,
    docker writes `Error: No such object: <name>` to stderr and exits 1. The script runs with
    `$ErrorActionPreference = 'Stop'`. Windows PowerShell 5.1 turns a redirected stderr line into an
@@ -65,7 +65,7 @@ removed" and "tests cover the new API" cannot.
 - GitHub issue: https://github.com/s205109/AHKFlowApp/issues/488
 - The first fix started in the housekeeping round as commit `8602ff3c`. The SQL container cause
   made it a two-file change, so it left the round and moved here as `4233e9b7`.
-- (`tests/CoverageRunnerProgress.Tests.ps1:30`, "$hostExe = [System.Diagnostics.Process]::GetCurrentProcess().Path")
+- (`tests/CoverageRunner.Common.ps1:25`, "$hostExe = [System.Diagnostics.Process]::GetCurrentProcess().Path")
   starts `run-coverage.ps1` with the same host that runs the suite, and that suite declares `#Requires -Version 7.0`. So no existing test runs the script
   in 5.1.
 - Spec: none — `moderate` item. The root cause is known, and there is no design question.
