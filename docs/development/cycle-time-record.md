@@ -1870,8 +1870,9 @@ and judges each one against its target in `## Targets`.
 - The stage exits use the window that starts at pull request #470, merge commit `aba473c2`, at
   2026-10-31 09:13:11 UTC.
 - One helper script took all three measures: `.superpowers/196-measure/Measure-CycleHistory.ps1`
-  in the work branch's worktree. Git does not track it. The commands under each measure repeat
-  the measure without it.
+  in the work branch's worktree. Git does not track it, and it is not kept after that worktree is
+  removed. The commands under each measure repeat the measure without it. The rules under each
+  measure describe what the helper did.
 - Each method was proved first. The helper ran on the before data, and it gave back the numbers
   in `## Before`. Only then did it measure the after window.
 
@@ -1892,7 +1893,7 @@ last one runs in another workflow. The other five are the jobs of `ci.yml`, and 
 
 ```powershell
 gh api repos/s205109/AHKFlowApp/branches/main/protection/required_status_checks --jq .contexts
-gh run list --repo s205109/AHKFlowApp --workflow ci.yml --event pull_request --status success --limit 40 --json databaseId,attempt,startedAt,createdAt
+gh run list --repo s205109/AHKFlowApp --workflow ci.yml --event pull_request --status success --limit 40 --created "<=2026-12-08T12:00:00Z" --json databaseId,attempt,startedAt,createdAt
 gh run view <id> --repo s205109/AHKFlowApp --json jobs,startedAt
 ```
 
@@ -1966,7 +1967,9 @@ gave 1 and 1, and the median was 2, as in `## Before`.
   it has no exit from `8-review`. It has two exits from `4-execute`. The first is the commit
   `34cc8140` on 2026-10-18, before the window start. The commit `0f6fd014` on the same day moved
   the item back to `4-execute`. The second is the commit `1ea67bb1` on 2026-11-23. The whole
-  history counts, so both are in the row. The median is 2 with either count.
+  history counts, so both are in the row. The first exit happened under the old stages, when the
+  Gate guarded `6-verify`, so it was not a Gate-required exit. It holds no retired stage, so the
+  rule above does not skip it. Without it, item 068 totals 1, and the median is still 2.
 - Items 222, 221 and 220 have more than one exit from `4-execute`. Each of them went back from
   `8-review` to `4-execute` by a failure edge, after a review round, and then left `4-execute`
   again. The move back does not count, and each new exit from `4-execute` does.
@@ -1994,6 +1997,7 @@ The method is the one under `## Before`. These are the rules this measure adds:
 - The count stays literal, as the method says. Each flaky failure gets a cause. When the log names
   the failing step and not the cause, the cause is `unknown`.
 - Per 30 days means: the flaky count, times 30, divided by the window length in days.
+- The verdict judges the unrounded rate, not the rate to two decimals. The record shows both.
 
 Window: from 2026-10-22 09:05:28 UTC to the cutoff, 2026-12-08 12:51:34 UTC. That is 47.1570 days.
 
@@ -2015,7 +2019,8 @@ Suites and dates. Nothing differed.
 Result for the after window:
 
 - `ci.yml`: 415 runs, 420 attempts, 67 failures, 5 flaky. Two attempts were left out: runs
-  48062094888 and 48062124721 had not finished when the lists were read.
+  48062094888 and 48062124721 finished at 12:53:31 and 12:52:18 UTC, after the cutoff. Both
+  concluded `success`.
 - `shipping-pr-closes-item.yml`: 452 runs, 452 attempts, 19 failures, 0 flaky. None was left out.
 - Attempts per conclusion, for the 418 counted attempts of `ci.yml`: 351 `success` and 67
   `failure`. For the 452 attempts of `shipping-pr-closes-item.yml`: 431 `success`, 19 `failure` and
@@ -2023,7 +2028,7 @@ Result for the after window:
 
 | Run | Failed attempt | Date | Later success | Job and step | Suite | Failing case | Cause |
 |---|---|---|---|---|---|---|---|
-| 40477106001 | 1 | 2026-10-27 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `WorktreeMergedCleanupSweep.Tests.ps1` | not named in the log | An array reached a boolean parameter: "Cannot convert value System.Object[] to type System.Boolean". Backlog 217 names the cause as `Get-Content -Raw`, which can return an array, and fixed that read. This log does not show the read. |
+| 40477106001 | 1 | 2026-10-27 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `WorktreeMergedCleanupSweep.Tests.ps1` | not named in the log | An array reached a boolean parameter: "Cannot convert value System.Object[] to type System.Boolean". Backlog 217 names the cause as `Get-Content -Raw`, which can return an array, and fixed that read. This log does not show the read. Icebox item 158 records this run. |
 | 42232877462 | 1 | 2026-11-06 | attempt 2 | `build-test`, `E2E tests with coverage` | none, a .NET E2E test | `HotstringsCrudFlowTests.RowButtons_OnDesktopViewport_SitInsideTheActionsCellOnOneLine` | `unknown`. The row buttons sat 48 px lower than the first one, so they were not on one line. |
 | 42247854240 | 1 | 2026-11-06 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `LaneFileLockPrimitive.Tests.ps1` | Windows PowerShell 5.1 repeats native cases | `unknown`. The holder process did not acknowledge the lock, and its stderr was empty. |
 | 43973543752 | 1 | 2026-11-16 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `WorktreeRemoveHook.Tests.ps1` | the `Watcher spawned` check of the locked-helper case, "Expected the hook to reach the spawn" | `Get-Content -Raw` returned an array while the watcher appended to the log. Backlog 216 found this, and fixed the read. |
