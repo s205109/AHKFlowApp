@@ -6,3 +6,7 @@ Task 1 in progress, steps 1 to 5: 880fdb63; proof: one run of the Suite gave 30 
 
 Task 1 in progress, steps 6 and 7: 90d94aca; proof: four Suites passed three times, 30 PASS, 0 FAIL, the same case names as before the split; a failing probe case exits 1 through Complete-CoverageRunnerSuite; the citation check passes. Four Suites, not three: the Lane group had a median of 77.3 s, above the 75 s limit.
 Open: steps 8 to 11. The timings of the four Suites are not usable: the check after them failed (CPU 24.6 %), and the next start check failed (CPU 71.4 %). Indicative only: Lanes 37.2 s, Lifecycle 40.6 s, Progress 57.6 s, Slices 60.2 s.
+
+Task 1: 90d94aca, then the baselines commit before this line; proof: four Suites, medians of three runs Progress 62.3 s, Slices 66.1 s, Lanes 39.2 s, Lifecycle 43.5 s, all at most 75 s; before median 210.4 s for the one Suite; deferrals: none.
+Check at the start of the before runs: "Done: on mains power (battery status 2); CPU 14.4 % average over 7 samples in 10.5 s, limit 20 %". After them: "Done: no power source change since 2026-12-08T22:29:32.8155362+00:00; on mains power (battery status 2); CPU 11.3 % average over 7 samples in 10.4 s, limit 20 %".
+Check at the start of the after runs: "Done: on mains power (battery status 2); CPU 5.3 % average over 7 samples in 10.4 s, limit 20 %". After them: "Done: no power source change since 2026-12-08T23:17:51.3109132+00:00; on mains power (battery status 2); CPU 7.4 % average over 7 samples in 10.5 s, limit 20 %".
