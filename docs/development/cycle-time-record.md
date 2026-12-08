@@ -1936,11 +1936,12 @@ rules this measure adds:
 - The history of an item is its whole history, as in the before measure. It is not cut at the
   window start.
 
-Origin/main was at `10043dcf` when the helper ran.
+Origin/main was at `10043dcf` when the helper ran. The method's commands use `origin/main`. The
+commands below use that commit, so a reader can repeat the sample after `origin/main` has moved.
 
 ```powershell
-git log origin/main --no-renames --diff-filter=A --name-only --format= -- backlog/done/
-git log origin/main --follow -p --format=%H -- backlog/done/<file>
+git log 10043dcf --no-renames --diff-filter=A --name-only --format= -- backlog/done/
+git log 10043dcf --follow -p --format=%H -- backlog/done/<file>
 ```
 
 Proof on the before data: the helper ran with `6-verify` and `8-review`, without the retired-stage
@@ -1989,7 +1990,7 @@ The method is the one under `## Before`. These are the rules this measure adds:
   its first list call. The lists hold the runs created from the window start to the cutoff.
 - An attempt counts when it was complete by the cutoff. Its completion time is its `updated_at`.
   An attempt that was not complete by the cutoff is left out. Only a success that was complete by
-  the cutoff makes a failure flaky. So a replay with the same cutoff gives the same result.
+  the cutoff makes a failure flaky.
 - A list that reaches 1000 runs would be split in two date ranges and joined. No list did. Each
   list below holds fewer than 1000 runs.
 - The helper compares the number of runs it parsed with a separate count from `--jq length`. The
@@ -2028,7 +2029,7 @@ Result for the after window:
 
 | Run | Failed attempt | Date | Later success | Job and step | Suite | Failing case | Cause |
 |---|---|---|---|---|---|---|---|
-| 40477106001 | 1 | 2026-10-27 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `WorktreeMergedCleanupSweep.Tests.ps1` | not named in the log | An array reached a boolean parameter: "Cannot convert value System.Object[] to type System.Boolean". Backlog 217 names the cause as `Get-Content -Raw`, which can return an array, and fixed that read. This log does not show the read. Icebox item 158 records this run. |
+| 40477106001 | 1 | 2026-10-27 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `WorktreeMergedCleanupSweep.Tests.ps1` | not named in the log | `unknown`. An array reached a boolean parameter: "Cannot convert value System.Object[] to type System.Boolean". The log does not show which call made the array. Backlog 217 fixed a read in this Suite, `Get-Content -Raw`, that can return an array while another process appends to the log. That could explain the error, but backlog 217 does not tie that read to this run. Icebox item 158 records this run. |
 | 42232877462 | 1 | 2026-11-06 | attempt 2 | `build-test`, `E2E tests with coverage` | none, a .NET E2E test | `HotstringsCrudFlowTests.RowButtons_OnDesktopViewport_SitInsideTheActionsCellOnOneLine` | `unknown`. The row buttons sat 48 px lower than the first one, so they were not on one line. |
 | 42247854240 | 1 | 2026-11-06 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `LaneFileLockPrimitive.Tests.ps1` | Windows PowerShell 5.1 repeats native cases | `unknown`. The holder process did not acknowledge the lock, and its stderr was empty. |
 | 43973543752 | 1 | 2026-11-16 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `WorktreeRemoveHook.Tests.ps1` | the `Watcher spawned` check of the locked-helper case, "Expected the hook to reach the spawn" | `Get-Content -Raw` returned an array while the watcher appended to the log. Backlog 216 found this, and fixed the read. |
@@ -2039,8 +2040,9 @@ Result for the after window:
 - One flaky failure is not in a PowerShell Suite: run 42232877462 failed in a .NET E2E test, a
   layout check of a Blazor page. Its cause is unknown, so this record cannot say whether the test,
   the page or the runner was at fault.
-- Backlog 216 and backlog 217 changed the reads that match two of the five failures. The count
-  stays literal, so both are in it.
+- Backlog 216 found the cause of one failure, run 43973543752, and fixed it. Backlog 217 fixed a
+  similar read in the Suite of run 40477106001, but its cause stays `unknown`. The count stays
+  literal, so both are in it.
 
 Machine conditions, quoted from `segocom-measure-conditions`. The first start check printed
 `Failed: CPU 22.6 % average over 7 samples in 10.5 s, above the limit of 20 %`, because the
