@@ -44,4 +44,4 @@ Write each criterion as state a reader can observe in the repository, not as a c
   Workers share the Suites in CI before cutting more Suite time. CI has fewer logical processors than
   the local laptop.
 - Spec: `docs/superpowers/specs/2026-12-08-cut-the-powershell-suites-ci-time-design-223.md`
-- Plan: none — written at the Plan stage.
+- Plan: `docs/superpowers/plans/2026-12-08-cut-the-powershell-suites-ci-time-plan-223.md`
