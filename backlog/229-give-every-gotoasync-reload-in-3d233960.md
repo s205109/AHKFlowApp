@@ -16,6 +16,12 @@ One such reload is (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:313`,
 
 Decide which reloads to change, and whether the check should catch them.
 
+## Evidence
+
+- This reload has failed once in CI. In run 48313602802 (job `build-test`, head 6d27a25a, branch of pull request #510), `VersionHistoryFlowTests.RestoreOfSnapshotFailingCurrentRules_WarnsThenStillSaysWhyAfterAReload` failed at the first assertion after the reload: (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:319`, "await Assertions.Expect(page.Locator("). The message was "Locator expected to be visible", with `Expect "ToBeVisibleAsync" with timeout 5000ms`.
+- Pull request #510 does not change that test. The same test code passed in CI run 48313429528, at head 17b1b7db.
+- The log shows the timeout only. It does not show whether the app start used up the 5 s.
+
 ## User story
 
 As a developer, I want every reload in an E2E test to get the First page load budget so that a slow app start on a loaded runner does not fail a test.
