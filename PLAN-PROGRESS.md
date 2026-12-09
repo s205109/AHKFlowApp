@@ -25,3 +25,17 @@ Task 5: 28737e0d; proof: 10 counted CI runs at 82a40388, median critical path 35
 Simplify: 595c8a30 removes one unused helper. The four review angles ran in this session, without subagents. Skipped: the three repeated shard jobs (the design wants them), a shared ci.yml parser, and the rule for a Suite with no baseline.
 Verify: the surface is CI and the Suite runner. Runtime proof: 10 passing CI runs at 82a40388, and run 48199244679, where shard 1 failed and the job powershell-suites failed with it. Build, format and tests come from the Gate below.
 Document: the three acceptance boxes are true and ticked (28737e0d); testing-workflow.md, scripts/README.md, CONTEXT.md and three code comments are current (ccb2c159); the plan steps are ticked in the plans repository.
+
+## Failure edge to 4-execute (2026-12-09)
+
+**Red evidence:**
+
+```
+Claude review, round 1, at e9973d1d (review 6253128830), finding 1, required: stated requirements.
+docs/development/cycle-time-record.md names the split of the coverage Suite, but not the change of
+880fdb63 that makes 12 cases use one project. Acceptance criterion 3 wants the measured saving of
+each change. The only timing of 880fdb63, 197.7 s, is one run with no machine check.
+```
+
+**Recovery task:** R1: measure the Suite at 880fdb63 three times between two machine checks, and give the one-project change its own row in the record. Optional findings 3 and 4 of the same review are fixed in this pass too.
+

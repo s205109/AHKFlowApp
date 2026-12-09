@@ -6,7 +6,7 @@
 - **Type**: Tooling
 - **Interfaces**: none (CI job `powershell-suites`)
 - **Difficulty**: moderate
-- **Stage**: 8-review
+- **Stage**: 4-execute
 
 ## Summary
 
