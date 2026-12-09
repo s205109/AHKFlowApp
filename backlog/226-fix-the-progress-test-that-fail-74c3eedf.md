@@ -20,9 +20,9 @@ As a developer, I want the Progress test to give the same result on a fast and a
 
 Write each criterion as state a reader can observe in the repository, not as a change to it.
 
-- [ ] The Windows PowerShell 5.1 test in `tests/Progress.Tests.ps1` passes however long the progress line takes to print.
-- [ ] A run that delays the print on purpose, for example by several seconds, passes. The result of that run is recorded in the pull request.
-- [ ] The same delayed run fails against the test as it is on `main`, which shows the delay reproduces the defect.
+- [x] The Windows PowerShell 5.1 test in `tests/Progress.Tests.ps1` passes however long the progress line takes to print.
+- [x] A run that delays the print on purpose, for example by several seconds, passes. The result of that run is recorded in the pull request.
+- [x] The same delayed run fails against the test as it is on `main`, which shows the delay reproduces the defect.
 
 ## Out of scope
 
