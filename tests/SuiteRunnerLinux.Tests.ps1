@@ -7,7 +7,7 @@ platform it is running on.
 .DESCRIPTION
 Backlog 127. Nobody had ever run the runner on Linux. The repo-invariants job runs on Linux, and
 this suite belongs to that job, so every pull request now proves the runner works there. It runs
-on Windows too, in the powershell-suites job, so the same three claims are checked on both.
+on Windows too, in a Suite shard job, so the same three claims are checked on both.
 
 The construct that made Linux an open question is the dot-source at the top of the runner:
 
