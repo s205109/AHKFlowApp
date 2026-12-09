@@ -180,8 +180,10 @@ function Wait-Exit($Child, [int] $Milliseconds = 10000) {
     [void] $Child.StderrTask.GetAwaiter().GetResult()
     $Child.Process.ExitCode
 }
+# Returns $true when it sent a kill, and $false when the process had already exited. A caller that
+# reports "killed" needs this: a process can exit by itself just before the kill.
 function Stop-ChildProcess([System.Diagnostics.Process] $Process) {
-    if ($Process.HasExited) { return }
+    if ($Process.HasExited) { return $false }
     if ($PSVersionTable.PSEdition -eq 'Core') {
         $Process.Kill($true)
     } elseif ([System.IO.Path]::DirectorySeparatorChar -eq '\') {
@@ -189,6 +191,16 @@ function Stop-ChildProcess([System.Diagnostics.Process] $Process) {
     } else {
         $Process.Kill()
     }
+    $true
+}
+# Backlog 224. How a holder ended, for the stall report. 'killed' needs a kill that was sent and an
+# exit that was confirmed. $Stop is a seam for the case that proves a holder which exits by itself.
+function Resolve-HolderEnding([System.Diagnostics.Process] $Process, [scriptblock] $Stop = { param($Target) Stop-ChildProcess $Target }) {
+    if ($Process.HasExited) { return 'exited' }
+    # Kill runs asynchronously, so wait for the exit before anything reads stderr.
+    $sentKill = & $Stop $Process
+    if (-not $Process.WaitForExit(5000)) { return 'kill-timed-out' }
+    if ($sentKill -eq $true) { 'killed' } else { 'exited' }
 }
 # Backlog 224. The state of a holder at the moment it should have been ready. Each read has its
 # own try: a diagnostic that throws must never hide the stall it describes.
@@ -213,9 +225,18 @@ function Get-HolderState($Child) {
 # Backlog 224. The steps the holder stamped, each in milliseconds after the holder process started.
 # A stamp that does not parse stays in the report as raw text.
 function Get-HolderTrace($Child) {
-    if (-not [System.IO.File]::Exists($Child.TracePath)) { return 'trace=none|lastStep=none' }
-    $stream = [System.IO.FileStream]::new($Child.TracePath, [System.IO.FileMode]::Open,
-        [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    # File.Exists is false for a directory and for any read error, so open the file and look at the error.
+    # Only a missing file means "none". Any other error reaches the caller, which reports it as unavailable.
+    try {
+        $stream = [System.IO.FileStream]::new($Child.TracePath, [System.IO.FileMode]::Open,
+            [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    } catch {
+        $actual = Get-ActualException $_.Exception
+        if ($actual -is [System.IO.FileNotFoundException] -or $actual -is [System.IO.DirectoryNotFoundException]) {
+            return 'trace=none|lastStep=none'
+        }
+        throw
+    }
     try { $text = [System.IO.StreamReader]::new($stream).ReadToEnd() } finally { $stream.Dispose() }
     # Wait-Ready stored the start time while the holder ran. Linux cannot read it after the exit.
     $start = $Child.StartUtc
@@ -268,14 +289,7 @@ function Wait-Ready($Child, [int] $ReadyMs = 10000, [int] $ExtraMs = 20000, [scr
         # The trace and stderr are complete only after the holder exits. A holder that sent READY
         # releases its files and exits when its input closes. Any other holder is killed.
         if ($outcome -eq 'slow') { $null = Get-Evidence { $process.StandardInput.Close(); $process.WaitForExit(5000) } }
-        $ending = Get-Evidence {
-            if ($process.HasExited) { 'exited' }
-            else {
-                # Kill runs asynchronously, so wait for the exit before reading stderr.
-                Stop-ChildProcess $process
-                if ($process.WaitForExit(5000)) { 'killed' } else { 'kill-timed-out' }
-            }
-        }
+        $ending = Get-Evidence { Resolve-HolderEnding $process }
         $stderr = Get-Evidence {
             if ($Child.StderrTask.Wait(5000)) { $Child.StderrTask.Result -replace '\r?\n', ' ' } else { 'unavailable: stderr still open' }
         }
@@ -311,7 +325,7 @@ function Stop-Children {
         $process = $child.Process
         $childId = $process.Id
         try {
-            Stop-ChildProcess $process
+            $null = Stop-ChildProcess $process
         } catch {
             $cleanupErrors.Add("Child $childId termination failed: $($_.Exception.Message)")
         }
@@ -541,6 +555,14 @@ try {
         $fixedChild = [pscustomobject]@{ TracePath = $traceFile; Process = [pscustomobject]@{ Id = 0 }; StartUtc = $fixedStart }
         Assert-Equal 'trace=started@100ms|lastStep=started' (Get-HolderTrace $fixedChild) 'The trace must use the start time stored on the child.'
 
+        # Outside review, round 1. Only a missing trace file means "none". A trace that cannot be read
+        # is a failed read: Get-HolderTrace must throw, so the report shows trace=unavailable.
+        $missingChild = [pscustomobject]@{ TracePath = (Join-Path $tempRoot 'never-written.trace'); StartUtc = $fixedStart }
+        Assert-Equal 'trace=none|lastStep=none' (Get-HolderTrace $missingChild) 'A missing trace file must read as none.'
+        $directoryChild = [pscustomobject]@{ TracePath = $tempRoot; StartUtc = $fixedStart }
+        $unreadable = try { [void] (Get-HolderTrace $directoryChild); '' } catch { $_.Exception.Message }
+        Assert-True ($unreadable -ne '') 'A trace path that cannot be read must fail the read, not read as none.'
+
         $stuckPaths = @((Join-Path $tempRoot 'stuck-0.lock'), (Join-Path $tempRoot 'stuck-1.lock'))
         $message = try { [void] (Start-Holder $stuckPaths -Gate 'stays-shut' -ReadyMs 200 -ExtraMs 300); '' } catch { $_.Exception.Message }
         Assert-True ($message -like '*HOLDER-STALL|stuck|*') "A silent holder must fail with a stuck report. Got: $message"
@@ -564,6 +586,24 @@ try {
         Assert-Equal 'output-closed' (Get-StallOutcome 'end-of-output' { $false }) 'End of output without a confirmed exit must not count as an exit.'
         Assert-Equal 'unexpected-output' (Get-StallOutcome 'line:end-of-output' { $true }) 'A real line must stay apart from end of output.'
         Write-Host 'OUTCOME|holder-stall|slow-stuck-and-exited-reported'
+    }
+    Invoke-Case 'A holder that exits by itself is not reported as killed' {
+        # Outside review, round 1. A holder can exit between the two exit checks of the report. Then
+        # the stop step sends no kill, and the report must still say exited, not killed.
+        $sleeperArgs = @('-NoProfile', '-Command', 'Start-Sleep -Seconds 60')
+        $gone = Start-Child -Argument $sleeperArgs
+        $null = Stop-ChildProcess $gone.Process
+        Assert-True $gone.Process.WaitForExit(10000) 'The sleeper must end after its kill.'
+        Assert-Equal 'False' (Stop-ChildProcess $gone.Process) 'Stop-ChildProcess must say that it sent no kill to a process that had already exited.'
+
+        $live = Start-Child -Argument $sleeperArgs
+        Assert-Equal 'killed' (Resolve-HolderEnding $live.Process) 'A holder that the report had to kill must be reported as killed.'
+
+        # The stop step finds the holder gone at the last moment: it ends the process, but reports no kill.
+        $racing = Start-Child -Argument $sleeperArgs
+        $noKill = { param($Target) $null = Stop-ChildProcess $Target; $false }
+        Assert-Equal 'exited' (Resolve-HolderEnding $racing.Process -Stop $noKill) 'A stop step that sent no kill must not be reported as killed.'
+        Write-Host 'OUTCOME|holder-end|exit-by-itself-not-reported-as-killed'
     }
     Invoke-Case 'A failed trace write does not fail the holder' {
         # The trace is a diagnostic. A holder that cannot write it must still hold its files and send READY.
