@@ -17,3 +17,5 @@ Task 3: d804e812; proof: six Suites that read ci.yml passed; the two wiring case
 
 Task 4: trial d78e1c62, revert bf7da461; proof: 5 CI runs with 2 Workers per shard all passed: 48189859661, 48191037347, 48192049214, 48193115424, 48194224367; median slowest shard step 345 s, median critical path 399 s; the helper first gave the known 807 s for run 48051820345; deferrals: the shards are not even in CI (run 48189859661: shard 2 summed 723 s, shards 1 and 3 summed 391 s and 376 s), because a Suite with no baseline counts as the largest one.
 Check at the start of the CI runs: "Done: on mains power (battery status 2); CPU 14.7 % average over 7 samples in 10.4 s, limit 20 %", start time 2026-12-08T23:42:27Z. The check after them follows in Task 5.
+
+Task 5: 28737e0d; proof: 10 counted CI runs at 82a40388, median critical path 357 s against 450 s; 4 Workers stay (230 s against 345 s); machine checks passed before and after; two more runs failed on tests this branch does not change and are named in the record; deferrals: StageTransition.Tests.ps1 sets the end of shard 1, and 8 Suites with no baseline skew the split.
