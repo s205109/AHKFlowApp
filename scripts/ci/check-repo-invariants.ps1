@@ -7,7 +7,7 @@
 .DESCRIPTION
     Backlog 121. A duplicate backlog number, filed on one branch and unseen on another, used to
     fail CI only after the slowest job had run for minutes. The repo-invariants job runs the cheap
-    suites that check repository invariants first, and every other job waits on it.
+    suites that check repository invariants. It reports in about a minute, and short jobs wait on it.
 
     Backlog 127. This script used to keep its own list of the five suite names and its own parallel
     loop. That was a second copy of a list tests/powershell-suites.json already holds, and two

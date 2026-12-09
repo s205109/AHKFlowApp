@@ -94,9 +94,9 @@ the filter excluded in full.
 
 Two things still run on such a pull request. The changelog check
 (`scripts/ci/generate-changelog-json.ps1 -Check`) sits above that filter in `build-test`, so it
-runs on every pull request. And the `powershell-suites`, `codex-skills-hash-parity`, and
-`bicep-lint` jobs carry no filter at all, so they run on every pull request too. Nothing checks
-the .NET side of such a branch, which makes this local gate matter more there, not less. The
+runs on every pull request. And the Suite shard jobs, `powershell-suites`,
+`codex-skills-hash-parity` and `bicep-lint` carry no filter at all, so they run on every pull
+request too. Nothing checks the .NET side of such a branch, which makes this local gate matter more there, not less. The
 pre-push hook is a faster subset (incremental build + fast slice,
 `scripts/pre-push-quick-checks.ps1`), not this gate.
 
@@ -442,8 +442,10 @@ fails too, and so does `-Suite` with no value at all. Leave the argument out to 
 `CodexSkillsHashParity.Tests.ps1` runs only in its own Linux job. Its manifest entry says so, in
 place of the exclusion list the runner used to carry.
 
-CI runs the same script in the `powershell-suites` job, and that job has no docs-only filter, so it
-runs on every PR.
+CI splits the `suites` job over three Suite shard jobs, `powershell-suites-1` to
+`powershell-suites-3`. Each one runs this script with `-Shard` and `-ShardCount` on a machine of its
+own. The job `powershell-suites` collects their results, and branch protection requires that job.
+None of these jobs has a docs-only filter, so they run on every PR.
 
 A suite that reads a log while another process may still write to it loads
 `tests/LogText.Common.ps1` and reads the log with `Read-LogText`. Never use `Get-Content -Raw` for
@@ -467,15 +469,15 @@ for a reader.
 Every value is backed by a run somebody recorded, never by a guess. The evidence is written into
 the backlog item that added the field, `backlog/done/127-decide-the-platform-for-the-fiv-108d64e7.md`.
 
-Three CI jobs run suites, and each one runs on the platform it needs:
+Three sets of suites run in CI, and each one runs on the platform it needs:
 
-- `repo-invariants` runs on Linux, and it runs the manifest's `invariants` set. It is first, and
-  every other job waits on it, so it was put on Linux for speed: process startup there is faster,
-  and the job finishes in about 75 seconds.
-- `powershell-suites` runs on Windows, and it runs the manifest's `suites` set. Windows is where
-  this repository's own product lives. The git hooks, the worktree scripts, and the `.ahk`
-  emitters are all Windows-first, so a suite that reads paths, git refs, or file bytes has to be
-  proved there.
+- `repo-invariants` runs on Linux, and it runs the manifest's `invariants` set. It was put on Linux
+  for speed: process startup there is faster, and the job finishes in about 75 seconds.
+  `codex-skills-hash-parity` and `bicep-lint` wait on it.
+- The three Suite shard jobs run on Windows, and together they run the manifest's `suites` set.
+  Windows is where this repository's own product lives. The git hooks, the worktree scripts, and
+  the `.ahk` emitters are all Windows-first, so a suite that reads paths, git refs, or file bytes
+  has to be proved there.
 - `codex-skills-hash-parity` runs on Linux, and it runs the manifest's `codex-parity` set. That
   set holds one suite, which compares a bash implementation against a PowerShell one. The bash
   setup script refuses under Windows Git Bash, so Linux is the only platform it can run on.

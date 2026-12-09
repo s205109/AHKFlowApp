@@ -4,7 +4,7 @@
   Runs every PowerShell test suite in tests/ and fails when any of them fails.
 .DESCRIPTION
   Run it locally before a push, and read the table it prints. CI runs the same script in the
-  powershell-suites job in .github/workflows/ci.yml.
+  powershell-suites-1 to -3 jobs in .github/workflows/ci.yml.
 
   This script needs PowerShell 7. Start it with pwsh, which is what every documented command
   already does. tests/powershell-suites.json is the one record of which suites exist and which
@@ -47,6 +47,13 @@ param(
     # binding, so a typo would run a number nobody asked for and the "whole number" promise below
     # could never be checked. The environment-variable path parses its text the same way.
     [string] $MaxParallel = '',
+
+    # Backlog 223. Keep only one Suite shard of the selection, for example 1 of 3. CI runs the
+    # 'suites' job as Suite shards, each on its own machine. Give both arguments or neither.
+    # Get-SuiteShard in powershell-suites.common.ps1 holds the split rule. Bound as text for the
+    # reason -MaxParallel is.
+    [string] $Shard = '',
+    [string] $ShardCount = '',
 
     # Backlog 188. This run is the Gate's PowerShell step. Only a Gate run may reuse a Suite's last
     # passing result, prints its 'Gate evidence:' line, and appends a line to the Gate log. CI and
@@ -119,6 +126,19 @@ try {
     # parameter so a test can ask about the other platform, which is a question, not a run.
     $runPlatform = Get-CurrentSuitePlatform
     $selected = @(Select-SuiteEntry -Entry $entries -Pattern $Suite -Job $Job -Platform $runPlatform)
+
+    # The split comes after the selection, so a -Suite filter applies first.
+    $split = Resolve-SuiteShardArgument -Shard $Shard -ShardCount $ShardCount `
+        -ShardGiven:($PSBoundParameters.ContainsKey('Shard')) -ShardCountGiven:($PSBoundParameters.ContainsKey('ShardCount'))
+    if ($null -ne $split.Error) { throw $split.Error }
+    $selectedBeforeSplit = $selected.Count
+    if ($split.Count -gt 0) {
+        $selected = @(Get-SuiteShard -Entry $selected -Shard $split.Shard -ShardCount $split.Count)
+        if ($selected.Count -eq 0) {
+            throw "Suite shard $($split.Shard) of $($split.Count) holds no Suite. A run with nothing to run must not look green."
+        }
+    }
+    $shardSize = $selected.Count
     $laneRole = Get-AhkFlowLaneRole
 } catch {
     # Stop before any child starts. A manifest or selection we cannot trust means the coverage this
@@ -227,6 +247,9 @@ $hostExe = [System.Diagnostics.Process]::GetCurrentProcess().Path
 Write-Host "Running $($suites.Count) PowerShell suite(s) from $SuiteRoot"
 Write-Host "Host: $hostExe"
 Write-Host "Job: $Job    Platform: $runPlatform"
+if ($split.Count -gt 0) {
+    Write-Host "Suite shard: $($split.Shard) of $($split.Count), $shardSize of $selectedBeforeSplit Suite(s)"
+}
 
 $progress = New-ProgressTracker -RunnerKey 'run-powershell-suites' -Unit @($suites | ForEach-Object { $_.Name }) -RepoRoot $repoRoot -NoStore:(-not $keepTimings)
 

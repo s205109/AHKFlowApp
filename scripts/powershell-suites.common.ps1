@@ -7,10 +7,12 @@
 #
 # Dot-source it from a runner:  . "$PSScriptRoot\powershell-suites.common.ps1"
 #
-# Three functions:
+# Five functions:
 #   Read-SuiteManifest   read and validate the manifest against the files on disk
 #   Select-SuiteEntry    turn the inventory plus an optional pattern into the run's selection
 #   Get-SuiteSchedule    order the selection longest-first, using local history over the baseline
+#   Get-SuiteShard       keep one Suite shard of the selection (backlog 223)
+#   Resolve-SuiteShardArgument   read the -Shard and -ShardCount arguments
 #
 # This file targets 7.0 because run-powershell-suites.ps1 does. It does not call Set-StrictMode:
 # that call leaks from a dot-sourced file into the caller's scope, and the runner sets it itself.
@@ -351,6 +353,88 @@ function Get-SuiteSchedule {
 
     # Name is the tie-breaker, so two runs on one machine schedule the same way.
     return @($withDuration | Sort-Object -Property @{ Expression = 'EffectiveSeconds'; Descending = $true }, @{ Expression = 'Name'; Descending = $false })
+}
+
+function Get-SuiteShard {
+    <#
+      The entries of one Suite shard of a selection, sorted by name.
+
+      Backlog 223. CI runs the 'suites' job on several machines, and each one keeps one Suite
+      shard. So every machine must get the same split. This function reads only the committed
+      baselines, never the local timing history that Get-SuiteSchedule reads.
+
+      The rule: take the Suites longest first, then by name. Give each one to the Suite shard with
+      the least baseline so far. A tie goes to the lower shard number. A Suite with no baseline
+      counts as the largest baseline in the selection. With no baseline at all, each Suite counts
+      as 1, so the Suites spread by count.
+    #>
+    param(
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]] $Entry,
+        [Parameter(Mandatory)][int] $Shard,
+        [Parameter(Mandatory)][int] $ShardCount
+    )
+
+    $known = @($Entry | Where-Object { $null -ne $_.BaselineSeconds } | ForEach-Object { [double] $_.BaselineSeconds })
+    $unknownWeight = if ($known.Count -gt 0) { ($known | Measure-Object -Maximum).Maximum } else { 1.0 }
+
+    $weighted = foreach ($item in $Entry) {
+        $weight = if ($null -eq $item.BaselineSeconds) { $unknownWeight } else { [double] $item.BaselineSeconds }
+        [pscustomobject]@{ Entry = $item; Name = $item.Name; Weight = $weight }
+    }
+
+    $load = [double[]]::new($ShardCount)
+    $kept = [System.Collections.Generic.List[object]]::new()
+    foreach ($item in @($weighted | Sort-Object -Property @{ Expression = 'Weight'; Descending = $true }, @{ Expression = 'Name'; Descending = $false })) {
+        $target = 0
+        for ($index = 1; $index -lt $ShardCount; $index++) {
+            # Strictly less, so a tie stays with the lower shard number.
+            if ($load[$index] -lt $load[$target]) { $target = $index }
+        }
+        $load[$target] += $item.Weight
+        if ($target -eq $Shard - 1) { $kept.Add($item.Entry) }
+    }
+
+    return @($kept | Sort-Object Name)
+}
+
+function Resolve-SuiteShardArgument {
+    <#
+      Backlog 223. What -Shard and -ShardCount ask for. The runner binds both as text, for the
+      reason it binds -MaxParallel as text: an [int] parameter would round '1.5' to 2.
+
+      Shard and Count are 0 when neither argument was given, and the run then keeps the whole
+      selection. Error holds the message for a value the run must refuse.
+    #>
+    param(
+        [AllowEmptyString()][string] $Shard = '',
+        [AllowEmptyString()][string] $ShardCount = '',
+        [switch] $ShardGiven,
+        [switch] $ShardCountGiven
+    )
+
+    $result = [pscustomobject]@{ Shard = 0; Count = 0; Error = $null }
+    if (-not $ShardGiven -and -not $ShardCountGiven) { return $result }
+
+    if (-not ($ShardGiven -and $ShardCountGiven)) {
+        $result.Error = '-Shard and -ShardCount work only together. Give both, or leave both out.'
+        return $result
+    }
+
+    $count = 0
+    if (-not [int]::TryParse($ShardCount.Trim(), [ref] $count) -or $count -lt 1) {
+        $result.Error = "-ShardCount must be a whole number of at least one. Got: '$ShardCount'"
+        return $result
+    }
+
+    $number = 0
+    if (-not [int]::TryParse($Shard.Trim(), [ref] $number) -or $number -lt 1 -or $number -gt $count) {
+        $result.Error = "-Shard must be a whole number from 1 to $count. Got: '$Shard'"
+        return $result
+    }
+
+    $result.Shard = $number
+    $result.Count = $count
+    return $result
 }
 
 . (Join-Path $PSScriptRoot 'suite-worker-count.common.ps1')

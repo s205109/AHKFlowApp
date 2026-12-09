@@ -2,8 +2,8 @@
 
 # Backlog 121. A duplicate backlog number, or a stale citation, used to surface only deep inside
 # the powershell-suites job while the .NET build ran for minutes beside it. ci.yml now runs the
-# cheap repository-invariant suites first, and every other job waits on them. This suite proves
-# that wiring stays in place.
+# cheap repository-invariant suites in a job of their own, and the short jobs wait on it. Backlog
+# 223 let the four long jobs start at once. This suite proves that wiring stays in place.
 #
 # Run it by hand with:  pwsh ./tests/RepoInvariantsCiJob.Tests.ps1
 
@@ -265,7 +265,7 @@ foreach ($suite in $expectedSuites) {
     Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot "tests/$suite")) "tests/$suite must exist"
 }
 
-# --- ci.yml defines repo-invariants, and every other job waits on it ---
+# --- ci.yml defines repo-invariants, and the jobs that must wait on it do ---
 
 $ciPath = Join-Path $repoRoot '.github/workflows/ci.yml'
 Assert-True (Test-Path -LiteralPath $ciPath) '.github/workflows/ci.yml must exist'
@@ -288,8 +288,20 @@ foreach ($line in $ciLines) {
 
 Assert-True ($jobNames -contains 'repo-invariants') "ci.yml must define a 'repo-invariants' job. Found: $($jobNames -join ', ')"
 
+# Backlog 223. These four jobs start at once. They are the long ones, and waiting for
+# repo-invariants added about 50 seconds to the CI critical path. A broken invariant still shows
+# early, because repo-invariants reports in about a minute either way. 'powershell-suites' only
+# collects the results of the Suite shards, so it waits on those instead.
+$startAtOnce = @('build-test', 'powershell-suites-1', 'powershell-suites-2', 'powershell-suites-3')
 $ciRaw = $ciLines -join "`n"
-foreach ($job in ($jobNames | Where-Object { $_ -ne 'repo-invariants' })) {
+foreach ($job in $startAtOnce) {
+    Assert-True ($jobNames -contains $job) "ci.yml must define the job '$job'. Found: $($jobNames -join ', ')"
+    $pattern = '(?ms)^  [''"]?' + [regex]::Escape($job) + '[''"]?:\s*$.*?(?=' + $anyJobKeyPattern + '|\z)'
+    Assert-True ([regex]::Match($ciRaw, $pattern).Value -notmatch '(?m)^\s{4}needs:') "Job '$job' must start at once, so it must declare no needs: key"
+}
+
+$notWaiting = @('repo-invariants', 'powershell-suites') + $startAtOnce
+foreach ($job in ($jobNames | Where-Object { $notWaiting -notcontains $_ })) {
     $pattern = '(?ms)^  [''"]?' + [regex]::Escape($job) + '[''"]?:\s*$.*?(?=' + $anyJobKeyPattern + '|\z)'
     $block = [regex]::Match($ciRaw, $pattern).Value
 
