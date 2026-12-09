@@ -36,11 +36,11 @@ The measurement conditions, before and after the counted run:
 - `Done: on mains power (battery status 2); CPU 6.9 % average over 7 samples in 10.5 s, limit 20 %; ... Start time: 2026-12-09T11:26:07.9251579+00:00`
 - `Done: no power source change since 2026-12-09T11:26:07.9251579+00:00; on mains power (battery status 2); CPU 10.4 % average over 7 samples in 10.4 s, limit 20 %; ...`
 
-The CI log agrees. The delete returned 204 at 01:03:06.90, and the snackbar showed. The 5 s wait ended at 01:03:12.17. `VersionHistoryFlowTests` reloaded the same page in that window and used the hotstrings request that started near 01:03:08.78. So this test's page asked for its rows at 01:03:11.49, or never.
+The probe proves the timing failure. The CI log is consistent with it. The delete returned 204 at 01:03:06.90, and the snackbar showed. Then the same locator failed after the same 5 s, at 01:03:12.17. The CI log holds the requests of four tests that ran in parallel, so it cannot show which page made each hotstrings request.
 
 ## Decision
 
-Fix the wait. Open the reloaded page with `FirstPageLoad.OpenAsync(ctx, "<base>/hotstrings", "/api/v1/hotstrings")`. That opens a new page in the same browser context, so the grid still reads only stored state. The app start then gets the 30 s budget and its diagnosis, and the helper waits for the hotstrings response. The 5 s chip assertion then covers only the drawing of the grid. A test already uses the helper this way: (`tests/AHKFlowApp.E2E.Tests/DashboardFirstViewFlowTests.cs:21`, "IPage page = await FirstPageLoad.OpenAsync(ctx,").
+Fix the wait. Close the browser context that deleted the profile. Then open the reload in a fresh browser context, with `FirstPageLoad.OpenAsync(reloadCtx, "<base>/hotstrings", "/api/v1/hotstrings")`. That is a real First page load, so the grid reads only stored state. The app start gets the 30 s budget and its diagnosis, and the helper waits for the hotstrings HTTP 200. The 5 s chip assertion then starts after the helper sees that response. The assertion keeps its locator, its text and its 5 s, so a missing or wrong chip still fails. A test already uses the helper with an API path: (`tests/AHKFlowApp.E2E.Tests/DashboardFirstViewFlowTests.cs:21`, "IPage page = await FirstPageLoad.OpenAsync(ctx,").
 
 `VersionHistoryFlowTests` reloads the same way at (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:313`, "await page.GotoAsync("). It then asserts with a 5 s budget. It did not fail, so it stays out of scope here.
 
