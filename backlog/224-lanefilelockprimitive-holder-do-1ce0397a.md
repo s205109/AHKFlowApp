@@ -31,7 +31,7 @@ Write each criterion as state a reader can observe in the repository, not as a c
       says whether `READY` came late or never, whether the holder is alive, its CPU time, its threads,
       its stderr, and the last step it reached: script started, files opened, or `READY` written. A
       case in the Suite forces both outcomes, under pwsh and under Windows PowerShell 5.1.
-- [ ] A follow-up item in `backlog/blocked/` waits for the first CI failure that carries a
+- [x] A follow-up item in `backlog/blocked/` waits for the first CI failure that carries a
       `HOLDER-STALL` report. That item names the cause from the report and removes it.
 - [x] The item records how a failure of this kind is now told apart from a real failure of the lock
       primitive.
@@ -62,6 +62,8 @@ item were replaced:
   runner is one possible cause. It is not proven.
 - Backlog 196 judged the flaky failures at 3.18 per 30 days, against a target of 1 or less. This
   Suite caused 2 of the 5.
+- Follow-up: backlog 225 (`backlog/blocked/225-name-and-remove-the-lanefileloc-d6136e93.md`),
+  filed in pull request 508. It waits for the first CI failure that carries a `HOLDER-STALL` report.
 - Spec: none — a bug with an unknown cause.
 - Plan: `docs/superpowers/plans/2026-12-08-report-the-lane-holder-stall-plan-224.md`
 
