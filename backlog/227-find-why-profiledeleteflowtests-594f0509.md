@@ -36,6 +36,16 @@ The measurement conditions, before and after the counted run:
 - `Done: on mains power (battery status 2); CPU 6.9 % average over 7 samples in 10.5 s, limit 20 %; ... Start time: 2026-12-09T11:26:07.9251579+00:00`
 - `Done: no power source change since 2026-12-09T11:26:07.9251579+00:00; on mains power (battery status 2); CPU 10.4 % average over 7 samples in 10.4 s, limit 20 %; ...`
 
+After the fix, on 2026-12-09, the probe ran both paths in each iteration: the old `GotoAsync` reload and the fixed reload through `FirstPageLoad.OpenAsync`. Each path ran after its own reset, seed and delete. The pass rule was set before the runs: at each CPU setting, 60 completed new-path attempts, 0 helper failures and 0 misses of the 5 s chip budget.
+
+- 4 cores: the new path completed 60 of 60, with 0 helper failures and 0 misses. The chip came at most 2109 ms after `OpenAsync` returned. The old path missed the budget 1 time in 60.
+- 2 cores: the new path completed 60 of 60, with 0 helper failures and 0 misses. The chip came at most 1010 ms after `OpenAsync` returned. The old path missed the budget 32 times in 60.
+- `OpenAsync` itself took a median of 4995 ms on 4 cores and 8241 ms on 2 cores. That is the cost of starting the app again.
+- Before: `Done: on mains power (battery status 2); CPU 6.3 % average over 7 samples in 10.5 s, limit 20 %; ... Start time: 2026-12-09T12:48:48.4588745+00:00`
+- After: `Done: no power source change since 2026-12-09T12:48:48.4588745+00:00; on mains power (battery status 2); CPU 6.1 % average over 7 samples in 10.4 s, limit 20 %; ...`
+
+An earlier attempt at the 4-core run does not count. During it, a process outside the session deleted the build output, including the published app, so every later page load got HTTP 500.
+
 The probe proves the timing failure. The CI log is consistent with it. The delete returned 204 at 01:03:06.90, and the snackbar showed. Then the same locator failed after the same 5 s, at 01:03:12.17. The CI log holds the requests of four tests that ran in parallel, so it cannot show which page made each hotstrings request.
 
 ## Decision
@@ -52,9 +62,9 @@ As a developer, I want to know why this E2E test failed once so that I can tell 
 
 Write each criterion as state a reader can observe in the repository, not as a change to it.
 
-- [ ] The cause is named in this item, with evidence. The evidence is a reproduction under load, or the page state read at the failure.
-- [ ] This item records a decision: a fix, or a decision not to fix with the reason.
-- [ ] If the decision is a fix, a test or a changed wait covers the cause. The pull request says why the existing tests missed it.
+- [x] The cause is named in this item, with evidence. The evidence is a reproduction under load, or the page state read at the failure.
+- [x] This item records a decision: a fix, or a decision not to fix with the reason.
+- [x] If the decision is a fix, a test or a changed wait covers the cause. The pull request says why the existing tests missed it.
 
 ## Out of scope
 
@@ -63,5 +73,6 @@ Write each criterion as state a reader can observe in the repository, not as a c
 ## Notes / dependencies
 
 - Failing run: CI run 48201007967, attempt 1, head 82a40388, job `build-test`.
+- Follow-up: backlog 229 covers the other `GotoAsync` reloads and the ADR 0017 check.
 - Spec: none — an investigation
 - Plan: `docs/superpowers/plans/2026-12-09-profile-delete-reload-wait-plan-227.md`
