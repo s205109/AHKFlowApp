@@ -433,11 +433,6 @@ function Get-StubCall {
     return @(Get-Content -LiteralPath $path)
 }
 
-function Get-StubTick {
-    param([string] $Root, [string] $File)
-    return [long](Get-Content -LiteralPath (Join-Path (Join-Path $Root 'stub') $File) -Raw).Trim()
-}
-
 function Set-StubMarker {
     param([string] $Root, [string] $Name, [string] $Value)
     Set-Content -LiteralPath (Join-Path (Join-Path $Root 'stub') $Name) -Value $Value -Encoding utf8
