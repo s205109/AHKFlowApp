@@ -470,7 +470,7 @@ The end of an agent's final message in a turn that used a tool: a line that star
 _Avoid_: next steps section, suggestions, follow-ups
 
 **First page load**:
-A fresh browser context opening a page for the first time. The whole WebAssembly app downloads and starts inside it, so it is the slowest wait an E2E test makes. Navigating again inside that same page is not one: the app is already running by then.
+A fresh browser context opening a page for the first time. The whole WebAssembly app downloads and starts inside it, so it is the slowest wait an E2E test makes. Two other navigations are not First page loads. In-app navigation keeps the current document. A full navigation in the same context loads a new document and restarts the app.
 _Avoid_: initial load, cold load, page open
 
 **App shell**:
