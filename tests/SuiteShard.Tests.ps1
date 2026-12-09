@@ -200,6 +200,11 @@ Invoke-TestCase 'The powershell-suites job fails unless every Suite shard passed
     foreach ($job in $shardJobs) {
         Assert-True ($run.Contains("needs.$job.result")) "The run text must read the result of $job."
     }
+
+    # Only 'success' may pass. A check for 'failure' alone would let a cancelled or skipped Suite
+    # shard turn the required check green.
+    Assert-True ($run.Contains('!= "success" ]; then failed=1; fi')) 'The run text must count every result that is not success.'
+    Assert-True ($run.Contains('exit "$failed"')) 'The run text must exit with what it counted.'
 }
 
 Write-Host ''
