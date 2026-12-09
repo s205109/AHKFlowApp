@@ -71,7 +71,7 @@
     { "name": "WorktreeSpawnPruneOptOut.Tests.ps1", "jobs": ["invariants", "suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": null },
     { "name": "WorktreeSweepRemoteBase.Tests.ps1", "jobs": ["suites"], "platform": ["windows"], "execution": "parallel", "baselineSeconds": 42.6, "reuse": {"eligible": false, "reason": "runs Windows PowerShell 5.1, and its sweep child calls the real gh"} },
     { "name": "WorktreeWatcherWindow.Tests.ps1", "jobs": ["suites"], "platform": ["windows"], "execution": "parallel", "baselineSeconds": 2.9 },
-    { "name": "LaneFileLockPrimitive.Tests.ps1", "jobs": ["invariants", "suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": 7.0 },
+    { "name": "LaneFileLockPrimitive.Tests.ps1", "jobs": ["invariants", "suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": 11.3 },
     { "name": "SuiteWorkerCount.Tests.ps1", "jobs": ["suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": 1.8 },
     { "name": "LanePool.Tests.ps1", "jobs": ["suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": 27.7 },
     { "name": "HandoverRules.Tests.ps1", "jobs": ["suites"], "platform": ["windows", "linux"], "execution": "parallel", "baselineSeconds": 0.7 },
