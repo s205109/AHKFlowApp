@@ -24,10 +24,10 @@ result sooner.
 
 Write each criterion as state a reader can observe in the repository, not as a change to it.
 
-- [ ] `docs/development/cycle-time-record.md` names where the time of the `Run PowerShell suites`
+- [x] `docs/development/cycle-time-record.md` names where the time of the `Run PowerShell suites`
       step goes: the slowest Suites, how long each Worker waits, and what the last Worker runs.
-- [ ] The record holds a CI critical path, taken with the method of measure 3, that is 450 s or less.
-- [ ] Each change to a Suite, a Worker count or the job has its measured saving beside it in the
+- [x] The record holds a CI critical path, taken with the method of measure 3, that is 450 s or less.
+- [x] Each change to a Suite, a Worker count or the job has its measured saving beside it in the
       record.
 
 ## Out of scope

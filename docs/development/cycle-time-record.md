@@ -2069,3 +2069,143 @@ and meets its target, but three of the 10 items had 3 or 4 exits. Measure 5 fell
 30 days and misses its target. Four of its five failures were in `powershell-suites`:
 `LaneFileLockPrimitive.Tests.ps1` twice, and `WorktreeMergedCleanupSweep.Tests.ps1` and
 `WorktreeRemoveHook.Tests.ps1` once each. The fifth was in a .NET E2E test of `build-test`.
+
+## Cut the time of the powershell-suites job in CI (backlog 223)
+
+Backlog 196 left measure 3, the CI critical path, at 752.5 s. The target is 450 s or less. In all
+10 runs the job `powershell-suites` finished last. This section records where its time went, what
+each change saved, and the new critical path. The new runs started between 2026-12-08 23:46 and
+2026-12-09 01:42 UTC.
+
+### Where the time went
+
+These are five of the ten runs under `## After, measures 3 to 5 (backlog 196)`, read from the job
+logs on 2026-12-08. A CI duration is the time one Suite took inside a run, while other Suites
+shared the runner. Idle Worker-seconds come from samples taken every 5 s.
+
+| Run | Step time | Sum of CI durations | Sum / 4 | Idle Worker-seconds | `CoverageRunnerProgress` |
+|---|---|---|---|---|---|
+| 47837050006 | 463 s | 1,844 s | 461 s | 20 | 222.8 s |
+| 48023855425 | 501 s | 1,949 s | 487 s | 80 | 239.7 s |
+| 48051820345 | 732 s | 2,916 s | 729 s | 20 | 357.3 s |
+| 48026300964 | 750 s | 2,988 s | 747 s | 20 | 380.6 s |
+| 47855319762 | 810 s | 3,227 s | 807 s | 25 | 412.2 s |
+
+- The runner is `windows-latest`, with 2 physical cores and 4 logical processors. It ran 4 Workers.
+- The Workers waited very little: 20 to 80 idle Worker-seconds in a whole step. The step time was
+  within 15 s of the sum divided by 4. So the order of the Suites was not the problem. The total
+  Suite time was.
+- The Suites that ended last all took under 1 s. The last Worker did not run one long Suite.
+- The slowest Suite in all five runs was `CoverageRunnerProgress.Tests.ps1`. In the slowest run the
+  next ones were `StageTransition.Tests.ps1` (237.1 s), `CiPowerShellSuiteRunner.Tests.ps1`
+  (169.0 s) and `AgentWorktreeGuard.Tests.ps1` (162.3 s).
+- Before the step, `powershell-suites` waited for `repo-invariants`. Its start delay had a median of
+  52.5 s over the 10 runs. The setup steps then took about 12 s.
+
+### Each change and its saving
+
+CI values are medians over 10 runs before and 10 runs after. Laptop values are medians of 3 runs.
+
+| Change | Before | After | Saving |
+|---|---|---|---|
+| The Suite jobs and `build-test` no longer wait for `repo-invariants` | The Suites started 52.5 s after the run, `build-test` 53.5 s | The shard jobs start 3 s after the run, `build-test` 4 s | About 50 s on each |
+| `CoverageRunnerProgress.Tests.ps1` became four Suites | One Suite: 210.4 s on the laptop, 351.2 s in CI, 12.5 % of all Suite time | Four Suites: 62.3, 66.1, 39.2 and 43.5 s on the laptop. In CI the slowest takes 117.4 s, and the four take 13.9 % | None in total Suite time. The longest coverage Suite in CI is 233.8 s shorter |
+| The `suites` job runs as three Suite shards | Step: 683.5 s | Slowest shard step: 232.5 s | 451 s |
+| Tried: 2 Workers in a shard instead of 4 | 4 Workers: 230 s | 2 Workers: 345 s | None. The count stays at 4 |
+
+- The coverage change matters because a shard cannot end before its longest Suite. One Suite of
+  351 s would end its shard long after the 232.5 s median.
+- The row of the three shards also holds the effect of the coverage change. These runs cannot
+  separate the two.
+- This item also adds its own checks, which save no time: `SuiteShard.Tests.ps1`, 0.9 s on the
+  laptop, and one case in `CiPowerShellSuiteRunner.Tests.ps1`, not measured on its own.
+- The Worker trial compares the slowest shard step of 5 runs each. 2 Workers had to be at least
+  10 percent faster to win. The 4-Worker side is the first 5 counted runs.
+
+| 2 Workers run | Slowest shard step | 4 Workers run | Slowest shard step |
+|---|---|---|---|
+| 48189859661 | 364 s | 48196173207 | 252 s |
+| 48191037347 | 324 s | 48197237813 | 223 s |
+| 48192049214 | 328 s | 48198020673 | 230 s |
+| 48193115424 | 345 s | 48200138875 | 196 s |
+| 48194224367 | 347 s | 48202057723 | 235 s |
+
+Two things the shards still show:
+
+- `StageTransition.Tests.ps1` set the end of Suite shard 1 in all 10 runs of the final measure. It
+  took 119.7 to 228.3 s. Suite shard 1 had the longest step in 2 of those runs. It never set the
+  critical path. This item leaves the Suite as it is.
+- The split is even by `baselineSeconds`, but the CI times are not. In run 48204185501 the three
+  Suite shards summed 673, 1,200 and 989 s of Suite time. A Suite with no baseline counts as the
+  largest baseline, 130.4 s, and 8 Suites have none.
+
+### CI critical path
+
+The method is measure 3, as under `## Before`. These are the rules this measure adds:
+
+- All runs are of one pull request, 506, at commit `82a40388`. The push started the first run.
+  Closing and reopening the pull request started each other run, one at a time.
+- The pull request changes `ci.yml`, so `build-test` builds and tests in each run. In the 10 runs
+  of backlog 196 it skipped that work.
+- Only successful first attempts count. Two runs failed and do not count. Two more runs replaced
+  them.
+- Branch protection still requires `powershell-suites`. That job waits for the three shard jobs, so
+  its end covers them.
+
+```powershell
+gh api repos/s205109/AHKFlowApp/branches/main/protection/required_status_checks --jq .contexts
+gh pr close 506 --repo s205109/AHKFlowApp
+gh pr reopen 506 --repo s205109/AHKFlowApp
+gh run list --repo s205109/AHKFlowApp --workflow ci.yml --event pull_request --commit 82a403885f7c50708585e9a342b0ac1a3b83d895 --limit 100 --json databaseId,status,conclusion
+gh run view <id> --repo s205109/AHKFlowApp --json jobs,startedAt,attempt,conclusion,headSha
+gh run view <id> --repo s205109/AHKFlowApp --job <job id> --log
+```
+
+Proof on the before data: the helper measured the 10 runs of backlog 196. It gave the same median
+of 752.5 s, and a median step of 683.5 s.
+
+| Run | Critical path | Last job |
+|---|---|---|
+| 48196173207 | 405 s | `build-test` |
+| 48197237813 | 306 s | `build-test` |
+| 48198020673 | 479 s | `build-test` |
+| 48200138875 | 350 s | `build-test` |
+| 48202057723 | 353 s | `build-test` |
+| 48202934696 | 491 s | `build-test` |
+| 48204185501 | 363 s | `powershell-suites` |
+| 48205093454 | 345 s | `build-test` |
+| 48206176150 | 358 s | `build-test` |
+| 48207079489 | 356 s | `build-test` |
+
+**Median: 357 s.** The sorted values are 306, 345, 350, 353, 356, 358, 363, 405, 479 and 491. The
+5th and the 6th are 356 and 358, and their mean is 357.
+
+Verdict: **met**. The median is 93 s below the target of 450 s, and 395.5 s below the 752.5 s
+before.
+
+- `build-test` finished last in 9 of the 10 runs. It now sets the critical path.
+- Two runs took more than 450 s, with 479 s and 491 s. `build-test` finished last in both.
+
+The two runs that do not count:
+
+| Run | Job | What failed | Cause |
+|---|---|---|---|
+| 48199244679 | `powershell-suites-1` | `Progress.Tests.ps1`, the Windows PowerShell 5.1 case | A timing check. The case expects exactly `~12s` (`tests/Progress.Tests.ps1:403`, "-notmatch 'remaining ~12s'"). The estimate subtracts the time already run (`scripts/progress.common.ps1:235`, "$Tracker.History[$unitName] - $Tracker.CurrentWatch.Elapsed.TotalSeconds"). The log shows `~11s`. This item changes neither file. |
+| 48201007967 | `build-test` | E2E test `ProfileDeleteFlowTests.DeleteProfile_NamesTheCost_ThenMarksTheItemAfterAReload` | `unknown`. The page did not show `No profile`. This item changes no .NET code. |
+
+Machine conditions, quoted from `segocom-measure-conditions`. The CI numbers come from GitHub
+timestamps and job logs, so the load of this laptop cannot change them. The checks around the CI
+runs are:
+
+- Start: `Done: on mains power (battery status 2); CPU 14.7 % average over 7 samples in 10.4 s, limit 20 %; top process names by CPU during the sample, of those still running: sysdata_7f2c1a.bin 3.2 %, MsMpEng 1.8 %, vmmemWSL 0.9 %, svchost 0.6 %, pwsh 0.6 %; commit charge 23.2 of 41.7 GB; free memory 14.4 GB; 7 claude processes; power scheme Balanced. Start time: 2026-12-08T23:42:27.0680839+00:00`
+- End: `Done: no power source change since 2026-12-08T23:42:27.0680839+00:00; on mains power (battery status 2); CPU 10 % average over 7 samples in 10.5 s, limit 20 %; top process names by CPU during the sample, of those still running: logioptionsplus_agent 6.3 %, MsMpEng 2.5 %, svchost 0.8 %, pwsh 0.6 %, System 0.3 %; commit charge 22.1 of 41.7 GB; free memory 15.4 GB; 7 claude processes; power scheme Balanced.`
+
+The laptop times of the one coverage Suite, before the split:
+
+- Start: `Done: on mains power (battery status 2); CPU 14.4 % average over 7 samples in 10.5 s, limit 20 %; top process names by CPU during the sample, of those still running: SrTasks 5.5 %, System 2.6 %, MsMpEng 1.6 %, sysdata_7f2c1a.bin 0.8 %, vmmemWSL 0.7 %; commit charge 27.5 of 41.7 GB; free memory 10.8 GB; 8 claude processes; power scheme Balanced. Start time: 2026-12-08T22:29:32.8155362+00:00`
+- End: `Done: no power source change since 2026-12-08T22:29:32.8155362+00:00; on mains power (battery status 2); CPU 11.3 % average over 7 samples in 10.4 s, limit 20 %; top process names by CPU during the sample, of those still running: sysdata_7f2c1a.bin 1.4 %, MsMpEng 1.3 %, vmmemWSL 0.8 %, svchost 0.6 %, pwsh 0.5 %; commit charge 27.4 of 41.7 GB; free memory 12 GB; 8 claude processes; power scheme Balanced.`
+
+The laptop times of the four Suites, after the split:
+
+- Start: `Done: on mains power (battery status 2); CPU 5.3 % average over 7 samples in 10.4 s, limit 20 %; top process names by CPU during the sample, of those still running: MsMpEng 1 %, svchost 0.6 %, pwsh 0.5 %, claude 0.4 %, System 0.4 %; commit charge 23.3 of 41.7 GB; free memory 14.2 GB; 7 claude processes; power scheme Balanced. Start time: 2026-12-08T23:17:51.3109132+00:00`
+- End: `Done: no power source change since 2026-12-08T23:17:51.3109132+00:00; on mains power (battery status 2); CPU 7.4 % average over 7 samples in 10.5 s, limit 20 %; top process names by CPU during the sample, of those still running: MsMpEng 1.2 %, svchost 0.6 %, pwsh 0.5 %, System 0.3 %, claude 0.3 %; commit charge 23 of 41.7 GB; free memory 14.6 GB; 7 claude processes; power scheme Balanced.`
