@@ -5,12 +5,44 @@
 - **Epic**: Developer workflow
 - **Type**: Fix
 - **Interfaces**: UI
-- **Difficulty**: to-be-determined
+- **Difficulty**: moderate
 - **Stage**: 1-pickup
 
 ## Summary
 
 In CI run 48201007967 (attempt 1, head 82a40388), the E2E test `ProfileDeleteFlowTests.DeleteProfile_NamesTheCost_ThenMarksTheItemAfterAReload` failed in the `build-test` job. Playwright waited 5000 ms for the locator `tbody tr:has-text("orphan") .no-profile-chip` to have text, and got "null". The branch changed no .NET code, and later runs of the same branch passed. The cause is not known. It could be a slow reload, a missing wait, or a real bug in the delete flow. First step: reproduce it under load, and read the page state at the failure.
+
+## Cause
+
+The test waits too short a time after its reload. The delete flow works.
+
+- The test reloads with `page.GotoAsync` at (`tests/AHKFlowApp.E2E.Tests/ProfileDeleteFlowTests.cs:46`, "await page.GotoAsync("). That loads a new document, so the whole Blazor WebAssembly app starts again.
+- The next line, (`tests/AHKFlowApp.E2E.Tests/ProfileDeleteFlowTests.cs:47`, "await Assertions.Expect(page.Locator("), gives the app start and the data together only 5 s. That is the default timeout of a Playwright `Expect` assertion.
+- Under load the app start and the hotstrings request can take longer than 5 s. The grid is then still loading when the wait ends. The locator finds no element, which is the message in CI.
+- Every first page load in the E2E tests goes through `FirstPageLoad.OpenAsync`, which allows 30 s for the app start. A reload with `GotoAsync` gets none of that budget. The ADR 0017 guard, `FirstPageLoadAdoptionTests`, looks only for `NewPageAsync`, so it does not see a reload.
+
+## Evidence
+
+A reproduction under load, on 2026-12-09. A temporary probe test, not committed, repeated this test's flow 15 times in each of the four E2E collections at the same time. The run used 4 CPU cores, like the CI runner, and collected coverage, like the CI step. After the reload, the probe used the same assertion with the same 5 s budget. When that failed, it saved the page state and a screenshot, then waited up to 25 s more.
+
+- 60 runs. 2 missed the 5 s budget. No run lost the "No profile" chip.
+- Time from the end of the reload to the chip: median 3577 ms, 90th percentile 3924 ms, longest 7785 ms.
+- In both missed runs, at the end of the budget, the app shell showed and the hotstrings grid was still loading, with 0 rows and 0 chips. The chip was there 6628 ms and 7785 ms after the reload. These two times include saving the screenshot, so the chip came earlier.
+- In those two runs the hotstrings response arrived 5206 ms and 6240 ms after the reload started. In one of them the app made its first API call only after 4185 ms.
+- An earlier run of the same probe missed the budget 4 times in 60, and also never lost the chip. Its closing conditions check could not take a CPU reading, so its numbers are not counted.
+
+The measurement conditions, before and after the counted run:
+
+- `Done: on mains power (battery status 2); CPU 6.9 % average over 7 samples in 10.5 s, limit 20 %; ... Start time: 2026-12-09T11:26:07.9251579+00:00`
+- `Done: no power source change since 2026-12-09T11:26:07.9251579+00:00; on mains power (battery status 2); CPU 10.4 % average over 7 samples in 10.4 s, limit 20 %; ...`
+
+The CI log agrees. The delete returned 204 at 01:03:06.90, and the snackbar showed. The 5 s wait ended at 01:03:12.17. `VersionHistoryFlowTests` reloaded the same page in that window and used the hotstrings request that started near 01:03:08.78. So this test's page asked for its rows at 01:03:11.49, or never.
+
+## Decision
+
+Fix the wait. Open the reloaded page with `FirstPageLoad.OpenAsync(ctx, "<base>/hotstrings", "/api/v1/hotstrings")`. That opens a new page in the same browser context, so the grid still reads only stored state. The app start then gets the 30 s budget and its diagnosis, and the helper waits for the hotstrings response. The 5 s chip assertion then covers only the drawing of the grid. A test already uses the helper this way: (`tests/AHKFlowApp.E2E.Tests/DashboardFirstViewFlowTests.cs:21`, "IPage page = await FirstPageLoad.OpenAsync(ctx,").
+
+`VersionHistoryFlowTests` reloads the same way at (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:313`, "await page.GotoAsync("). It then asserts with a 5 s budget. It did not fail, so it stays out of scope here.
 
 ## User story
 
