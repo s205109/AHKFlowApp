@@ -395,12 +395,22 @@ if ($windowsPowerShell) {
     try {
         Set-History -Root $root -RunnerKey 'windows-powershell' -Timings @{ 'unit' = 12; 'old' = 99 }
         $modulePath = Join-Path $repoRoot 'scripts\progress.common.ps1'
+        # Backlog 226. The line subtracts the time the unit has run so far from its 12 s of
+        # history. So a slow runner prints less than 12 s: CI run 48199244679 printed ~11s.
+        # The stopwatch in the script starts before the unit's own stopwatch, and it is read after
+        # the line is printed. So the line is short by at most that many seconds. A line that
+        # reads 'unknown' still fails: it means the history was not read.
         $output = & $windowsPowerShell.Source -NoProfile -Command @"
 `$ErrorActionPreference = 'Stop'
 . '$modulePath'
 `$tracker = New-ProgressTracker -RunnerKey 'windows-powershell' -RepoRoot '$root' -Unit @('unit')
+`$watch = [System.Diagnostics.Stopwatch]::StartNew()
 `$line = (Start-ProgressUnit -Tracker `$tracker -Name 'unit' 6>&1 | Out-String)
-if (`$line -notmatch 'remaining ~12s') { throw "History was not read: `$line" }
+`$took = `$watch.Elapsed.TotalSeconds
+if (`$line -notmatch 'remaining ~(\d+)s') { throw "History was not read: `$line" }
+`$remaining = [int] `$Matches[1]
+`$lowest = [Math]::Max(0, [Math]::Floor(12 - `$took))
+if (`$remaining -gt 12 -or `$remaining -lt `$lowest) { throw "The estimate must be from `$lowest s to 12 s, because the line took `$took s to print. Got: `$line" }
 Stop-ProgressUnit -Tracker `$tracker
 Save-ProgressTimings -Tracker `$tracker
 `$saved = Get-Content -LiteralPath (Join-Path '$root' 'TestResults\progress\windows-powershell.json') -Raw | ConvertFrom-Json
