@@ -6,7 +6,7 @@
 - **Type**: Bug
 - **Interfaces**: none (`tests/LaneFileLockPrimitive.Tests.ps1`)
 - **Difficulty**: moderate
-- **Stage**: 3-plan
+- **Stage**: 4-execute
 
 ## Summary
 
