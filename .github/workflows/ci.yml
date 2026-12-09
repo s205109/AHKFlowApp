@@ -147,8 +147,6 @@ jobs:
   # collects the three results. tests/SuiteShard.Tests.ps1 checks this wiring.
   powershell-suites-1:
     runs-on: windows-latest
-    env:
-      AHKFLOW_SUITE_MAX_PARALLEL: '2'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -170,8 +168,6 @@ jobs:
 
   powershell-suites-2:
     runs-on: windows-latest
-    env:
-      AHKFLOW_SUITE_MAX_PARALLEL: '2'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -193,8 +189,6 @@ jobs:
 
   powershell-suites-3:
     runs-on: windows-latest
-    env:
-      AHKFLOW_SUITE_MAX_PARALLEL: '2'
     steps:
       - uses: actions/checkout@v4
         with:
