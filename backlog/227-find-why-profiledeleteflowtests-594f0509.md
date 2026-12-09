@@ -10,7 +10,7 @@
 
 ## Summary
 
-In CI run 48201007967 (attempt 1, head 82a40388), the E2E test `ProfileDeleteFlowTests.DeleteProfile_NamesTheCost_ThenMarksTheItemAfterAReload` failed in the `build-test` job. Playwright waited 5000 ms for the locator `tbody tr:has-text("orphan") .no-profile-chip` to have text, and got "null". The branch changed no .NET code, and later runs of the same branch passed. The cause is not known. It could be a slow reload, a missing wait, or a real bug in the delete flow. First step: reproduce it under load, and read the page state at the failure.
+In CI run 48201007967 (attempt 1, head 82a40388), the E2E test `ProfileDeleteFlowTests.DeleteProfile_NamesTheCost_ThenMarksTheItemAfterAReload` failed in the `build-test` job. Playwright waited 5000 ms for the locator `tbody tr:has-text("orphan") .no-profile-chip` to have text, and got "null". The branch changed no .NET code, and later runs of the same branch passed. A probe under load reproduced the failure: the reload restarts the app, and under load that start outlasts the assertion's 5 s budget. The delete flow works. **Cause** and **Evidence** below hold the details.
 
 ## Cause
 
@@ -40,7 +40,7 @@ After the fix, on 2026-12-09, the probe ran both paths in each iteration: the ol
 
 - 4 cores: the new path completed 60 of 60, with 0 helper failures and 0 misses. The chip came at most 2109 ms after `OpenAsync` returned. The old path missed the budget 1 time in 60.
 - 2 cores: the new path completed 60 of 60, with 0 helper failures and 0 misses. The chip came at most 1010 ms after `OpenAsync` returned. The old path missed the budget 32 times in 60.
-- `OpenAsync` itself took a median of 4995 ms on 4 cores and 8241 ms on 2 cores. That is the cost of starting the app again.
+- The fix makes the test slower. Both paths restart the app, so the cost is the difference in time from the start of the reload to the chip. The median went from 3944 ms to 5009 ms on 4 cores, and from 5640 ms to 8233 ms on 2 cores. On 2 cores the old figure includes saving a screenshot on each of its 32 misses, so the real difference there is larger.
 - Before: `Done: on mains power (battery status 2); CPU 6.3 % average over 7 samples in 10.5 s, limit 20 %; ... Start time: 2026-12-09T12:48:48.4588745+00:00`
 - After: `Done: no power source change since 2026-12-09T12:48:48.4588745+00:00; on mains power (battery status 2); CPU 6.1 % average over 7 samples in 10.4 s, limit 20 %; ...`
 
@@ -52,7 +52,7 @@ The probe proves the timing failure. The CI log is consistent with it. The delet
 
 Fix the wait. Close the browser context that deleted the profile. Then open the reload in a fresh browser context, with `FirstPageLoad.OpenAsync(reloadCtx, "<base>/hotstrings", "/api/v1/hotstrings")`. That is a real First page load, so the grid reads only stored state. The app start gets the 30 s budget and its diagnosis, and the helper waits for the hotstrings HTTP 200. The 5 s chip assertion then starts after the helper sees that response. The assertion keeps its locator, its text and its 5 s, so a missing or wrong chip still fails. A test already uses the helper with an API path: (`tests/AHKFlowApp.E2E.Tests/DashboardFirstViewFlowTests.cs:21`, "IPage page = await FirstPageLoad.OpenAsync(ctx,").
 
-`VersionHistoryFlowTests` reloads the same way at (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:313`, "await page.GotoAsync("). It then asserts with a 5 s budget. It did not fail, so it stays out of scope here.
+`VersionHistoryFlowTests` reloads the same way at (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:313`, "await page.GotoAsync("). It then asserts with a 5 s budget. It did not fail in CI run 48201007967, so it stays out of scope here. It did fail once later, in CI run 48313602802 on this branch, at the first assertion after that reload: (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:319`, "await Assertions.Expect(page.Locator("). This branch does not change that test, and the same code passed in CI run 48313429528. Backlog 229 records the failure.
 
 ## User story
 
