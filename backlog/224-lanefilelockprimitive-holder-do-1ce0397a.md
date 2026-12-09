@@ -58,7 +58,7 @@ item were replaced:
   job `powershell-suites`, step `Run PowerShell suites`, and both passed on attempt 2. Backlog 196
   lists them in `docs/development/cycle-time-record.md`, under `## After, measures 3 to 5 (backlog 196)`.
 - The message comes from `Wait-Ready`, after a wait of 10 seconds for the holder process
-  (`tests/LaneFileLockPrimitive.Tests.ps1:152`, "Holder did not acknowledge acquisition. stderr:"). The log shows no error from the holder. A slow start on a loaded
+  (`tests/LaneFileLockPrimitive.Tests.ps1:275`, "Holder did not acknowledge acquisition within $ReadyMs ms."). Before backlog 224, the message ended "stderr:" and nothing else. The log shows no error from the holder. A slow start on a loaded
   runner is one possible cause. It is not proven.
 - Backlog 196 judged the flaky failures at 3.18 per 30 days, against a target of 1 or less. This
   Suite caused 2 of the 5.
@@ -76,12 +76,12 @@ The cause is still not known. The fault did not reproduce in about 2,000 runs on
 - A third failure has the same message: CI run 47199752342 (2026-12-03), job 144588404107,
   attempt 1, on a pull request.
 - In all three, the failing holder is the first one that the Windows PowerShell 5.1 child starts.
-  The call sits outside any case (`tests/LaneFileLockPrimitive.Tests.ps1:247`, "$holder = Start-Holder $paths").
+  The call sits outside any case (`tests/LaneFileLockPrimitive.Tests.ps1:394`, "$holder = Start-Holder $paths").
   The other five holders in the same run never failed.
 - The runner was not slow overall. The 2026-12-03 run took 17.0 s. The median of 99 recent runs is
   7.6 s. So the run lost about the 10-second wait and nothing more.
 - The empty stderr proves nothing. `Get-Stderr` returns text only after the holder closes stderr
-  (`tests/LaneFileLockPrimitive.Tests.ps1:138`, "function Get-Stderr($Child) {"). A holder that is
+  (`tests/LaneFileLockPrimitive.Tests.ps1:166`, "function Get-Stderr($Child) {"). A holder that is
   still alive always shows an empty stderr.
 
 ### What was ruled out
