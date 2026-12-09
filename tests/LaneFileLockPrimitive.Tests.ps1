@@ -6,12 +6,38 @@ param(
     [string] $LockPath2 = '',
     [string] $HostLabel = '',
     [switch] $SkipRunspace,
-    [switch] $SkipWindowsPowerShellChild
+    [switch] $SkipWindowsPowerShellChild,
+    [string] $TracePath = '',
+    [switch] $HolderGate,
+    [ValidateSet('', 'reader-fault', 'removal-fault')][string] $StallProbe = '',
+    [string] $FixtureRoot = ''
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if (-not [string]::IsNullOrWhiteSpace($LockPath2)) { $LockPath += $LockPath2 }
+
+# Backlog 224. The holder stamps each step into the trace file that its parent named. A parent that
+# waits in vain then reads which step the holder reached. Only .NET calls: a cmdlet can load a
+# module first, and that would hide the step the stamp exists to time. FileShare.ReadWrite lets the
+# parent read while the holder appends.
+function Write-HolderStep([string] $Step) {
+    if ([string]::IsNullOrEmpty($TracePath)) { return }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($Step + '|' + [DateTime]::UtcNow.ToString('o') + [Environment]::NewLine)
+    $stream = [System.IO.FileStream]::new($TracePath, [System.IO.FileMode]::Append,
+        [System.IO.FileAccess]::Write, [System.IO.FileShare]::ReadWrite)
+    try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+}
+if ($ChildAction -eq 'holder') {
+    Write-HolderStep 'started'
+    if ($HolderGate) {
+        # Only the stall cases set the gate. The holder waits for one input line before it opens
+        # its files, so the parent decides when it may go on. The case reads this stderr line back.
+        [Console]::Error.WriteLine('HOLDER-GATE|waiting')
+        [Console]::Error.Flush()
+        [void] [Console]::In.ReadLine()
+    }
+}
 
 function Open-NativeExclusiveFile([string] $Path) {
     [System.IO.File]::Open($Path, [System.IO.FileMode]::OpenOrCreate,
@@ -58,8 +84,10 @@ if ($ChildAction -eq 'holder') {
     $held = New-Object System.Collections.Generic.List[System.IO.FileStream]
     try {
         foreach ($path in $LockPath) { $held.Add((Open-NativeExclusiveFile $path)) }
+        Write-HolderStep 'files-opened'
         [Console]::Out.WriteLine("READY|$($LockPath.Count)")
         [Console]::Out.Flush()
+        Write-HolderStep 'ready-written'
         while ($true) {
             $command = [Console]::In.ReadLine()
             if ($null -eq $command -or $command -eq 'RELEASE') { break }
@@ -147,19 +175,125 @@ function Wait-Exit($Child, [int] $Milliseconds = 10000) {
     [void] $Child.StderrTask.GetAwaiter().GetResult()
     $Child.Process.ExitCode
 }
-function Wait-Ready($Child) {
-    if (-not $Child.ReadyTask.Wait(10000)) {
-        throw "Holder did not acknowledge acquisition. stderr: $(Get-Stderr $Child)"
+function Stop-ChildProcess([System.Diagnostics.Process] $Process) {
+    if ($Process.HasExited) { return }
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        $Process.Kill($true)
+    } elseif ([System.IO.Path]::DirectorySeparatorChar -eq '\') {
+        & taskkill.exe /PID $Process.Id /T /F *> $null
+    } else {
+        $Process.Kill()
+    }
+}
+# Backlog 224. The state of a holder at the moment it should have been ready. Each read has its
+# own try: a diagnostic that throws must never hide the stall it describes.
+function Get-HolderState($Child) {
+    $process = $Child.Process
+    try { $process.Refresh() } catch { }
+    $exited = try { $process.HasExited } catch { 'unknown' }
+    if ($exited -eq $true) {
+        $code = try { $process.ExitCode } catch { 'unknown' }
+        return "exited=True|exitCode=$code"
+    }
+    $cpu = try { [int] $process.TotalProcessorTime.TotalMilliseconds } catch { 'unknown' }
+    $threads = try {
+        @(foreach ($thread in $process.Threads) {
+            $state = try { [string] $thread.ThreadState } catch { 'unknown' }
+            if ($state -eq 'Wait') { $state += ':' + $(try { [string] $thread.WaitReason } catch { 'unknown' }) }
+            "$($thread.Id):$state"
+        }) -join ','
+    } catch { "unreadable $($_.Exception.Message)" }
+    "exited=$exited|cpuMs=$cpu|threads=$threads"
+}
+# Backlog 224. The steps the holder stamped, each in milliseconds after the holder process started.
+# A stamp that does not parse stays in the report as raw text.
+function Get-HolderTrace($Child) {
+    if (-not [System.IO.File]::Exists($Child.TracePath)) { return 'trace=none|lastStep=none' }
+    $stream = [System.IO.FileStream]::new($Child.TracePath, [System.IO.FileMode]::Open,
+        [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    try { $text = [System.IO.StreamReader]::new($stream).ReadToEnd() } finally { $stream.Dispose() }
+    $start = try { $Child.Process.StartTime.ToUniversalTime() } catch { $null }
+    $steps = @(foreach ($line in ($text -split '\r?\n')) {
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        $name, $stamp = $line.Split('|')
+        $at = [DateTime]::MinValue
+        if ($null -eq $start -or -not [DateTime]::TryParse($stamp, [System.Globalization.CultureInfo]::InvariantCulture,
+                [System.Globalization.DateTimeStyles]::RoundtripKind, [ref] $at)) { "$name@$stamp"; continue }
+        '{0}@{1}ms' -f $name, [int] ($at - $start).TotalMilliseconds
+    })
+    if ($steps.Count -eq 0) { return 'trace=none|lastStep=none' }
+    "trace=$($steps -join ',')|lastStep=$($steps[-1].Split('@')[0])"
+}
+# Backlog 224. Runs one read of evidence for a stall report. A read that throws becomes text, so
+# the timeout and its report always reach the failure message.
+function Get-Evidence([scriptblock] $Read) {
+    try { & $Read } catch { 'unavailable: ' + ($_.Exception.Message -replace '\r?\n', ' ') }
+}
+# Backlog 224. Names a stall from the first output the holder sent after its limit. Only a real
+# line carries the prefix 'line:', so end of output, a failed read and a real line stay apart.
+function Get-StallOutcome([string] $FirstLine, [scriptblock] $ConfirmExit) {
+    if ($FirstLine -ceq 'line:READY|2') { return 'slow' }
+    if ($FirstLine -ceq 'none') { return 'stuck' }
+    if ($FirstLine -clike 'unavailable: *') { return 'read-failed' }
+    if ($FirstLine -ceq 'end-of-output') {
+        # The end of the output does not prove an exit, so the exit is checked on its own.
+        if ((Get-Evidence $ConfirmExit) -eq $true) { return 'exited' }
+        return 'output-closed'
+    }
+    'unexpected-output'
+}
+function Wait-Ready($Child, [int] $ReadyMs = 10000, [int] $ExtraMs = 20000, [scriptblock] $OnTimeout = $null) {
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    if (-not $Child.ReadyTask.Wait($ReadyMs)) {
+        # The holder missed its limit, and the Suite fails either way. Record the holder's state
+        # now, then give it a further $ExtraMs, so the report can say whether READY was late or never came.
+        $process = $Child.Process
+        $state = Get-Evidence { Get-HolderState $Child }
+        # Only the stall cases pass $OnTimeout. It opens the holder's gate.
+        if ($null -ne $OnTimeout) { $null = Get-Evidence { & $OnTimeout $Child } }
+        $firstLine = Get-Evidence {
+            if (-not $Child.ReadyTask.Wait($ExtraMs)) { 'none' }
+            elseif ($null -eq $Child.ReadyTask.Result) { 'end-of-output' }
+            else { 'line:' + $Child.ReadyTask.Result }
+        }
+        $outcome = Get-StallOutcome $firstLine { $process.WaitForExit(1000) }
+        # The trace and stderr are complete only after the holder exits. A holder that sent READY
+        # releases its files and exits when its input closes. Any other holder is killed.
+        if ($outcome -eq 'slow') { $null = Get-Evidence { $process.StandardInput.Close(); $process.WaitForExit(5000) } }
+        $ending = Get-Evidence {
+            if ($process.HasExited) { 'exited' }
+            else {
+                # Kill runs asynchronously, so wait for the exit before reading stderr.
+                Stop-ChildProcess $process
+                if ($process.WaitForExit(5000)) { 'killed' } else { 'kill-timed-out' }
+            }
+        }
+        $stderr = Get-Evidence {
+            if ($Child.StderrTask.Wait(5000)) { $Child.StderrTask.Result -replace '\r?\n', ' ' } else { 'unavailable: stderr still open' }
+        }
+        $trace = try { Get-HolderTrace $Child } catch { 'trace=unavailable: ' + ($_.Exception.Message -replace '\r?\n', ' ') + '|lastStep=unknown' }
+        throw ("Holder did not acknowledge acquisition within $ReadyMs ms. HOLDER-STALL|$outcome|host=$HostLabel|" +
+            "pid=$($process.Id)|waitedMs=$($watch.ElapsedMilliseconds)|$state|firstLine=$firstLine|end=$ending|" +
+            "$trace|stderr=$stderr")
     }
     if ($Child.ReadyTask.Result -cne 'READY|2') {
         throw "Holder exited before acquisition acknowledgement. stdout: $(Get-Stdout $Child) stderr: $(Get-Stderr $Child)"
     }
 }
-function Start-Holder([string[]] $Path) {
+# $Gate is for the stall cases only. 'stays-shut' keeps the holder waiting. 'opens-at-timeout'
+# lets it go on after its limit, so its READY or its exit always comes after the timeout.
+function Start-Holder([string[]] $Path, [string] $Gate = '', [int] $ReadyMs = 10000, [int] $ExtraMs = 20000) {
+    if (@('', 'stays-shut', 'opens-at-timeout') -notcontains $Gate) { throw "Unknown holder gate: $Gate" }
+    # The trace goes in $tempRoot, which always exists. The exited case's lock folder does not.
+    $trace = Join-Path $tempRoot ('holder-' + [guid]::NewGuid().ToString('N') + '.trace')
     $args = @('-NoProfile', '-File', $script:SuitePath, '-ChildAction', 'holder',
-        '-LockPath', $Path[0], '-LockPath2', $Path[1])
+        '-LockPath', $Path[0], '-LockPath2', $Path[1], '-TracePath', $trace)
+    if ($Gate -ne '') { $args += '-HolderGate' }
+    $onTimeout = $null
+    if ($Gate -eq 'opens-at-timeout') { $onTimeout = { param($Gated) $Gated.Process.StandardInput.WriteLine('OPEN'); $Gated.Process.StandardInput.Flush() } }
     $child = Start-Child -Argument $args -RedirectInput
-    Wait-Ready $child
+    Add-Member -InputObject $child -NotePropertyName TracePath -NotePropertyValue $trace
+    Wait-Ready $child $ReadyMs $ExtraMs $onTimeout
     $child
 }
 function Stop-Children {
@@ -168,15 +302,7 @@ function Stop-Children {
         $process = $child.Process
         $childId = $process.Id
         try {
-            if (-not $process.HasExited) {
-                if ($PSVersionTable.PSEdition -eq 'Core') {
-                    $process.Kill($true)
-                } elseif ([System.IO.Path]::DirectorySeparatorChar -eq '\') {
-                    & taskkill.exe /PID $process.Id /T /F *> $null
-                } else {
-                    $process.Kill()
-                }
-            }
+            Stop-ChildProcess $process
         } catch {
             $cleanupErrors.Add("Child $childId termination failed: $($_.Exception.Message)")
         }
@@ -227,8 +353,13 @@ function Assert-Contention($Expected, $Actual, [string] $Case) {
         })
 }
 
-$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('ahkflow-lane-primitive-' + [guid]::NewGuid().ToString('N'))
+# A stall probe gets its folder from its parent, inside the parent's own folder.
+$tempRoot = if ($FixtureRoot -ne '') { $FixtureRoot } else {
+    Join-Path ([System.IO.Path]::GetTempPath()) ('ahkflow-lane-primitive-' + [guid]::NewGuid().ToString('N'))
+}
 New-Item -ItemType Directory -Path $tempRoot | Out-Null
+# The outer finally removes the folder through this script block. A stall probe replaces it.
+$script:RemoveFixture = { Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction Stop }
 $paths = @((Join-Path $tempRoot 'lane-0.lock'), (Join-Path $tempRoot 'entry.lock'))
 if ([string]::IsNullOrWhiteSpace($HostLabel)) { $HostLabel = "$($PSVersionTable.PSEdition) host" }
 $runtime = try { [System.Runtime.InteropServices.RuntimeInformation]::FrameworkDescription } catch { [Environment]::Version.ToString() }
@@ -243,7 +374,23 @@ Write-Host "Filesystem|$(Get-Filesystem $tempRoot)"
 if (-not [string]::IsNullOrWhiteSpace($env:ImageOS)) { Write-Host "RunnerImage|$($env:ImageOS)" }
 if (-not [string]::IsNullOrWhiteSpace($env:ImageVersion)) { Write-Host "RunnerImageVersion|$($env:ImageVersion)" }
 
+$primaryFailure = $null
 try {
+    if ($StallProbe -ne '') {
+        # Backlog 224. Only the case "A stall stays the error when the cleanup also fails" sets this.
+        # The first holder stalls, and then one step of the cleanup fails on purpose.
+        if ($StallProbe -eq 'reader-fault') {
+            # Stop-Children waits on this child's stderr reader, and the faulted reader throws.
+            $faultedReader = [System.Threading.Tasks.TaskCompletionSource[string]]::new()
+            $faultedReader.SetException([System.IO.IOException]::new('injected reader fault'))
+            $bystander = Start-Child -Argument @('-NoProfile', '-Command', 'exit 0')
+            $bystander.StderrTask = $faultedReader.Task
+        } else {
+            $script:RemoveFixture = { throw 'injected fixture removal fault' }
+        }
+        [void] (Start-Holder $paths -Gate 'stays-shut' -ReadyMs 200 -ExtraMs 300)
+        throw 'The stall probe did not stall.'
+    }
     $holder = Start-Holder $paths
     Invoke-Case 'Another process cannot open a held Lane or entry lock' {
         $args = @('-NoProfile', '-File', $script:SuitePath, '-ChildAction', 'contender',
@@ -364,6 +511,59 @@ try {
         Assert-True ($denied.HResult -ne $script:CrossProcess[0].HResult) 'Access denied matched contention.'
         Write-Evidence $denied
     }
+    # Backlog 224. A real stall is rare, so this case forces one of each kind on every run.
+    # It proves the report still works, under each host, before a real stall needs it.
+    Invoke-Case 'A stalled holder reports its state and last step' {
+        $slowPaths = @((Join-Path $tempRoot 'slow-0.lock'), (Join-Path $tempRoot 'slow-1.lock'))
+        $message = try { [void] (Start-Holder $slowPaths -Gate 'opens-at-timeout' -ReadyMs 200 -ExtraMs 15000); '' } catch { $_.Exception.Message }
+        Assert-True ($message -like 'Holder did not acknowledge acquisition within 200 ms. HOLDER-STALL|slow|*') "A late READY must fail with a slow report. Got: $message"
+        Assert-True ($message -like '*|lastStep=ready-written|*') "A slow report must show the last step. Got: $message"
+        Assert-True ($message -match '\|exited=False\|') "A slow report must show the holder alive at the timeout. Got: $message"
+        Assert-True ($message -like '*|end=exited|*') "A slow holder must exit when its input closes. Got: $message"
+        Assert-True ($message -like '*|stderr=HOLDER-GATE|waiting*') "A slow report must keep the holder's stderr. Got: $message"
+
+        $stuckPaths = @((Join-Path $tempRoot 'stuck-0.lock'), (Join-Path $tempRoot 'stuck-1.lock'))
+        $message = try { [void] (Start-Holder $stuckPaths -Gate 'stays-shut' -ReadyMs 200 -ExtraMs 300); '' } catch { $_.Exception.Message }
+        Assert-True ($message -like '*HOLDER-STALL|stuck|*') "A silent holder must fail with a stuck report. Got: $message"
+        Assert-True ($message -match '\|threads=\d+:') "A stuck report must list the holder's threads. Got: $message"
+        Assert-True ($message -like '*|end=killed|*') "A stuck holder must be killed by its report. Got: $message"
+        $stuck = $script:Children[$script:Children.Count - 1].Process
+        Assert-True $stuck.HasExited 'A stuck holder must be killed by its report.'
+
+        # The parent folder does not exist, so the holder's open fails and the holder exits.
+        $goneParent = Join-Path $tempRoot 'missing-parent'
+        $exitPaths = @((Join-Path $goneParent 'exit-0.lock'), (Join-Path $goneParent 'exit-1.lock'))
+        $message = try { [void] (Start-Holder $exitPaths -Gate 'opens-at-timeout' -ReadyMs 200 -ExtraMs 15000); '' } catch { $_.Exception.Message }
+        Assert-True ($message -like '*HOLDER-STALL|exited|*') "A holder that ends must fail with an exited report. Got: $message"
+        Assert-True ($message -like '*|firstLine=end-of-output|end=exited|*') "An exited report must show no READY and the exit. Got: $message"
+        Assert-True ($message -like '*|lastStep=started|*') "An exited holder must have passed its first stamp. Got: $message"
+        Assert-True ($message -match '\|stderr=HOLDER-GATE\|waiting\s+\S') "An exited report must keep the holder's error. Got: $message"
+
+        # No holder path closes its output while it runs, fails the read, or sends another line.
+        # These three outcomes are checked on the naming alone.
+        Assert-Equal 'read-failed' (Get-StallOutcome 'unavailable: injected' { $true }) 'A failed read must not count as an exit.'
+        Assert-Equal 'output-closed' (Get-StallOutcome 'end-of-output' { $false }) 'End of output without a confirmed exit must not count as an exit.'
+        Assert-Equal 'unexpected-output' (Get-StallOutcome 'line:end-of-output' { $true }) 'A real line must stay apart from end of output.'
+        Write-Host 'OUTCOME|holder-stall|slow-stuck-and-exited-reported'
+    }
+    Invoke-Case 'A stall stays the error when the cleanup also fails' {
+        $faults = [ordered]@{ 'reader-fault' = 'reap failed'; 'removal-fault' = 'injected fixture removal fault' }
+        foreach ($fault in $faults.Keys) {
+            # The probe's cleanup fails, so it keeps its folder. The folder sits inside this run's
+            # own folder, so this run's cleanup removes it. Nothing is read back from the output.
+            $probeRoot = Join-Path $tempRoot "stall-probe-$fault"
+            $probe = Start-Child -Argument @('-NoProfile', '-File', $script:SuitePath, '-HostLabel', "$HostLabel stall probe",
+                '-SkipRunspace', '-SkipWindowsPowerShellChild', '-StallProbe', $fault, '-FixtureRoot', $probeRoot)
+            $exitCode = Wait-Exit $probe 60000
+            $stdout = Get-Stdout $probe
+            $stderr = Get-Stderr $probe
+            Assert-True ($exitCode -ne 0) "The $fault probe must fail. stdout: $stdout"
+            Assert-True ($stderr -like '*HOLDER-STALL|stuck|*') "A $fault must not replace the stall. stderr: $stderr"
+            Assert-True ($stdout.Contains("CLEANUP-FAILED|fixture-retained|$probeRoot")) "The $fault probe must keep the folder its parent chose. stdout: $stdout"
+            Assert-True ($stdout -like "*CLEANUP-ERROR|*$($faults[$fault])*") "The $fault must be reported on its own line. stdout: $stdout"
+        }
+        Write-Host 'OUTCOME|holder-stall|stall-kept-over-cleanup-failure'
+    }
     if (-not $SkipWindowsPowerShellChild -and $PSVersionTable.PSEdition -eq 'Core' -and
         [System.IO.Path]::DirectorySeparatorChar -eq '\') {
         Invoke-Case 'Windows PowerShell 5.1 repeats native cases' {
@@ -371,21 +571,30 @@ try {
             $child = Start-Child -Executable $legacy -Argument @(
                 '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script:SuitePath,
                 '-HostLabel', 'Windows PowerShell 5.1 child', '-SkipRunspace', '-SkipWindowsPowerShellChild')
-            $exitCode = Wait-Exit $child 30000
+            # Backlog 224. A stall in the child takes 10 + 20 s plus the kill to report. 30 s would cut it off.
+            $exitCode = Wait-Exit $child 90000
             Write-Host (Get-Stdout $child).TrimEnd()
             $legacyError = Get-Stderr $child
             if ($legacyError.Length -gt 0) { Write-Host $legacyError.TrimEnd() }
             Assert-Equal 0 $exitCode 'Windows PowerShell 5.1 proof failed.'
         }
     }
+} catch {
+    # Backlog 224. Kept so that a failed cleanup cannot replace the error that ended the run.
+    $primaryFailure = $_
+    throw
 } finally {
     $cleanupFailure = $null
-    try { Stop-Children } catch { $cleanupFailure = $_ }
-    if ($null -eq $cleanupFailure) {
-        Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction Stop
-    } else {
+    # Both steps of the cleanup sit in this try. A failure of either must not replace the first error.
+    try {
+        Stop-Children
+        & $script:RemoveFixture
+    } catch { $cleanupFailure = $_ }
+    if ($null -ne $cleanupFailure) {
         Write-Host "CLEANUP-FAILED|fixture-retained|$tempRoot" -ForegroundColor Red
-        throw $cleanupFailure
+        if ($null -eq $primaryFailure) { throw $cleanupFailure }
+        # The error that ended the run goes on after this block. The cleanup error gets its own line.
+        Write-Host "CLEANUP-ERROR|$($cleanupFailure.Exception.Message -replace '\r?\n', ' ')" -ForegroundColor Red
     }
 }
 
