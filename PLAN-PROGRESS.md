@@ -1,0 +1,4 @@
+- Task 1: done at dd6d403e. Tests: pass. Deferrals: none.
+- Task 2: done at 24700ad0. Tests: pass. Deferrals: none.
+- Task 3: done at 93f6a934. Tests: pass. Deferrals: none.
+- Review round 1, Claude reviewer: three optional findings fixed at 275427b9.
