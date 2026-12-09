@@ -24,8 +24,13 @@ Outside review round 1 at 275427b9, tests/LaneFileLockPrimitive.Tests.ps1. (1) W
 **Red evidence:**
 
 ```
-Outside review round 2 at 09363f31, tests/LaneFileLockPrimitive.Tests.ps1:188. A holder that exits after the second HasExited check but before the kill call is still reported end=killed under pwsh 7 (Kill returns quietly), and under Windows PowerShell 5.1 taskkill reports process not found and the report shows end=unavailable: instead of the confirmed exit. Reproduced taskkill on an exited PID under 5.1 with ErrorActionPreference Stop: it throws RemoteException ERROR: The process not found.
+Outside review round 2 at 09363f31, in Stop-ChildProcess of tests/LaneFileLockPrimitive.Tests.ps1. A holder that exits after the second HasExited check but before the kill call is still reported end=killed under pwsh 7 (Kill returns quietly), and under Windows PowerShell 5.1 taskkill reports process not found and the report shows end=unavailable: instead of the confirmed exit. Reproduced taskkill on an exited PID under 5.1 with ErrorActionPreference Stop: it throws RemoteException ERROR: The process not found.
 ```
 
 **Recovery task:** Task 5: the report claims only what it saw. Add Send-Kill, rename the claim to kill-sent, treat taskkill exit code 128 as already gone, and never let a failed kill call hide a confirmed exit. Regression tests first. Fixed in 2a8b5c67 and 341946fe, recorded late.
 
+- Task 5: done at 341946fe. Tests: pass. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: the Suite under pwsh 7 and the 5.1 child, green, plus a mutation under 5.1 that fails the new check.
+- Document: item 224 reading guide names kill-sent, boxes ticked.
+- Gate green at 09a0da93c8f6680ef891c3a42f9659a431b78c65 except ShowInProgress.Tests.ps1, which fails the same way on origin/main. The CitationFreshness failure at that revision came from this file and is fixed.
