@@ -16,8 +16,8 @@ In CI run 48201007967 (attempt 1, head 82a40388), the E2E test `ProfileDeleteFlo
 
 The test waits too short a time after its reload. The delete flow works.
 
-- The test reloads with `page.GotoAsync` at (`tests/AHKFlowApp.E2E.Tests/ProfileDeleteFlowTests.cs:46`, "await page.GotoAsync("). That loads a new document, so the whole Blazor WebAssembly app starts again.
-- The next line, (`tests/AHKFlowApp.E2E.Tests/ProfileDeleteFlowTests.cs:47`, "await Assertions.Expect(page.Locator("), gives the app start and the data together only 5 s. That is the default timeout of a Playwright `Expect` assertion.
+- The test reloads with `page.GotoAsync` at (`tests/AHKFlowApp.E2E.Tests/ProfileDeleteFlowTests.cs:46`, "await page.GotoAsync("). That loads a new document, so the whole Blazor WebAssembly app starts again. <!-- citation-check:ignore: backlog 227 replaced this reload; the citation records the tree before the fix. -->
+- The next line, (`tests/AHKFlowApp.E2E.Tests/ProfileDeleteFlowTests.cs:47`, "await Assertions.Expect(page.Locator("), gives the app start and the data together only 5 s. That is the default timeout of a Playwright `Expect` assertion. <!-- citation-check:ignore: backlog 227 replaced this reload; the citation records the tree before the fix. -->
 - Under load the app start and the hotstrings request can take longer than 5 s. The grid is then still loading when the wait ends. The locator finds no element, which is the message in CI.
 - Every first page load in the E2E tests goes through `FirstPageLoad.OpenAsync`, which allows 30 s for the app start. A reload with `GotoAsync` gets none of that budget. The ADR 0017 guard, `FirstPageLoadAdoptionTests`, looks only for `NewPageAsync`, so it does not see a reload.
 
