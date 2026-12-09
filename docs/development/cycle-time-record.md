@@ -2109,14 +2109,16 @@ CI values are medians over 10 runs before and 10 runs after. Laptop values are m
 | Change | Before | After | Saving |
 |---|---|---|---|
 | The Suite jobs and `build-test` no longer wait for `repo-invariants` | The Suites started 52.5 s after the run, `build-test` 53.5 s | The shard jobs start 3 s after the run, `build-test` 4 s | About 50 s on each |
-| `CoverageRunnerProgress.Tests.ps1` became four Suites | One Suite: 210.4 s on the laptop, 351.2 s in CI, 12.5 % of all Suite time | Four Suites: 62.3, 66.1, 39.2 and 43.5 s on the laptop. In CI the slowest takes 117.4 s, and the four take 13.9 % | None in total Suite time. The longest coverage Suite in CI is 233.8 s shorter |
+| 12 coverage cases use one project in place of two | One Suite: 210.4 s on the laptop (204.9 to 216.5) | The same Suite: 201.0 s (200.7 to 208.2) | About 9 s on the laptop |
+| `CoverageRunnerProgress.Tests.ps1` became four Suites | One Suite: 201.0 s on the laptop. In CI, before both coverage changes: 351.2 s, 12.5 % of all Suite time | Four Suites: 62.3, 66.1, 39.2 and 43.5 s on the laptop, 211.1 s together. In CI the slowest takes 117.4 s, and the four take 13.9 % | None in total Suite time: together the four take about 10 s more on the laptop. The longest coverage Suite in CI is 233.8 s shorter |
 | The `suites` job runs as three Suite shards | Step: 683.5 s | Slowest shard step: 232.5 s | 451 s |
 | Tried: 2 Workers in a shard instead of 4 | 4 Workers: 230 s | 2 Workers: 345 s | None. The count stays at 4 |
 
-- The coverage change matters because a shard cannot end before its longest Suite. One Suite of
-  351 s would end its shard long after the 232.5 s median.
-- The row of the three shards also holds the effect of the coverage change. These runs cannot
-  separate the two.
+- The split of the coverage Suite matters because a shard cannot end before its longest Suite. One
+  Suite of 351 s would end its shard long after the 232.5 s median.
+- The CI values of the coverage Suite hold both coverage changes. No CI run held only one of them.
+- The row of the three shards also holds the effect of the coverage changes. These runs cannot
+  separate them.
 - This item also adds its own checks, which save no time: `SuiteShard.Tests.ps1`, 0.9 s on the
   laptop, and one case in `CiPowerShellSuiteRunner.Tests.ps1`, not measured on its own.
 - The Worker trial compares the slowest shard step of 5 runs each. 2 Workers had to be at least
@@ -2137,7 +2139,8 @@ Two things the shards still show:
   critical path. This item leaves the Suite as it is.
 - The split is even by `baselineSeconds`, but the CI times are not. In run 48204185501 the three
   Suite shards summed 673, 1,200 and 989 s of Suite time. A Suite with no baseline counts as the
-  largest baseline, 130.4 s, and 8 Suites have none.
+  largest baseline, 130.4 s, and 8 Suites have none. Measured baselines for those 8 would even
+  out the split. This item does not do that, because the numbers here describe this split.
 
 ### CI critical path
 
@@ -2204,6 +2207,11 @@ The laptop times of the one coverage Suite, before the split:
 
 - Start: `Done: on mains power (battery status 2); CPU 14.4 % average over 7 samples in 10.5 s, limit 20 %; top process names by CPU during the sample, of those still running: SrTasks 5.5 %, System 2.6 %, MsMpEng 1.6 %, sysdata_7f2c1a.bin 0.8 %, vmmemWSL 0.7 %; commit charge 27.5 of 41.7 GB; free memory 10.8 GB; 8 claude processes; power scheme Balanced. Start time: 2026-12-08T22:29:32.8155362+00:00`
 - End: `Done: no power source change since 2026-12-08T22:29:32.8155362+00:00; on mains power (battery status 2); CPU 11.3 % average over 7 samples in 10.4 s, limit 20 %; top process names by CPU during the sample, of those still running: sysdata_7f2c1a.bin 1.4 %, MsMpEng 1.3 %, vmmemWSL 0.8 %, svchost 0.6 %, pwsh 0.5 %; commit charge 27.4 of 41.7 GB; free memory 12 GB; 8 claude processes; power scheme Balanced.`
+
+The laptop times of the one Suite with one project in 12 cases, at commit `880fdb63`:
+
+- Start: `Done: on mains power (battery status 2); CPU 8.3 % average over 7 samples in 10.5 s, limit 20 %; top process names by CPU during the sample, of those still running: logioptionsplus_agent 6.3 %, MsMpEng 1.8 %, VBCSCompiler 0.9 %, svchost 0.8 %, pwsh 0.6 %; commit charge 25.3 of 41.7 GB; free memory 12.7 GB; 7 claude processes; power scheme Balanced. Start time: 2026-12-09T02:31:50.2860012+00:00`
+- End: `Done: no power source change since 2026-12-09T02:31:50.2860012+00:00; on mains power (battery status 2); CPU 8 % average over 7 samples in 10.5 s, limit 20 %; top process names by CPU during the sample, of those still running: logioptionsplus_agent 6.4 %, MsMpEng 2.3 %, svchost 0.6 %, pwsh 0.5 %, WmiPrvSE 0.3 %; commit charge 24.6 of 41.7 GB; free memory 13.3 GB; 7 claude processes; power scheme Balanced.`
 
 The laptop times of the four Suites, after the split:
 
