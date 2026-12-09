@@ -23,10 +23,15 @@ if (-not [string]::IsNullOrWhiteSpace($LockPath2)) { $LockPath += $LockPath2 }
 # parent read while the holder appends.
 function Write-HolderStep([string] $Step) {
     if ([string]::IsNullOrEmpty($TracePath)) { return }
-    $bytes = [System.Text.Encoding]::UTF8.GetBytes($Step + '|' + [DateTime]::UtcNow.ToString('o') + [Environment]::NewLine)
-    $stream = [System.IO.FileStream]::new($TracePath, [System.IO.FileMode]::Append,
-        [System.IO.FileAccess]::Write, [System.IO.FileShare]::ReadWrite)
-    try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+    # The trace is a diagnostic. A failed write goes to stderr and never ends the holder.
+    try {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($Step + '|' + [DateTime]::UtcNow.ToString('o') + [Environment]::NewLine)
+        $stream = [System.IO.FileStream]::new($TracePath, [System.IO.FileMode]::Append,
+            [System.IO.FileAccess]::Write, [System.IO.FileShare]::ReadWrite)
+        try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+    } catch {
+        [Console]::Error.WriteLine('TRACE-WRITE-FAILED|' + $Step + '|' + ($_.Exception.Message -replace '\r?\n', ' '))
+    }
 }
 if ($ChildAction -eq 'holder') {
     Write-HolderStep 'started'
@@ -212,7 +217,8 @@ function Get-HolderTrace($Child) {
     $stream = [System.IO.FileStream]::new($Child.TracePath, [System.IO.FileMode]::Open,
         [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
     try { $text = [System.IO.StreamReader]::new($stream).ReadToEnd() } finally { $stream.Dispose() }
-    $start = try { $Child.Process.StartTime.ToUniversalTime() } catch { $null }
+    # Wait-Ready stored the start time while the holder ran. Linux cannot read it after the exit.
+    $start = $Child.StartUtc
     $steps = @(foreach ($line in ($text -split '\r?\n')) {
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         $name, $stamp = $line.Split('|')
@@ -249,6 +255,8 @@ function Wait-Ready($Child, [int] $ReadyMs = 10000, [int] $ExtraMs = 20000, [scr
         # now, then give it a further $ExtraMs, so the report can say whether READY was late or never came.
         $process = $Child.Process
         $state = Get-Evidence { Get-HolderState $Child }
+        # Read the start time now, while the holder runs. Unix may refuse it after the exit.
+        $null = Get-Evidence { $Child.StartUtc = $process.StartTime.ToUniversalTime() }
         # Only the stall cases pass $OnTimeout. It opens the holder's gate.
         if ($null -ne $OnTimeout) { $null = Get-Evidence { & $OnTimeout $Child } }
         $firstLine = Get-Evidence {
@@ -293,6 +301,7 @@ function Start-Holder([string[]] $Path, [string] $Gate = '', [int] $ReadyMs = 10
     if ($Gate -eq 'opens-at-timeout') { $onTimeout = { param($Gated) $Gated.Process.StandardInput.WriteLine('OPEN'); $Gated.Process.StandardInput.Flush() } }
     $child = Start-Child -Argument $args -RedirectInput
     Add-Member -InputObject $child -NotePropertyName TracePath -NotePropertyValue $trace
+    Add-Member -InputObject $child -NotePropertyName StartUtc -NotePropertyValue $null
     Wait-Ready $child $ReadyMs $ExtraMs $onTimeout
     $child
 }
@@ -521,6 +530,16 @@ try {
         Assert-True ($message -match '\|exited=False\|') "A slow report must show the holder alive at the timeout. Got: $message"
         Assert-True ($message -like '*|end=exited|*') "A slow holder must exit when its input closes. Got: $message"
         Assert-True ($message -like '*|stderr=HOLDER-GATE|waiting*') "A slow report must keep the holder's stderr. Got: $message"
+        Assert-True ($message -match 'started@\d+ms') "A slow report must show each step in ms after the start. Got: $message"
+
+        # Linux cannot read the start time of a process that has exited. The trace therefore uses a
+        # start time read while the holder ran. A child with no readable Process.StartTime shows this.
+        $traceFile = Join-Path $tempRoot 'fixed-start.trace'
+        [System.IO.File]::WriteAllText($traceFile, "started|2026-12-09T08:00:00.1000000Z`r`n")
+        $fixedStart = [DateTime]::Parse('2026-12-09T08:00:00.0000000Z', [System.Globalization.CultureInfo]::InvariantCulture,
+            [System.Globalization.DateTimeStyles]::RoundtripKind)
+        $fixedChild = [pscustomobject]@{ TracePath = $traceFile; Process = [pscustomobject]@{ Id = 0 }; StartUtc = $fixedStart }
+        Assert-Equal 'trace=started@100ms|lastStep=started' (Get-HolderTrace $fixedChild) 'The trace must use the start time stored on the child.'
 
         $stuckPaths = @((Join-Path $tempRoot 'stuck-0.lock'), (Join-Path $tempRoot 'stuck-1.lock'))
         $message = try { [void] (Start-Holder $stuckPaths -Gate 'stays-shut' -ReadyMs 200 -ExtraMs 300); '' } catch { $_.Exception.Message }
@@ -546,6 +565,18 @@ try {
         Assert-Equal 'unexpected-output' (Get-StallOutcome 'line:end-of-output' { $true }) 'A real line must stay apart from end of output.'
         Write-Host 'OUTCOME|holder-stall|slow-stuck-and-exited-reported'
     }
+    Invoke-Case 'A failed trace write does not fail the holder' {
+        # The trace is a diagnostic. A holder that cannot write it must still hold its files and send READY.
+        $badTrace = Join-Path (Join-Path $tempRoot 'no-such-folder') 'holder.trace'
+        $traceArgs = @('-NoProfile', '-File', $script:SuitePath, '-ChildAction', 'holder',
+            '-LockPath', (Join-Path $tempRoot 'trace-0.lock'), '-LockPath2', (Join-Path $tempRoot 'trace-1.lock'), '-TracePath', $badTrace)
+        $traceHolder = Start-Child -Argument $traceArgs -RedirectInput
+        Wait-Ready $traceHolder
+        $traceHolder.Process.StandardInput.Close()
+        Assert-Equal 0 (Wait-Exit $traceHolder) 'A holder with an unwritable trace must still exit by itself.'
+        Assert-True ((Get-Stderr $traceHolder) -like '*TRACE-WRITE-FAILED|started|*') "The failed write must reach stderr. Got: $(Get-Stderr $traceHolder)"
+        Write-Host 'OUTCOME|trace-write|failed-trace-did-not-fail-holder'
+    }
     Invoke-Case 'A stall stays the error when the cleanup also fails' {
         $faults = [ordered]@{ 'reader-fault' = 'reap failed'; 'removal-fault' = 'injected fixture removal fault' }
         foreach ($fault in $faults.Keys) {
@@ -561,6 +592,9 @@ try {
             Assert-True ($stderr -like '*HOLDER-STALL|stuck|*') "A $fault must not replace the stall. stderr: $stderr"
             Assert-True ($stdout.Contains("CLEANUP-FAILED|fixture-retained|$probeRoot")) "The $fault probe must keep the folder its parent chose. stdout: $stdout"
             Assert-True ($stdout -like "*CLEANUP-ERROR|*$($faults[$fault])*") "The $fault must be reported on its own line. stdout: $stdout"
+            # Windows PowerShell 5.1 wraps an uncaught error in stderr at about 106 characters, which can
+            # split a field. A run that ends on a stall outside any case prints the report on one line too.
+            Assert-True ($stdout -match 'SUITE-ERROR\|[^\r\n]*HOLDER-STALL\|stuck\|[^\r\n]*\|lastStep=\w[^\r\n]*\|stderr=') "The $fault run must print the stall report on one line. stdout: $stdout"
         }
         Write-Host 'OUTCOME|holder-stall|stall-kept-over-cleanup-failure'
     }
@@ -582,6 +616,9 @@ try {
 } catch {
     # Backlog 224. Kept so that a failed cleanup cannot replace the error that ended the run.
     $primaryFailure = $_
+    # Windows PowerShell 5.1 wraps an uncaught error in stderr, which can split a report field.
+    # An error outside a case, such as a stall of the first holder, is also printed on one line.
+    Write-Host "SUITE-ERROR|$($_.Exception.Message -replace '\r?\n', ' ')" -ForegroundColor Red
     throw
 } finally {
     $cleanupFailure = $null
