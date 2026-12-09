@@ -19,3 +19,9 @@ Task 4: trial d78e1c62, revert bf7da461; proof: 5 CI runs with 2 Workers per sha
 Check at the start of the CI runs: "Done: on mains power (battery status 2); CPU 14.7 % average over 7 samples in 10.4 s, limit 20 %", start time 2026-12-08T23:42:27Z. The check after them follows in Task 5.
 
 Task 5: 28737e0d; proof: 10 counted CI runs at 82a40388, median critical path 357 s against 450 s; 4 Workers stay (230 s against 345 s); machine checks passed before and after; two more runs failed on tests this branch does not change and are named in the record; deferrals: StageTransition.Tests.ps1 sets the end of shard 1, and 8 Suites with no baseline skew the split.
+
+## Closing steps
+
+Simplify: 595c8a30 removes one unused helper. The four review angles ran in this session, without subagents. Skipped: the three repeated shard jobs (the design wants them), a shared ci.yml parser, and the rule for a Suite with no baseline.
+Verify: the surface is CI and the Suite runner. Runtime proof: 10 passing CI runs at 82a40388, and run 48199244679, where shard 1 failed and the job powershell-suites failed with it. Build, format and tests come from the Gate below.
+Document: the three acceptance boxes are true and ticked (28737e0d); testing-workflow.md, scripts/README.md, CONTEXT.md and three code comments are current (ccb2c159); the plan steps are ticked in the plans repository.
