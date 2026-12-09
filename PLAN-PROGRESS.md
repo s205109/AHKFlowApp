@@ -39,3 +39,8 @@ each change. The only timing of 880fdb63, 197.7 s, is one run with no machine ch
 
 **Recovery task:** R1: measure the Suite at 880fdb63 three times between two machine checks, and give the one-project change its own row in the record. Optional findings 3 and 4 of the same review are fixed in this pass too.
 
+
+Recovery R1: done. The record gives the one-project change its own row (median 201.0 s over 3 runs between two passing machine checks, against 210.4 s). Review findings 3 and 4 are fixed too; the new assertion failed on a deliberate break of the collector step. Finding 2 is declined for this item.
+Simplify (after R1): nothing to simplify; the pass adds two assertions, four comment fixes and record text.
+Verify (after R1): exemption for the record and comments; SuiteShard passed after failing on the break.
+Document (after R1): the three acceptance boxes stay true.
