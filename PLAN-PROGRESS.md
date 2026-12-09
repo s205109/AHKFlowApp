@@ -10,3 +10,4 @@ Recovery task: Task 2 recovery: find why the 500 / SQL severe errors hit the pro
 - Simplify: nothing to simplify. Reuse, simplification, efficiency and altitude checked inline on the 35-line test diff; the shared GotoAsync fix is backlog 229.
 - Verify: artifact is the extended E2E flow test `ProfileDeleteFlowTests` (AGENTS.md row "Blazor UI flow, assertable"). It passed at Task 1, and Task 2's load runs passed the fixed pass rule at 4 and 2 cores. The Gate's coverage step runs it again on the final revision.
 - Document: acceptance boxes ticked at 55a4863b against the branch; CONTEXT.md First page load corrected at 2b8b808f; nothing else to document.
+- Gate run 1 at 9fa04e93: red. Steps 1, 2, 4, 5 green; step 3 failed CitationFreshness.Tests.ps1 (item 227 Cause cited the removed GotoAsync line). Fixed at 3afff2bb with citation-check:ignore and its reason; the Suite passes alone. Gate runs again.
