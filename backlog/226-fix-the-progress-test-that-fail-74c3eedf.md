@@ -6,7 +6,7 @@
 - **Type**: Fix
 - **Interfaces**: CLI
 - **Difficulty**: moderate
-- **Stage**: 1-pickup
+- **Stage**: 3-plan
 
 ## Summary
 
