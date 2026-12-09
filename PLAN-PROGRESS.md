@@ -11,3 +11,4 @@ Plan: `docs/superpowers/plans/2026-12-09-progress-test-on-a-slow-runner-plan-226
   - Step 5: `main` at 5 s, `History was not read: [1/1] unit  elapsed 0s  remaining ~7s`, `Failed:` exit 1.
   - Step 6: no `unit` history failed with `History was not read ... unknown`; `unit` = 30 and `unit` = 5 each failed with `The estimate must be from 11 s to 12 s`.
   - The full output is in the worktree's ignored `.superpowers/226-evidence.log`.
+- Task 2: done at a1adbe0e. PR #509 description holds the change, the three delayed runs, the three history changes and the harness text; read back with gh pr view, it matched the file. All three acceptance boxes ticked.
