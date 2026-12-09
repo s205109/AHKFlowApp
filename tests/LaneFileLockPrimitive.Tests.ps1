@@ -615,6 +615,10 @@ try {
         $null = Stop-ChildProcess $gone.Process
         Assert-True $gone.Process.WaitForExit(10000) 'The sleeper must end after its kill.'
         Assert-Equal 'False' (Stop-ChildProcess $gone.Process) 'Stop-ChildProcess must say that it sent no kill to a process that had already exited.'
+        # The cleanup of the Suite uses the same call. Under Windows PowerShell 5.1, taskkill writes
+        # "process not found" to stderr, which must not turn into an error that the cleanup reports.
+        $sendFailure = try { $null = Send-Kill $gone.Process; '' } catch { $_.Exception.Message }
+        Assert-Equal '' $sendFailure 'A kill call that finds the process gone must not fail.'
 
         $live = Start-Child -Argument $sleeperArgs
         Assert-Equal 'kill-sent' (Resolve-HolderEnding $live.Process) 'A holder that the report had to end must be reported as kill-sent.'

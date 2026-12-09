@@ -58,7 +58,7 @@ item were replaced:
   job `powershell-suites`, step `Run PowerShell suites`, and both passed on attempt 2. Backlog 196
   lists them in `docs/development/cycle-time-record.md`, under `## After, measures 3 to 5 (backlog 196)`.
 - The message comes from `Wait-Ready`, after a wait of 10 seconds for the holder process
-  (`tests/LaneFileLockPrimitive.Tests.ps1:297`, "Holder did not acknowledge acquisition within $ReadyMs ms."). Before backlog 224, the message ended "stderr:" and nothing else. The log shows no error from the holder. A slow start on a loaded
+  (`tests/LaneFileLockPrimitive.Tests.ps1:317`, "Holder did not acknowledge acquisition within $ReadyMs ms."). Before backlog 224, the message ended "stderr:" and nothing else. The log shows no error from the holder. A slow start on a loaded
   runner is one possible cause. It is not proven.
 - Backlog 196 judged the flaky failures at 3.18 per 30 days, against a target of 1 or less. This
   Suite caused 2 of the 5.
@@ -76,7 +76,7 @@ The cause is still not known. The fault did not reproduce in about 2,000 runs on
 - A third failure has the same message: CI run 47199752342 (2026-12-03), job 144588404107,
   attempt 1, on a pull request.
 - In all three, the failing holder is the first one that the Windows PowerShell 5.1 child starts.
-  The call sits outside any case (`tests/LaneFileLockPrimitive.Tests.ps1:417`, "$holder = Start-Holder $paths").
+  The call sits outside any case (`tests/LaneFileLockPrimitive.Tests.ps1:437`, "$holder = Start-Holder $paths").
   The other five holders in the same run never failed.
 - The runner was not slow overall. The 2026-12-03 run took 17.0 s. The median of 99 recent runs is
   7.6 s. So the run lost about the 10-second wait and nothing more.
@@ -162,9 +162,11 @@ into a trace file. The report lists the stamps and names the last one as `lastSt
 - A stall of the first holder happens outside any case. Windows PowerShell 5.1 then wraps the error
   in stderr at about 106 characters, which can split a field such as `lastStep=`. The same report
   also appears unbroken on one line that starts `SUITE-ERROR|`. Search the log for that line.
-- `end=` says how the holder ended: `exited` by itself, `killed` by the report, or
-  `kill-timed-out`. `killed` means the report sent a kill and then saw the exit. A holder that
-  exited by itself at that moment shows `exited`.
+- `end=` says how the holder ended: `exited` by itself, `kill-sent` by the report,
+  `kill-timed-out`, or `kill-failed: <error>`. `kill-sent` means the report sent a kill and then saw
+  the exit. It does not prove that the kill caused the exit: a holder can exit by itself just before
+  the kill call. A holder that the report found already gone shows `exited`. A failed kill call never
+  hides an exit that the report confirmed.
 - Any field with `unavailable:` could not be read. The rest of the report still stands. Only a
   missing trace file shows `trace=none`. A trace file that exists but cannot be read shows
   `trace=unavailable:` with the error.
