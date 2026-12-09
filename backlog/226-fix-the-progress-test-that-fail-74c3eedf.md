@@ -32,4 +32,4 @@ Write each criterion as state a reader can observe in the repository, not as a c
 
 - Failing run: CI run 48199244679, check `powershell-suites`, Windows PowerShell 5.1.
 - Spec: none — a small test fix
-- Plan: none — a small test fix
+- Plan: `docs/superpowers/plans/2026-12-09-progress-test-on-a-slow-runner-plan-226.md`
