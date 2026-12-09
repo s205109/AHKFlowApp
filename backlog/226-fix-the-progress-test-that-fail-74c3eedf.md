@@ -10,7 +10,7 @@
 
 ## Summary
 
-`tests/Progress.Tests.ps1:403` checks that the progress line says `remaining ~12s`, after a history of 12 s. `scripts/progress.common.ps1:235` subtracts the elapsed time of the running unit from that history. On a loaded CI runner the line took about 1 s to print. The Windows PowerShell 5.1 check then saw `[1/1] unit  elapsed 1s  remaining ~11s` and failed with "History was not read". This happened in CI run 48199244679, on a branch that does not change this test. The test runs in the required `powershell-suites` jobs, so one failure means a red required check and a rerun.
+Before this fix, the Windows PowerShell 5.1 check in `tests/Progress.Tests.ps1` asked for exactly `remaining ~12s`, after a history of 12 s. The module subtracts the elapsed time of the running unit from that history (`scripts/progress.common.ps1:235`, "$Tracker.History[$unitName] - $Tracker.CurrentWatch.Elapsed.TotalSeconds"). On a loaded CI runner the line took about 1 s to print. The Windows PowerShell 5.1 check then saw `[1/1] unit  elapsed 1s  remaining ~11s` and failed with "History was not read". This happened in CI run 48199244679, on a branch that does not change this test. The test runs in the required `powershell-suites` jobs, so one failure means a red required check and a rerun.
 
 ## User story
 
