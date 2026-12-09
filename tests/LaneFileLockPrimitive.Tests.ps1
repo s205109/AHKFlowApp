@@ -180,27 +180,47 @@ function Wait-Exit($Child, [int] $Milliseconds = 10000) {
     [void] $Child.StderrTask.GetAwaiter().GetResult()
     $Child.Process.ExitCode
 }
-# Returns $true when it sent a kill, and $false when the process had already exited. A caller that
-# reports "killed" needs this: a process can exit by itself just before the kill.
-function Stop-ChildProcess([System.Diagnostics.Process] $Process) {
-    if ($Process.HasExited) { return $false }
+# Sends the kill. Returns $false when the process turned out to be gone already, and $true when the
+# call went through. A process can exit by itself just before the call. Pwsh 7 then returns quietly,
+# so $true proves that a kill was sent, and never that the kill ended the process.
+function Send-Kill([System.Diagnostics.Process] $Process) {
     if ($PSVersionTable.PSEdition -eq 'Core') {
-        $Process.Kill($true)
+        try { $Process.Kill($true) } catch {
+            if ((Get-ActualException $_.Exception) -is [System.InvalidOperationException]) { return $false }
+            throw
+        }
     } elseif ([System.IO.Path]::DirectorySeparatorChar -eq '\') {
-        & taskkill.exe /PID $Process.Id /T /F *> $null
+        # Under Stop, Windows PowerShell 5.1 turns taskkill's stderr into an error, so relax it here.
+        # Exit code 128 means "process not found": it was gone before the call.
+        $previous = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try { & taskkill.exe /PID $Process.Id /T /F *> $null } finally { $ErrorActionPreference = $previous }
+        if ($LASTEXITCODE -eq 128) { return $false }
     } else {
         $Process.Kill()
     }
     $true
 }
-# Backlog 224. How a holder ended, for the stall report. 'killed' needs a kill that was sent and an
-# exit that was confirmed. $Stop is a seam for the case that proves a holder which exits by itself.
+# Returns $true when it sent a kill, and $false when the process had already exited.
+function Stop-ChildProcess([System.Diagnostics.Process] $Process) {
+    if ($Process.HasExited) { return $false }
+    Send-Kill $Process
+}
+# Backlog 224. How a holder ended, for the stall report. It claims only what it saw: 'kill-sent' is a
+# kill that went through plus a confirmed exit, and does not say the kill caused the exit. A stop
+# step that failed, or found the holder gone, never hides an exit that was confirmed. $Stop is a seam
+# for the case that proves it.
 function Resolve-HolderEnding([System.Diagnostics.Process] $Process, [scriptblock] $Stop = { param($Target) Stop-ChildProcess $Target }) {
     if ($Process.HasExited) { return 'exited' }
+    $sentKill = $false
+    $failure = ''
+    try { $sentKill = & $Stop $Process } catch { $failure = $_.Exception.Message -replace '\r?\n', ' ' }
     # Kill runs asynchronously, so wait for the exit before anything reads stderr.
-    $sentKill = & $Stop $Process
-    if (-not $Process.WaitForExit(5000)) { return 'kill-timed-out' }
-    if ($sentKill -eq $true) { 'killed' } else { 'exited' }
+    if (-not $Process.WaitForExit(5000)) {
+        if ($failure -ne '') { return "kill-failed: $failure" }
+        return 'kill-timed-out'
+    }
+    if ($sentKill -eq $true) { 'kill-sent' } else { 'exited' }
 }
 # Backlog 224. The state of a holder at the moment it should have been ready. Each read has its
 # own try: a diagnostic that throws must never hide the stall it describes.
@@ -567,7 +587,7 @@ try {
         $message = try { [void] (Start-Holder $stuckPaths -Gate 'stays-shut' -ReadyMs 200 -ExtraMs 300); '' } catch { $_.Exception.Message }
         Assert-True ($message -like '*HOLDER-STALL|stuck|*') "A silent holder must fail with a stuck report. Got: $message"
         Assert-True ($message -match '\|threads=\d+:') "A stuck report must list the holder's threads. Got: $message"
-        Assert-True ($message -like '*|end=killed|*') "A stuck holder must be killed by its report. Got: $message"
+        Assert-True ($message -like '*|end=kill-sent|*') "A stuck holder must be ended by its report, with a kill sent and the exit confirmed. Got: $message"
         $stuck = $script:Children[$script:Children.Count - 1].Process
         Assert-True $stuck.HasExited 'A stuck holder must be killed by its report.'
 
@@ -587,9 +607,9 @@ try {
         Assert-Equal 'unexpected-output' (Get-StallOutcome 'line:end-of-output' { $true }) 'A real line must stay apart from end of output.'
         Write-Host 'OUTCOME|holder-stall|slow-stuck-and-exited-reported'
     }
-    Invoke-Case 'A holder that exits by itself is not reported as killed' {
-        # Outside review, round 1. A holder can exit between the two exit checks of the report. Then
-        # the stop step sends no kill, and the report must still say exited, not killed.
+    Invoke-Case 'The report claims a kill only when it sent one' {
+        # Outside review, rounds 1 and 2. A holder can exit by itself between the exit checks of the
+        # report, or just before the kill call. The report then must not claim the kill ended it.
         $sleeperArgs = @('-NoProfile', '-Command', 'Start-Sleep -Seconds 60')
         $gone = Start-Child -Argument $sleeperArgs
         $null = Stop-ChildProcess $gone.Process
@@ -597,13 +617,22 @@ try {
         Assert-Equal 'False' (Stop-ChildProcess $gone.Process) 'Stop-ChildProcess must say that it sent no kill to a process that had already exited.'
 
         $live = Start-Child -Argument $sleeperArgs
-        Assert-Equal 'killed' (Resolve-HolderEnding $live.Process) 'A holder that the report had to kill must be reported as killed.'
+        Assert-Equal 'kill-sent' (Resolve-HolderEnding $live.Process) 'A holder that the report had to end must be reported as kill-sent.'
 
         # The stop step finds the holder gone at the last moment: it ends the process, but reports no kill.
         $racing = Start-Child -Argument $sleeperArgs
         $noKill = { param($Target) $null = Stop-ChildProcess $Target; $false }
-        Assert-Equal 'exited' (Resolve-HolderEnding $racing.Process -Stop $noKill) 'A stop step that sent no kill must not be reported as killed.'
-        Write-Host 'OUTCOME|holder-end|exit-by-itself-not-reported-as-killed'
+        Assert-Equal 'exited' (Resolve-HolderEnding $racing.Process -Stop $noKill) 'A stop step that sent no kill must be reported as exited.'
+
+        # Round 2. The holder exits after the last exit check and before the kill call, so the call finds
+        # nothing to end. Pwsh 7 returns quietly. taskkill under Windows PowerShell 5.1 says "not found",
+        # and that must not hide the confirmed exit. The report says kill-sent or exited, never a failure.
+        $late = Start-Child -Argument @('-NoProfile', '-Command', 'Start-Sleep -Milliseconds 1500')
+        $afterLastCheck = { param($Target) $null = $Target.WaitForExit(20000); Send-Kill $Target }
+        $lateEnding = Resolve-HolderEnding $late.Process -Stop $afterLastCheck
+        Assert-True (@('kill-sent', 'exited') -contains $lateEnding) "A kill call that finds the holder gone must still report the exit. Got: $lateEnding"
+        Assert-True $late.Process.HasExited 'The holder must have exited.'
+        Write-Host 'OUTCOME|holder-end|report-claims-only-a-sent-kill'
     }
     Invoke-Case 'A failed trace write does not fail the holder' {
         # The trace is a diagnostic. A holder that cannot write it must still hold its files and send READY.
