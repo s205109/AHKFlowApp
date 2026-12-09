@@ -64,4 +64,4 @@ Write each criterion as state a reader can observe in the repository, not as a c
 
 - Failing run: CI run 48201007967, attempt 1, head 82a40388, job `build-test`.
 - Spec: none — an investigation
-- Plan: none — an investigation
+- Plan: `docs/superpowers/plans/2026-12-09-profile-delete-reload-wait-plan-227.md`
