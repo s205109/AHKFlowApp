@@ -26,14 +26,14 @@ its cause and nobody mistakes it for a broken lock primitive.
 
 Write each criterion as state a reader can observe in the repository, not as a change to it.
 
-- [ ] When a holder has not printed `READY` within 10 seconds, the Suite fails with a message that
+- [x] When a holder has not printed `READY` within 10 seconds, the Suite fails with a message that
       starts "Holder did not acknowledge acquisition" and carries a `HOLDER-STALL` report. The report
       says whether `READY` came late or never, whether the holder is alive, its CPU time, its threads,
       its stderr, and the last step it reached: script started, files opened, or `READY` written. A
       case in the Suite forces both outcomes, under pwsh and under Windows PowerShell 5.1.
 - [ ] A follow-up item in `backlog/blocked/` waits for the first CI failure that carries a
       `HOLDER-STALL` report. That item names the cause from the report and removes it.
-- [ ] The item records how a failure of this kind is now told apart from a real failure of the lock
+- [x] The item records how a failure of this kind is now told apart from a real failure of the lock
       primitive.
 
 ### Criteria changed at Design (2026-12-08)
@@ -114,3 +114,53 @@ limit.
 
 So the trigger is not in this Suite, and not in the full Suite run on a fresh hosted runner. It is
 outside anything these rounds reproduced: for example, load on the host machine under the runner.
+
+## How to read a holder stall
+
+A failure of this kind now carries a report: the message starts "Holder did not acknowledge
+acquisition within 10000 ms." and holds `HOLDER-STALL|<outcome>|...`. The holder stamps each step
+into a trace file. The report lists the stamps and names the last one as `lastStep=`.
+
+### What each stamp proves
+
+- `started`: the holder ran the first lines of the Suite.
+- `files-opened`: both opens returned, so this holder held both lock files.
+- `ready-written`: the holder flushed `READY` to its output.
+- A missing stamp proves nothing by itself. It means only that no stamp was seen. Either the step
+  was not reached, or the stamp's own write failed. Stderr shows a failed write.
+- A failure of the lock primitive can still look like a stall. An open that hangs, instead of
+  failing, leaves the holder `stuck` before `files-opened`. Only `files-opened` rules out the open.
+
+### What each outcome means
+
+- `HOLDER-STALL|slow`: `READY` came after the limit. The holder was slow. `files-opened` shows the
+  open worked.
+- `HOLDER-STALL|exited`: no `READY`, and the holder exited. Read its stderr. Treat it as a real
+  failure until the stderr says otherwise.
+- `HOLDER-STALL|output-closed`: the holder's output ended, but its exit was not confirmed within
+  1 second. Read stderr and `end=`. Treat it as a real failure until they say otherwise.
+- `HOLDER-STALL|read-failed`: the parent could not read the holder's output. `firstLine` holds the
+  read error. Nothing is known about the holder's own output. Look at the parent's read side.
+- `HOLDER-STALL|unexpected-output`: the holder printed another first line. `firstLine` holds it
+  after the prefix `line:`. Read it and stderr. Treat it as a real failure until they say
+  otherwise.
+- `HOLDER-STALL|stuck` with `lastStep=none` or `lastStep=started`: the open was not seen to return.
+  The stall may be in the host's start or in the open. Treat it as a possible failure of the lock
+  primitive. Compare `cpuMs` and the thread waits with a slow report.
+- `stuck` with `lastStep=files-opened`: both opens returned, so the open worked. The report does
+  not show whether `READY` was flushed. The holder may have flushed it and then failed, or been
+  killed, before its `ready-written` stamp. Read stderr and `end=`.
+- `stuck` with `lastStep=ready-written`: the holder wrote `READY`, and the parent did not read it.
+  The open worked. Look at the parent's read side.
+
+### The other fields
+
+- `end=` says how the holder ended: `exited` by itself, `killed` by the report, or
+  `kill-timed-out`.
+- Any field with `unavailable:` could not be read. The rest of the report still stands.
+- Each step carries its time after the holder process started, so a slow start shows as a large
+  `started@` value.
+- `CLEANUP-ERROR|<message>` after a stall: the cleanup failed too. The stall is still the error that
+  ended the run. Fix the stall first.
+- The stamps add two small file writes before `READY`. The hosted runs showed no stall with or
+  without them (423 and 670 runs), so nothing shows that they change the failure rate.
