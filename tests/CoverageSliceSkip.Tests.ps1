@@ -132,7 +132,7 @@ Invoke-TestCase 'Under .github, only a lowercase .md file is excluded' {
     # file named .MD is Markdown to a reader and code to this filter. The third loop pins that.
     #
     # The PowerShell suites that do check .github Markdown - PersonalDefaultsSyncMarker, for
-    # one - run in the powershell-suites job, which carries no filter at all.
+    # one - run in the Suite shard jobs, which carry no filter at all.
     $exclusion = Read-AhkFlowCodePathExclusion -FilterPath (Get-AhkFlowCodePathFilterPath -RepoRoot $repoRoot)
 
     foreach ($path in @('.github/workflows/ci.yml', '.github/code-paths-filter.yml')) {

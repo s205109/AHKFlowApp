@@ -36,7 +36,7 @@
 # reaches a .NET build. A compiled file placed in one of those folders would skip the .NET checks,
 # which is the price of a matcher with four shapes - see the 074 spec, section 4.1.
 #
-# **/*.toml matches .pr_agent.toml, the only TOML file in the repository. The powershell-suites job
+# **/*.toml matches .pr_agent.toml, the only TOML file in the repository. A Suite shard job
 # checks that file itself, in tests/PrAgentConfiguration.Tests.ps1.
 #
 # .github/workflows/** is deliberately absent. ci.yml defines the .NET steps, so a workflow change

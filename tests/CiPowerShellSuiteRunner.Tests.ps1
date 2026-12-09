@@ -4,7 +4,7 @@
 Tests for scripts/run-powershell-suites.ps1, the script that runs every PowerShell suite in CI.
 
 .DESCRIPTION
-That script decides whether the powershell-suites job is honest, so it needs its own proof.
+That script decides whether the Suite shard jobs are honest, so it needs its own proof.
 Each case builds a disposable folder of tiny fake suites under the system temp directory and runs
 the driver against it with -SuiteRoot. No case touches the repository's real tests folder.
 
