@@ -6,7 +6,7 @@
 - **Type**: Fix
 - **Interfaces**: none (`tests/Progress.Tests.ps1`)
 - **Difficulty**: moderate
-- **Stage**: 3-plan
+- **Stage**: 4-execute
 
 ## Summary
 
