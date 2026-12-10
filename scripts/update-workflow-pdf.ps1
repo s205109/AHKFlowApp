@@ -41,12 +41,14 @@ $docs = $DocsRoot
 $sheet = Join-Path $docs 'ahkflow-workflow-cheatsheet.html'
 $pdf = Join-Path $docs 'ahk-workflow.pdf'
 
-$candidates = @(
+# The outer @() keeps the result an array. When only one path matches, Where-Object returns a bare
+# string, and $candidates[0] below would then be its first letter, such as 'C'.
+$candidates = @(@(
     $BrowserPath
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
     'C:/Program Files/Microsoft/Edge/Application/msedge.exe'
     'C:/Program Files/Google/Chrome/Application/chrome.exe'
-) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+) | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
 
 if (-not $candidates) {
     throw 'No Chromium browser found. Pass -BrowserPath, or install Microsoft Edge. The existing PDF was produced by headless Edge.'
