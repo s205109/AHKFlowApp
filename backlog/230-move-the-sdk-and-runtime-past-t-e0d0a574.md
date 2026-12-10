@@ -1,0 +1,46 @@
+# 230 - Move the SDK and runtime past the December .NET advisories
+
+## Metadata
+
+- **Epic**: CI/CD
+- **Type**: Fix
+- **Interfaces**: API | CLI
+- **Difficulty**: moderate
+- **Stage**: 1-pickup
+
+## Summary
+
+Two .NET advisories from 2026-12-10 also cover the .NET runtime itself, up to 10.0.15. NuGet audit does not check runtime packs, so restore stays green. But the released CLI carries the runtime of the SDK that builds it, and the API runs on the runtime that App Service provides. Move both to runtime 10.0.16 or later.
+
+## Evidence
+
+- GHSA-jhxf-6qff-p2jg (high) covers `Microsoft.NETCore.App.Runtime.*` from 10.0.0 to 10.0.15. GHSA-rqwp-67g9-2w53 (high) covers `Microsoft.AspNetCore.App.Runtime.*` below 10.0.16. Both have the fix in 10.0.16.
+- The CLI is published self-contained: (`scripts/publish-cli.ps1:115`, "--self-contained true"). So `ahkflow-win-x64.zip` carries the runtime pack of the SDK that builds it.
+- `global.json` pins SDK 10.0.201 with `rollForward` set to `latestFeature`. The newest SDK on the laptop where this was found, 10.0.400, bundles runtime 10.0.11. That is still inside both ranges.
+- The API's App Service names only the major version: (`infra/modules/web.bicep:68`, "linuxFxVersion: 'DOTNETCORE|10.0'"). So the patch level on TEST and PROD is whatever Azure provides.
+- Found by the Claude review of pull request #512, finding 3. That pull request fixed the package advisories, which NuGet audit does report.
+
+## User story
+
+As a user of the CLI and the web app, I want the shipped .NET runtime to have the fixes for the December advisories so that a known denial-of-service flaw does not reach me.
+
+## Acceptance criteria
+
+Write each criterion as state a reader can observe in the repository, not as a change to it.
+"The handler returns `Result.NotFound()` for a missing id" can be checked. "The old check is
+removed" and "tests cover the new API" cannot.
+
+- [ ] `global.json` names an SDK that bundles .NET runtime 10.0.16 or later.
+- [ ] The CLI that `release-cli.yml` publishes carries runtime 10.0.16 or later, and this item records how that was read.
+- [ ] This item records the .NET runtime version that the API reports on TEST and on PROD, and that both are 10.0.16 or later, or what was done when one was not.
+
+## Out of scope
+
+- The NuGet package advisories. Pull request #512 fixed those.
+- Moving to .NET 11.
+
+## Notes / dependencies
+
+- Found in the Claude review of pull request #512, round 1, finding 3.
+- Spec: none — not designed yet
+- Plan: none — not planned yet
