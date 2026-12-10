@@ -16,11 +16,13 @@ carries it today.
 >
 > A reload had two costs. A failed start gave a bare timeout, as in the first paragraph. And a
 > reload followed by an `Expect` assertion gave the app start only that assertion's 5 seconds.
-> `VersionHistoryFlowTests` failed that way in CI run 48313602802.
+> In CI run 48313602802, `VersionHistoryFlowTests` timed out on such an assertion. The log shows
+> only the timeout. A slow start is the leading explanation, and backlog 227 measured that cause in
+> a different test.
 >
 > The check now matches the call form: a dot, the name, and an opening parenthesis, such as
-> `.GotoAsync(`. A comment that names a call breaks nothing, so it is not an offender. The exemption
-> works as before.
+> `.GotoAsync(`. A comment that names a call without that form is not an offender. A comment or a
+> string that writes the call form still matches. The exemption works as before.
 >
 > One gap is known. A test can still start the app again through `EvaluateAsync`, for example with
 > `location.reload()`. The check reads source as text, so it cannot see that.
