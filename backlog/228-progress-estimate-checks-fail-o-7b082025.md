@@ -22,9 +22,9 @@ Write each criterion as state a reader can observe in the repository, not as a c
 "The handler returns `Result.NotFound()` for a missing id" can be checked. "The old check is
 removed" and "tests cover the new API" cannot.
 
-- [ ] The four estimate checks in `tests/Progress.Tests.ps1` pass however long the progress line takes to print.
-- [ ] A run that delays the print on purpose passes. The result of that run is recorded in the pull request.
-- [ ] The same delayed run fails against the Suite as it is on `main`, which shows the delay reproduces the defect.
+- [x] The four estimate checks in `tests/Progress.Tests.ps1` pass however long the progress line takes to print.
+- [x] A run that delays the print on purpose passes. The result of that run is recorded in the pull request.
+- [x] The same delayed run fails against the Suite as it is on `main`, which shows the delay reproduces the defect.
 
 ## Out of scope
 
