@@ -50,6 +50,7 @@ removed" and "tests cover the new API" cannot.
 - [ ] This item lists every `GotoAsync` call in `tests/AHKFlowApp.E2E.Tests`, with a decision for each: changed to a First page load, or kept with the reason.
 - [ ] Every `GotoAsync` the item decides to change opens through `FirstPageLoad.OpenAsync` in a fresh browser context.
 - [ ] This item records whether the ADR 0017 check also catches a `GotoAsync` reload, and why.
+- [ ] `FirstPageLoadAdoptionTests` fails a test file that calls `.GotoAsync(` or `.ReloadAsync(` and carries no `OpensPagesWithoutDiagnosis` attribute.
 
 ## Out of scope
 
@@ -59,5 +60,5 @@ removed" and "tests cover the new API" cannot.
 ## Notes / dependencies
 
 - Found in backlog 227, pull request #510.
-- Spec: none — not designed yet
+- Spec: `docs/superpowers/specs/2026-12-10-give-every-reload-a-first-page-load-design-229.md`
 - Plan: none — not planned yet
