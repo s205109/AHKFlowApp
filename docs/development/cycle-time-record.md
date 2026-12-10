@@ -2193,7 +2193,7 @@ The two runs that do not count:
 
 | Run | Job | What failed | Cause |
 |---|---|---|---|
-| 48199244679 | `powershell-suites-1` | `Progress.Tests.ps1`, the Windows PowerShell 5.1 case | A timing check. The case expects exactly `~12s` (`tests/Progress.Tests.ps1:403`, "-notmatch 'remaining ~12s'"). The estimate subtracts the time already run (`scripts/progress.common.ps1:235`, "$Tracker.History[$unitName] - $Tracker.CurrentWatch.Elapsed.TotalSeconds"). The log shows `~11s`. This item changes neither file. |
+| 48199244679 | `powershell-suites-1` | `Progress.Tests.ps1`, the Windows PowerShell 5.1 case | A timing check. The case expected exactly `~12s` in `tests/Progress.Tests.ps1`. Backlog 226 has since changed that check. The estimate subtracts the time already run (`scripts/progress.common.ps1:235`, "$Tracker.History[$unitName] - $Tracker.CurrentWatch.Elapsed.TotalSeconds"). The log shows `~11s`. This item changes neither file. |
 | 48201007967 | `build-test` | E2E test `ProfileDeleteFlowTests.DeleteProfile_NamesTheCost_ThenMarksTheItemAfterAReload` | `unknown`. The page did not show `No profile`. This item changes no .NET code. |
 
 Machine conditions, quoted from `segocom-measure-conditions`. The CI numbers come from GitHub
