@@ -5,3 +5,6 @@
 - Final review: Opus reviewer, no Critical or Important. Two minors deferred: a one-second-low estimate always passes; no wrong-history copy for partial history.
 - Merged origin/main b563101e (PR #512 fixed the NuGet audit errors that blocked restore).
 - Gate green at 5ac5a69a: Release build 0 errors 0 warnings; format clean; PowerShell 80 of 80 suites passed; Coverage skipped (no compiled file changed); diff --check clean.
+- Simplify: nothing to simplify. The diff adds two small helpers and changes four call sites; no duplication or dead code.
+- Verify: the changed checks are their own test. Artifact: delayed harness runs (2 s and 5 s pass on the branch, 2 s fails on main at 047bfab2) and five wrong-history copies, all in PR #511. Verdict: verified.
+- Document: three acceptance boxes ticked in Task 2. Nothing else to document: no doc names these four checks.
