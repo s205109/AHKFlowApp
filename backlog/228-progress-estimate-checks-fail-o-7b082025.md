@@ -35,4 +35,4 @@ removed" and "tests cover the new API" cannot.
 
 - Backlog 226 and PR #509 hold the 5.1 fix, and a delay harness that wraps `Format-ProgressDuration` so its first call sleeps. The PR description holds the harness text. An in-process version needs the same wrap in the pwsh 7 process.
 - Spec: none — a test fix like backlog 226.
-- Plan: none — the Plan stage writes it after pickup.
+- Plan: `docs/superpowers/plans/2026-12-10-progress-estimate-checks-slow-runner-plan-228.md`
