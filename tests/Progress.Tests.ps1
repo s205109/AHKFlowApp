@@ -111,6 +111,23 @@ finally {
     Remove-Item -LiteralPath $root -Recurse -Force
 }
 
+# --- How a duration is printed ---
+#
+# Assert-Estimate compares only the number of seconds, so it accepts '60s' or '1m0s' for one
+# minute. These cases pin the printed text instead. They call the formatter directly, so a slow
+# runner cannot change the answer.
+
+$durationCases = @(
+    @{ Seconds = 59; Text = '59s' }
+    @{ Seconds = 60; Text = '1m00s' }
+    @{ Seconds = 31536000; Text = '525600m00s' }
+    @{ Seconds = 40000000; Text = '666666m40s' }
+)
+foreach ($case in $durationCases) {
+    $text = Format-ProgressDuration -Seconds $case.Seconds
+    Assert-True ($text -ceq $case.Text) "Duration text: $($case.Seconds) s must print as '$($case.Text)', got: '$text'"
+}
+
 # --- The estimate with partial history ---
 
 $root = New-ProgressTestRoot
