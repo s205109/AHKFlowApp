@@ -5,22 +5,37 @@
 - **Epic**: Developer workflow
 - **Type**: Fix
 - **Interfaces**: UI
-- **Difficulty**: to-be-determined
+- **Difficulty**: complex
 - **Stage**: 1-pickup
 
 ## Summary
 
 Some E2E tests reload with `page.GotoAsync` and then wait with the Playwright default of 5 s. Backlog 227 fixed this pattern in `ProfileDeleteFlowTests`. A `GotoAsync` to a URL loads a new document, so the app starts again inside that 5 s.
 
-One such reload is (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:313`, "await page.GotoAsync("). The ADR 0017 check looks only for `NewPageAsync` (`tests/AHKFlowApp.E2E.Tests/FirstPageLoadAdoptionTests.cs:20`, "private const string BannedCall = \"NewPageAsync\";"). So it cannot see such a reload.
+One such reload is (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:313`, "await page.GotoAsync("). The ADR 0017 check looks only for `NewPageAsync` (`tests/AHKFlowApp.E2E.Tests/FirstPageLoadAdoptionTests.cs:20`, "private const string BannedCall ="). So it cannot see such a reload.
 
 Decide which reloads to change, and whether the check should catch them.
+
+## Cause
+
+The cause is the one backlog 227 proved for `ProfileDeleteFlowTests`.
+
+- The reload at (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:313`, "await page.GotoAsync(") loads a new document. So the whole Blazor WebAssembly app starts again.
+- The first assertion after it, at (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:319`, "await Assertions.Expect(page.Locator("), gives the app start and the data together 5 s.
+- Backlog 227 measured that pattern under load. With 4 CPU cores, the old reload missed the 5 s budget 1 time in 60. With 2 cores, it missed 32 times in 60.
+- The CI log for this test shows only the timeout. So for this test the cause is the same pattern, not a measured one.
+
+Difficulty is `complex`. The item must judge each reload, and some reloads may rely on browser state that a fresh browser context would lose. It must also decide whether the ADR 0017 rule grows to cover `GotoAsync`.
 
 ## Evidence
 
 - This reload has failed once in CI. In run 48313602802 (job `build-test`, head 6d27a25a, branch of pull request #510), `VersionHistoryFlowTests.RestoreOfSnapshotFailingCurrentRules_WarnsThenStillSaysWhyAfterAReload` failed at the first assertion after the reload: (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:319`, "await Assertions.Expect(page.Locator("). The message was "Locator expected to be visible", with `Expect "ToBeVisibleAsync" with timeout 5000ms`.
 - Pull request #510 does not change that test. The same test code passed in CI run 48313429528, at head 17b1b7db.
 - The log shows the timeout only. It does not show whether the app start used up the 5 s.
+- On 2026-12-10 the same test also failed on a laptop, in the coverage step of the Gate. It failed twice at b8283a0b, the head of pull request #512. It failed once more at 047bfab2, with the older packages and `NuGetAudit=false`.
+- Each local failure stopped at the same assertion, (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:319`, "await Assertions.Expect(page.Locator("). The call log reads `Expect "ToBeVisibleAsync" with timeout 5000ms`, waiting for `.desktop-branch .mud-chip` with the text "Autocorrect". Both saved logs show 97 of 98 E2E tests passed.
+- A coverage run at b9860e6f passed this test. That commit has the same test code and the same packages as b8283a0b. So the test fails some of the time, not every time.
+- Pull request #512 shipped with this one test named as a Gate exception, tracked by this item.
 
 ## User story
 
