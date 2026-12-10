@@ -61,4 +61,4 @@ removed" and "tests cover the new API" cannot.
 
 - Found in backlog 227, pull request #510.
 - Spec: `docs/superpowers/specs/2026-12-10-give-every-reload-a-first-page-load-design-229.md`
-- Plan: none — not planned yet
+- Plan: `docs/superpowers/plans/2026-12-10-give-every-reload-a-first-page-load-plan-229.md`
