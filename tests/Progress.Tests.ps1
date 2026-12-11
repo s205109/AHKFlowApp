@@ -55,6 +55,44 @@ function Get-StartLine {
     return (($captured | Out-String).Trim())
 }
 
+# Backlog 228. The line subtracts the time the starting unit has run so far from that unit's
+# history. So a slow runner prints less than the full total. This stopwatch starts before the
+# unit's own stopwatch, and it is read after the line is printed. So the line is short by at most
+# the seconds it measured.
+function Get-TimedStartLine {
+    param(
+        [Parameter(Mandatory)][object] $Tracker,
+        [Parameter(Mandatory)][string] $Name
+    )
+
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $line = Get-StartLine -Tracker $Tracker -Name $Name
+    return [pscustomobject]@{ Line = $line; Took = $watch.Elapsed.TotalSeconds }
+}
+
+# The estimate must be a whole number of seconds from floor(Total - Took) to Total. The lower end
+# uses floor, not the module's own rounding, so a change of rounding mode cannot break the check.
+# A line that reads 'unknown' fails: it means the history was not read.
+function Assert-Estimate {
+    param(
+        [Parameter(Mandatory)][object] $Start,
+        [Parameter(Mandatory)][long] $TotalSeconds,
+        [Parameter(Mandatory)][string] $Message
+    )
+
+    $lowest = [long] [Math]::Max(0, [Math]::Floor($TotalSeconds - $Start.Took))
+    $found = [regex]::Match($Start.Line, 'remaining ~(?:(?<minutes>\d+)m)?(?<seconds>\d+)s')
+    $printed = $null
+    if ($found.Success) {
+        $printed = [long] $found.Groups['seconds'].Value
+        if ($found.Groups['minutes'].Success) { $printed += 60 * [long] $found.Groups['minutes'].Value }
+    }
+
+    $inRange = $null -ne $printed -and $printed -ge $lowest -and $printed -le $TotalSeconds
+    Assert-True $inRange ("$Message The estimate must be from $lowest s to $TotalSeconds s, " +
+        "because the line took $($Start.Took) s to print. Got: $($Start.Line)")
+}
+
 # --- The estimate with full history ---
 
 $root = New-ProgressTestRoot
@@ -62,14 +100,32 @@ try {
     Set-History -Root $root -RunnerKey 'demo' -Timings @{ 'a.Tests.ps1' = 10; 'b.Tests.ps1' = 20; 'c.Tests.ps1' = 30 }
     $tracker = New-ProgressTracker -RunnerKey 'demo' -RepoRoot $root -Unit @('a.Tests.ps1', 'b.Tests.ps1', 'c.Tests.ps1')
 
-    $line = Get-StartLine -Tracker $tracker -Name 'a.Tests.ps1'
+    $start = Get-TimedStartLine -Tracker $tracker -Name 'a.Tests.ps1'
+    $line = $start.Line
     Assert-True ($line -like '`[1/3`]*') "Full history: line must start with the position, got: $line"
     Assert-True ($line -match 'a\.Tests\.ps1') "Full history: line must name the unit, got: $line"
-    Assert-True ($line -match 'remaining ~1m00s') "Full history: 10+20+30 must read as ~1m00s, got: $line"
+    Assert-Estimate -Start $start -TotalSeconds 60 -Message 'Full history: 10+20+30 must read as ~1m00s.'
     Assert-True (-not ($line -match 'no history')) "Full history: no missing-history note is expected, got: $line"
 }
 finally {
     Remove-Item -LiteralPath $root -Recurse -Force
+}
+
+# --- How a duration is printed ---
+#
+# Assert-Estimate compares only the number of seconds, so it accepts '60s' or '1m0s' for one
+# minute. These cases pin the printed text instead. They call the formatter directly, so a slow
+# runner cannot change the answer.
+
+$durationCases = @(
+    @{ Seconds = 59; Text = '59s' }
+    @{ Seconds = 60; Text = '1m00s' }
+    @{ Seconds = 31536000; Text = '525600m00s' }
+    @{ Seconds = 40000000; Text = '666666m40s' }
+)
+foreach ($case in $durationCases) {
+    $text = Format-ProgressDuration -Seconds $case.Seconds
+    Assert-True ($text -ceq $case.Text) "Duration text: $($case.Seconds) s must print as '$($case.Text)', got: '$text'"
 }
 
 # --- The estimate with partial history ---
@@ -79,8 +135,9 @@ try {
     Set-History -Root $root -RunnerKey 'demo' -Timings @{ 'a.Tests.ps1' = 10; 'c.Tests.ps1' = 30 }
     $tracker = New-ProgressTracker -RunnerKey 'demo' -RepoRoot $root -Unit @('a.Tests.ps1', 'b.Tests.ps1', 'c.Tests.ps1')
 
-    $line = Get-StartLine -Tracker $tracker -Name 'a.Tests.ps1'
-    Assert-True ($line -match 'remaining ~40s') "Partial history: 10+30 must read as ~40s, got: $line"
+    $start = Get-TimedStartLine -Tracker $tracker -Name 'a.Tests.ps1'
+    $line = $start.Line
+    Assert-Estimate -Start $start -TotalSeconds 40 -Message 'Partial history: 10+30 must read as ~40s.'
     Assert-True ($line -match '\(1 unit has no history\)') "Partial history: one unit is missing, got: $line"
 }
 finally {
@@ -317,12 +374,13 @@ try {
     Set-Content -LiteralPath (Join-Path $folder 'demo.json') -Encoding UTF8 -Value '{ "a.Tests.ps1": 31536000 }'
 
     $tracker = New-ProgressTracker -RunnerKey 'demo' -RepoRoot $root -Unit @('a.Tests.ps1')
-    $line = Get-StartLine -Tracker $tracker -Name 'a.Tests.ps1'
+    $start = Get-TimedStartLine -Tracker $tracker -Name 'a.Tests.ps1'
+    $line = $start.Line
 
     Assert-True ($line -notmatch 'no history') "On the limit: the value must be used, got: $line"
     # 31536000 seconds is 525600 minutes exactly. Checking the number, not just that some number
     # appeared, is what catches a clamp that quietly replaces the real total.
-    Assert-True ($line -match 'remaining ~525600m00s') "On the limit: the estimate must be the value itself, got: $line"
+    Assert-Estimate -Start $start -TotalSeconds 31536000 -Message 'On the limit: the estimate must be the value itself.'
 }
 finally {
     Remove-Item -LiteralPath $root -Recurse -Force
@@ -343,10 +401,9 @@ try {
         -Value '{ "a.Tests.ps1": 20000000, "b.Tests.ps1": 20000000 }'
 
     $tracker = New-ProgressTracker -RunnerKey 'demo' -RepoRoot $root -Unit @('a.Tests.ps1', 'b.Tests.ps1')
-    $line = Get-StartLine -Tracker $tracker -Name 'a.Tests.ps1'
+    $start = Get-TimedStartLine -Tracker $tracker -Name 'a.Tests.ps1'
 
-    Assert-True ($line -match 'remaining ~666666m40s') "Over a year: the total must be printed in full, got: $line"
-    Assert-True ($line -notmatch '525600m') "Over a year: the total must not be clamped back to one year, got: $line"
+    Assert-Estimate -Start $start -TotalSeconds 40000000 -Message 'Over a year: the total must be printed in full, not clamped back to one year.'
 }
 finally {
     Remove-Item -LiteralPath $root -Recurse -Force
