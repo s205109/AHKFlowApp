@@ -15,37 +15,41 @@ public sealed class ProfileScriptDownloadFlowTests(StackFixtureA fixture) : IAsy
     [Fact]
     public async Task DownloadFromProfilesPage_SavesThatProfilesScript()
     {
-        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync();
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync())
+        {
+            // A hotstring gives the generated script something to prove it came from this profile.
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+            await page.WaitForSelectorAsync("button.add-hotstring");
+            await page.ClickAsync("button.add-hotstring");
+            await page.FillAsync("input[data-test=\"trigger-input\"]", "dlflow");
+            await page.FillAsync("textarea[data-test=\"replacement-input\"]", "downloaded from profiles");
+            await page.ClickAsync("button.commit-edit");
+            await page.WaitForSelectorAsync("text=Hotstring created.");
+        }
 
-        // A hotstring gives the generated script something to prove it came from this profile.
-        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
-        await page.WaitForSelectorAsync("button.add-hotstring");
-        await page.ClickAsync("button.add-hotstring");
-        await page.FillAsync("input[data-test=\"trigger-input\"]", "dlflow");
-        await page.FillAsync("textarea[data-test=\"replacement-input\"]", "downloaded from profiles");
-        await page.ClickAsync("button.commit-edit");
-        await page.WaitForSelectorAsync("text=Hotstring created.");
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/profiles");
+            await page.WaitForSelectorAsync("button.download-profile-script");
+            IDownload download = await page.RunAndWaitForDownloadAsync(() =>
+                page.ClickAsync("button.download-profile-script"));
 
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/profiles");
-        await page.WaitForSelectorAsync("button.download-profile-script");
-        IDownload download = await page.RunAndWaitForDownloadAsync(() =>
-            page.ClickAsync("button.download-profile-script"));
+            string path = await download.PathAsync()
+                ?? throw new InvalidOperationException("Download produced no file path.");
+            string script = await File.ReadAllTextAsync(path, System.Text.Encoding.UTF8);
 
-        string path = await download.PathAsync()
-            ?? throw new InvalidOperationException("Download produced no file path.");
-        string script = await File.ReadAllTextAsync(path, System.Text.Encoding.UTF8);
+            Assert.Matches(new Regex(@"^\d{8}_\d{6}_ahkflow_.+\.ahk$"), download.SuggestedFilename);
+            Assert.Contains("#Requires AutoHotkey v2", script, StringComparison.Ordinal);
+            // The option letters belong to the hotstring's own defaults, so the assertion starts at
+            // the trigger. What matters here is that the file holds this profile's script.
+            Assert.Contains("dlflow::downloaded from profiles", script, StringComparison.Ordinal);
 
-        Assert.Matches(new Regex(@"^\d{8}_\d{6}_ahkflow_.+\.ahk$"), download.SuggestedFilename);
-        Assert.Contains("#Requires AutoHotkey v2", script, StringComparison.Ordinal);
-        // The option letters belong to the hotstring's own defaults, so the assertion starts at
-        // the trigger. What matters here is that the file holds this profile's script.
-        Assert.Contains("dlflow::downloaded from profiles", script, StringComparison.Ordinal);
-
-        // Backlog 183. The browser saves the API's bytes unchanged: the mark, then LF only. The
-        // seeded profile's header is the CRLF default, so this fails without the fix.
-        byte[] bytes = await File.ReadAllBytesAsync(path);
-        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);
-        Assert.DoesNotContain((byte)'\r', bytes);
+            // Backlog 183. The browser saves the API's bytes unchanged: the mark, then LF only. The
+            // seeded profile's header is the CRLF default, so this fails without the fix.
+            byte[] bytes = await File.ReadAllBytesAsync(path);
+            Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);
+            Assert.DoesNotContain((byte)'\r', bytes);
+        }
     }
 
     [Fact]

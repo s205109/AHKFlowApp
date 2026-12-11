@@ -364,8 +364,10 @@ Five rules that are easy to get wrong:
   - Its extra arguments are API paths, not selectors. Pass one when the test must not act before
     that response arrives, for example `"/api/v1/profiles"`. The helper starts waiting before it
     navigates, which is the only point early enough.
-  - `FirstPageLoadAdoptionTests` fails a test class that calls `NewPageAsync`. A class that must
-    open a page itself, such as one that breaks the boot on purpose, carries
+  - `FirstPageLoadAdoptionTests` fails a test class that calls `NewPageAsync`, `GotoAsync` or
+    `ReloadAsync`. A reload starts the app again. So a test that must see a page again closes its
+    browser context and opens the page through `FirstPageLoad.OpenAsync` in a new one.
+  - A class that must open a page itself, such as one that breaks the boot on purpose, carries
     `[OpensPagesWithoutDiagnosis("...")]` with the reason. See
     [ADR 0017](../adr/0017-an-e2e-page-is-opened-only-through-the-diagnosed-helper.md).
 - **Select on `data-test`**, not MudBlazor's generated classes — they change between MudBlazor versions.

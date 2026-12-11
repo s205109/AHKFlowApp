@@ -39,103 +39,107 @@ public sealed class RawHotstringFlowTests(StackFixtureC fixture) : IAsyncLifetim
     [Fact]
     public async Task CreateRawViaDialog_WarningAlertMonospaceParsedSummaryMobileBadgeAndByteMatch()
     {
-        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(PhoneViewport);
-
-        // A profile is required so the generated profile script has something to byte-match
-        // against at the end of the test. It is seeded, not created in the browser: the profile
-        // create flow is covered by
-        // ProfileCreateDefaultHeaderFlowTests.CreateProfile_WithoutTouchingTheHeader_GeneratesAScriptWithTheDirectives.
-        await using (AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope())
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync(PhoneViewport))
         {
-            AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.Profiles.Add(new ProfileBuilder()
-                .WithOwner(TestAuthHandler.TestOwnerOid)
-                .WithName("RawFlow")
-                .Build());
-            await db.SaveChangesAsync();
+            // A profile is required so the generated profile script has something to byte-match
+            // against at the end of the test. It is seeded, not created in the browser: the profile
+            // create flow is covered by
+            // ProfileCreateDefaultHeaderFlowTests.CreateProfile_WithoutTouchingTheHeader_GeneratesAScriptWithTheDirectives.
+            await using (AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope())
+            {
+                AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                db.Profiles.Add(new ProfileBuilder()
+                    .WithOwner(TestAuthHandler.TestOwnerOid)
+                    .WithName("RawFlow")
+                    .Build());
+                await db.SaveChangesAsync();
+            }
+
+            IPage page = await FirstPageLoad.OpenAsync(
+                ctx, $"{fixture.Spa.BaseUrl}/hotstrings", "/api/v1/profiles", "/api/v1/categories");
+            await page.WaitForSelectorAsync("button.add-hotstring-fab");
+
+            await page.ClickAsync("button.add-hotstring-fab");
+            await page.WaitForSelectorAsync(".hotstring-edit-dialog");
+
+            await page.ClickAsync(".hotstring-edit-dialog .mud-toggle-item:has-text('Raw')");
+            await page.WaitForSelectorAsync("[data-test=\"script-warning\"]");
+
+            // Persistent (non-dismissible) warning alert.
+            await Assertions.Expect(page.Locator("[data-test=\"script-warning\"]"))
+                .ToContainTextAsync("verbatim AutoHotkey definition");
+            await Assertions.Expect(page.Locator("[data-test=\"script-warning\"] button")).ToHaveCountAsync(0);
+
+            // The trigger field is hidden for Raw — the trigger is derived from the definition.
+            await Assertions.Expect(page.Locator("input[data-test=\"trigger-input\"]")).ToHaveCountAsync(0);
+
+            ILocator definition = page.Locator("textarea[data-test=\"replacement-input\"]");
+
+            // Larger monospace editor for Raw.
+            string fontFamily = await definition.EvaluateAsync<string>("el => getComputedStyle(el).fontFamily");
+            Assert.Contains("monospace", fontFamily, StringComparison.OrdinalIgnoreCase);
+
+            await definition.FillAsync(Definition);
+
+            // Server-derived parsed summary (trigger + option tokens) appears below the textarea by
+            // default — the preview panel need not be expanded first.
+            await Assertions.Expect(page.Locator("[data-test=\"raw-summary\"]")).ToContainTextAsync("ftw");
+            await Assertions.Expect(page.Locator("[data-test=\"raw-summary\"]")).ToContainTextAsync("K1000");
+
+            await page.ClickAsync("[data-test=\"ahk-preview\"] .mud-expand-panel-header");
+            await page.WaitForSelectorAsync("[data-test=\"preview-snippet\"]");
+
+            // Verbatim passthrough — the definition is emitted exactly as typed.
+            await Assertions.Expect(page.Locator("[data-test=\"preview-snippet\"]")).ToContainTextAsync(Definition);
+
+            OverflowMetrics metrics = await page.EvaluateAsync<OverflowMetrics>(
+                "() => ({ BodyOverflow: document.body.scrollWidth - window.innerWidth, DocumentOverflow: document.documentElement.scrollWidth - window.innerWidth })");
+            Assert.True(metrics.BodyOverflow <= 0, $"Body overflowed by {metrics.BodyOverflow}px with the preview expanded.");
+            Assert.True(metrics.DocumentOverflow <= 0, $"Document overflowed by {metrics.DocumentOverflow}px with the preview expanded.");
+
+            await page.ClickAsync("button.commit-edit");
+            await page.WaitForSelectorAsync("text=Hotstring created.");
+
+            // Collapsed mobile row (keyed by the derived trigger) shows the Raw kind chip, which carries
+            // the warning icon and the accessible warning text.
+            await page.WaitForSelectorAsync("tr.mobile-row:has-text(\"ftw\")");
+            await Assertions.Expect(
+                page.Locator("tr.mobile-row:has-text(\"ftw\") [data-test=\"raw-kind-chip\"]")).ToBeVisibleAsync();
+
+            // A second Raw hotstring, this time a continuation section. Its summary names the body kind
+            // and the line count.
+            await page.ClickAsync("button.add-hotstring-fab");
+            await page.WaitForSelectorAsync(".hotstring-edit-dialog");
+            await page.ClickAsync(".hotstring-edit-dialog .mud-toggle-item:has-text('Raw')");
+            await page.WaitForSelectorAsync("[data-test=\"script-warning\"]");
+
+            await page.Locator("textarea[data-test=\"replacement-input\"]").FillAsync(ContinuationDefinition);
+
+            await Assertions.Expect(page.Locator("[data-test=\"raw-summary\"]")).ToContainTextAsync("col");
+            await Assertions.Expect(page.Locator("[data-test=\"raw-summary\"]")).ToContainTextAsync("multi-line text (3 lines)");
+
+            await page.ClickAsync("button.commit-edit");
+            await page.WaitForSelectorAsync("tr.mobile-row:has-text(\"col\")");
         }
 
-        IPage page = await FirstPageLoad.OpenAsync(
-            ctx, $"{fixture.Spa.BaseUrl}/hotstrings", "/api/v1/profiles", "/api/v1/categories");
-        await page.WaitForSelectorAsync("button.add-hotstring-fab");
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync(PhoneViewport))
+        {
+            // Byte-match the downloaded profile script — the verbatim Raw line and the continuation
+            // section must both appear exactly.
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/downloads");
+            await page.WaitForSelectorAsync("button.download-profile");
 
-        await page.ClickAsync("button.add-hotstring-fab");
-        await page.WaitForSelectorAsync(".hotstring-edit-dialog");
+            IDownload download = await page.RunAndWaitForDownloadAsync(() =>
+                page.ClickAsync("button.download-profile"));
 
-        await page.ClickAsync(".hotstring-edit-dialog .mud-toggle-item:has-text('Raw')");
-        await page.WaitForSelectorAsync("[data-test=\"script-warning\"]");
+            string path = await download.PathAsync()
+                ?? throw new InvalidOperationException("Download produced no file path.");
+            byte[] bytes = await File.ReadAllBytesAsync(path);
+            string content = System.Text.Encoding.UTF8.GetString(bytes);
 
-        // Persistent (non-dismissible) warning alert.
-        await Assertions.Expect(page.Locator("[data-test=\"script-warning\"]"))
-            .ToContainTextAsync("verbatim AutoHotkey definition");
-        await Assertions.Expect(page.Locator("[data-test=\"script-warning\"] button")).ToHaveCountAsync(0);
-
-        // The trigger field is hidden for Raw — the trigger is derived from the definition.
-        await Assertions.Expect(page.Locator("input[data-test=\"trigger-input\"]")).ToHaveCountAsync(0);
-
-        ILocator definition = page.Locator("textarea[data-test=\"replacement-input\"]");
-
-        // Larger monospace editor for Raw.
-        string fontFamily = await definition.EvaluateAsync<string>("el => getComputedStyle(el).fontFamily");
-        Assert.Contains("monospace", fontFamily, StringComparison.OrdinalIgnoreCase);
-
-        await definition.FillAsync(Definition);
-
-        // Server-derived parsed summary (trigger + option tokens) appears below the textarea by
-        // default — the preview panel need not be expanded first.
-        await Assertions.Expect(page.Locator("[data-test=\"raw-summary\"]")).ToContainTextAsync("ftw");
-        await Assertions.Expect(page.Locator("[data-test=\"raw-summary\"]")).ToContainTextAsync("K1000");
-
-        await page.ClickAsync("[data-test=\"ahk-preview\"] .mud-expand-panel-header");
-        await page.WaitForSelectorAsync("[data-test=\"preview-snippet\"]");
-
-        // Verbatim passthrough — the definition is emitted exactly as typed.
-        await Assertions.Expect(page.Locator("[data-test=\"preview-snippet\"]")).ToContainTextAsync(Definition);
-
-        OverflowMetrics metrics = await page.EvaluateAsync<OverflowMetrics>(
-            "() => ({ BodyOverflow: document.body.scrollWidth - window.innerWidth, DocumentOverflow: document.documentElement.scrollWidth - window.innerWidth })");
-        Assert.True(metrics.BodyOverflow <= 0, $"Body overflowed by {metrics.BodyOverflow}px with the preview expanded.");
-        Assert.True(metrics.DocumentOverflow <= 0, $"Document overflowed by {metrics.DocumentOverflow}px with the preview expanded.");
-
-        await page.ClickAsync("button.commit-edit");
-        await page.WaitForSelectorAsync("text=Hotstring created.");
-
-        // Collapsed mobile row (keyed by the derived trigger) shows the Raw kind chip, which carries
-        // the warning icon and the accessible warning text.
-        await page.WaitForSelectorAsync("tr.mobile-row:has-text(\"ftw\")");
-        await Assertions.Expect(
-            page.Locator("tr.mobile-row:has-text(\"ftw\") [data-test=\"raw-kind-chip\"]")).ToBeVisibleAsync();
-
-        // A second Raw hotstring, this time a continuation section. Its summary names the body kind
-        // and the line count.
-        await page.ClickAsync("button.add-hotstring-fab");
-        await page.WaitForSelectorAsync(".hotstring-edit-dialog");
-        await page.ClickAsync(".hotstring-edit-dialog .mud-toggle-item:has-text('Raw')");
-        await page.WaitForSelectorAsync("[data-test=\"script-warning\"]");
-
-        await page.Locator("textarea[data-test=\"replacement-input\"]").FillAsync(ContinuationDefinition);
-
-        await Assertions.Expect(page.Locator("[data-test=\"raw-summary\"]")).ToContainTextAsync("col");
-        await Assertions.Expect(page.Locator("[data-test=\"raw-summary\"]")).ToContainTextAsync("multi-line text (3 lines)");
-
-        await page.ClickAsync("button.commit-edit");
-        await page.WaitForSelectorAsync("tr.mobile-row:has-text(\"col\")");
-
-        // Byte-match the downloaded profile script — the verbatim Raw line and the continuation
-        // section must both appear exactly.
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/downloads");
-        await page.WaitForSelectorAsync("button.download-profile");
-
-        IDownload download = await page.RunAndWaitForDownloadAsync(() =>
-            page.ClickAsync("button.download-profile"));
-
-        string path = await download.PathAsync()
-            ?? throw new InvalidOperationException("Download produced no file path.");
-        byte[] bytes = await File.ReadAllBytesAsync(path);
-        string content = System.Text.Encoding.UTF8.GetString(bytes);
-
-        Assert.Contains(Definition, content, StringComparison.Ordinal);
-        Assert.Contains(ContinuationDefinition, content, StringComparison.Ordinal);
+            Assert.Contains(Definition, content, StringComparison.Ordinal);
+            Assert.Contains(ContinuationDefinition, content, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

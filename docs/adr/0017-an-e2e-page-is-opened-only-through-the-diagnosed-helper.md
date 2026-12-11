@@ -9,6 +9,27 @@ rule. A class that must open a page without diagnosis carries an inert attribute
 `OpensPagesWithoutDiagnosis`, with a reason string. `BootFailureFlowTests` is the only class that
 carries it today.
 
+> **Amendment, 2026-12-10 (backlog 229):** A reload starts the app again, so the rule now covers it
+> too. No test calls `GotoAsync` or `ReloadAsync` either. A test that must see a page again closes
+> its browser context and opens the page through `FirstPageLoad.OpenAsync` in a new one. That is a
+> First page load, so it gets the same budget and the same diagnosis.
+>
+> A reload had two costs. A failed start gave a bare timeout, as in the first paragraph. And a
+> reload followed by an `Expect` assertion gave the app start only that assertion's 5 seconds.
+> In CI run 48313602802, `VersionHistoryFlowTests` timed out on such an assertion. The log shows
+> only the timeout. A slow start is the leading explanation, and backlog 227 measured that cause in
+> a different test.
+>
+> The check now matches the call form: a dot, the name, and an opening parenthesis, such as
+> `.GotoAsync(`. A comment that names a call without that form is not an offender. A comment or a
+> string that writes the call form still matches. The exemption works as before.
+>
+> Two gaps are known. A test can still start the app again through `EvaluateAsync`, for example
+> with `location.reload()`. The check reads source as text, so it cannot see that. And a method
+> group, such as `page.GotoAsync` passed on without a call, has no opening parenthesis, so the check
+> does not see it either. The old check matched the bare name `NewPageAsync`, so it did see a
+> `NewPageAsync` method group. No test in the project writes a method group of these calls today.
+
 The reason is that a bare Playwright timeout says nothing. Twice now a CI failure has cost a person
 an afternoon of reading logs from a different process to learn that the app never started. The
 helper that collects the evidence was written after the first time, and was used by 2 test methods

@@ -115,34 +115,34 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
     [Fact]
     public async Task IgnoringTheWindowsUse_SilencesTheWarning()
     {
-        await using IBrowserContext context = await fixture.Browser.NewContextAsync();
+        await using (IBrowserContext context = await fixture.Browser.NewContextAsync())
+        {
+            // Silence the Windows use of Win+E.
+            IPage page = await OpenKnownShortcutsAsync(context, "Win+E");
+            await page.ClickAsync(string.Format(WindowsFileExplorerUse, ".ignore-use"));
+            await page.WaitForSelectorAsync(string.Format(WindowsFileExplorerUse, ".restore-use"));
+        }
 
-        // Silence the Windows use of Win+E.
-        IPage page = await OpenKnownShortcutsAsync(context, "Win+E");
-        await page.ClickAsync(string.Format(WindowsFileExplorerUse, ".ignore-use"));
-        await page.WaitForSelectorAsync(string.Format(WindowsFileExplorerUse, ".restore-use"));
+        // The dialog no longer warns. The hotkeys page asks for the catalog while it loads, so the
+        // dialog opens in a fresh context that waits for the catalog response first. A fixed delay
+        // would let a slow response assert on an empty page.
+        await using (IBrowserContext context = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await OpenCreateDialogAsync(context, "/api/v1/hotkeys/known-shortcuts");
+            await CommitKeyAsync(page, "e");
+            await page.CheckAsync(".hotkey-edit-dialog input[data-test=\"win-checkbox\"]");
 
-        // The dialog no longer warns. Arm the wait before the dialog opens: the catalog request
-        // fires as it loads, and a fixed delay would let a slow response assert on an empty page.
-        Task<IResponse> catalogLoaded = page.WaitForResponseAsync(response =>
-            response.Url.Contains("/api/v1/hotkeys/known-shortcuts", StringComparison.OrdinalIgnoreCase) &&
-            response.Status == 200);
+            // Wait for the dialog to say it has decided, for this exact combination. Only then is the
+            // absence below a real answer. State.Attached is required: the hook is display:none, so
+            // the default Visible would never match. Detached on the warning itself cannot do this
+            // job — the warning has never existed, so Playwright would return at once and the test
+            // would pass without the feature working.
+            await page.WaitForSelectorAsync(
+                ".hotkey-edit-dialog [data-test=\"shortcut-warning-checked\"][data-combination=\"Win+E\"]",
+                new PageWaitForSelectorOptions { State = WaitForSelectorState.Attached });
 
-        await OpenCreateDialogAsync(page);
-        await CommitKeyAsync(page, "e");
-        await page.CheckAsync(".hotkey-edit-dialog input[data-test=\"win-checkbox\"]");
-        await catalogLoaded;
-
-        // Wait for the dialog to say it has decided, for this exact combination. Only then is the
-        // absence below a real answer. State.Attached is required: the hook is display:none, so
-        // the default Visible would never match. Detached on the warning itself cannot do this
-        // job — the warning has never existed, so Playwright would return at once and the test
-        // would pass without the feature working.
-        await page.WaitForSelectorAsync(
-            ".hotkey-edit-dialog [data-test=\"shortcut-warning-checked\"][data-combination=\"Win+E\"]",
-            new PageWaitForSelectorOptions { State = WaitForSelectorState.Attached });
-
-        Assert.Null(await page.QuerySelectorAsync(".hotkey-edit-dialog [data-test=\"shortcut-warning\"]"));
+            Assert.Null(await page.QuerySelectorAsync(".hotkey-edit-dialog [data-test=\"shortcut-warning\"]"));
+        }
 
         // Restoring the use is proven elsewhere: KnownShortcutsControllerTests and
         // KnownShortcutsMobileFlowTests.PhoneViewport_SilencesAUse_AndBringsItBack.
@@ -234,40 +234,44 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
     [Fact]
     public async Task WhileTheProfileListIsStillLoading_TheCreateDialogStillWarns()
     {
-        await using IBrowserContext context = await fixture.Browser.NewContextAsync();
-
-        IPage page = await SetProfileHeaderAsync(context, CapsLockLayerHeader);
-
-        // Hold the Profile list open, so the hotkeys page reaches its first render without it. The
-        // handler waits on the source below rather than on a fixed delay, so the test never races.
-        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        await context.RouteAsync("**/api/v1/profiles", async route =>
+        await using (IBrowserContext context = await fixture.Browser.NewContextAsync())
         {
-            await release.Task;
-            await route.ContinueAsync();
-        });
+            await SetProfileHeaderAsync(context, CapsLockLayerHeader);
+        }
 
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/hotkeys");
+        await using (IBrowserContext context = await fixture.Browser.NewContextAsync())
+        {
+            // Hold the Profile list open, so the hotkeys page reaches its first render without it. The
+            // handler waits on the source below rather than on a fixed delay, so the test never races.
+            TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            await context.RouteAsync("**/api/v1/profiles", async route =>
+            {
+                await release.Task;
+                await route.ContinueAsync();
+            });
 
-        // Click as early as the page allows. Playwright waits for the button to be enabled, so this
-        // lands at the first moment the page offers the dialog at all.
-        await page.ClickAsync("button.add-hotkey");
-        release.SetResult();
+            IPage page = await FirstPageLoad.OpenAsync(context, $"{fixture.Spa.BaseUrl}/hotkeys");
 
-        await page.WaitForSelectorAsync(".hotkey-edit-dialog");
-        await CommitKeyAsync(page, "CapsLock");
-        // "Apply to all profiles" avoids picking one by name.
-        await page.CheckAsync(".hotkey-edit-dialog input[data-test=\"applies-to-all-checkbox\"]");
+            // Click as early as the page allows. Playwright waits for the button to be enabled, so this
+            // lands at the first moment the page offers the dialog at all.
+            await page.ClickAsync("button.add-hotkey");
+            release.SetResult();
 
-        ILocator warning = page.Locator(".hotkey-edit-dialog [data-test=\"template-warning\"]");
-        await Assertions.Expect(warning).ToContainTextAsync("also uses CapsLock");
-        await Assertions.Expect(warning).ToContainTextAsync("Your hotkey may not fire.");
+            await page.WaitForSelectorAsync(".hotkey-edit-dialog");
+            await CommitKeyAsync(page, "CapsLock");
+            // "Apply to all profiles" avoids picking one by name.
+            await page.CheckAsync(".hotkey-edit-dialog input[data-test=\"applies-to-all-checkbox\"]");
 
-        // The notice is advice, not a gate: the row still saves.
-        await page.FillAsync(".hotkey-edit-dialog input[data-test=\"description-input\"]", "E2E template notice");
-        await page.FillAsync(".hotkey-edit-dialog [data-test=\"text-input\"]", "my notes");
-        await page.ClickAsync(".hotkey-edit-dialog button.commit-edit");
-        await page.WaitForSelectorAsync("text=Hotkey created.");
+            ILocator warning = page.Locator(".hotkey-edit-dialog [data-test=\"template-warning\"]");
+            await Assertions.Expect(warning).ToContainTextAsync("also uses CapsLock");
+            await Assertions.Expect(warning).ToContainTextAsync("Your hotkey may not fire.");
+
+            // The notice is advice, not a gate: the row still saves.
+            await page.FillAsync(".hotkey-edit-dialog input[data-test=\"description-input\"]", "E2E template notice");
+            await page.FillAsync(".hotkey-edit-dialog [data-test=\"text-input\"]", "my notes");
+            await page.ClickAsync(".hotkey-edit-dialog button.commit-edit");
+            await page.WaitForSelectorAsync("text=Hotkey created.");
+        }
     }
 
     // AutoHotkey spells one key two ways. The template says LControl, the row says LCtrl, and the
@@ -275,20 +279,24 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
     [Fact]
     public async Task AHotkeyOnAKeyTheHeaderSpellsDifferently_IsWarnedAbout()
     {
-        await using IBrowserContext context = await fixture.Browser.NewContextAsync();
+        await using (IBrowserContext context = await fixture.Browser.NewContextAsync())
+        {
+            await SetProfileHeaderAsync(context,
+                "#Requires AutoHotkey v2.0\n\n*LControl::\n{\n    Send \"{Blind}{LAlt DownR}\"\n}");
+        }
 
-        IPage page = await SetProfileHeaderAsync(context,
-            "#Requires AutoHotkey v2.0\n\n*LControl::\n{\n    Send \"{Blind}{LAlt DownR}\"\n}");
+        await using (IBrowserContext context = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await OpenCreateDialogAsync(context);
+            await CommitKeyAsync(page, "LCtrl");
+            await page.CheckAsync(".hotkey-edit-dialog input[data-test=\"applies-to-all-checkbox\"]");
 
-        await OpenCreateDialogAsync(page);
-        await CommitKeyAsync(page, "LCtrl");
-        await page.CheckAsync(".hotkey-edit-dialog input[data-test=\"applies-to-all-checkbox\"]");
+            await page.WaitForSelectorAsync(".hotkey-edit-dialog [data-test=\"template-warning\"]");
+            string warning = await page.InnerTextAsync(".hotkey-edit-dialog [data-test=\"template-warning\"]");
 
-        await page.WaitForSelectorAsync(".hotkey-edit-dialog [data-test=\"template-warning\"]");
-        string warning = await page.InnerTextAsync(".hotkey-edit-dialog [data-test=\"template-warning\"]");
-
-        Assert.Contains("also uses LCtrl", warning, StringComparison.Ordinal);
-        Assert.Contains("Your hotkey may not fire.", warning, StringComparison.Ordinal);
+            Assert.Contains("also uses LCtrl", warning, StringComparison.Ordinal);
+            Assert.Contains("Your hotkey may not fire.", warning, StringComparison.Ordinal);
+        }
     }
 
     // The table holds a row per use, over a hundred of them, and pages at 25. Every row this file
@@ -303,21 +311,9 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
 
     // Writes one template into the seeded Profile's header and waits for the save to land. Two
     // tests start this way, and each of them then binds a hotkey to a key the template uses.
-    private async Task<IPage> SetProfileHeaderAsync(IBrowserContext context, string template)
+    private async Task SetProfileHeaderAsync(IBrowserContext context, string template)
     {
         IPage page = await FirstPageLoad.OpenAsync(context, $"{fixture.Spa.BaseUrl}/profiles");
-        await OnProfilesAsync(page, template);
-        return page;
-    }
-
-    private async Task SetProfileHeaderAsync(IPage page, string template)
-    {
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/profiles");
-        await OnProfilesAsync(page, template);
-    }
-
-    private static async Task OnProfilesAsync(IPage page, string template)
-    {
         await page.WaitForSelectorAsync("button.start-edit");
         await page.ClickAsync("button.start-edit");
         await page.WaitForSelectorAsync("textarea[data-test=\"profile-header-input\"]");
@@ -329,24 +325,13 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
     private const string CapsLockLayerHeader =
         "#Requires AutoHotkey v2.0\n\n*CapsLock::\n{\n    Send \"{Blind}{LCtrl DownR}\"\n}";
 
-    private async Task<IPage> OpenCreateDialogAsync(IBrowserContext context)
+    private async Task<IPage> OpenCreateDialogAsync(IBrowserContext context, params string[] awaitedApiPaths)
     {
-        IPage page = await FirstPageLoad.OpenAsync(context, $"{fixture.Spa.BaseUrl}/hotkeys");
-        await OnCreateDialogAsync(page);
-        return page;
-    }
-
-    private async Task OpenCreateDialogAsync(IPage page)
-    {
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/hotkeys");
-        await OnCreateDialogAsync(page);
-    }
-
-    private static async Task OnCreateDialogAsync(IPage page)
-    {
+        IPage page = await FirstPageLoad.OpenAsync(context, $"{fixture.Spa.BaseUrl}/hotkeys", awaitedApiPaths);
         await page.WaitForSelectorAsync("button.add-hotkey");
         await page.ClickAsync("button.add-hotkey");
         await page.WaitForSelectorAsync(".hotkey-edit-dialog");
+        return page;
     }
 
     // Fills the MudAutocomplete key picker and commits the typed value by blurring (CoerceValue),
