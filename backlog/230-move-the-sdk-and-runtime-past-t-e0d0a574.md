@@ -19,6 +19,9 @@ Two .NET advisories from 2026-12-10 also cover the .NET runtime itself, up to 10
 - `global.json` pins SDK 10.0.201 with `rollForward` set to `latestFeature`. The newest SDK on the laptop where this was found, 10.0.400, bundles runtime 10.0.11. That is still inside both ranges.
 - The API's App Service names only the major version: (`infra/modules/web.bicep:68`, "linuxFxVersion: 'DOTNETCORE|10.0'"). So the patch level on TEST and PROD is whatever Azure provides.
 - Found by the Claude review of pull request #512, finding 3. That pull request fixed the package advisories, which NuGet audit does report.
+- The released v0.1.3 CLI carries runtime 10.0.8. Read on 2026-12-11: `gh release download v0.1.3 --repo s205109/AHKFlowApp --pattern ahkflow-win-x64.zip`, extracted, then `COREHOST_TRACE=1 COREHOST_TRACE_VERBOSITY=3 ./ahkflow.exe --help 2>&1 | grep 'Processing package runtimepack'` printed `Processing package runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.8`.
+- The CLI that `scripts/publish-cli.ps1` builds under SDK 10.0.405 carries runtime 10.0.16. Read on 2026-12-11. The script ran from the worktree root with the release flags and wrote `ahkflow-win-x64.zip`. In the extracted zip, `COREHOST_TRACE=1 COREHOST_TRACE_VERBOSITY=3 ./ahkflow.exe --help 2>&1 | grep -E 'Invoked apphost|Processing package runtimepack'` printed `--- Invoked apphost [version: 10.0.16 ...]` and `Processing package runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.16`.
+- This is the CLI that `release-cli.yml` publishes. The workflow runs the same script from the repository root. Its `setup-dotnet` step installs the newest SDK of channel 10.0, and `global.json` now refuses any SDK below 10.0.405.
 
 ## User story
 
