@@ -1,0 +1,1 @@
+- Task 1: done at a9444d5. Tests: `dotnet --version` from the worktree root prints 10.0.405. Deferrals: none.
