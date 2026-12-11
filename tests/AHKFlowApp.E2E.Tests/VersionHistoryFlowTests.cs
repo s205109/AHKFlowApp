@@ -36,46 +36,56 @@ public sealed class VersionHistoryFlowTests(StackFixtureD fixture) : IAsyncLifet
         await UpdateHotstringReplacementThroughApiAsync(client, hotstringId, "vh-hs", "first edit");
         await UpdateHotstringReplacementThroughApiAsync(client, hotstringId, "vh-hs", "second edit");
 
-        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync();
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+            await page.WaitForSelectorAsync("tbody tr:has-text(\"second edit\")");
 
-        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
-        await page.WaitForSelectorAsync("tbody tr:has-text(\"second edit\")");
+            await OpenHistoryAsync(page, "vh-hs");
+            await page.WaitForSelectorAsync("button.history-version:has-text(\"v2\")");
+            await page.WaitForSelectorAsync("button.history-version:has-text(\"v1\")");
+            await page.ClickAsync("button.history-version:has-text(\"v1\")");
+            await page.WaitForSelectorAsync("text=original text");
+            await page.ClickAsync("button.revert-version");
+            await page.WaitForSelectorAsync("text=Reverted");
+            await page.WaitForSelectorAsync("tbody tr:has-text(\"original text\")");
 
-        await OpenHistoryAsync(page, "vh-hs");
-        await page.WaitForSelectorAsync("button.history-version:has-text(\"v2\")");
-        await page.WaitForSelectorAsync("button.history-version:has-text(\"v1\")");
-        await page.ClickAsync("button.history-version:has-text(\"v1\")");
-        await page.WaitForSelectorAsync("text=original text");
-        await page.ClickAsync("button.revert-version");
-        await page.WaitForSelectorAsync("text=Reverted");
-        await page.WaitForSelectorAsync("tbody tr:has-text(\"original text\")");
+            await DeleteHotstringAsync(page, "vh-hs");
+        }
 
-        await DeleteHotstringAsync(page, "vh-hs");
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/recycle-bin");
+            await page.WaitForSelectorAsync("tbody tr:has-text(\"vh-hs\")");
+            await page.Locator("tbody tr", new() { HasTextString = "vh-hs" })
+                .Locator("button.restore-item")
+                .ClickAsync();
+            await page.WaitForSelectorAsync("text=Hotstring restored.");
+        }
 
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/recycle-bin");
-        await page.WaitForSelectorAsync("tbody tr:has-text(\"vh-hs\")");
-        await page.Locator("tbody tr", new() { HasTextString = "vh-hs" })
-            .Locator("button.restore-item")
-            .ClickAsync();
-        await page.WaitForSelectorAsync("text=Hotstring restored.");
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+            await page.WaitForSelectorAsync("tbody tr:has-text(\"vh-hs\")");
+            await page.WaitForSelectorAsync("tbody tr:has-text(\"original text\")");
 
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/hotstrings");
-        await page.WaitForSelectorAsync("tbody tr:has-text(\"vh-hs\")");
-        await page.WaitForSelectorAsync("tbody tr:has-text(\"original text\")");
+            await DeleteHotstringAsync(page, "vh-hs");
+        }
 
-        await DeleteHotstringAsync(page, "vh-hs");
-
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/recycle-bin");
-        await page.WaitForSelectorAsync("tbody tr:has-text(\"vh-hs\")");
-        await page.Locator("tbody tr", new() { HasTextString = "vh-hs" })
-            .Locator("button.purge-item")
-            .ClickAsync();
-        await page.WaitForSelectorAsync("[role=\"dialog\"]");
-        await page.Locator("[role=\"dialog\"]")
-            .GetByRole(AriaRole.Button, new() { Name = "Delete forever" })
-            .ClickAsync();
-        await page.WaitForSelectorAsync("text=Hotstring deleted forever.");
-        await page.WaitForSelectorAsync("text=No deleted items.");
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/recycle-bin");
+            await page.WaitForSelectorAsync("tbody tr:has-text(\"vh-hs\")");
+            await page.Locator("tbody tr", new() { HasTextString = "vh-hs" })
+                .Locator("button.purge-item")
+                .ClickAsync();
+            await page.WaitForSelectorAsync("[role=\"dialog\"]");
+            await page.Locator("[role=\"dialog\"]")
+                .GetByRole(AriaRole.Button, new() { Name = "Delete forever" })
+                .ClickAsync();
+            await page.WaitForSelectorAsync("text=Hotstring deleted forever.");
+            await page.WaitForSelectorAsync("text=No deleted items.");
+        }
 
         HttpResponseMessage historyResponse = await client.GetAsync($"/api/v1/hotstrings/{hotstringId}/history");
         Assert.Equal(HttpStatusCode.NotFound, historyResponse.StatusCode);
@@ -91,38 +101,42 @@ public sealed class VersionHistoryFlowTests(StackFixtureD fixture) : IAsyncLifet
         using HttpClient client = fixture.Api.CreateClient();
         await UpdateHotkeyThroughApiAsync(client, hotkeyId, "F10", "wt first");
 
-        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync();
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotkeys");
+            await page.WaitForSelectorAsync("tbody tr:has-text(\"wt first\")");
 
-        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotkeys");
-        await page.WaitForSelectorAsync("tbody tr:has-text(\"wt first\")");
+            await UpdateHotkeyAsync(page, "Open Terminal", "F11", "wt second");
 
-        await UpdateHotkeyAsync(page, "Open Terminal", "F11", "wt second");
+            await OpenHistoryAsync(page, "Open Terminal");
+            await page.WaitForSelectorAsync("button.history-version:has-text(\"v2\")");
+            await page.WaitForSelectorAsync("button.history-version:has-text(\"v1\")");
+            await page.ClickAsync("button.history-version:has-text(\"v1\")");
+            await page.WaitForSelectorAsync("text=Ctrl+Alt+T");
+            await page.WaitForSelectorAsync("text=wt.exe");
+            await page.ClickAsync("button.revert-version");
+            await page.WaitForSelectorAsync("text=Reverted");
+            await page.WaitForSelectorAsync("tbody tr:has-text(\"wt.exe\")");
 
-        await OpenHistoryAsync(page, "Open Terminal");
-        await page.WaitForSelectorAsync("button.history-version:has-text(\"v2\")");
-        await page.WaitForSelectorAsync("button.history-version:has-text(\"v1\")");
-        await page.ClickAsync("button.history-version:has-text(\"v1\")");
-        await page.WaitForSelectorAsync("text=Ctrl+Alt+T");
-        await page.WaitForSelectorAsync("text=wt.exe");
-        await page.ClickAsync("button.revert-version");
-        await page.WaitForSelectorAsync("text=Reverted");
-        await page.WaitForSelectorAsync("tbody tr:has-text(\"wt.exe\")");
+            Hotkey reverted = await FindHotkeyAsync(hotkeyId);
+            Assert.True(reverted.Ctrl);
+            Assert.True(reverted.Alt);
+            Assert.Equal(HotkeyActionKind.Run, reverted.ActionKind);
+            Assert.Equal("T", reverted.Key);
+            Assert.Equal("wt.exe", reverted.RunTarget);
 
-        Hotkey reverted = await FindHotkeyAsync(hotkeyId);
-        Assert.True(reverted.Ctrl);
-        Assert.True(reverted.Alt);
-        Assert.Equal(HotkeyActionKind.Run, reverted.ActionKind);
-        Assert.Equal("T", reverted.Key);
-        Assert.Equal("wt.exe", reverted.RunTarget);
+            await DeleteHotkeyAsync(page, "Open Terminal");
+        }
 
-        await DeleteHotkeyAsync(page, "Open Terminal");
-
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/recycle-bin");
-        await page.WaitForSelectorAsync("tbody tr:has-text(\"Open Terminal\")");
-        await page.Locator("tbody tr", new() { HasTextString = "Open Terminal" })
-            .Locator("button.restore-item")
-            .ClickAsync();
-        await page.WaitForSelectorAsync("text=Hotkey restored.");
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/recycle-bin");
+            await page.WaitForSelectorAsync("tbody tr:has-text(\"Open Terminal\")");
+            await page.Locator("tbody tr", new() { HasTextString = "Open Terminal" })
+                .Locator("button.restore-item")
+                .ClickAsync();
+            await page.WaitForSelectorAsync("text=Hotkey restored.");
+        }
 
         Hotkey restored = await FindHotkeyAsync(hotkeyId);
         Assert.True(restored.Ctrl);
@@ -285,50 +299,57 @@ public sealed class VersionHistoryFlowTests(StackFixtureD fixture) : IAsyncLifet
         // no live row for this id, so the Recycle Bin lists it.
         Guid id = await SeedFailingHotstringTombstoneAsync("rb-bad");
 
-        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync();
-        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/recycle-bin");
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/recycle-bin");
 
-        await page.WaitForSelectorAsync("tbody tr:has-text(\"rb-bad\")");
-        await page.Locator("tbody tr", new() { HasTextString = "rb-bad" })
-            .Locator("button.restore-item")
-            .ClickAsync();
+            await page.WaitForSelectorAsync("tbody tr:has-text(\"rb-bad\")");
+            await page.Locator("tbody tr", new() { HasTextString = "rb-bad" })
+                .Locator("button.restore-item")
+                .ClickAsync();
 
-        // The warning names the rule the stored Snapshot failed, instead of the plain
-        // "Hotstring restored." message a clean restore shows.
-        await page.WaitForSelectorAsync("text=applies to no profile");
-        await page.WaitForSelectorAsync("text=Value under Window context must not contain double quotes.");
+            // The warning names the rule the stored Snapshot failed, instead of the plain
+            // "Hotstring restored." message a clean restore shows.
+            await page.WaitForSelectorAsync("text=applies to no profile");
+            await page.WaitForSelectorAsync("text=Value under Window context must not contain double quotes.");
 
-        // The row leaves the Recycle Bin, because a live row now exists for that id.
-        await page.WaitForSelectorAsync(
-            "tbody tr:has-text(\"rb-bad\")",
-            new() { State = WaitForSelectorState.Detached });
+            // The row leaves the Recycle Bin, because a live row now exists for that id.
+            await page.WaitForSelectorAsync(
+                "tbody tr:has-text(\"rb-bad\")",
+                new() { State = WaitForSelectorState.Detached });
 
-        Hotstring restored = await FindHotstringWithProfilesAsync(id);
-        restored.AppliesToAllProfiles.Should().BeFalse();
-        restored.Profiles.Should().BeEmpty(
-            "an item applying to no profile is excluded from every generated profile script");
+            Hotstring restored = await FindHotstringWithProfilesAsync(id);
+            restored.AppliesToAllProfiles.Should().BeFalse();
+            restored.Profiles.Should().BeEmpty(
+                "an item applying to no profile is excluded from every generated profile script");
+        }
 
-        // Backlog 175: after a reload, nothing said why the item reached no script. A fresh navigation
-        // reloads the app, so the snackbar and the Restore response are both gone.
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/hotstrings");
+        // Backlog 175: after a reload, nothing said why the item reached no script. The reload is a
+        // First page load in a fresh browser context, so the snackbar and the Restore response are
+        // both gone. OpenAsync waits for the hotstrings and categories responses, so the 5 s of the
+        // chip assertion below starts after the data arrived. Backlog 229.
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync())
+        {
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings", "/api/v1/hotstrings", "/api/v1/categories");
 
-        ILocator row = page.Locator(".desktop-branch tbody tr", new() { HasTextString = "rb-bad" });
-        // The category filter chips sit above the grid and arrive after the rows. When they arrive
-        // they push the row down, the pointer leaves the chip, and the tooltip closes before the
-        // assertion below sees it. Backlog 215.
-        await Assertions.Expect(page.Locator(".desktop-branch .mud-chip", new() { HasTextString = DefaultCategories.Names[0] }))
-            .ToBeVisibleAsync();
-        await page.Mouse.MoveAsync(0, 0);
-        await row.Locator(".no-profile-chip").HoverAsync();
-        await Assertions.Expect(page.Locator(".mud-popover-open.no-profile-tooltip-text"))
-            .ToContainTextAsync("It breaks these rules: Value under Window context must not contain double quotes.");
+            ILocator row = page.Locator(".desktop-branch tbody tr", new() { HasTextString = "rb-bad" });
+            // The category filter chips sit above the grid and arrive after the rows. When they arrive
+            // they push the row down, the pointer leaves the chip, and the tooltip closes before the
+            // assertion below sees it. Backlog 215.
+            await Assertions.Expect(page.Locator(".desktop-branch .mud-chip", new() { HasTextString = DefaultCategories.Names[0] }))
+                .ToBeVisibleAsync();
+            await page.Mouse.MoveAsync(0, 0);
+            await row.Locator(".no-profile-chip").HoverAsync();
+            await Assertions.Expect(page.Locator(".mud-popover-open.no-profile-tooltip-text"))
+                .ToContainTextAsync("It breaks these rules: Value under Window context must not contain double quotes.");
 
-        // The item has a window context, so Edit opens the dialog straight away.
-        await row.Locator("button.edit").ClickAsync();
-        await Assertions.Expect(page.Locator(".hotstring-edit-dialog [data-test=\"broken-rules-notice\"]"))
-            .ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator(".hotstring-edit-dialog"))
-            .ToContainTextAsync("Value under Window context must not contain double quotes.");
+            // The item has a window context, so Edit opens the dialog straight away.
+            await row.Locator("button.edit").ClickAsync();
+            await Assertions.Expect(page.Locator(".hotstring-edit-dialog [data-test=\"broken-rules-notice\"]"))
+                .ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator(".hotstring-edit-dialog"))
+                .ToContainTextAsync("Value under Window context must not contain double quotes.");
+        }
     }
 
     private async Task<Guid> SeedFailingHotstringTombstoneAsync(string trigger)
