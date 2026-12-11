@@ -3,3 +3,4 @@
 - Task 1: done at -. Tests: E2E slice 98 passed in 89.02 s (attempt 2; attempt 1 void on the end CPU check). Deferrals: none.
 - Task 2: done at 8251010e. Tests: VersionHistoryFlowTests 4 of 4 passed. Deferrals: none.
 - Task 3: done at 934f793. Tests: ShortcutWarningFlowTests 8 of 8 passed. Deferrals: none.
+- Task 4: done at 9db4b01. Tests: NoProfileNotice, ProfileScriptDownload, RawHotstring 7 of 7 passed. Deferrals: none.
