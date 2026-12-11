@@ -8,7 +8,7 @@ namespace AHKFlowApp.E2E.Tests;
 /// <summary>
 /// Keeps the rule from ADR 0017: an E2E page is opened only through the diagnosed helper.
 ///
-/// This reads source as text to find the banned call. The exemption is read from the compiled
+/// This reads source as text to find the banned calls. The exemption is read from the compiled
 /// class instead. A Pester suite
 /// would have been the usual home for a rule about how the repository is written, but
 /// .githooks/pre-push.ps1 runs the Fast slice and not the PowerShell suites, so a suite would stay
@@ -17,7 +17,10 @@ namespace AHKFlowApp.E2E.Tests;
 /// </summary>
 public sealed class FirstPageLoadAdoptionTests
 {
-    private const string BannedCall = "NewPageAsync";
+    // A new page skips the boot diagnosis. So does a reload: GotoAsync or ReloadAsync on an open
+    // page loads a new document, and the app starts again outside the helper. Each is matched in
+    // its call form, so a comment that only names the method is not an offender.
+    private static readonly string[] BannedCalls = [".NewPageAsync(", ".GotoAsync(", ".ReloadAsync("];
 
     // Matches a top-level class declaration, which is how the per-file exemption stays safe. See
     // EveryTestFile_HoldsExactlyOneTestClass.
@@ -37,11 +40,11 @@ public sealed class FirstPageLoadAdoptionTests
     /// </summary>
     /// <remarks>
     /// TopDirectoryOnly is doing real work, not saving time: it is what keeps Fixtures/ out of the
-    /// scan. FirstPageLoad.cs lives there and calls NewPageAsync, because it is the one place that
-    /// may. Changing this to AllDirectories makes the helper itself an offender.
+    /// scan. FirstPageLoad.cs lives there and calls NewPageAsync and GotoAsync, because it is the
+    /// one place that may. Changing this to AllDirectories makes the helper itself an offender.
     ///
-    /// This file is left out too, and for the same kind of reason. It holds the banned call and
-    /// three class declarations inside string literals, because TheCheck_FailsAFileThatOpensAPageItself
+    /// This file is left out too, and for the same kind of reason. It holds the banned calls and
+    /// several class declarations inside string literals, because TheCheck_FailsAFileThatOpensAPageItself
     /// runs the rule against text it controls. Those literals are data, not code, and scanning them
     /// would make this file fail both checks while breaking nothing. This file is not a flow test
     /// and opens no page, so nothing is lost by skipping it.
@@ -64,7 +67,7 @@ public sealed class FirstPageLoadAdoptionTests
 
         foreach ((string name, string source) in files)
         {
-            if (!source.Contains(BannedCall, StringComparison.Ordinal))
+            if (!BannedCalls.Any(call => source.Contains(call, StringComparison.Ordinal)))
             {
                 continue;
             }
@@ -92,7 +95,9 @@ public sealed class FirstPageLoadAdoptionTests
 
         offenders.Should().BeEmpty(
             "every first page load goes through FirstPageLoad.OpenAsync, so the failure says why the "
-            + "app did not start. A class that must open a page itself carries "
+            + "app did not start. A test that must see a page again, as after a reload, opens a "
+            + "fresh browser context through FirstPageLoad.OpenAsync instead of calling GotoAsync or "
+            + "ReloadAsync. A class that must open a page itself carries "
             + "[OpensPagesWithoutDiagnosis(\"...\")]. See docs/adr/0017-an-e2e-page-is-opened-only-through-the-diagnosed-helper.md");
     }
 
@@ -161,12 +166,37 @@ public sealed class FirstPageLoadAdoptionTests
             }
             """;
 
+        string gotoOffender = """
+            public sealed class PretendGotoTests
+            {
+                public async Task Reload() { await page.GotoAsync(url); }
+            }
+            """;
+
+        string reloadOffender = """
+            public sealed class PretendReloadTests
+            {
+                public async Task Reload() { await page.ReloadAsync(); }
+            }
+            """;
+
+        string namesACallInACommentOnly = """
+            // A GotoAsync on the old page would start the app again.
+            public sealed class PretendCommentTests
+            {
+                public async Task Open() { IPage page = await FirstPageLoad.OpenAsync(ctx, url); }
+            }
+            """;
+
         Dictionary<string, Type> declared = new()
         {
             ["Offender"] = typeof(UnannotatedFixture),
             ["Exempt"] = typeof(AnnotatedFixture),
             ["Compliant"] = typeof(UnannotatedFixture),
             ["MentionsTheAttributeOnly"] = typeof(UnannotatedFixture),
+            ["GotoOffender"] = typeof(UnannotatedFixture),
+            ["ReloadOffender"] = typeof(UnannotatedFixture),
+            ["NamesACallInACommentOnly"] = typeof(UnannotatedFixture),
         };
 
         List<string> offenders = FindOffenders(
@@ -176,14 +206,19 @@ public sealed class FirstPageLoadAdoptionTests
                 ("Compliant", compliant),
                 ("MentionsTheAttributeOnly", mentionsTheAttributeOnly),
                 ("DeclaresNoMatchingClass", offender),
+                ("GotoOffender", gotoOffender),
+                ("ReloadOffender", reloadOffender),
+                ("NamesACallInACommentOnly", namesACallInACommentOnly),
             ],
             name => declared.GetValueOrDefault(name));
 
         // A file whose class cannot be found fails closed. Nothing proves it is exempt.
         offenders.Should().BeEquivalentTo(
-            ["Offender", "MentionsTheAttributeOnly", "DeclaresNoMatchingClass"],
+            ["Offender", "MentionsTheAttributeOnly", "DeclaresNoMatchingClass", "GotoOffender", "ReloadOffender"],
             "a bare NewPageAsync is caught, a comment or string naming the attribute is not an "
-            + "exemption, the real attribute is, and the helper is the sanctioned route");
+            + "exemption, the real attribute is, and the helper is the sanctioned route. A GotoAsync "
+            + "or ReloadAsync reload is caught too, and a comment that names a call without its call "
+            + "form is not");
 
         TestClassDeclaration.Matches(offender + exempt).Count.Should().Be(2,
             "the one-class-per-file check must see two classes when there are two");
