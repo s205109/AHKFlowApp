@@ -45,7 +45,9 @@ jobs:
 
   test:
     needs: validate
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest became Ubuntu 26.04, and Playwright does not support chromium there.
+    # ci.yml pins its build-test job for the same reason.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
