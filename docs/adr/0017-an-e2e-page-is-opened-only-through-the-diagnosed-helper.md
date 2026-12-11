@@ -24,8 +24,11 @@ carries it today.
 > `.GotoAsync(`. A comment that names a call without that form is not an offender. A comment or a
 > string that writes the call form still matches. The exemption works as before.
 >
-> One gap is known. A test can still start the app again through `EvaluateAsync`, for example with
-> `location.reload()`. The check reads source as text, so it cannot see that.
+> Two gaps are known. A test can still start the app again through `EvaluateAsync`, for example
+> with `location.reload()`. The check reads source as text, so it cannot see that. And a method
+> group, such as `page.GotoAsync` passed on without a call, has no opening parenthesis, so the check
+> does not see it either. The old check matched the bare name `NewPageAsync`, so it did see a
+> `NewPageAsync` method group. No test in the project writes a method group of these calls today.
 
 The reason is that a bare Playwright timeout says nothing. Twice now a CI failure has cost a person
 an afternoon of reading logs from a different process to learn that the app never started. The
