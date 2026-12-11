@@ -35,9 +35,9 @@ Write each criterion as state a reader can observe in the repository, not as a c
 "The handler returns `Result.NotFound()` for a missing id" can be checked. "The old check is
 removed" and "tests cover the new API" cannot.
 
-- [ ] `global.json` names an SDK that bundles .NET runtime 10.0.16 or later.
-- [ ] The CLI that `release-cli.yml` publishes carries runtime 10.0.16 or later, and this item records how that was read.
-- [ ] This item records the .NET runtime version that the API reports on TEST and on PROD, and that both are 10.0.16 or later, or what was done when one was not.
+- [x] `global.json` names an SDK that bundles .NET runtime 10.0.16 or later.
+- [x] The CLI that `release-cli.yml` publishes carries runtime 10.0.16 or later, and this item records how that was read.
+- [x] This item records the .NET runtime version that the API reports on TEST and on PROD, and that both are 10.0.16 or later, or what was done when one was not.
 
 ## Out of scope
 
