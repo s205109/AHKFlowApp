@@ -6,7 +6,7 @@
 - **Type**: Fix
 - **Interfaces**: UI
 - **Difficulty**: complex
-- **Stage**: 8-review
+- **Stage**: 9-ship
 
 ## Summary
 
