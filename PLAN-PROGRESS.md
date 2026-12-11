@@ -17,3 +17,6 @@ Outside review round 1, finding 1 (required): docker run --rm -v <worktree>/glob
 
 - Task 4: done at 64df6c9. Tests: red: sdk:10.0.400 image with the new global.json exits 155; green: docker build --target publish with sdk:10.0.405 exits 0. Deferrals: none.
 - Task 5: done at d3b6b335. Tests: no tag run possible before merge; ci.yml build-test runs the same dotnet test on ubuntu-24.04, green at e686d428 (run 48857435835). Deferrals: none.
+- Simplify: nothing to simplify. Two one-line pins, each with a comment.
+- Verify: Dockerfile: red sdk:10.0.400 exit 155, green docker build --target publish exit 0. release-cli.yml: workflow config, no tag run before merge; same tests green on ubuntu-24.04 in CI. Verdict: pass.
+- Document: boxes stay ticked. The Dockerfile comment says to raise its tag with global.json. Nothing else to document.
