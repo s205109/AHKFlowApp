@@ -56,7 +56,7 @@ Both runs ran between one pair of condition checks:
 - Before: `Done: on mains power (battery status 2); CPU 11.4 % average over 7 samples in 10.4 s, limit 20 %; top process names by CPU during the sample, of those still running: sysdata_7f2c1a.bin 0.7 %, pwsh 0.5 %, audiodg 0.4 %, VBCSCompiler 0.3 %, claude 0.2 %; commit charge 19.5 of 40.2 GB; free memory 11.6 GB; 6 claude processes; power scheme Balanced. Start time: 2026-12-11T07:48:50.2748522+00:00`
 - After: `Done: no power source change since 2026-12-11T07:48:50.2748522+00:00; on mains power (battery status 2); CPU 9 % average over 7 samples in 10.5 s, limit 20 %; top process names by CPU during the sample, of those still running: pwsh 0.4 %, claude 0.3 %, WindowsTerminal 0.2 %, logioptionsplus_agent 0.1 %, explorer 0.1 %; commit charge 20.8 of 40.2 GB; free memory 10.6 GB; 13 claude processes; power scheme Balanced.`
 
-The E2E slice took 89.02 s before the change and 92.18 s after it, one run each between condition checks. The fresh contexts cost about 3 s in total.
+The E2E slice took 89.02 s before the change and 92.18 s after it, one run each between condition checks. The after run took 3.16 s longer. One run each does not show what caused the difference.
 
 ## Decision
 
