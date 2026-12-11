@@ -1,2 +1,3 @@
 - Task 1: done at a9444d5. Tests: `dotnet --version` from the worktree root prints 10.0.405. Deferrals: none.
 - Task 2: done at ccd8ea0. Tests: host trace on the local publish reads runtime 10.0.16. Deferrals: Step 4 (CI `Installed version is` line) runs after the stage push.
+- Task 3: done at deaf412. Tests: human read `dotnet --list-runtimes` on TEST and PROD, both 10.0.16. Deferrals: none.
