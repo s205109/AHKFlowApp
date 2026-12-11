@@ -38,28 +38,32 @@ public sealed class NoProfileNoticeFlowTests(StackFixtureB fixture) : IAsyncLife
             new CreateHotkeyDto("Left behind", "F16", HotkeyActionKind.Disable, ProfileIds: [work.Id]));
         (await client.DeleteAsync($"/api/v1/profiles/{work.Id}")).EnsureSuccessStatusCode();
 
-        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport))
+        {
+            // Hotstrings. A Text row edits inline, and its promote button opens the dialog with a clone
+            // of the row. So this path also proves that Clone keeps the flag.
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+            ILocator row = page.Locator(".desktop-branch tbody tr", new() { HasTextString = "orphan" });
+            await row.Locator("button.edit").ClickAsync();
+            await page.Locator(".desktop-branch tr.edit-row button.promote-edit").ClickAsync();
 
-        // Hotstrings. A Text row edits inline, and its promote button opens the dialog with a clone
-        // of the row. So this path also proves that Clone keeps the flag.
-        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
-        ILocator row = page.Locator(".desktop-branch tbody tr", new() { HasTextString = "orphan" });
-        await row.Locator("button.edit").ClickAsync();
-        await page.Locator(".desktop-branch tr.edit-row button.promote-edit").ClickAsync();
+            ILocator hotstringNotice = page.Locator(".hotstring-edit-dialog [data-test=\"no-profile-notice\"]");
+            await Assertions.Expect(hotstringNotice).ToContainTextAsync(NoticeStart);
+            await ChooseProfileAsync(page, ".hotstring-edit-dialog", "Home");
+            await Assertions.Expect(hotstringNotice).ToHaveCountAsync(0);
+        }
 
-        ILocator hotstringNotice = page.Locator(".hotstring-edit-dialog [data-test=\"no-profile-notice\"]");
-        await Assertions.Expect(hotstringNotice).ToContainTextAsync(NoticeStart);
-        await ChooseProfileAsync(page, ".hotstring-edit-dialog", "Home");
-        await Assertions.Expect(hotstringNotice).ToHaveCountAsync(0);
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport))
+        {
+            // Hotkeys. A Disable row is not inline editable, so its Edit button opens the dialog.
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotkeys");
+            await page.ClickAsync("button[aria-label=\"Edit Left behind\"]");
 
-        // Hotkeys. A Disable row is not inline editable, so its Edit button opens the dialog.
-        await page.GotoAsync($"{fixture.Spa.BaseUrl}/hotkeys");
-        await page.ClickAsync("button[aria-label=\"Edit Left behind\"]");
-
-        ILocator hotkeyNotice = page.Locator(".hotkey-edit-dialog [data-test=\"no-profile-notice\"]");
-        await Assertions.Expect(hotkeyNotice).ToContainTextAsync(NoticeStart);
-        await page.CheckAsync(".hotkey-edit-dialog input[data-test=\"applies-to-all-checkbox\"]");
-        await Assertions.Expect(hotkeyNotice).ToHaveCountAsync(0);
+            ILocator hotkeyNotice = page.Locator(".hotkey-edit-dialog [data-test=\"no-profile-notice\"]");
+            await Assertions.Expect(hotkeyNotice).ToContainTextAsync(NoticeStart);
+            await page.CheckAsync(".hotkey-edit-dialog input[data-test=\"applies-to-all-checkbox\"]");
+            await Assertions.Expect(hotkeyNotice).ToHaveCountAsync(0);
+        }
     }
 
     private static async Task<TResult> PostAsync<TBody, TResult>(HttpClient client, string path, TBody body)
