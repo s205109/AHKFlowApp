@@ -42,5 +42,5 @@ removed" and "tests cover the new API" cannot.
 ## Notes / dependencies
 
 - Found in the Claude review of pull request #512, round 1, finding 3.
-- Spec: none — not designed yet
-- Plan: none — not planned yet
+- Spec: none — a `moderate` item goes from Pickup to Plan
+- Plan: `docs/superpowers/plans/2026-12-11-sdk-and-runtime-past-december-advisories-plan-230.md`
