@@ -15,3 +15,4 @@ Outside review round 1, finding 1 (required): docker run --rm -v <worktree>/glob
 
 **Recovery task:** Task 4: pin the API Dockerfile build stage to mcr.microsoft.com/dotnet/sdk:10.0.405 and copy global.json before restore (Outside finding 1). Task 5: pin the release-cli.yml test job to ubuntu-24.04, as ci.yml already does (Outside finding 2).
 
+- Task 4: done at 64df6c9. Tests: red: sdk:10.0.400 image with the new global.json exits 155; green: docker build --target publish with sdk:10.0.405 exits 0. Deferrals: none.
