@@ -40,6 +40,13 @@ No commit in this repository broke the step. GitHub changed the runner image beh
 - Both jobs run the E2E project alone, in a step of its own, before every other test project, as `ci.yml` does.
 - `tests/CiBuildTestSteps.Tests.ps1` now finds every job, in every workflow, that runs `dotnet test`. It checks the runner and the step split of each one. It used to read only `build-test` in `ci.yml`, which is why both fixes reached that job only.
 - No run tests the `test` job of `release-cli.yml` before the next `v*` tag. A manual run takes a tag and tests that tag's code, not this branch. Until the next tag, the suite is the only check of that job.
+- Backlog 230 (PR #514, merged 2026-12-13) also pinned the release `test` job to `ubuntu-24.04` and split its E2E step. Its E2E step had no `id:`, and its other test step had no `if:`, so a red E2E step skipped the other tests. This branch merged `main` at `8569f056` and kept its own `release-cli.yml`, which the suite requires. Release CLI run 49127227875 for tag `v0.1.4` ran 230's version on `ubuntu-24.04` and passed. So the release gap described under **Root cause** was already closed on `main` before this item merged.
+
+## Verification (2026-12-13)
+
+- Deploy API run 49143819914, started by hand from this branch at `2656b32c`, environment `test`. `build-test-publish` passed on `Image: ubuntu-24.04`. `E2E tests` passed with `Passed: 98, Failed: 0`, and `Other tests` passed. `migrate-db` failed at `azure/login@v2` with `AADSTS700213`, because no federated credential matches a branch run. `deploy` was skipped, so TEST was not touched.
+- CI run 49145044201 on the pull request, at the merge commit `a785d954`. Every job passed. `build-test` logs `Image: ubuntu-24.04`, and `Test with coverage` ran and passed. That proves the new `if:` of `ci.yml` with the path filter set to true.
+- The Gate ran again on `a785d954` after the merge, and it is green.
 
 ## User story
 
