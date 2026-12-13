@@ -1,2 +1,5 @@
 - Task 1: done at c1476014. Tests: pass. Deferrals: none.
 - Task 2: done at e119ada7. Tests: pass. Deferrals: none.
+- Simplify: nothing to simplify (inline review of the diff on reuse, quality, efficiency and altitude; /simplify not run because it spawns subagents).
+- Verify: tests/CiBuildTestSteps.Tests.ps1 green; it now checks every job that runs dotnet test. CI and branch Deploy API run reads follow the stage push.
+- Document: item 232 root cause, fix and criterion 2 ticked (1 and 3 wait for the merge); testing-workflow.md rule widened; plan steps ticked; follow-up backlog 233 filed.
