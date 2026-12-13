@@ -16,9 +16,9 @@ Outside review round 1, finding 1 (required): docker run --rm -v <worktree>/glob
 **Recovery task:** Task 4: pin the API Dockerfile build stage to mcr.microsoft.com/dotnet/sdk:10.0.405 and copy global.json before restore (Outside finding 1). Task 5: pin the release-cli.yml test job to ubuntu-24.04, as ci.yml already does (Outside finding 2).
 
 - Task 4: done at 64df6c9. Tests: red: sdk:10.0.400 image with the new global.json exits 155; green: docker build --target publish with sdk:10.0.405 exits 0. Deferrals: none.
-- Task 5: done at d3b6b335. Tests: no tag run possible before merge; ci.yml build-test runs the same dotnet test on ubuntu-24.04, green at e686d428 (run 48857435835). Deferrals: none.
+- Task 5: done at d3b6b335. Tests: the release workflow has not run at this revision, because it needs a tag. PR CI ran the same test projects on ubuntu-24.04, with E2E run alone, green at e686d428 (run 48857435835). Deferrals: none.
 - Simplify: nothing to simplify. Two one-line pins, each with a comment.
-- Verify: Dockerfile: red sdk:10.0.400 exit 155, green docker build --target publish exit 0. release-cli.yml: workflow config, no tag run before merge; same tests green on ubuntu-24.04 in CI. Verdict: pass.
+- Verify: Dockerfile: red sdk:10.0.400 exit 155, green docker build --target publish exit 0. release-cli.yml: workflow config; the release workflow has not run at this revision. PR CI passed on ubuntu-24.04 with E2E run alone. Verdict: pass.
 - Document: boxes stay ticked. The Dockerfile comment says to raise its tag with global.json. Nothing else to document.
 
 ## Failure edge to 4-execute (2026-12-13)
@@ -31,3 +31,7 @@ Outside review round 2, finding 1 (required, concurrency): release-cli.yml:66 ru
 
 **Recovery task:** Task 6: split the release-cli.yml test step into E2E first, then the other projects with E2E filtered out, as ci.yml does (Outside round 2, finding 1).
 
+- Task 6: done at efe49b7. Tests: release-cli.yml parses; the test job now runs E2E alone, then the rest with the same filter ci.yml uses. The release workflow has not run at this revision. Deferrals: none.
+- Simplify: nothing to simplify. One step split in two, copied from ci.yml.
+- Verify: workflow config only. YAML parse prints the two dotnet test commands; ci.yml runs the same two commands green on ubuntu-24.04. Verdict: pass.
+- Document: boxes stay ticked. Task 5 record corrected (Outside round 2, finding 2). Nothing else to document.
