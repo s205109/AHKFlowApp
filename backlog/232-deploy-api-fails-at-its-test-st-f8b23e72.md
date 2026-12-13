@@ -14,7 +14,7 @@ Every Deploy API run on a push to `main` has failed since 2026-11-12. The `dotne
 
 ## Evidence
 
-- The test step runs every test project, the E2E project included: (`.github/workflows/deploy-api.yml:40`, "run: dotnet test --configuration Release --no-build").
+- The test step runs every test project, the E2E project included: (`.github/workflows/deploy-api.yml:40`, "run: dotnet test --configuration Release --no-build"). <!-- citation-check:ignore old code, Task 2 replaced it -->
 - Run 48785115811 (2026-12-11, `main` at `792c67a5`): the E2E tests fail with `System.InvalidOperationException : Playwright browser installation failed (exit 1).` The other test projects pass, for example `Passed! - Failed: 0, Passed: 44` for `AHKFlowApp.Domain.Tests.dll`.
 - Last successful run: 42252335138 on 2026-11-06, at `b1bf271c`. First failing run: 43321503749 on 2026-11-12, at `ba020699`. Every push run after it failed. Command: `gh run list --repo s205109/AHKFlowApp --workflow deploy-api.yml --limit 40`.
 - `ci.yml` runs the E2E project on its own, before the other test projects. The root cause is under **Root cause** below.

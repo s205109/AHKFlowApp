@@ -38,7 +38,17 @@ jobs:
         with: { global-json-file: global.json }
       - run: dotnet restore
       - run: dotnet build --configuration Release --no-restore
-      - run: dotnet test --configuration Release --no-build
+      # The E2E project runs alone, before every other test project, as in ci.yml. With one
+      # dotnet test call, Ryuk removed another project's SQL container while an E2E page booted,
+      # and Chromium failed with net::ERR_NETWORK_CHANGED. Backlog 156 and backlog 232.
+      - name: E2E tests
+        id: e2e_tests
+        run: dotnet test tests/AHKFlowApp.E2E.Tests/AHKFlowApp.E2E.Tests.csproj --configuration Release --no-build
+      # Runs when the E2E step failed too, so a red run still reports every other test.
+      # Publish API has no if:, so it runs only when both test steps passed.
+      - name: Other tests
+        if: ${{ !cancelled() && (steps.e2e_tests.outcome == 'success' || steps.e2e_tests.outcome == 'failure') }}
+        run: dotnet test --configuration Release --no-build --filter "FullyQualifiedName!~AHKFlowApp.E2E.Tests."
       - name: Publish API
         run: dotnet publish src/Backend/AHKFlowApp.API --configuration Release --no-build --output publish
       - name: Create deploy package
