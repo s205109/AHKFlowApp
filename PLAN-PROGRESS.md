@@ -1,1 +1,2 @@
 - Task 1: done at c1476014. Tests: pass. Deferrals: none.
+- Task 2: done at e119ada7. Tests: pass. Deferrals: none.
