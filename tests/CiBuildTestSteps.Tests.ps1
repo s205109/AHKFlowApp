@@ -112,7 +112,7 @@ function Split-CommandWord {
     return @([regex]::Matches($Command, '(?:[^\s"]+|"[^"]*")+') | ForEach-Object { $_.Value })
 }
 
-# The build-test steps whose run: command calls dotnet test. A step name or a comment that mentions
+# The steps of one job whose run: command calls dotnet test. A step name or a comment that mentions
 # dotnet test does not make a test step; only the command does.
 #
 # Arguments are the words after 'dotnet test'. Project is the first of them when it is not an
@@ -122,9 +122,9 @@ function Split-CommandWord {
 # SingleCommand is true when the run: value is one shell command: no line break reaches the shell,
 # and no ;, & or | stands outside quotes.
 function Get-DotnetTestStep {
-    param([AllowEmptyString()][string] $CiText)
+    param([AllowEmptyString()][string] $WorkflowText, [string] $Job)
 
-    $steps = @(Get-JobStep -Text (Remove-CommentLine -Text $CiText) -Job 'build-test')
+    $steps = @(Get-JobStep -Text (Remove-CommentLine -Text $WorkflowText) -Job $Job)
     $testSteps = @()
     for ($i = 0; $i -lt $steps.Count; $i++) {
         $run = Get-StepValue -StepText $steps[$i] -Key 'run'
@@ -175,12 +175,72 @@ function Get-DotnetTestStep {
     return @($testSteps)
 }
 
+# The names of the jobs below the top-level jobs: line, in file order. A job is a key at the
+# two-space indent. A comment at the start of a line would end the jobs: block, so drop them first.
+function Get-WorkflowJobName {
+    param([AllowEmptyString()][string] $WorkflowText)
+
+    $names = @()
+    $inJobs = $false
+    foreach ($line in ((Remove-CommentLine -Text $WorkflowText) -split "`n")) {
+        if ($line -match '^\S') { $inJobs = $line -match '^jobs:\s*$'; continue }
+        if (-not $inJobs) { continue }
+        $match = [regex]::Match($line, '^  [''"]?(?<name>[A-Za-z0-9_-]+)[''"]?:\s*$')
+        if ($match.Success) { $names += $match.Groups['name'].Value }
+    }
+    return @($names)
+}
+
+# The runs-on: value of one job, at the four-space indent, or $null when the job has none.
+function Get-JobRunner {
+    param([AllowEmptyString()][string] $WorkflowText, [string] $Job)
+
+    $inJobs = $false
+    $inJob = $false
+    foreach ($line in ((Remove-CommentLine -Text $WorkflowText) -split "`n")) {
+        if ($line -match '^\S') { $inJobs = $line -match '^jobs:\s*$'; $inJob = $false; continue }
+        if (-not $inJobs) { continue }
+        if ($line -match '^  [''"]?[A-Za-z0-9_-]+[''"]?:\s*$') {
+            $inJob = $line -match ('^  [''"]?' + [regex]::Escape($Job) + '[''"]?:\s*$')
+            continue
+        }
+        if (-not $inJob) { continue }
+        $match = [regex]::Match($line, '^    runs-on:\s*(?<runner>\S.*?)\s*$')
+        if ($match.Success) { return $match.Groups['runner'].Value }
+    }
+    return $null
+}
+
+# Every job that runs dotnet test, whatever the step passes to it. A step can name the E2E tests in
+# many forms: the .csproj, its folder, the solution, or no argument at all. A rule that looks for
+# one of those forms misses the others, and a missed job is the fault backlog 232 fixed. So every
+# such job counts. A job that runs only other test projects, with the E2E tests excluded, would
+# need a narrower rule here.
+function Get-TestJobName {
+    param([AllowEmptyString()][string] $WorkflowText)
+
+    return @(Get-WorkflowJobName -WorkflowText $WorkflowText | Where-Object {
+            @(Get-DotnetTestStep -WorkflowText $WorkflowText -Job $_).Count -gt 0
+        })
+}
+
+# One problem when the job runs on another runner than the build-test job in ci.yml, else none.
+function Get-RunnerProblem {
+    param([AllowEmptyString()][string] $WorkflowText, [string] $Job, [string] $Expected)
+
+    $runner = Get-JobRunner -WorkflowText $WorkflowText -Job $Job
+    if ($runner -cne $Expected) {
+        return @("The $Job job runs the E2E tests, so it must run on the same runner as the build-test job in ci.yml. Expected: $Expected. Found: $runner")
+    }
+    return @()
+}
+
 # Every problem the dotnet test steps have, one line of text each. No problems means they are right.
 function Get-TestStepProblem {
     param([AllowEmptyString()][string] $CiText)
 
     $problems = @()
-    $testSteps = @(Get-DotnetTestStep -CiText $CiText)
+    $testSteps = @(Get-DotnetTestStep -WorkflowText $CiText -Job 'build-test')
 
     foreach ($step in $testSteps) {
         if ($step.Command.Contains('LogFileName=')) {
@@ -259,12 +319,52 @@ foreach ($problem in @(Get-TestStepProblem -CiText $ciText)) {
     Assert-True $false $problem
 }
 
+# --- Every job, in every workflow, that runs dotnet test ---
+
+# Two empty reads would compare equal, and every runner check would then pass with nothing checked.
+$ciRunner = Get-JobRunner -WorkflowText $ciText -Job 'build-test'
+Assert-True (-not [string]::IsNullOrWhiteSpace($ciRunner)) 'The build-test job in ci.yml must have a runs-on: value. The runner check compares every job that runs dotnet test with it.'
+
+$testJobs = @()
+foreach ($workflow in @(Get-ChildItem -LiteralPath (Join-Path $repoRoot '.github/workflows') -Filter '*.yml' | Sort-Object Name)) {
+    $workflowText = [System.IO.File]::ReadAllText($workflow.FullName)
+    foreach ($job in @(Get-TestJobName -WorkflowText $workflowText)) {
+        $testJobs += "$($workflow.Name):$job"
+        foreach ($problem in @(Get-RunnerProblem -WorkflowText $workflowText -Job $job -Expected $ciRunner)) {
+            Assert-True $false "$($workflow.Name): $problem"
+        }
+    }
+}
+
+# Discovery that finds nothing would leave every check above with nothing to check.
+foreach ($known in @('ci.yml:build-test', 'deploy-api.yml:build-test-publish', 'release-cli.yml:test')) {
+    Assert-True ($testJobs -ccontains $known) "The suite must find the job $known, which runs dotnet test. Found: $($testJobs -join ', ')"
+}
+
 # The cases below mutate the real file by exact text, so they only make sense once it is right.
 if ($failures.Count -gt 0) {
     foreach ($failure in $failures) { Write-Host ''; Write-Host $failure -ForegroundColor Red }
     Write-Host ''
     throw "CiBuildTestSteps tests failed with $($failures.Count) problem(s)."
 }
+
+# --- A test job on another runner goes red ---
+
+# The runner check does nothing different per job, so one synthetic job proves it can go red. Its
+# step passes no argument: discovery reads only whether a step calls dotnet test. If the build-test
+# job in ci.yml ever moves to ubuntu-latest, give this job another runner.
+$smoke = @(
+    'jobs:'
+    '  smoke:'
+    '    runs-on: ubuntu-latest'
+    '    steps:'
+    '      - run: dotnet test --no-build'
+) -join "`n"
+$smokeJobs = @(Get-TestJobName -WorkflowText $smoke)
+Assert-True (($smokeJobs.Count -eq 1) -and ($smokeJobs[0] -ceq 'smoke')) "A synthetic workflow must yield exactly the test job smoke. Got: $($smokeJobs -join ', ')"
+$smokeProblems = @(Get-RunnerProblem -WorkflowText $smoke -Job 'smoke' -Expected $ciRunner)
+$smokeHit = @($smokeProblems | Where-Object { $_.Contains('must run on the same runner as the build-test job in ci.yml') })
+Assert-True ($smokeHit.Count -gt 0) "A test job on ubuntu-latest must report a runner problem. Got: $($smokeProblems -join ' | ')"
 
 # --- Each assertion can go red ---
 
