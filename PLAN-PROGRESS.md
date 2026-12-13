@@ -20,3 +20,14 @@ Outside review round 1, finding 1 (required): docker run --rm -v <worktree>/glob
 - Simplify: nothing to simplify. Two one-line pins, each with a comment.
 - Verify: Dockerfile: red sdk:10.0.400 exit 155, green docker build --target publish exit 0. release-cli.yml: workflow config, no tag run before merge; same tests green on ubuntu-24.04 in CI. Verdict: pass.
 - Document: boxes stay ticked. The Dockerfile comment says to raise its tag with global.json. Nothing else to document.
+
+## Failure edge to 4-execute (2026-12-13)
+
+**Red evidence:**
+
+```
+Outside review round 2, finding 1 (required, concurrency): release-cli.yml:66 runs every test project in one 'dotnet test --configuration Release --no-build'. ci.yml:74-77 records the race this causes (backlog 156): Ryuk removes another project's SQL container, the runner's network changes, and an E2E page that is booting fails its downloads. ci.yml runs the E2E project alone for that reason. The package job needs the test job, so the race can stop a v0.1.4 release.
+```
+
+**Recovery task:** Task 6: split the release-cli.yml test step into E2E first, then the other projects with E2E filtered out, as ci.yml does (Outside round 2, finding 1).
+
