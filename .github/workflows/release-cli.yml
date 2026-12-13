@@ -45,7 +45,9 @@ jobs:
 
   test:
     needs: validate
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest became Ubuntu 26.04, and Playwright does not support chromium there.
+    # ci.yml pins its build-test job for the same reason.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,8 +62,17 @@ jobs:
         run: dotnet restore
       - name: Build
         run: dotnet build --configuration Release --no-restore
+      # The E2E project runs alone, before every other test project, as in ci.yml. With one
+      # dotnet test call, another project's SQL container cleanup changed the runner's network
+      # while an E2E page booted, and Chromium failed its downloads. Backlog 156.
+      - name: E2E tests
+        run: >
+          dotnet test tests/AHKFlowApp.E2E.Tests/AHKFlowApp.E2E.Tests.csproj
+          --configuration Release --no-build --verbosity normal
       - name: Test
-        run: dotnet test --configuration Release --no-build --verbosity normal
+        run: >
+          dotnet test --configuration Release --no-build --verbosity normal
+          --filter "FullyQualifiedName!~AHKFlowApp.E2E.Tests."
 
   package:
     needs: [validate, test]
