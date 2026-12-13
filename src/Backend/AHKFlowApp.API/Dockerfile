@@ -10,12 +10,15 @@ RUN mkdir -p /app/AppData/Logs && chown -R app:app /app/AppData
 USER app
 
 # build — restore + copy sources
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Pinned to the SDK that global.json names. A floating 10.0 tag can stay cached locally at an
+# older SDK, and global.json then refuses it. Raise this tag together with global.json.
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
-# Copy solution-level files first for layer caching
-COPY ["Directory.Build.props", "Directory.Packages.props", "./"]
+# Copy solution-level files first for layer caching. global.json comes first, so restore and
+# publish use the same SDK.
+COPY ["global.json", "Directory.Build.props", "Directory.Packages.props", "./"]
 
 # Copy csproj files only — restore layer caches until a csproj changes
 COPY ["src/Backend/AHKFlowApp.API/AHKFlowApp.API.csproj", "src/Backend/AHKFlowApp.API/"]
