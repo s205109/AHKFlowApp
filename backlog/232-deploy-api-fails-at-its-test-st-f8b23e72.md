@@ -67,4 +67,4 @@ removed" and "tests cover the new API" cannot.
 - Found in the planning of backlog 230, on 2026-12-11.
 - Follow-up: backlog 233 upgrades `Microsoft.Playwright` to 1.61.0 or later, then moves the three pinned jobs back to `ubuntu-latest`. It is filed on the branch `fix/wt-upgrade-playwright-and-unpin-th-73e0902d`.
 - Spec: none — not designed yet
-- Plan: docs/superpowers/plans/2026-12-13-run-e2e-jobs-on-ubuntu-24-04-plan-232.md
+- Plan: `docs/superpowers/plans/2026-12-13-run-e2e-jobs-on-ubuntu-24-04-plan-232.md`
