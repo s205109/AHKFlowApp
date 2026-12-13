@@ -17,7 +17,7 @@ Three workflow jobs run the E2E tests on `ubuntu-24.04`, because Playwright 1.59
 - Backlog 232 pinned two jobs to `ubuntu-24.04`: `build-test-publish` in `deploy-api.yml` and `test` in `release-cli.yml`. Commit 8f666842 had already pinned `build-test` in `ci.yml`.
 - The v1.61.0 release note of Playwright reads "Playwright now supports Ubuntu 26.04." Command: `gh api repos/microsoft/playwright/releases/tags/v1.61.0`.
 - After backlog 232 merges, `tests/CiBuildTestSteps.Tests.ps1` holds no runner label. It compares every job that runs `dotnet test` with the `runs-on:` of `build-test` in `ci.yml`. So change `ci.yml` first, and the suite fails until the other two jobs match.
-- The suite's synthetic `smoke` case uses `runs-on: ubuntu-latest` to prove the runner check can go red. Once `ci.yml` moves to `ubuntu-latest`, give that case another runner. A comment on the case says so.
+- The suite's synthetic `smoke` case uses `runs-on: ubuntu-latest` to prove the runner check can go red. Once `ci.yml` moves to `ubuntu-latest`, give that case another runner. A comment on the case says so. The Claude reviewer of PR #515 (review 6321507646, finding 3) suggested a label built from the real one, such as `"    runs-on: $ciRunner-other"`. That label always differs from the runner of `build-test`, so the case never needs this change again.
 
 ## User story
 
