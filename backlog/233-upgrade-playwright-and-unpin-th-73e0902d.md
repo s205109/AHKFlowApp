@@ -29,9 +29,9 @@ Write each criterion as state a reader can observe in the repository, not as a c
 "The handler returns `Result.NotFound()` for a missing id" can be checked. "The old check is
 removed" and "tests cover the new API" cannot.
 
-- [ ] `Directory.Packages.props` pins `Microsoft.Playwright` at 1.61.0 or later.
-- [ ] The `build-test` job of `ci.yml`, the `build-test-publish` job of `deploy-api.yml` and the `test` job of `release-cli.yml` run on `ubuntu-latest`.
-- [ ] A CI run of the pull request logs `Image: ubuntu-26.04` for `build-test` and passes the E2E project.
+- [x] `Directory.Packages.props` pins `Microsoft.Playwright` at 1.61.0 or later. It pins 1.66.1.
+- [x] The `build-test` job of `ci.yml`, the `build-test-publish` job of `deploy-api.yml` and the `test` job of `release-cli.yml` run on `ubuntu-latest`.
+- [ ] A CI run of the pull request logs `Image: ubuntu-26.04` for `build-test` and passes the E2E project. Read after the stage push, from the pull request's CI run.
 
 ## Out of scope
 
