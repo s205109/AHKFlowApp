@@ -20,7 +20,7 @@ The Claude reviewer raised both gaps on PR #515 (backlog 232), round 1, review 6
 - A job key must stand alone on its line, at the two-space indent: (`tests/CiBuildTestSteps.Tests.ps1:194`, "(?<name>[A-Za-z0-9_-]+)"). The suite drops only whole-line comments, so a key with a comment after it, as in `  build: # deploy`, is not a job.
 - A step must start with `- ` at the six-space indent: (`tests/CiBuildTestSteps.Tests.ps1:66`, "if ($line -match '^      - ') {"). YAML also allows the steps at the same indent as `steps:`. A job written that way has no steps for the suite, so it is not a test job.
 - The reviewer ran the suite's own functions on both layouts. Each returned no job, so the suite passed.
-- Two texts claim more than the suite does. The suite's header says (`tests/CiBuildTestSteps.Tests.ps1:9`, "So the suite now finds every job that runs dotnet test"). The testing guide says (`docs/development/testing-workflow.md:312`, "finds every such job in"). Both are true for the three jobs that exist today.
+- Two texts claim more than the suite does. The suite's header says (`tests/CiBuildTestSteps.Tests.ps1:9`, "suite now finds every job that runs dotnet test"). The testing guide says (`docs/development/testing-workflow.md:312`, "finds every such job in"). Both are true for the three jobs that exist today.
 
 ## User story
 
