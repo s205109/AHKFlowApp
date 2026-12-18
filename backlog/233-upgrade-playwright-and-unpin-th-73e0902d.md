@@ -31,7 +31,7 @@ removed" and "tests cover the new API" cannot.
 
 - [x] `Directory.Packages.props` pins `Microsoft.Playwright` at 1.61.0 or later. It pins 1.66.1.
 - [x] The `build-test` job of `ci.yml`, the `build-test-publish` job of `deploy-api.yml` and the `test` job of `release-cli.yml` run on `ubuntu-latest`.
-- [ ] A CI run of the pull request logs `Image: ubuntu-26.04` for `build-test` and passes the E2E project. Read after the stage push, from the pull request's CI run.
+- [x] A CI run of the pull request logs `Image: ubuntu-26.04` for `build-test` and passes the E2E project. Commit 83a97432, run 50405983544, job 155520200708: `Total tests: 98`, `Test Run Successful.`
 
 ## Out of scope
 
@@ -40,6 +40,6 @@ removed" and "tests cover the new API" cannot.
 ## Notes / dependencies
 
 - Filed from backlog 232, on 2026-12-13. Start it after backlog 232 merges, with `-BaseRef` on its branch if 232 is still open.
-- Not proved yet: that Playwright 1.61.0 installs Chromium on the Ubuntu 26.04 runner without extra system packages.
+- Proved by run 50405983544: Playwright 1.66.1 installs and starts Chromium on the Ubuntu 26.04 runner without extra system packages. All 98 E2E tests passed there.
 - Spec: none — not designed yet
 - Plan: `docs/superpowers/plans/2026-12-18-upgrade-playwright-unpin-e2e-runners-plan-233.md`
