@@ -42,4 +42,4 @@ removed" and "tests cover the new API" cannot.
 - Filed from backlog 232, on 2026-12-13. Start it after backlog 232 merges, with `-BaseRef` on its branch if 232 is still open.
 - Not proved yet: that Playwright 1.61.0 installs Chromium on the Ubuntu 26.04 runner without extra system packages.
 - Spec: none — not designed yet
-- Plan: none — not planned yet
+- Plan: `docs/superpowers/plans/2026-12-18-upgrade-playwright-unpin-e2e-runners-plan-233.md`
