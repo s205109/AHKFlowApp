@@ -30,8 +30,14 @@ Write each criterion as state a reader can observe in the repository, not as a c
 "The handler returns `Result.NotFound()` for a missing id" can be checked. "The old check is
 removed" and "tests cover the new API" cannot.
 
-- [ ] The newest Deploy API run on a push to `main` passes all three jobs: `build-test-publish`, `migrate-db` and `deploy`.
-- [ ] The API's `/health` on TEST answers after that deploy.
+- [x] The newest Deploy API run on a push to `main` passes all three jobs: `build-test-publish`, `migrate-db` and `deploy`.
+- [x] The API's `/health` on TEST answers after that deploy.
+
+## Verification (2026-12-18)
+
+- PR #515 merged at `edd0a7a0`. Deploy API run 50362181203 on that push passed all three jobs.
+- `build-test-publish` ran on `ubuntu-24.04`. `E2E tests` passed 98 of 98, and `Other tests` passed with 0 failed.
+- The `Health check` step of the `deploy` job passed, so the TEST `/health` URL answered.
 
 ## Out of scope
 
