@@ -58,11 +58,9 @@ Write each criterion as state a reader can observe in the repository, not as a c
 "The handler returns `Result.NotFound()` for a missing id" can be checked. "The old check is
 removed" and "tests cover the new API" cannot.
 
-- [ ] The newest Deploy API run on a push to `main` passes all three jobs: `build-test-publish`, `migrate-db` and `deploy`.
-  Not ticked: Observable only after the merge. The merge commit starts a Deploy API run on `main` by itself.
 - [x] This item names the change that made the test step fail, with the run or commit that shows it.
-- [ ] The API's `/health` on TEST answers after that deploy.
-  Not ticked: Observable only after the merge. The merge commit starts a Deploy API run on `main` by itself.
+
+Two criteria moved to backlog 235 on 2026-12-18: the newest Deploy API run on a push to `main` passes all three jobs, and `/health` on TEST answers after that deploy. Both are observable only after the merge, and `scripts/take-stage-transition.ps1` refuses Ship while any box is unticked.
 
 ## Out of scope
 
@@ -73,5 +71,6 @@ removed" and "tests cover the new API" cannot.
 
 - Found in the planning of backlog 230, on 2026-12-11.
 - Follow-up: backlog 233 upgrades `Microsoft.Playwright` to 1.61.0 or later, then moves the three pinned jobs back to `ubuntu-latest`. It is filed on the branch `fix/wt-upgrade-playwright-and-unpin-th-73e0902d`.
+- Follow-up: backlog 235 reads the first Deploy API run on `main` after this merge, and ticks the two criteria moved there. It is filed on the branch `fix/wt-confirm-deploy-api-on-main-afte-69736849`.
 - Spec: none — not designed yet
 - Plan: `docs/superpowers/plans/2026-12-13-run-e2e-jobs-on-ubuntu-24-04-plan-232.md`
