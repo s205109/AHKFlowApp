@@ -1,10 +1,12 @@
 #Requires -Version 7.0
 
-# Pins the dotnet test steps of the build-test job in .github/workflows/ci.yml. It reads text with
-# regular expressions, the same way tests/ShippingPrClosesItemWorkflow.Tests.ps1 does, because
-# PowerShell ships no YAML parser.
+# Pins the dotnet test steps, and the runner, of every job in every workflow under .github/workflows
+# that runs dotnet test. It reads text with regular expressions, the same way
+# tests/ShippingPrClosesItemWorkflow.Tests.ps1 does, because PowerShell ships no YAML parser.
 #
-# Backlog 156 found two faults, and this suite pins both fixes.
+# Backlog 156 found two faults, and this suite pins both fixes. Backlog 232 found that both fixes
+# had reached the build-test job in ci.yml only, because this suite read only that job. So the
+# suite now finds every job that runs dotnet test, and checks each one.
 #
 # One result file name. The step named every result file test-results.trx. All eight test projects
 # wrote that one name, each overwrote the one before, and Publish test results read a single file.
@@ -14,6 +16,10 @@
 # exited. The removal changed the runner's network. Chromium then failed the downloads of an E2E
 # page that was booting at that moment, with net::ERR_NETWORK_CHANGED. So the E2E project now runs
 # in a step of its own, before the other test projects.
+#
+# The runner. ubuntu-latest became Ubuntu 26.04, where Playwright 1.59.0 cannot install Chromium.
+# Every job that runs dotnet test runs the E2E tests, so each one must run on the runner of the
+# build-test job in ci.yml. The suite holds no runner label of its own.
 #
 # Run it by hand with:  pwsh ./tests/CiBuildTestSteps.Tests.ps1
 
@@ -112,7 +118,7 @@ function Split-CommandWord {
     return @([regex]::Matches($Command, '(?:[^\s"]+|"[^"]*")+') | ForEach-Object { $_.Value })
 }
 
-# The build-test steps whose run: command calls dotnet test. A step name or a comment that mentions
+# The steps of one job whose run: command calls dotnet test. A step name or a comment that mentions
 # dotnet test does not make a test step; only the command does.
 #
 # Arguments are the words after 'dotnet test'. Project is the first of them when it is not an
@@ -122,9 +128,9 @@ function Split-CommandWord {
 # SingleCommand is true when the run: value is one shell command: no line break reaches the shell,
 # and no ;, & or | stands outside quotes.
 function Get-DotnetTestStep {
-    param([AllowEmptyString()][string] $CiText)
+    param([AllowEmptyString()][string] $WorkflowText, [string] $Job)
 
-    $steps = @(Get-JobStep -Text (Remove-CommentLine -Text $CiText) -Job 'build-test')
+    $steps = @(Get-JobStep -Text (Remove-CommentLine -Text $WorkflowText) -Job $Job)
     $testSteps = @()
     for ($i = 0; $i -lt $steps.Count; $i++) {
         $run = Get-StepValue -StepText $steps[$i] -Key 'run'
@@ -175,28 +181,88 @@ function Get-DotnetTestStep {
     return @($testSteps)
 }
 
+# The names of the jobs below the top-level jobs: line, in file order. A job is a key at the
+# two-space indent. A comment at the start of a line would end the jobs: block, so drop them first.
+function Get-WorkflowJobName {
+    param([AllowEmptyString()][string] $WorkflowText)
+
+    $names = @()
+    $inJobs = $false
+    foreach ($line in ((Remove-CommentLine -Text $WorkflowText) -split "`n")) {
+        if ($line -match '^\S') { $inJobs = $line -match '^jobs:\s*$'; continue }
+        if (-not $inJobs) { continue }
+        $match = [regex]::Match($line, '^  [''"]?(?<name>[A-Za-z0-9_-]+)[''"]?:\s*$')
+        if ($match.Success) { $names += $match.Groups['name'].Value }
+    }
+    return @($names)
+}
+
+# The runs-on: value of one job, at the four-space indent, or $null when the job has none.
+function Get-JobRunner {
+    param([AllowEmptyString()][string] $WorkflowText, [string] $Job)
+
+    $inJobs = $false
+    $inJob = $false
+    foreach ($line in ((Remove-CommentLine -Text $WorkflowText) -split "`n")) {
+        if ($line -match '^\S') { $inJobs = $line -match '^jobs:\s*$'; $inJob = $false; continue }
+        if (-not $inJobs) { continue }
+        if ($line -match '^  [''"]?[A-Za-z0-9_-]+[''"]?:\s*$') {
+            $inJob = $line -match ('^  [''"]?' + [regex]::Escape($Job) + '[''"]?:\s*$')
+            continue
+        }
+        if (-not $inJob) { continue }
+        $match = [regex]::Match($line, '^    runs-on:\s*(?<runner>\S.*?)\s*$')
+        if ($match.Success) { return $match.Groups['runner'].Value }
+    }
+    return $null
+}
+
+# Every job that runs dotnet test, whatever the step passes to it. A step can name the E2E tests in
+# many forms: the .csproj, its folder, the solution, or no argument at all. A rule that looks for
+# one of those forms misses the others, and a missed job is the fault backlog 232 fixed. So every
+# such job counts. A job that runs only other test projects, with the E2E tests excluded, would
+# need a narrower rule here.
+function Get-TestJobName {
+    param([AllowEmptyString()][string] $WorkflowText)
+
+    return @(Get-WorkflowJobName -WorkflowText $WorkflowText | Where-Object {
+            @(Get-DotnetTestStep -WorkflowText $WorkflowText -Job $_).Count -gt 0
+        })
+}
+
+# One problem when the job runs on another runner than the build-test job in ci.yml, else none.
+function Get-RunnerProblem {
+    param([AllowEmptyString()][string] $WorkflowText, [string] $Job, [string] $Expected)
+
+    $runner = Get-JobRunner -WorkflowText $WorkflowText -Job $Job
+    if ($runner -cne $Expected) {
+        return @("The $Job job runs the E2E tests, so it must run on the same runner as the build-test job in ci.yml. Expected: $Expected. Found: $runner")
+    }
+    return @()
+}
+
 # Every problem the dotnet test steps have, one line of text each. No problems means they are right.
 function Get-TestStepProblem {
-    param([AllowEmptyString()][string] $CiText)
+    param([AllowEmptyString()][string] $WorkflowText, [string] $Job)
 
     $problems = @()
-    $testSteps = @(Get-DotnetTestStep -CiText $CiText)
+    $testSteps = @(Get-DotnetTestStep -WorkflowText $WorkflowText -Job $Job)
 
     foreach ($step in $testSteps) {
         if ($step.Command.Contains('LogFileName=')) {
-            $problems += 'A dotnet test step must not set LogFileName. Every test project then writes that one file, and each overwrites the one before. Pass --logger trx and let VSTest name each file.'
+            $problems += "The $Job job: " + 'A dotnet test step must not set LogFileName. Every test project then writes that one file, and each overwrites the one before. Pass --logger trx and let VSTest name each file.'
         }
 
         # The checks below read one dotnet test call. A second command in the same step would run
         # unchecked, and a second dotnet test with no filter runs the E2E tests beside the Docker
         # projects again.
         if (-not $step.SingleCommand) {
-            $problems += 'Every dotnet test step must run exactly one command: one dotnet test call, with no second line and no ;, & or | outside quotes. A second command runs without these checks.'
+            $problems += "The $Job job: " + 'Every dotnet test step must run exactly one command: one dotnet test call, with no second line and no ;, & or | outside quotes. A second command runs without these checks.'
         }
     }
 
     if ($testSteps.Count -lt 2) {
-        $problems += 'The build-test job must run dotnet test in two steps: the E2E project alone, then every other test project.'
+        $problems += "The $Job job must run dotnet test in two steps: the E2E project alone, then every other test project."
         return @($problems)
     }
 
@@ -204,18 +270,18 @@ function Get-TestStepProblem {
     # the command runs the whole solution.
     $e2eSteps = @($testSteps | Where-Object { $_.Arguments -ccontains $E2EProject })
     if ($e2eSteps.Count -ne 1) {
-        $problems += "Exactly one dotnet test step must pass $E2EProject as an argument. Found $($e2eSteps.Count)."
+        $problems += "The $Job job: Exactly one dotnet test step must pass $E2EProject as an argument. Found $($e2eSteps.Count)."
         return @($problems)
     }
     $e2e = $e2eSteps[0]
 
     if ($e2e.Project -cne $E2EProject) {
-        $problems += "The E2E step must pass $E2EProject as the first argument of dotnet test, so dotnet test runs that project and no other."
+        $problems += "The $Job job: The E2E step must pass $E2EProject as the first argument of dotnet test, so dotnet test runs that project and no other."
     }
 
     $e2eId = [regex]::Match($e2e.Text, '(?m)^\s+id:\s*(?<id>[A-Za-z0-9_-]+)\s*$')
     if (-not $e2eId.Success) {
-        $problems += 'The E2E step must carry an id:, so the steps after it can read its outcome.'
+        $problems += "The $Job job: " + 'The E2E step must carry an id:, so the steps after it can read its outcome.'
     }
 
     foreach ($other in @($testSteps | Where-Object { $_.Index -ne $e2e.Index })) {
@@ -223,13 +289,13 @@ function Get-TestStepProblem {
         # FullyQualifiedName!~AHKFlowApp.E2E.Tests.|FullyQualifiedName~AHKFlowApp.E2E.Tests. still
         # holds the exclusion, and runs every E2E test.
         if ($other.Filters.Count -ne 1 -or $other.Filters[0] -cne $E2EExclusion) {
-            $problems += "Every other dotnet test step must pass exactly one filter, --filter `"$E2EExclusion`". Any other filter can run the E2E tests again, beside the projects that remove Docker containers. Found: $($other.Filters -join ' ; ')"
+            $problems += "The $Job job: Every other dotnet test step must pass exactly one filter, --filter `"$E2EExclusion`". Any other filter can run the E2E tests again, beside the projects that remove Docker containers. Found: $($other.Filters -join ' ; ')"
         }
 
         # First, not last. Ryuk removes a finished project's containers 10 seconds after that
         # project exits. With E2E last, those removals land while the E2E step starts its boots.
         if ($other.Index -lt $e2e.Index) {
-            $problems += 'The E2E step must run before every other dotnet test step. Ryuk removes the containers of the other projects after they exit.'
+            $problems += "The $Job job: " + 'The E2E step must run before every other dotnet test step. Ryuk removes the containers of the other projects after they exit.'
         }
 
         # The whole expression, compared exactly. The expression language has many ways to say
@@ -237,12 +303,12 @@ function Get-TestStepProblem {
         # !cancelled() replaces the implicit success(): without a status function, a failed E2E
         # step skips this step. always() would also run it on a cancelled run. The two outcomes
         # run it after E2E passed or failed, and skip it when E2E was skipped, as after a failed
-        # build.
+        # build or when the path filter in ci.yml found no code change.
         if ($e2eId.Success) {
             $id = $e2eId.Groups['id'].Value
-            $expected = "!cancelled() && steps.filter.outputs.code == 'true' && (steps.$id.outcome == 'success' || steps.$id.outcome == 'failure')"
+            $expected = "!cancelled() && (steps.$id.outcome == 'success' || steps.$id.outcome == 'failure')"
             if ($other.Condition -cne $expected) {
-                $problems += "Every other dotnet test step must run after the E2E step passed or failed, and only then. Its if: must be `${{ $expected }}. Found: $($other.Condition)"
+                $problems += "The $Job job: Every other dotnet test step must run after the E2E step passed or failed, and only then. Its if: must be `${{ $expected }}. Found: $($other.Condition)"
             }
         }
     }
@@ -253,10 +319,29 @@ function Get-TestStepProblem {
 $ciPath = Join-Path $repoRoot '.github/workflows/ci.yml'
 $ciText = [System.IO.File]::ReadAllText($ciPath)
 
-# --- The real file ---
+# --- Every job, in every workflow, that runs dotnet test ---
 
-foreach ($problem in @(Get-TestStepProblem -CiText $ciText)) {
-    Assert-True $false $problem
+# Two empty reads would compare equal, and every runner check would then pass with nothing checked.
+$ciRunner = Get-JobRunner -WorkflowText $ciText -Job 'build-test'
+Assert-True (-not [string]::IsNullOrWhiteSpace($ciRunner)) 'The build-test job in ci.yml must have a runs-on: value. The runner check compares every job that runs dotnet test with it.'
+
+$testJobs = @()
+foreach ($workflow in @(Get-ChildItem -LiteralPath (Join-Path $repoRoot '.github/workflows') -Filter '*.yml' | Sort-Object Name)) {
+    $workflowText = [System.IO.File]::ReadAllText($workflow.FullName)
+    foreach ($job in @(Get-TestJobName -WorkflowText $workflowText)) {
+        $testJobs += "$($workflow.Name):$job"
+        foreach ($problem in @(Get-RunnerProblem -WorkflowText $workflowText -Job $job -Expected $ciRunner)) {
+            Assert-True $false "$($workflow.Name): $problem"
+        }
+        foreach ($problem in @(Get-TestStepProblem -WorkflowText $workflowText -Job $job)) {
+            Assert-True $false "$($workflow.Name): $problem"
+        }
+    }
+}
+
+# Discovery that finds nothing would leave every check above with nothing to check.
+foreach ($known in @('ci.yml:build-test', 'deploy-api.yml:build-test-publish', 'release-cli.yml:test')) {
+    Assert-True ($testJobs -ccontains $known) "The suite must find the job $known, which runs dotnet test. Found: $($testJobs -join ', ')"
 }
 
 # The cases below mutate the real file by exact text, so they only make sense once it is right.
@@ -265,6 +350,24 @@ if ($failures.Count -gt 0) {
     Write-Host ''
     throw "CiBuildTestSteps tests failed with $($failures.Count) problem(s)."
 }
+
+# --- A test job on another runner goes red ---
+
+# The runner check does nothing different per job, so one synthetic job proves it can go red. Its
+# step passes no argument: discovery reads only whether a step calls dotnet test. If the build-test
+# job in ci.yml ever moves to ubuntu-latest, give this job another runner.
+$smoke = @(
+    'jobs:'
+    '  smoke:'
+    '    runs-on: ubuntu-latest'
+    '    steps:'
+    '      - run: dotnet test --no-build'
+) -join "`n"
+$smokeJobs = @(Get-TestJobName -WorkflowText $smoke)
+Assert-True (($smokeJobs.Count -eq 1) -and ($smokeJobs[0] -ceq 'smoke')) "A synthetic workflow must yield exactly the test job smoke. Got: $($smokeJobs -join ', ')"
+$smokeProblems = @(Get-RunnerProblem -WorkflowText $smoke -Job 'smoke' -Expected $ciRunner)
+$smokeHit = @($smokeProblems | Where-Object { $_.Contains('must run on the same runner as the build-test job in ci.yml') })
+Assert-True ($smokeHit.Count -gt 0) "A test job on ubuntu-latest must report a runner problem. Got: $($smokeProblems -join ' | ')"
 
 # --- Each assertion can go red ---
 
@@ -278,8 +381,8 @@ function Get-Mutation {
 }
 
 function Test-MutationCase {
-    param([string] $Name, [string] $CiText, [string] $Expected)
-    $found = @(Get-TestStepProblem -CiText $CiText)
+    param([string] $Name, [string] $WorkflowText, [string] $Expected, [string] $Job = 'build-test')
+    $found = @(Get-TestStepProblem -WorkflowText $WorkflowText -Job $Job)
     $hit = @($found | Where-Object { $_.Contains($Expected) })
     Assert-True ($hit.Count -gt 0) "Mutation '$Name' must report a problem containing '$Expected'. Got: $($found -join ' | ')"
 }
@@ -351,13 +454,19 @@ Test-MutationCase 'runs after a skipped E2E step' $afterSkip 'Its if: must be'
 $onCancel = Get-Mutation $ciText '!cancelled()' 'always()'
 Test-MutationCase 'runs on a cancelled run' $onCancel 'Its if: must be'
 
+# The same check in another workflow. Publish API has no if:, so it runs only after both test steps
+# passed. Without a status function the other tests would not run after a red E2E step either.
+$deployText = [System.IO.File]::ReadAllText((Join-Path $repoRoot '.github/workflows/deploy-api.yml'))
+$deployImplicit = Get-Mutation $deployText '!cancelled() && ' ''
+Test-MutationCase 'deploy-api.yml has no status function' $deployImplicit 'Its if: must be' 'build-test-publish'
+
 $earlyStep = Get-Mutation $ciText '      - name: E2E tests with coverage' "      - name: Early tests`n        run: dotnet test --no-build --filter `"$E2EExclusion`"`n      - name: E2E tests with coverage"
 Test-MutationCase 'another test step before E2E' $earlyStep 'must run before every other dotnet test step'
 
 # The opposite direction. A comment that names dotnet test and the E2E project must never count as
 # a step. The real file already holds such comments, so the real-file check above depends on this.
 $commented = Get-Mutation $ciText '      - name: E2E tests with coverage' "      # dotnet test $E2EProject`n      - name: E2E tests with coverage"
-$commentProblems = @(Get-TestStepProblem -CiText $commented)
+$commentProblems = @(Get-TestStepProblem -WorkflowText $commented -Job 'build-test')
 Assert-True ($commentProblems.Count -eq 0) "A comment that names dotnet test must not be a problem. Got: $($commentProblems -join ' | ')"
 
 # --- Report ---
