@@ -1,8 +1,0 @@
-- Task 1: done at c1476014. Tests: pass. Deferrals: none.
-- Task 2: done at e119ada7. Tests: pass. Deferrals: none.
-- Simplify: nothing to simplify (inline review of the diff on reuse, quality, efficiency and altitude; /simplify not run because it spawns subagents).
-- Verify: tests/CiBuildTestSteps.Tests.ps1 green; it now checks every job that runs dotnet test. CI and branch Deploy API run reads follow the stage push.
-- Document: item 232 root cause, fix and criterion 2 ticked (1 and 3 wait for the merge); testing-workflow.md rule widened; plan steps ticked; follow-up backlog 233 filed.
-- Gate green at ba95be07.
-- Merged origin/main 8569f056 at a785d954; release-cli.yml kept from this branch. Gate green at a785d954.
-- Verify reads: Deploy API run 49143819914 as planned (build-test-publish green, migrate-db fails at azure/login, deploy skipped); CI run 49145044201 green on ubuntu-24.04.
