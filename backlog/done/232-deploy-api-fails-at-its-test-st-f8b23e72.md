@@ -48,6 +48,13 @@ No commit in this repository broke the step. GitHub changed the runner image beh
 - CI run 49145044201 on the pull request, at the merge commit `a785d954`. Every job passed. `build-test` logs `Image: ubuntu-24.04`, and `Test with coverage` ran and passed. That proves the new `if:` of `ci.yml` with the path filter set to true.
 - The Gate ran again on `a785d954` after the merge, and it is green.
 
+## Verification after merge (2026-12-18)
+
+- PR #515 merged at `edd0a7a0`. That push started Deploy API run 50362181203 on `main`.
+- All three jobs passed: `build-test-publish`, `migrate-db` and `deploy`.
+- `build-test-publish` logs `Image: ubuntu-24.04`. `E2E tests` passed with `Passed: 98, Failed: 0`, and `Other tests` passed with 0 failed.
+- The `Health check` step of the `deploy` job passed. It calls the API's `/health` URL on TEST, so `/health` answered after the deploy.
+
 ## User story
 
 As the maintainer, I want a push to `main` to deploy the API to TEST again so that TEST runs the code on `main`, and PROD can be deployed when I choose.
@@ -59,8 +66,10 @@ Write each criterion as state a reader can observe in the repository, not as a c
 removed" and "tests cover the new API" cannot.
 
 - [x] This item names the change that made the test step fail, with the run or commit that shows it.
+- [x] The newest Deploy API run on a push to `main` passes all three jobs: `build-test-publish`, `migrate-db` and `deploy`. See "Verification after merge (2026-12-18)".
+- [x] The API's `/health` on TEST answers after that deploy. See "Verification after merge (2026-12-18)".
 
-Two criteria moved to backlog 235 on 2026-12-18: the newest Deploy API run on a push to `main` passes all three jobs, and `/health` on TEST answers after that deploy. Both are observable only after the merge, and `scripts/take-stage-transition.ps1` refuses Ship while any box is unticked.
+A housekeeping round ticked the last two boxes after the merge, because they could be observed only then.
 
 ## Out of scope
 
@@ -71,6 +80,5 @@ Two criteria moved to backlog 235 on 2026-12-18: the newest Deploy API run on a 
 
 - Found in the planning of backlog 230, on 2026-12-11.
 - Follow-up: backlog 233 upgrades `Microsoft.Playwright` to 1.61.0 or later, then moves the three pinned jobs back to `ubuntu-latest`. It is filed on the branch `fix/wt-upgrade-playwright-and-unpin-th-73e0902d`.
-- Follow-up: backlog 235 reads the first Deploy API run on `main` after this merge, and ticks the two criteria moved there. It is filed on the branch `fix/wt-confirm-deploy-api-on-main-afte-69736849`.
 - Spec: none — not designed yet
 - Plan: `docs/superpowers/plans/2026-12-13-run-e2e-jobs-on-ubuntu-24-04-plan-232.md`
