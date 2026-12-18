@@ -1,0 +1,1 @@
+- Task 1: done at 67456621. Tests: pass (build 0 errors, no NU1109/NU1605; E2E 98/98). Deferrals: none. `dotnet package add` left the props unchanged, so the version was set by hand, as Step 1 allows.
