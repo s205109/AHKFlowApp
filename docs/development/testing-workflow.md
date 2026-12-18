@@ -317,9 +317,9 @@ that has a test step.
 
 The suite also counts the words `dotnet test`, case-sensitive, in each workflow outside whole-line
 comments. It fails, and names the workflow, when that count is higher than the number of test
-steps it found. So a job in another layout fails the suite, and so does a step name, an `echo`, or
-a comment after a command that names `dotnet test`. A test run that the workflow text does not
-name, such as one inside a script the workflow calls, is not counted.
+steps it found. So a job in another layout that runs `dotnet test` fails the suite. So does a step
+name, an `echo`, or a comment after a command, when it names `dotnet test`. A test run that the
+workflow text does not name, such as one inside a script the workflow calls, is not counted.
 
 ### Adding a test class to the E2E suite
 
