@@ -16,7 +16,7 @@
 
 The Claude reviewer raised both gaps on PR #515 (backlog 232), round 1, review 6321507646. Both were optional, so they were deferred here.
 
-- The suite reads only `.yml` files: (`tests/CiBuildTestSteps.Tests.ps1:329`, "-Filter '*.yml'"). GitHub Actions also runs workflows that end in `.yaml`. Today all nine workflows in `.github/workflows` end in `.yml`.
+- The suite reads only `.yml` files: (`tests/CiBuildTestSteps.Tests.ps1:329`, "-Filter '*.yml'"). GitHub Actions also runs workflows that end in `.yaml`. Today all nine workflows in `.github/workflows` end in `.yml`. <!-- citation-check:ignore Task 1 replaced this line; checked true at 8cbac38c -->
 - A job key must stand alone on its line, at the two-space indent: (`tests/CiBuildTestSteps.Tests.ps1:194`, "(?<name>[A-Za-z0-9_-]+)"). The suite drops only whole-line comments, so a key with a comment after it, as in `  build: # deploy`, is not a job.
 - A step must start with `- ` at the six-space indent: (`tests/CiBuildTestSteps.Tests.ps1:66`, "if ($line -match '^      - ') {"). YAML also allows the steps at the same indent as `steps:`. A job written that way has no steps for the suite, so it is not a test job.
 - The reviewer ran the suite's own functions on both layouts. Each returned no job, so the suite passed.

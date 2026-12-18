@@ -316,6 +316,15 @@ function Get-TestStepProblem {
     return @($problems)
 }
 
+# The workflow files directly in one folder, by name. GitHub runs a workflow whose file ends in .yml
+# or .yaml, so both count.
+function Get-WorkflowFile {
+    param([string] $Directory)
+    return @(Get-ChildItem -LiteralPath $Directory -File |
+            Where-Object { $_.Extension -in '.yml', '.yaml' } |
+            Sort-Object Name)
+}
+
 $ciPath = Join-Path $repoRoot '.github/workflows/ci.yml'
 $ciText = [System.IO.File]::ReadAllText($ciPath)
 
@@ -326,7 +335,7 @@ $ciRunner = Get-JobRunner -WorkflowText $ciText -Job 'build-test'
 Assert-True (-not [string]::IsNullOrWhiteSpace($ciRunner)) 'The build-test job in ci.yml must have a runs-on: value. The runner check compares every job that runs dotnet test with it.'
 
 $testJobs = @()
-foreach ($workflow in @(Get-ChildItem -LiteralPath (Join-Path $repoRoot '.github/workflows') -Filter '*.yml' | Sort-Object Name)) {
+foreach ($workflow in @(Get-WorkflowFile -Directory (Join-Path $repoRoot '.github/workflows'))) {
     $workflowText = [System.IO.File]::ReadAllText($workflow.FullName)
     foreach ($job in @(Get-TestJobName -WorkflowText $workflowText)) {
         $testJobs += "$($workflow.Name):$job"
@@ -368,6 +377,23 @@ Assert-True (($smokeJobs.Count -eq 1) -and ($smokeJobs[0] -ceq 'smoke')) "A synt
 $smokeProblems = @(Get-RunnerProblem -WorkflowText $smoke -Job 'smoke' -Expected $ciRunner)
 $smokeHit = @($smokeProblems | Where-Object { $_.Contains('must run on the same runner as the build-test job in ci.yml') })
 Assert-True ($smokeHit.Count -gt 0) "A test job on ubuntu-latest must report a runner problem. Got: $($smokeProblems -join ' | ')"
+
+# --- A workflow that ends in .yaml is read ---
+
+# GitHub runs a workflow whose file ends in .yml or .yaml. A file with another extension is no
+# workflow, so the listing leaves it out.
+$folder = Join-Path ([System.IO.Path]::GetTempPath()) ('ahkflow-ci-steps-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $folder | Out-Null
+try {
+    foreach ($name in 'a.yml', 'b.yaml', 'c.json') {
+        New-Item -ItemType File -Path (Join-Path $folder $name) | Out-Null
+    }
+    $names = @(Get-WorkflowFile -Directory $folder | ForEach-Object Name)
+    Assert-True (($names -join ',') -ceq 'a.yml,b.yaml') "Get-WorkflowFile must list a.yml and b.yaml, and no other file. Got: $($names -join ', ')"
+}
+finally {
+    Remove-Item -LiteralPath $folder -Recurse -Force
+}
 
 # --- Each assertion can go red ---
 
