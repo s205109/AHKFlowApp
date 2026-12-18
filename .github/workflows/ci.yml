@@ -28,8 +28,7 @@ jobs:
         run: ./scripts/ci/check-repo-invariants.ps1
 
   build-test:
-    # Pinned: ubuntu-latest became Ubuntu 26.04, and Playwright does not support chromium there.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # No needs: key, so this job starts at once. Backlog 223. repo-invariants still reports its
     # result in about a minute.
     permissions:

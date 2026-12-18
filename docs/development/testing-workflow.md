@@ -306,8 +306,9 @@ Every workflow job that runs `dotnet test` follows two rules. Today those jobs a
   an E2E page was booting, and the page failed with `net::ERR_NETWORK_CHANGED`. Backlog 156 has
   the evidence.
 - The job runs on the same runner as the `build-test` job in `ci.yml`. Each such job runs the E2E
-  tests, so it needs a runner that Playwright supports. `ubuntu-latest` became Ubuntu 26.04, where
-  Playwright 1.59.0 cannot install Chromium. Backlog 232 has the evidence.
+  tests, so it needs a runner that Playwright supports. Backlog 232 pinned the three jobs to
+  `ubuntu-24.04`, because Playwright 1.59.0 could not install Chromium on Ubuntu 26.04. Backlog
+  233 upgraded Playwright and moved them back to `ubuntu-latest`.
 
 `tests/CiBuildTestSteps.Tests.ps1` finds every such job in `.github/workflows` and fails when
 either rule breaks.
