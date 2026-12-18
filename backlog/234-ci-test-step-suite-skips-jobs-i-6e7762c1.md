@@ -32,9 +32,9 @@ Write each criterion as state a reader can observe in the repository, not as a c
 "The handler returns `Result.NotFound()` for a missing id" can be checked. "The old check is
 removed" and "tests cover the new API" cannot.
 
-- [ ] The suite reads every workflow in `.github/workflows` that ends in `.yml` or `.yaml`.
-- [ ] The suite fails for a workflow whose text, without comment lines, calls `dotnet test`, when it finds no test job in that workflow. A case in the suite proves this with each of the two layouts above.
-- [ ] The suite's header and `docs/development/testing-workflow.md` describe what the suite finds, and nothing more.
+- [x] The suite reads every workflow in `.github/workflows` that ends in `.yml` or `.yaml`.
+- [x] The suite fails for a workflow whose text, without comment lines, calls `dotnet test`, when it finds no test job in that workflow. A case in the suite proves this with each of the two layouts above.
+- [x] The suite's header and `docs/development/testing-workflow.md` describe what the suite finds, and nothing more.
 
 ## Out of scope
 
