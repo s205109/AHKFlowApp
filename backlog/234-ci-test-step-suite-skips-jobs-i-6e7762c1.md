@@ -6,7 +6,7 @@
 - **Type**: Fix
 - **Interfaces**: none (`tests/CiBuildTestSteps.Tests.ps1`)
 - **Difficulty**: moderate
-- **Stage**: 0-intake
+- **Stage**: 1-pickup
 
 ## Summary
 
