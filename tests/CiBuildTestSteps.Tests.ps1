@@ -219,7 +219,7 @@ function Get-WorkflowJobName {
 }
 
 # The runs-on: value of one job, at the four-space indent, or $null when the job has none. As in
-# Get-JobStep, the job ends at the next line at the two-space indent.
+# Get-JobStep, the job ends at the next line at the two-space indent or less.
 function Get-JobRunner {
     param([AllowEmptyString()][string] $WorkflowText, [string] $Job)
 
@@ -228,7 +228,7 @@ function Get-JobRunner {
     foreach ($line in ((Remove-CommentLine -Text $WorkflowText) -split "`n")) {
         if ($line -match '^\S') { $inJobs = $line -match '^jobs:\s*$'; $inJob = $false; continue }
         if (-not $inJobs) { continue }
-        if ($line -match '^  \S') {
+        if ($line -match '^\s{0,2}\S') {
             $inJob = (Get-JobKeyName -Line $line) -eq $Job
             continue
         }
