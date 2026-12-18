@@ -1,1 +1,2 @@
 - Task 1: done at 67456621. Tests: pass (build 0 errors, no NU1109/NU1605; E2E 98/98). Deferrals: none. `dotnet package add` left the props unchanged, so the version was set by hand, as Step 1 allows.
+- Task 2: done at 3dd00a4b. Tests: pass (CiBuildTestSteps red with 2, red with 1 on smoke, then green). Deferrals: none. Also marked the stale ci.yml citation in backlog/done/232 with citation-check:ignore, the form that item already uses.
