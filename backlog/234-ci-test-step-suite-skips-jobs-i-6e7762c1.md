@@ -45,4 +45,4 @@ removed" and "tests cover the new API" cannot.
 
 - Filed from backlog 232 at Stage 8, on 2026-12-13. The worktree first stacked on the branch of backlog 232. Backlog 232 merged in PR #515, so on 2026-12-18 the branch moved onto `main` at `edd0a7a0`.
 - Spec: none — not designed yet
-- Plan: none — not planned yet
+- Plan: `docs/superpowers/plans/2026-12-18-ci-test-step-suite-fails-on-unread-calls-plan-234.md`
