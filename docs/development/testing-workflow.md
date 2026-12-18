@@ -296,12 +296,21 @@ clears the guard when no worker controls the page. No E2E test covers the cleanu
 
 A normal E2E run builds the project and its references. Every E2E run clears the Blazor publish folder, then publishes the app again before Playwright starts. That publish compiles and links the current source, so the browser always loads the code in your working tree. `-NoBuild` skips the solution build, but the Blazor publish still runs, so the app under test stays current. The flow classes in one group share that group's API, SPA host and browser, and each test resets mutable database rows before it starts.
 
-In CI, the E2E project runs in a step of its own, before every other test project. The other test
-projects run in the next step, with a filter that keeps the E2E tests out. Do not merge the two
-steps. A test project that uses Testcontainers leaves its containers for Ryuk, which removes them
-10 seconds after the project exits. On the Linux runner, that removal changed the network while an
-E2E page was booting, and the page failed with `net::ERR_NETWORK_CHANGED`. Backlog 156 has the
-evidence, and `tests/CiBuildTestSteps.Tests.ps1` fails when the steps are merged again.
+Every workflow job that runs `dotnet test` follows two rules. Today those jobs are `build-test` in
+`ci.yml`, `build-test-publish` in `deploy-api.yml`, and `test` in `release-cli.yml`.
+
+- The E2E project runs in a step of its own, before every other test project. The other test
+  projects run in the next step, with a filter that keeps the E2E tests out. Do not merge the two
+  steps. A test project that uses Testcontainers leaves its containers for Ryuk, which removes them
+  10 seconds after the project exits. On the Linux runner, that removal changed the network while
+  an E2E page was booting, and the page failed with `net::ERR_NETWORK_CHANGED`. Backlog 156 has
+  the evidence.
+- The job runs on the same runner as the `build-test` job in `ci.yml`. Each such job runs the E2E
+  tests, so it needs a runner that Playwright supports. `ubuntu-latest` became Ubuntu 26.04, where
+  Playwright 1.59.0 cannot install Chromium. Backlog 232 has the evidence.
+
+`tests/CiBuildTestSteps.Tests.ps1` finds every such job in `.github/workflows` and fails when
+either rule breaks.
 
 ### Adding a test class to the E2E suite
 

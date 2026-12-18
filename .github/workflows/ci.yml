@@ -91,7 +91,7 @@ jobs:
       # Runs when the E2E step failed too, so a red E2E run still reports every other test. The
       # filter keeps the E2E tests out; their test host starts and runs no test.
       - name: Test with coverage
-        if: ${{ !cancelled() && steps.filter.outputs.code == 'true' && (steps.e2e_tests.outcome == 'success' || steps.e2e_tests.outcome == 'failure') }}
+        if: ${{ !cancelled() && (steps.e2e_tests.outcome == 'success' || steps.e2e_tests.outcome == 'failure') }}
         run: >
           dotnet test --configuration Release --no-build --verbosity normal
           --filter "FullyQualifiedName!~AHKFlowApp.E2E.Tests."

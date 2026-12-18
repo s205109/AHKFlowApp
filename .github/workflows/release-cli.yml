@@ -45,8 +45,7 @@ jobs:
 
   test:
     needs: validate
-    # Pinned: ubuntu-latest became Ubuntu 26.04, and Playwright does not support chromium there.
-    # ci.yml pins its build-test job for the same reason.
+    # Pinned: ubuntu-latest became Ubuntu 26.04, and Playwright 1.59.0 has no Chromium there. Backlog 232.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -63,16 +62,16 @@ jobs:
       - name: Build
         run: dotnet build --configuration Release --no-restore
       # The E2E project runs alone, before every other test project, as in ci.yml. With one
-      # dotnet test call, another project's SQL container cleanup changed the runner's network
-      # while an E2E page booted, and Chromium failed its downloads. Backlog 156.
+      # dotnet test call, Ryuk removed another project's SQL container while an E2E page booted,
+      # and Chromium failed with net::ERR_NETWORK_CHANGED. Backlog 156 and backlog 232.
       - name: E2E tests
-        run: >
-          dotnet test tests/AHKFlowApp.E2E.Tests/AHKFlowApp.E2E.Tests.csproj
-          --configuration Release --no-build --verbosity normal
-      - name: Test
-        run: >
-          dotnet test --configuration Release --no-build --verbosity normal
-          --filter "FullyQualifiedName!~AHKFlowApp.E2E.Tests."
+        id: e2e_tests
+        run: dotnet test tests/AHKFlowApp.E2E.Tests/AHKFlowApp.E2E.Tests.csproj --configuration Release --no-build --verbosity normal
+      # Runs when the E2E step failed too, so a red run still reports every other test.
+      # The package job needs this job, so it runs only when both test steps passed.
+      - name: Other tests
+        if: ${{ !cancelled() && (steps.e2e_tests.outcome == 'success' || steps.e2e_tests.outcome == 'failure') }}
+        run: dotnet test --configuration Release --no-build --verbosity normal --filter "FullyQualifiedName!~AHKFlowApp.E2E.Tests."
 
   package:
     needs: [validate, test]
