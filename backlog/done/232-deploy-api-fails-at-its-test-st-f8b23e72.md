@@ -66,8 +66,10 @@ Write each criterion as state a reader can observe in the repository, not as a c
 removed" and "tests cover the new API" cannot.
 
 - [x] This item names the change that made the test step fail, with the run or commit that shows it.
+- [x] The newest Deploy API run on a push to `main` passes all three jobs: `build-test-publish`, `migrate-db` and `deploy`. See "Verification after merge (2026-12-18)".
+- [x] The API's `/health` on TEST answers after that deploy. See "Verification after merge (2026-12-18)".
 
-Two more criteria were observable only after the merge, so they were not boxes at Ship: the newest Deploy API run on a push to `main` passes all three jobs, and `/health` on TEST answers after that deploy. `scripts/take-stage-transition.ps1` refuses Ship while any box is unticked. Both are true: see "Verification after merge (2026-12-18)". A housekeeping round recorded them, because closing records of merged work files no new item.
+A housekeeping round ticked the last two boxes after the merge, because they could be observed only then.
 
 ## Out of scope
 
