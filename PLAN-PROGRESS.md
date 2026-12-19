@@ -1,5 +1,0 @@
-- Task 1: done at 67456621. Tests: pass (build 0 errors, no NU1109/NU1605; E2E 98/98). Deferrals: none. `dotnet package add` left the props unchanged, so the version was set by hand, as Step 1 allows.
-- Task 2: done at 3dd00a4b. Tests: pass (CiBuildTestSteps red with 2, red with 1 on smoke, then green). Deferrals: none. Also marked the stale ci.yml citation in backlog/done/232 with citation-check:ignore, the form that item already uses.
-- Simplify: nothing to simplify. The diff is the version, three labels, the smoke case and comments the plan names.
-- Verify: E2E slice 98/98 on 1.66.1 (Task 1) and CiBuildTestSteps green, with both red steps seen (Task 2). The Ubuntu 26.04 proof comes from the PR CI run.
-- Document: criteria 1 and 2 ticked, criterion 3 unticked until the CI read. testing-workflow.md updated in Task 2.
