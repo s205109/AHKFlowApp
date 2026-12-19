@@ -6,7 +6,7 @@
 - **Type**: Fix
 - **Interfaces**: none (`tests/CiBuildTestSteps.Tests.ps1`)
 - **Difficulty**: moderate
-- **Stage**: 4-execute
+- **Stage**: 8-review
 
 ## Summary
 
