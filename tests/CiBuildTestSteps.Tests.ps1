@@ -357,10 +357,10 @@ function Get-TestStepProblem {
 }
 
 # The workflow files directly in one folder, by name. GitHub runs a workflow whose file ends in .yml
-# or .yaml, so both count.
+# or .yaml, so both count. -Force lists hidden files too: without it, Get-ChildItem skips them.
 function Get-WorkflowFile {
     param([string] $Directory)
-    return @(Get-ChildItem -LiteralPath $Directory -File |
+    return @(Get-ChildItem -LiteralPath $Directory -File -Force |
             Where-Object { $_.Extension -in '.yml', '.yaml' } |
             Sort-Object Name)
 }
@@ -424,15 +424,20 @@ Assert-True ($smokeHit.Count -gt 0) "A test job on ubuntu-latest must report a r
 # --- A workflow that ends in .yaml is read ---
 
 # GitHub runs a workflow whose file ends in .yml or .yaml. A file with another extension is no
-# workflow, so the listing leaves it out.
+# workflow, so the listing leaves it out. A hidden workflow is still a workflow. .d.yaml is hidden
+# on Linux and macOS by its leading dot, and on Windows by its attribute.
 $folder = Join-Path ([System.IO.Path]::GetTempPath()) ('ahkflow-ci-steps-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $folder | Out-Null
 try {
-    foreach ($name in 'a.yml', 'b.yaml', 'c.json') {
+    foreach ($name in 'a.yml', 'b.yaml', 'c.json', '.d.yaml') {
         New-Item -ItemType File -Path (Join-Path $folder $name) | Out-Null
     }
-    $names = @(Get-WorkflowFile -Directory $folder | ForEach-Object Name)
-    Assert-True (($names -join ',') -ceq 'a.yml,b.yaml') "Get-WorkflowFile must list a.yml and b.yaml, and no other file. Got: $($names -join ', ')"
+    if ($IsWindows) {
+        [System.IO.File]::SetAttributes((Join-Path $folder '.d.yaml'), [System.IO.FileAttributes]::Hidden)
+    }
+    $names = [string[]]@(Get-WorkflowFile -Directory $folder | ForEach-Object Name)
+    [Array]::Sort($names, [StringComparer]::Ordinal)
+    Assert-True (($names -join ',') -ceq '.d.yaml,a.yml,b.yaml') "Get-WorkflowFile must list .d.yaml, a.yml and b.yaml, and no other file. Got: $($names -join ', ')"
 }
 finally {
     Remove-Item -LiteralPath $folder -Recurse -Force
