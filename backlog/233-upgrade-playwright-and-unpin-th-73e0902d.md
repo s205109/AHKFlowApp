@@ -41,5 +41,6 @@ removed" and "tests cover the new API" cannot.
 
 - Filed from backlog 232, on 2026-12-13. Start it after backlog 232 merges, with `-BaseRef` on its branch if 232 is still open.
 - Proved by run 50405983544: Playwright 1.66.1 installs and starts Chromium on the Ubuntu 26.04 runner without extra system packages. All 98 E2E tests passed there.
+- A tag made before this item, up to `v0.1.4`, cannot be packaged again with a manual run of `release-cli.yml`. That run checks out the tag's code, which pins Playwright 1.59.0, but takes `runs-on: ubuntu-latest` from `main`. Its E2E step then fails on Ubuntu 26.04. Every such tag already has its release. Found by the Claude reviewer of PR #517 (review 6422033256, finding 1).
 - Spec: none — not designed yet
 - Plan: `docs/superpowers/plans/2026-12-18-upgrade-playwright-unpin-e2e-runners-plan-233.md`
