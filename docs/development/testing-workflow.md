@@ -310,8 +310,17 @@ Every workflow job that runs `dotnet test` follows two rules. Today those jobs a
   `ubuntu-24.04`, because Playwright 1.59.0 could not install Chromium on Ubuntu 26.04. Backlog
   233 upgraded Playwright and moved them back to `ubuntu-latest`.
 
-`tests/CiBuildTestSteps.Tests.ps1` finds every such job in `.github/workflows` and fails when
-either rule breaks.
+`tests/CiBuildTestSteps.Tests.ps1` reads every workflow in `.github/workflows` that ends in `.yml`
+or `.yaml`. It reads a job written the way the three jobs above are written: the job key alone on
+its line, at the two-space indent, and each step at the six-space indent. A test step is a step of
+such a job whose `run:` command starts with `dotnet test`. The suite checks both rules on every job
+that has a test step.
+
+The suite also counts the words `dotnet test`, case-sensitive, in each workflow outside whole-line
+comments. It fails, and names the workflow, when that count is higher than the number of test
+steps it found. So a job in another layout that runs `dotnet test` fails the suite. So does a step
+name, an `echo`, or a comment after a command, when it names `dotnet test`. A test run that the
+workflow text does not name, such as one inside a script the workflow calls, is not counted.
 
 ### Adding a test class to the E2E suite
 
