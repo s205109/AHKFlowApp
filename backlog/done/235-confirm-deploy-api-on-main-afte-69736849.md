@@ -6,7 +6,7 @@
 - **Type**: Chore
 - **Interfaces**: API
 - **Difficulty**: trivial
-- **Stage**: 0-intake
+- **Stage**: 9-ship
 
 ## Summary
 
@@ -38,6 +38,7 @@ removed" and "tests cover the new API" cannot.
 - PR #515 merged at `edd0a7a0`. Deploy API run 50362181203 on that push passed all three jobs.
 - `build-test-publish` ran on `ubuntu-24.04`. `E2E tests` passed 98 of 98, and `Other tests` passed with 0 failed.
 - The `Health check` step of the `deploy` job passed, so the TEST `/health` URL answered.
+- On 2026-12-19 the newest push run on `main` is 50456058231 at `51ac9919`. It passed all three jobs too.
 
 ## Out of scope
 
