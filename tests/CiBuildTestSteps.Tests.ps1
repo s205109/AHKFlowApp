@@ -17,9 +17,10 @@
 # page that was booting at that moment, with net::ERR_NETWORK_CHANGED. So the E2E project now runs
 # in a step of its own, before the other test projects.
 #
-# The runner. ubuntu-latest became Ubuntu 26.04, where Playwright 1.59.0 cannot install Chromium.
-# Every job that runs dotnet test runs the E2E tests, so each one must run on the runner of the
-# build-test job in ci.yml. The suite holds no runner label of its own.
+# The runner. ubuntu-latest became Ubuntu 26.04, where Playwright 1.59.0 could not install
+# Chromium. Backlog 232 pinned the jobs to ubuntu-24.04. Backlog 233 upgraded Playwright and moved
+# them back. Every job that runs dotnet test runs the E2E tests, so each one must run on the
+# runner of the build-test job in ci.yml. The suite holds no runner label of its own.
 #
 # Run it by hand with:  pwsh ./tests/CiBuildTestSteps.Tests.ps1
 
@@ -354,12 +355,12 @@ if ($failures.Count -gt 0) {
 # --- A test job on another runner goes red ---
 
 # The runner check does nothing different per job, so one synthetic job proves it can go red. Its
-# step passes no argument: discovery reads only whether a step calls dotnet test. If the build-test
-# job in ci.yml ever moves to ubuntu-latest, give this job another runner.
+# step passes no argument: discovery reads only whether a step calls dotnet test. Its runner is the
+# real one with -other added, so it differs from build-test whatever runner that job uses.
 $smoke = @(
     'jobs:'
     '  smoke:'
-    '    runs-on: ubuntu-latest'
+    "    runs-on: $ciRunner-other"
     '    steps:'
     '      - run: dotnet test --no-build'
 ) -join "`n"
@@ -367,7 +368,7 @@ $smokeJobs = @(Get-TestJobName -WorkflowText $smoke)
 Assert-True (($smokeJobs.Count -eq 1) -and ($smokeJobs[0] -ceq 'smoke')) "A synthetic workflow must yield exactly the test job smoke. Got: $($smokeJobs -join ', ')"
 $smokeProblems = @(Get-RunnerProblem -WorkflowText $smoke -Job 'smoke' -Expected $ciRunner)
 $smokeHit = @($smokeProblems | Where-Object { $_.Contains('must run on the same runner as the build-test job in ci.yml') })
-Assert-True ($smokeHit.Count -gt 0) "A test job on ubuntu-latest must report a runner problem. Got: $($smokeProblems -join ' | ')"
+Assert-True ($smokeHit.Count -gt 0) "A test job on another runner than build-test must report a runner problem. Got: $($smokeProblems -join ' | ')"
 
 # --- Each assertion can go red ---
 
