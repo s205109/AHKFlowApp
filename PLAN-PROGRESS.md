@@ -18,3 +18,5 @@ Get-ChildItem -LiteralPath <folder> -File, folder holds a.yml, .d.yaml, e.yml (H
 
 **Recovery task:** R1: Get-WorkflowFile lists hidden workflow files. Add a hidden workflow to the .yaml listing case (red), then add -Force to Get-ChildItem in Get-WorkflowFile (green).
 
+- R1 (hidden workflow files): done at f8953721. Tests: `CiBuildTestSteps.Tests.ps1` failed first with "Got: a.yml, b.yaml" (the hidden `.d.yaml` missing), then passed after `-Force`. Deferrals: none.
+- Closing steps for R1. Simplify: nothing to simplify, one switch and one test file. Verify: the suite is the artifact; it prevents a hidden workflow from skipping every check. Document: the suite header and the testing guide already say "every workflow" that ends in `.yml` or `.yaml`, which is now true; no change.
