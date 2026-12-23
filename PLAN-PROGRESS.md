@@ -1,1 +1,2 @@
 - Task 1, Run target uses the user folder names: done at ff69e5d6. Tests: pass, HotkeyEmitterTests 37 of 37. Deferrals: none.
+- Task 2, find the folder and show the notice: done at d319e1fe. Tests: pass, UserFolderPathTests 38 of 38, no new build warning. Deferrals: none.
