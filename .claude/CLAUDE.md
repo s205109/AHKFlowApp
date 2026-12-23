@@ -47,7 +47,7 @@ The lines below are rules; each links to the stage that owns the narrative.
   the output file, copied from the tool result of that same run. Never use the path of another run.
 
   ```powershell
-  Get-Content -LiteralPath '<path>' -Tail 40 -Wait | ForEach-Object { $_; if ($_ -match '^\[(exited with code|killed)') { break } }
+  Get-Content -LiteralPath '<path>' -Tail 40 -Wait | ForEach-Object { $_; if ($_ -cmatch '^\[(?:exited with code -?[0-9]+|killed)\]$') { break } }
   ```
 
 - The line prints new output as it arrives. It stops at `[exited with code N]` or `[killed]`. A run
