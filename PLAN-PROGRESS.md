@@ -1,0 +1,1 @@
+- Task 1, Run target uses the user folder names: done at ff69e5d6. Tests: pass, HotkeyEmitterTests 37 of 37. Deferrals: none.
