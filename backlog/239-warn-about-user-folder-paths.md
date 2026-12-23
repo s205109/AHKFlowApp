@@ -47,8 +47,10 @@ the script also works on my other computer.
 - [x] `docs/development/ahk-v2-syntax.md` describes the new Run line, and says why only three names
       are replaced.
 
-How two of the boxes are read:
+How some of the boxes are read:
 
+- In Raw and in a template, a folder named like a `Format` placeholder, such as `{1}`, shows no
+  warning. A Run target does warn. The owner accepted this limit at Review on 2026-12-23.
 - A comment line is a line that starts with `;`. A path inside a `/* */` block still shows the warning.
   The owner accepted this with the plan (decision 5).
 - The app shows every button text in upper case, so the button reads `USE %USERPROFILE%` on screen.
