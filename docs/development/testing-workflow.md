@@ -147,7 +147,7 @@ Each Suite's `baselineSeconds` in `tests/powershell-suites.json` is its time bud
 run, a Suite that takes more than 1.3 times its budget prints a line like this:
 
 ```text
-BUDGET WatchTask.Tests.ps1: 61.2 s against a budget of 44.3 s (+38 %)
+BUDGET CitationFreshness.Tests.ps1: 66.4 s against a budget of 48.1 s (+38 %)
 ```
 
 A budget under 5 seconds, or a null one, never warns. A reused Suite took no time, so it never
@@ -157,7 +157,7 @@ warned, under `budgetWarnings`.
 When the same Suite warns in two runs in a row that executed it, the runner suggests an audit:
 
 ```text
-These Suites ran over budget in two runs in a row: WatchTask.Tests.ps1. To audit them, type in Claude Code: Run /test-audit on WatchTask.Tests.ps1
+These Suites ran over budget in two runs in a row: CitationFreshness.Tests.ps1. To audit them, type in Claude Code: Run /test-audit on CitationFreshness.Tests.ps1
 ```
 
 The audit never starts by itself. `docs/development/test-audit-workflow.md` describes it. The

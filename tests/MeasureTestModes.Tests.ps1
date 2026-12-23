@@ -245,7 +245,7 @@ if ($Mode -eq 'PowerShell') {
     $powerShellRun = @(Get-Content -LiteralPath $callsPath | Where-Object { $_ -like 'Mode=PowerShell *' }).Count
     $evidenceRoot = $env:AHKFLOW_GATE_EVIDENCE_ROOT
     $held = @(Get-ChildItem -LiteralPath $evidenceRoot -File -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object) -join ','
-    $changed = @('docs/development/testing-workflow.md', 'scripts/watch-task.ps1',
+    $changed = @('docs/development/testing-workflow.md', 'scripts/run-frontend.common.ps1',
         'src/Backend/AHKFlowApp.Domain/Entities/Category.cs' |
         Where-Object { (Get-Content -LiteralPath (Join-Path $repoRoot $_) -Raw) -match 'gate-measure' }).Count -gt 0
     Add-Content -LiteralPath (Join-Path $stubFolder 'evidence-seen.txt') -Value "run=$powerShellRun held=$held changed=$changed"
@@ -330,7 +330,7 @@ exit 0
     # the .cs file has a byte order mark, so the restore cases compare real bytes.
     $changeFiles = @{
         'docs/development/testing-workflow.md' = [Text.Encoding]::UTF8.GetBytes("# Testing`n`nText.`n")
-        'scripts/watch-task.ps1' = [Text.Encoding]::UTF8.GetBytes("param()`r`nWrite-Host 'watch'`r`n")
+        'scripts/run-frontend.common.ps1' = [Text.Encoding]::UTF8.GetBytes("param()`r`nWrite-Host 'frontend'`r`n")
         'src/Backend/AHKFlowApp.Domain/Entities/Category.cs' = [byte[]](0xEF, 0xBB, 0xBF) + [Text.Encoding]::UTF8.GetBytes("namespace X;`r`n")
     }
     foreach ($relative in $changeFiles.Keys) {
@@ -1138,7 +1138,7 @@ Invoke-TestCase 'Gate Mode runs the five Gate steps in order, once per run, and 
 Invoke-TestCase 'Gate Mode with a change restores the changed file to its original bytes' {
     $root = New-GateFixture
     try {
-        $paths = @('docs/development/testing-workflow.md', 'scripts/watch-task.ps1', 'src/Backend/AHKFlowApp.Domain/Entities/Category.cs')
+        $paths = @('docs/development/testing-workflow.md', 'scripts/run-frontend.common.ps1', 'src/Backend/AHKFlowApp.Domain/Entities/Category.cs')
         $before = @{}
         foreach ($relative in $paths) { $before[$relative] = [IO.File]::ReadAllBytes((Join-Path $root $relative)) }
 
@@ -1171,7 +1171,7 @@ Invoke-TestCase 'Gate Mode with a change restores the changed file to its origin
 Invoke-TestCase 'Gate Mode with a change restores the file when a step fails' {
     $root = New-GateFixture
     try {
-        $relative = 'scripts/watch-task.ps1'
+        $relative = 'scripts/run-frontend.common.ps1'
         $before = [IO.File]::ReadAllBytes((Join-Path $root $relative))
         # Call 1 is the preparation run, so call 2 is the first run with the change applied.
         Set-Content -LiteralPath (Join-Path $root 'stub\fail-powershell.txt') -Value '2' -Encoding utf8

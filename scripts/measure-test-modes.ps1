@@ -151,8 +151,8 @@ $isSoak = -not [string]::IsNullOrWhiteSpace($Soak)
 $gateChanges = [ordered]@{
     # Docs only, so the coverage step still skips.
     Docs = @{ File = 'docs/development/testing-workflow.md'; Line = '<!-- gate-measure -->' }
-    # A script a Suite loads, through tests/WatchTask.Tests.ps1.
-    Script = @{ File = 'scripts/watch-task.ps1'; Line = '# gate-measure' }
+    # A script a Suite loads, through tests/RunFrontend.Tests.ps1.
+    Script = @{ File = 'scripts/run-frontend.common.ps1'; Line = '# gate-measure' }
     # A .cs file, so the build and the coverage step both run.
     Code = @{ File = 'src/Backend/AHKFlowApp.Domain/Entities/Category.cs'; Line = '// gate-measure' }
 }
