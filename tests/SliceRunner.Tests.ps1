@@ -356,12 +356,23 @@ function Wait-ForPath {
 }
 
 # Ends every process a case's markers name, so no case leaves a 300 s sleep behind.
+#
+# A marker is written after its process started. A process that is younger than the marker is
+# another program that got the same number, so it is left alone.
 function Stop-MarkedProcess {
     param([string] $Folder)
     foreach ($file in @(Get-ChildItem -LiteralPath $Folder -Filter '*.txt' -File -ErrorAction SilentlyContinue)) {
         if ($file.Name -notmatch '^(start|grandchild|intermediate)-') { continue }
         $id = Get-MarkerId -Folder $Folder -File $file.Name
-        if ($id) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
+        if (-not $id) { continue }
+        try {
+            $process = Get-Process -Id $id -ErrorAction Stop
+            # .NET keeps this handle for StartTime and Kill, so both reach the same process.
+            [void]$process.Handle
+            # The extra second is for Linux, where .NET computes the start time from the boot time.
+            if ($process.StartTime.ToUniversalTime() -le $file.LastWriteTimeUtc.AddSeconds(1)) { $process.Kill() }
+        }
+        catch { } # The process is gone, or it ended between two of these lines.
     }
 }
 
@@ -651,6 +662,32 @@ Invoke-TestCase 'The stop never ends a process that the run did not start' {
     Assert-True ($script:StopCase.Calls.Count -gt 0) 'The kill wrapper recorded no call.'
     foreach ($kind in $script:StopCase.Calls) {
         Assert-True ($kind -eq 'job' -or $kind -eq 'group') "The kill took '$kind', not an owner."
+    }
+}
+
+# Windows gives the number of an ended process to a new one within seconds, so a marker can name a
+# program that has nothing to do with this Suite.
+Invoke-TestCase 'The cleanup never ends a process that is younger than its marker' {
+    $folder = New-TempFolder
+    $process = $null
+    try {
+        $hidden = @{}
+        if ($script:OnWindows) { $hidden.WindowStyle = 'Hidden' }
+        $process = Start-Process -FilePath $hostExe -ArgumentList '-NoProfile -NonInteractive -Command Start-Sleep 60' -PassThru @hidden
+        $marker = Join-Path $folder 'start-S.txt'
+        [System.IO.File]::WriteAllText($marker, "$($process.Id) 0")
+
+        [System.IO.File]::SetLastWriteTimeUtc($marker, [DateTime]::UtcNow.AddSeconds(-60))
+        Stop-MarkedProcess $folder
+        Assert-True (-not $process.WaitForExit(1000)) 'The cleanup ended a process that started after the marker was written.'
+
+        [System.IO.File]::SetLastWriteTimeUtc($marker, [DateTime]::UtcNow)
+        Stop-MarkedProcess $folder
+        Assert-True ($process.WaitForExit(10000)) 'The cleanup did not end the process the marker names.'
+    }
+    finally {
+        if ($null -ne $process -and -not $process.HasExited) { $process.Kill() }
+        Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
