@@ -48,6 +48,8 @@ it had two or more threads.
   Windows it asks `Get-Process`, as before.
 - **Measured after the fix:** 8 of 8 full runs on Linux passed, and one full run on Windows. A copy of the
   runner whose stop ends nothing still fails seven cases on Linux.
+- **After the review:** the case for an ended process passes its path to the shell as an argument. Before, it
+  failed when the temporary folder had a space or a quote in its name. It now always uses such a folder.
 
 ## User story
 

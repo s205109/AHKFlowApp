@@ -21,3 +21,12 @@ Outside review, round 1. Required 1: the Linux case for an ended process in test
 
 **Recovery task:** Task R1: the case starts its shell with separate arguments, and it uses a folder with a space and a quote in its name. Task R2: merge the branch of item 238, which changed the cleanup in the same Suite.
 
+- Task R2, the branch of item 238 merged: done at 680068c1. Tests: pass. Deferrals: none.
+  - The merged cleanup case uses `Test-ProcessRunning` on this branch, so an ended Linux process does not count as running there either.
+- Task R1, the case for an ended Linux process works in any temporary folder: done at 32977b19. Tests: pass. Deferrals: none.
+  - Before the fix, on Linux: `Timed out waiting for: /tmp/slice-runner-<id>/it's a folder/child.txt`, exit code 1.
+  - After the merge and the fix, on Linux: 6 of 6 full runs passed with 31 cases each. Three more runs passed with a temporary folder that has a space, a quote, and both in its name.
+  - One full run on Windows: `All SliceRunner cases passed.`, exit code 0.
+- Simplify: the case no longer writes a script file.
+- Verify: `SliceRunner` on Windows and on Linux, all green.
+- Document: the Fix section of item 240 updated.
