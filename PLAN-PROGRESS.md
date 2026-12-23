@@ -25,3 +25,14 @@ Claude review round 1 (review 6478162003) at f8515322. (1) A failed Fast or E2E 
 - Verify: the four affected Suites, green, and a broken copy that fails each new coverage case.
 - Document: item 236 notes and the line numbers in item 212 updated. No guide describes the changed text.
 - Gate green at 1d1a62d7, on the second run. The first run failed two time-based cases of MeasureTestModes.Tests.ps1 while 28 of 77 Suites ran over budget. This branch did not change those cases.
+
+## Failure edge to 4-execute (2026-12-23)
+
+**Red evidence:**
+
+```
+Claude review round 2 (review 6479169644) at 14dd0e22. (8) In Invoke-TimedRun of measure-test-modes.ps1, the age check reads the creation time of the timing folder after the run. On Linux that time moves when a file is added to the folder, so the copy can leave out a TRX file of the run itself. A passing Integration run with two stub projects kept only B.Tests.trx. Optional: (9) the pull request text says that the seven deleted WatchTask cases covered only deleted edge cases, and two of them covered more.
+```
+
+**Recovery task:** Task 8: read the start time before the run starts. The stub writes a timing file as the real recorder does, so the existing cases fail on Linux first.
+
