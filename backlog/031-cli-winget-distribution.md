@@ -45,6 +45,10 @@ As a Windows user, I want to run `winget install AHKFlow.CLI` so that I can inst
 - On hold until the API is complete and the frontend design has been updated with the Claude design
   files. Packaging and publishing a CLI installer against a client shape that is still changing risks
   shipping a distribution for a UI/API surface that gets reworked shortly after.
+- **Decide at Pickup: should the CLI also show the Path warning?** Item 239 adds it to the web UI
+  only. `ahkflow hotstring new --raw` can save a path such as `C:\Users\jane\Documents` without a
+  warning. If the answer is yes, it needs its own item, because changes to the CLI commands are out of
+  scope here.
 - Submission targets the existing v0.1.1 GitHub Release; no rebuild.
 - Manifests use `InstallerType: zip` + `NestedInstallerType: portable` so Winget handles PATH registration via its symlink directory.
 - License pulled from existing root `LICENSE` (MIT, Copyright 2026 Bart Segers).

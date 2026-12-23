@@ -100,6 +100,14 @@ _Avoid_: source, provider, origin, owner
 The notice shown when a Hotkey matches a Known shortcut. It describes what else uses those keys. It never blocks saving, and it never promises what will happen when the keys are pressed.
 _Avoid_: error, conflict, alert
 
+**User folder path**:
+A path through one person's Windows user folder, such as `C:\Users\jane\Documents`. That folder can have a different name on another computer, so the path may not work there. `C:\Users\Public` is not one, because every Windows computer has it.
+_Avoid_: hard-coded path, absolute path, home folder
+
+**Path warning**:
+The notice shown when a Run target, a Raw hotstring or hotkey, or a Header/Footer template holds a User folder path. It never blocks saving.
+_Avoid_: error, conflict, alert
+
 ### Organizing
 
 **Profile**:
