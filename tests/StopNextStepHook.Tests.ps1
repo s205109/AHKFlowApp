@@ -198,6 +198,14 @@ try {
         Assert-True ($result.ExitCode -eq 2) "Expected exit 2, got $($result.ExitCode)."
     }
 
+    Invoke-TestCase 'A prompt that only promptSource marks as human starts a new turn' {
+        # A queued prompt can have no origin field. Missed, the hook reads on to the old tool call.
+        $queued = [ordered]@{ type = 'user'; promptSource = 'queued'; message = [ordered]@{ role = 'user'; content = 'and this?' } }
+        $path = New-Transcript -Records @((New-HumanRecord), (New-ToolCallRecord), (New-ToolResultRecord), $queued, (New-TextRecord))
+        $result = Invoke-Hook (New-HookInput -TranscriptPath $path -Message 'Here is the answer.')
+        Assert-True ($result.ExitCode -eq 0) "Expected exit 0, got $($result.ExitCode). Stderr: $($result.Stderr)"
+    }
+
     Invoke-TestCase '.claude/settings.json runs this hook on Stop, once' {
         $settings = Get-Content -LiteralPath (Join-Path $repoRoot '.claude/settings.json') -Raw | ConvertFrom-Json
         Assert-True ($null -ne $settings.hooks.PSObject.Properties['Stop']) '.claude/settings.json has no Stop hook.'
