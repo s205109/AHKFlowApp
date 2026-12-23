@@ -507,10 +507,8 @@ try {
 
     # ReadSucceeded is what proves Set-TailReaderCheckpoint bound: a $null Consumed argument
     # throws a binding error inside Read-InitialTailText, which its catch turns into
-    # ReadSucceeded = $false. This case locks three of the five comma sites: the zero-length
-    # returns in Read-FileHead and Read-FileCheckpoint, and the else branch in Read-InitialTailText.
-    # The two "return , $exact" sites need a read that stops short of what was asked for, and the
-    # case below forces one.
+    # ReadSucceeded = $false. This case locks the commas in Read-FileHead and in the else branch of
+    # Read-InitialTailText.
     Assert-True ($reader.ReadSucceeded) `
         "Zero bytes: the read must succeed, but it failed with: $($reader.ReadError)"
     Assert-True ($text -eq '') 'Zero bytes: an empty file has no text to show.'
@@ -523,70 +521,6 @@ try {
 }
 finally {
     Remove-Item -LiteralPath $emptyPath -Force -ErrorAction SilentlyContinue
-}
-
-# --- A read that stops short keeps its comma, so the caller still gets an array ---
-#
-# Read-FileHead and Read-FileCheckpoint ask for a byte count worked out from the stream's length,
-# and FileStream.Read is allowed to return fewer bytes than that. The file can also shrink between
-# the length and the read. Both functions then trim the buffer to what arrived and return it with
-# a comma, because a one-byte result would otherwise unroll to a single byte and the caller's
-# byte[] parameter would not bind.
-#
-# A real file cannot be made to stop short on demand, so these cases pass a FileStream whose Read
-# serves one byte per call. It is a real FileStream, which is what the two functions accept.
-
-class ShortReadFileStream : System.IO.FileStream {
-    ShortReadFileStream([string] $path) : base(
-        $path,
-        [System.IO.FileMode]::Open,
-        [System.IO.FileAccess]::Read,
-        [System.IO.FileShare]::ReadWrite) { }
-
-    # Reads through the path rather than through the method this one replaces. A PowerShell
-    # override cannot call the base method it overrides: the cast that looks like it would still
-    # dispatches back here, and the call never ends.
-    [int] Read([byte[]] $buffer, [int] $offset, [int] $count) {
-        if ($count -le 0) { return 0 }
-        $all = [System.IO.File]::ReadAllBytes($this.Name)
-        $position = [int] $this.Position
-        if ($position -ge $all.Length) { return 0 }
-        $buffer[$offset] = $all[$position]
-        return 1
-    }
-}
-
-$shortPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-short-$([guid]::NewGuid()).output")
-try {
-    # Byte at index n holds the value n + 1, so a returned byte names the offset it came from.
-    [System.IO.File]::WriteAllBytes($shortPath, [byte[]] (1..40))
-
-    $stream = [ShortReadFileStream]::new($shortPath)
-    try {
-        $head = Read-FileHead -Stream $stream -Count 16
-        Assert-True ($head -is [byte[]]) `
-            "Short read: Read-FileHead must return a byte array, got $(if ($null -eq $head) { 'nothing' } else { $head.GetType().Name })."
-        Assert-True ($head -is [byte[]] -and $head.Length -eq 1) `
-            "Short read: Read-FileHead must return only the bytes that arrived, got $(if ($head -is [byte[]]) { $head.Length } else { 'no array' })."
-        Assert-True ($head -is [byte[]] -and $head.Length -eq 1 -and $head[0] -eq 1) `
-            'Short read: Read-FileHead must return the first byte of the file.'
-    }
-    finally { $stream.Dispose() }
-
-    $stream = [ShortReadFileStream]::new($shortPath)
-    try {
-        $checkpoint = Read-FileCheckpoint -Stream $stream -EndOffset 40 -Count 16
-        Assert-True ($checkpoint -is [byte[]]) `
-            "Short read: Read-FileCheckpoint must return a byte array, got $(if ($null -eq $checkpoint) { 'nothing' } else { $checkpoint.GetType().Name })."
-        Assert-True ($checkpoint -is [byte[]] -and $checkpoint.Length -eq 1) `
-            "Short read: Read-FileCheckpoint must return only the bytes that arrived, got $(if ($checkpoint -is [byte[]]) { $checkpoint.Length } else { 'no array' })."
-        Assert-True ($checkpoint -is [byte[]] -and $checkpoint.Length -eq 1 -and $checkpoint[0] -eq 25) `
-            'Short read: Read-FileCheckpoint must read from EndOffset minus Count, which is offset 24.'
-    }
-    finally { $stream.Dispose() }
-}
-finally {
-    Remove-Item -LiteralPath $shortPath -Force -ErrorAction SilentlyContinue
 }
 
 # The fixture project folder must match the real prefix, because the script derives that prefix

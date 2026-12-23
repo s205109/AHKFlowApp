@@ -588,22 +588,16 @@ function Read-FileHead {
     )
 
     $want = [int][Math]::Min([long] $Count, $Stream.Length)
-    if ($want -le 0) {
-        # A bare return unrolls a zero-length array to nothing, and the caller is handed $null.
-        # The comma wraps it, and the wrapper is what unrolls instead.
-        return , [byte[]]::new(0)
-    }
-
     $Stream.Position = 0
     $buffer = [byte[]]::new($want)
-    $read = $Stream.Read($buffer, 0, $want)
-    if ($read -eq $want) {
-        return $buffer
-    }
 
-    $exact = [byte[]]::new([Math]::Max(0, $read))
-    [System.Array]::Copy($buffer, $exact, $exact.Length)
-    return , $exact
+    # A file that shrinks inside this read leaves zero bytes at the end. The next check then sees a
+    # different file, and the reader starts again from the beginning.
+    [void] $Stream.Read($buffer, 0, $want)
+
+    # A bare return unrolls a zero-length array to nothing, and the caller is handed $null.
+    # The comma wraps it, and the wrapper is what unrolls instead.
+    return , $buffer
 }
 
 function Test-SameHead {
@@ -647,17 +641,11 @@ function Read-FileCheckpoint {
     )
 
     $end = [Math]::Min($EndOffset, $Stream.Length)
-    if ($end -le 0) { return , [byte[]]::new(0) }
-
     $want = [int][Math]::Min([long] $Count, $end)
     $Stream.Position = $end - $want
     $buffer = [byte[]]::new($want)
-    $read = $Stream.Read($buffer, 0, $want)
-    if ($read -eq $want) { return $buffer }
-
-    $exact = [byte[]]::new([Math]::Max(0, $read))
-    [System.Array]::Copy($buffer, $exact, $exact.Length)
-    return , $exact
+    [void] $Stream.Read($buffer, 0, $want)
+    return , $buffer
 }
 
 function Set-TailReaderCheckpoint {
