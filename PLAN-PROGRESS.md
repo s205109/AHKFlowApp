@@ -10,3 +10,14 @@
 - Verify: `SliceRunner` on Windows and on Linux, all green. The Gate runs the other Suites that load the runner.
 - Document: item 240 has a Fix section and ticked boxes. No guide describes the changed code.
 - Gate green at 071fea26.
+
+## Failure edge to 4-execute (2026-12-23)
+
+**Red evidence:**
+
+```
+Outside review, round 1. Required 1: the Linux case for an ended process in tests/SliceRunner.Tests.ps1 fails when the temporary folder has a space or a single quote in its name. Repeated in a Linux container with TMPDIR set to each name: Timed out waiting for child.txt, exit code 1. Before item 240 the Suite passed with a space.
+```
+
+**Recovery task:** Task R1: the case starts its shell with separate arguments, and it uses a folder with a space and a quote in its name. Task R2: merge the branch of item 238, which changed the cleanup in the same Suite.
+
