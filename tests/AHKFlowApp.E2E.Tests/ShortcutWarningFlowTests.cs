@@ -81,8 +81,30 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
         await keyInput.PressAsync("Tab");
         await row.Locator("input[data-test=\"win-checkbox\"]").CheckAsync();
 
-        await Assertions.Expect(row.Locator("[data-test=\"shortcut-warning\"]"))
-            .ToContainTextAsync("Windows uses Win+E to open File Explorer.");
+        ILocator warning = row.Locator("[data-test=\"shortcut-warning\"]");
+        await Assertions.Expect(warning).ToContainTextAsync("Windows uses Win+E to open File Explorer.");
+
+        // Backlog 241. The text can be in the page while the grid cell cuts it off. So measure every
+        // word: it has to stay whole, and end inside the box and inside the cell.
+        Assert.True(await warning.EvaluateAsync<bool>(
+            """
+            box => {
+                const cell = box.closest('td').getBoundingClientRect();
+                const frame = box.getBoundingClientRect();
+                const limit = Math.min(cell.right, frame.right) + 0.5;
+                const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+                const range = document.createRange();
+                while (texts.nextNode()) {
+                    for (const word of texts.currentNode.textContent.matchAll(/\S+/g)) {
+                        range.setStart(texts.currentNode, word.index);
+                        range.setEnd(texts.currentNode, word.index + word[0].length);
+                        const pieces = [...range.getClientRects()];
+                        if (pieces.length > 1 || pieces.some(piece => piece.right > limit)) return false;
+                    }
+                }
+                return frame.right <= cell.right + 0.5;
+            }
+            """), "every word of the warning must fit in its table cell");
     }
 
     [Fact]
