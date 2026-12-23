@@ -30,3 +30,5 @@ Outside review, round 1. Required 1: Stop-MarkedProcess in tests/SliceRunner.Tes
 - Simplify: nothing to simplify.
 - Verify: the setup Suite on PowerShell 7 and on Windows PowerShell 5.1, and `SliceRunner` on Windows, all green. In a Linux container the new `SliceRunner` case passed in 3 of 3 runs. One of those runs failed in the older case `A process that outlives the first kill`, which item 240 fixes.
 - Document: item 238 and the line numbers in `workflow.md` updated.
+- Gate, first run at b2abc9f8: red. `MeasureTestModes.Tests.ps1` failed in `A slow head is discarded and the median is the flat tail`, with a median of 0.34 s against a limit of 0.3 s. A test run from another worktree was active on the computer. The fixture of that Suite loads no file that this branch changes. Alone, it passed in 2 of 3 runs. The other run failed in a different case that depends on time, `The warm-up ceiling caps the runs and never the wait`.
+- Gate green at b2abc9f8.
