@@ -684,6 +684,30 @@ Invoke-TestCase 'A process that outlives the first kill keeps the run from retur
 }
 
 if ($script:OnWindows) {
+    # Asks Windows whether a process is in a job, and throws when Windows gives no answer.
+    #
+    # .NET closes the handle when it collects a Process object that nothing holds. The question then
+    # fails, and a caller that ignores that reads it as "not in the job". That happened once on CI
+    # (backlog 238). The forced collection makes a lost handle fail on every run instead. It needs a
+    # function of its own: called straight from Test-ProcessInJob, it does not collect an object that
+    # the same function made a line earlier.
+    function Invoke-FullCollection {
+        [GC]::Collect()
+        [GC]::WaitForPendingFinalizers()
+    }
+
+    function Test-ProcessInJob {
+        param([System.Diagnostics.Process] $Process, [IntPtr] $Job)
+        $inJob = $false
+        $handle = $Process.Handle
+        Invoke-FullCollection
+        $answered = [AhkFlow.SliceJob]::IsProcessInJob($handle, $Job, [ref]$inJob)
+        $code = [System.Runtime.InteropServices.Marshal]::GetLastWin32Error()
+        [GC]::KeepAlive($Process)
+        Assert-True $answered "IsProcessInJob gave no answer: $(Get-AhkFlowWin32Message $code)"
+        return $inJob
+    }
+
     Invoke-TestCase 'On Windows every process of a Slice is in its job' {
         $folder = New-TempFolder
         $owner = $null
@@ -693,13 +717,10 @@ if ($script:OnWindows) {
             [void](Start-AhkFlowOwnedProcess -Start $start -Owner $owner -WorkingDirectory $folder)
             Wait-ForPath @(Join-Path $folder 'grandchild-A.txt')
             foreach ($id in @((Get-MarkerId $folder 'grandchild-A.txt'), (Get-MarkerId $folder 'start-A.txt'))) {
-                $inJob = $false
-                [void][AhkFlow.SliceJob]::IsProcessInJob((Get-Process -Id $id).Handle, $owner.Job, [ref]$inJob)
-                Assert-True $inJob "Process $id is not in the job."
+                Assert-True (Test-ProcessInJob -Process (Get-Process -Id $id) -Job $owner.Job) "Process $id is not in the job."
             }
-            $self = $false
-            [void][AhkFlow.SliceJob]::IsProcessInJob([System.Diagnostics.Process]::GetCurrentProcess().Handle, $owner.Job, [ref]$self)
-            Assert-True (-not $self) "The test's own process is in the job."
+            $self = [System.Diagnostics.Process]::GetCurrentProcess()
+            Assert-True (-not (Test-ProcessInJob -Process $self -Job $owner.Job)) "The test's own process is in the job."
             Invoke-AhkFlowOwnerKill -Owner $owner
             $deadline = [DateTime]::UtcNow.AddSeconds(10)
             while ((Test-AhkFlowOwnerActive -Owner $owner) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
