@@ -304,9 +304,17 @@ function Read-FileEndText {
 
     try {
         $want = [int][Math]::Min([long] $Count, $stream.Length)
+        if ($want -le 0) {
+            return [pscustomobject]@{ Text = ''; BytesRead = 0 }
+        }
+
         $stream.Position = $stream.Length - $want
         $buffer = [byte[]]::new($want)
         $read = $stream.Read($buffer, 0, $want)
+        if ($read -le 0) {
+            return [pscustomobject]@{ Text = ''; BytesRead = 0 }
+        }
+
         return [pscustomobject]@{
             Text      = [System.Text.Encoding]::UTF8.GetString($buffer, 0, $read)
             BytesRead = $read
@@ -413,6 +421,10 @@ function Get-WatchTaskRecord {
         [AllowEmptyCollection()][string[]] $NeighbourPath = @(),
         [AllowEmptyString()][string] $OwnCheckoutPath = ''
     )
+
+    if (-not (Test-Path -LiteralPath $SearchRoot -PathType Container)) {
+        return @()
+    }
 
     $projectDirs = @(
         Get-ChildItem -LiteralPath $SearchRoot -Directory -ErrorAction SilentlyContinue |
@@ -719,6 +731,7 @@ function Read-TailText {
                 $want = [int][Math]::Min([long] $script:TailReadLength, $available)
                 $buffer = [byte[]]::new($want)
                 $read = $stream.Read($buffer, 0, $buffer.Length)
+                if ($read -lt 0) { $read = 0 }
             }
 
             # A shorter file was truncated. A file whose start has changed was replaced, and that
@@ -802,6 +815,10 @@ function Read-TailText {
 
         $chars = [char[]]::new($Reader.Decoder.GetCharCount($buffer, 0, $read, $false))
         $written = $Reader.Decoder.GetChars($buffer, 0, $read, $chars, 0, $false)
+        if ($written -le 0) {
+            return ''
+        }
+
         return ([string]::new($chars, 0, $written))
     }
     catch {
@@ -912,6 +929,10 @@ function Read-InitialTailText {
         $consumed = if ($chunks.Count -gt 0) { $chunks[0] } else { , [byte[]]::new(0) }
         Set-TailReaderCheckpoint -Reader $Reader -Consumed $consumed
 
+        if ($total -le 0) {
+            return ''
+        }
+
         $buffer = [byte[]]::new($total)
         $destination = 0
         for ($i = $chunks.Count - 1; $i -ge 0; $i--) {
@@ -933,7 +954,7 @@ function Read-InitialTailText {
         $count = $buffer.Length - $from
         $chars = [char[]]::new($Reader.Decoder.GetCharCount($buffer, $from, $count, $false))
         $written = $Reader.Decoder.GetChars($buffer, $from, $count, $chars, 0, $false)
-        $text = [string]::new($chars, 0, $written)
+        $text = if ($written -gt 0) { [string]::new($chars, 0, $written) } else { '' }
 
         # A read that started mid-file opens with the tail of a line whose start is not here, so
         # that fragment is dropped. The one exception is the over-long line the bound stopped on.
