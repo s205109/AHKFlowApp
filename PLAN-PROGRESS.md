@@ -6,3 +6,4 @@
 - Verify: drove the running app with playwright-cli and looked at the inline row (.superpowers/239-inline-row.png). The warning was cut off and hid the Target field. Fixed in the commit before this line: the warning now sits below the field and wraps, and PathWarningFlowTests checks that it fits the cell (red before the fix, green after). UI.Blazor tests 1237 of 1237. The manual AutoHotkey check for the owner is still open.
 - Document: all 14 acceptance boxes ticked, with a note on two of them. The syntax guide and the changelog were updated in Tasks 1 and 4. CONTEXT.md already defines both terms. The README needs nothing.
 - Gate green at aa5a5611.
+- Manual check: the owner pressed Ctrl+Alt+J on the generated line on 2026-12-23 and reported that it worked.
