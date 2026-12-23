@@ -7,3 +7,21 @@
 - Document: all 14 acceptance boxes ticked, with a note on two of them. The syntax guide and the changelog were updated in Tasks 1 and 4. CONTEXT.md already defines both terms. The README needs nothing.
 - Gate green at aa5a5611.
 - Manual check: the owner pressed Ctrl+Alt+J on the generated line on 2026-12-23 and reported that it worked.
+
+## Failure edge to 4-execute (2026-12-23)
+
+**Red evidence:**
+
+```
+dotnet test tests/AHKFlowApp.UI.Blazor.Tests --configuration Release --filter "FullyQualifiedName~UserFolderPathTests"
+(with six new rows for Claude review 6486829390, not yet committed)
+
+Expected UserFolderPath.FirstInTarget(target) to be <null>, but found "Public&&dir".
+Expected UserFolderPath.FirstInCode(code) to be <null>, but found "{}".
+Expected UserFolderPath.FirstInCode(code) to be <null>, but found "Public`n".
+Expected UserFolderPath.FirstInCode(code) to be "O'Brien" with a length of 7, but "O" has a length of 1.
+Failed!  - Failed:     6, Passed:    38, Skipped:     0, Total:    44
+```
+
+**Recovery task:** In UserFolderPath: end an unquoted name at & (finding 1); unescape `n, `r and `t before the search (finding 3); do not warn on a Format placeholder such as {} (finding 4); keep an apostrophe inside a name outside a string (finding 5). Finding 2 is declined.
+
