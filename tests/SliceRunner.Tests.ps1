@@ -649,13 +649,16 @@ if (-not $script:OnWindows) {
         $folder = New-TempFolder
         $parent = $null
         try {
-            $childFile = Join-Path $folder 'child.txt'
-            $script = Join-Path $folder 'parent.sh'
-            [System.IO.File]::WriteAllText($script, "sleep 0.2 &`necho `$! > '$childFile'`nexec sleep 60`n")
-            $parent = Start-Process -FilePath 'sh' -ArgumentList $script -PassThru
+            # A temporary folder can have a space or a quote in its name.
+            $odd = Join-Path $folder "it's a folder"
+            [void][System.IO.Directory]::CreateDirectory($odd)
+            $childFile = Join-Path $odd 'child.txt'
+            $info = [System.Diagnostics.ProcessStartInfo]::new('sh')
+            foreach ($argument in @('-c', 'sleep 0.2 & echo $! > "$1"; exec sleep 60', 'sh', $childFile)) { $info.ArgumentList.Add($argument) }
+            $parent = [System.Diagnostics.Process]::Start($info)
             Wait-ForPath @($childFile)
             Start-Sleep -Seconds 1
-            $child = Get-MarkerId $folder 'child.txt'
+            $child = Get-MarkerId $odd 'child.txt'
             $state = ((& ps -o stat= -p $child) -join '').Trim()
             Assert-True ($state.StartsWith('Z')) "The child is not a zombie. State: '$state'"
             Assert-True (Test-ProcessGone $child) "The ended child ($child) counts as running."
@@ -738,7 +741,7 @@ Invoke-TestCase 'The cleanup ends a process only when it has the start time in i
         }
         Stop-MarkedProcess $folder
         Start-Sleep -Seconds 1
-        foreach ($id in $ids) { Assert-True ($null -ne (Get-Process -Id $id -ErrorAction SilentlyContinue)) "The cleanup ended process $id, although its marker has another start time." }
+        foreach ($id in $ids) { Assert-True (Test-ProcessRunning $id) "The cleanup ended process $id, although its marker has another start time." }
 
         for ($n = 0; $n -lt $files.Count; $n++) { [System.IO.File]::WriteAllText((Join-Path $folder $files[$n]), $texts[$n]) }
         Stop-MarkedProcess $folder
