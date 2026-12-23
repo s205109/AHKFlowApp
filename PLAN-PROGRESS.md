@@ -24,7 +24,7 @@ Claude review round 1 (review 6478162003) at f8515322. (1) A failed Fast or E2E 
 - Simplify: nothing to simplify.
 - Verify: the four affected Suites, green, and a broken copy that fails each new coverage case.
 - Document: item 236 notes and the line numbers in item 212 updated. No guide describes the changed text.
-- Gate green at 1d1a62d7, on the second run. The first run failed two time-based cases of MeasureTestModes.Tests.ps1 while 28 of 77 Suites ran over budget. This branch did not change those cases.
+- Gate green at 1d1a62d7, on the second run. The first run failed two time-based cases of MeasureTestModes.Tests.ps1 while 31 of 77 Suites ran over budget. This branch did not change those cases.
 
 ## Failure edge to 4-execute (2026-12-23)
 
