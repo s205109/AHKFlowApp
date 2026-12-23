@@ -72,12 +72,12 @@ Write each criterion as state a reader can observe in the repository, not as a c
 "The handler returns `Result.NotFound()` for a missing id" can be checked. "The old check is
 removed" and "tests cover the new API" cannot.
 
-- [ ] `ActionsCell.MeasureAsync` reads the cell and all its buttons in one browser call.
-- [ ] A test measures a row that moves all the time and passes. It fails with the old
+- [x] `ActionsCell.MeasureAsync` reads the cell and all its buttons in one browser call.
+- [x] A test measures a row that moves all the time and passes. It fails with the old
       `MeasureAsync`.
-- [ ] Both `RowButtons_OnDesktopViewport_SitInsideTheActionsCellOnOneLine` tests still fail when the
+- [x] Both `RowButtons_OnDesktopViewport_SitInsideTheActionsCellOnOneLine` tests still fail when the
       buttons wrap to a second line, and when the last button is cut off (backlog 185 and 190).
-- [ ] No retry and no extra wait is part of the fix.
+- [x] No retry and no extra wait is part of the fix.
 
 ## Out of scope
 
@@ -88,6 +88,12 @@ removed" and "tests cover the new API" cannot.
 
 ## Notes / dependencies
 
-- The failed CI run is in `docs/development/cycle-time-record.md`, with the cause `unknown`.
+- The failed CI run is in `docs/development/cycle-time-record.md`. This item filled in its cause.
+- Proof that the check still goes red, with two temporary changes to both pages, on 2026-12-24:
+  - Both Actions columns at 160 px. Both tests failed with `a button must not end past its cell`,
+    by 8 px on the hotstrings page and by 8 px and 60 px on the hotkeys page.
+  - The same width, and the button row may wrap. Both tests failed with
+    `the row buttons share one line`, by 52 px. A real wrap is 52 px, so it is not the 48 px of the
+    jump.
 - Spec: none — moderate fix with a proven root cause.
 - Plan: `docs/superpowers/plans/2026-12-23-row-buttons-test-measures-in-one-call-plan-243.md`
