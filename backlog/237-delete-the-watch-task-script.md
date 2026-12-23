@@ -21,17 +21,17 @@ tell a working run from a hung one. I do not want to maintain 2500 code lines fo
 
 ## Acceptance criteria
 
-- [ ] `scripts/watch-task.ps1` and `tests/WatchTask.Tests.ps1` do not exist, and
+- [x] `scripts/watch-task.ps1` and `tests/WatchTask.Tests.ps1` do not exist, and
       `tests/powershell-suites.json` has no entry for the Suite.
-- [ ] `.claude/CLAUDE.md` tells an agent which command to hand over for a background run. That
+- [x] `.claude/CLAUDE.md` tells an agent which command to hand over for a background run. That
       command prints new lines as they arrive, and it stops at the line `[exited with code N]` or
       `[killed]`.
-- [ ] `CONTEXT.md` holds no term that only the deleted script used.
-- [ ] `docs/adr/0014-a-running-task-is-one-holding-its-file-open.md` says that the script is gone,
+- [x] `CONTEXT.md` holds no term that only the deleted script used.
+- [x] `docs/adr/0014-a-running-task-is-one-holding-its-file-open.md` says that the script is gone,
       and why.
-- [ ] `-Mode Gate -Change Script` in `scripts/measure-test-modes.ps1` still changes a script that a
+- [x] `-Mode Gate -Change Script` in `scripts/measure-test-modes.ps1` still changes a script that a
       Suite loads.
-- [ ] No script, hook, test, rule or guide names the deleted script as something to run.
+- [x] No script, hook, test, rule or guide names the deleted script as something to run.
 
 ## Out of scope
 
