@@ -670,6 +670,18 @@ finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# --- A search folder on a drive that does not exist holds no tasks ---
+#
+# Get-ChildItem -Directory fails on such a path with an error about the parameter, not the path,
+# and -ErrorAction does not stop it.
+
+$driveError = $null
+$records = @()
+try { $records = @(Get-WatchTaskRecord -SearchRoot 'NoSuchDrive:\claude' -CheckoutPath @($mainRoot) -NeighbourPath @()) }
+catch { $driveError = $_ }
+Assert-True ($null -eq $driveError -and $records.Count -eq 0) `
+    "Missing drive: the search must find nothing and not throw. Error: $driveError"
+
 # --- The watcher prefers the caller's own session ---
 #
 # Claude Code sets CLAUDE_CODE_SESSION_ID in the environment of a command it runs, and its value
