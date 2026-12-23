@@ -5,3 +5,14 @@
 - Verify: the extended browser test fails on the old stylesheet and passes with the fix. Screenshot of a Run hotkey on Win+E at 1280 px shows the whole warning.
 - Document: CHANGELOG.md and changelog.json updated, item root cause updated, boxes ticked.
 - Gate green at a770e72b. E2E suite 98 of 98.
+
+## Failure edge to 4-execute (2026-12-23)
+
+**Red evidence:**
+
+```
+Probe at 1280px, hotkey on Ctrl+T: text width=71.9px, font 14px Inter, split=[applications=81.6px]
+```
+
+**Recovery task:** Task 2: trim the edit-row alert side padding so no warning word splits at 1280px (review finding 1); wait for fonts and set the 1280px viewport in the test (finding 2)
+
