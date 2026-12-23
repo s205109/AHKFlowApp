@@ -260,6 +260,8 @@ if ($Mode -eq 'PowerShell') {
     }
 }
 
+if (Test-Path (Join-Path $stubFolder 'fail-early')) { throw 'Forced failure before the results folder is cleared.' }
+
 # Coverage and Integration leave a TRX where the real scripts leave one. It names the call that
 # wrote it, so a case can tell one run's TRX from the next.
 if ($Mode -eq 'Coverage' -or $Mode -eq 'Integration') {
@@ -1010,6 +1012,35 @@ foreach ($failure in @('fail-build', 'fail-fast', 'fail-run.txt', 'none')) {
                 } finally { $env:PATH = $previousPath }
             }
         } finally { Remove-PinnedLanePool $pool; Remove-HarnessFixture $root }
+    }
+}
+
+# A failed run is the one whose results somebody wants to read. A run that fails before it clears the
+# shared folder finds the TRX of an earlier run there, and must not keep that one as its own.
+foreach ($scenario in @(
+        @{ Flag = 'fail-fast'; TrxCount = 1; Message = 'Forced timed invocation failure.' }
+        @{ Flag = 'fail-early'; TrxCount = 0; Message = 'Forced failure before the results folder is cleared.' })) {
+    Invoke-TestCase "A failed run ($($scenario.Flag)) keeps its own results and says that it failed" {
+        $root = New-HarnessFixture
+        try {
+            Set-Content -LiteralPath (Join-Path $root "stub\$($scenario.Flag)") -Value '1' -Encoding utf8
+            $shared = Join-Path $root 'TestResults\test-fast\Integration'
+            New-Item -ItemType Directory -Path $shared -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $shared 'Older.Tests.trx') -Value 'an earlier run' -Encoding utf8
+
+            $result = Invoke-Harness -Root $root -Arguments @('-Mode', 'Integration', '-Runs', '1', '-WarmUpRuns', '0', '-SettleSeconds', '0', '-NoBuild')
+            Assert-True ($result.ExitCode -ne 0) "A failed run must fail the session. Output: $($result.Output)"
+
+            $runs = @(Get-ChildItem -LiteralPath (Join-Path $root 'TestResults\measure-test-modes\Integration') -Directory -Recurse -Filter 'run-1')
+            Assert-True ($runs.Count -eq 1) "Expected one run-1 folder, got $($runs.Count)."
+            $trx = @(Get-ChildItem -LiteralPath $runs[0].FullName -Filter '*.trx')
+            Assert-True ($trx.Count -eq $scenario.TrxCount) "Expected $($scenario.TrxCount) TRX, got: $(($trx | ForEach-Object Name) -join ', ')"
+            $recorded = Join-Path $runs[0].FullName 'run.json'
+            Assert-True (Test-Path -LiteralPath $recorded) 'A failed run must write run.json.'
+            $run = Get-Content -LiteralPath $recorded -Raw | ConvertFrom-Json
+            Assert-True ($run.Failed -and $run.Message -eq $scenario.Message) "run.json: $($run | ConvertTo-Json -Compress)"
+        }
+        finally { Remove-HarnessFixture -Root $root }
     }
 }
 

@@ -236,35 +236,47 @@ function Invoke-TimedRun {
     $env:AHKFLOW_TEST_TIMING = '1'
     $env:AHKFLOW_TEST_TIMING_DIR = $timingDirectory
 
+    $message = $null
+    $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
     try {
-        $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
         # test-fast.ps1 throws on a failing slice, and $ErrorActionPreference is 'Stop' here, so a
         # failure ends this script. Checking $LASTEXITCODE as well would read a stale value from the
         # build above. $PSNativeCommandUseErrorActionPreference does not weaken this: it governs
         # native commands, and test-fast.ps1 is a PowerShell script whose throw propagates either way.
         & (Join-Path $ScriptRoot 'test-fast.ps1') @testFastArguments | Out-Host
-        $stopwatch.Stop()
+    }
+    catch {
+        $message = $_.Exception.Message
+        Write-Host ("{0}: failed after {1:N2} s: {2}" -f $Label, $stopwatch.Elapsed.TotalSeconds, $message) -ForegroundColor Red
+        throw
     }
     finally {
+        $stopwatch.Stop()
         $env:AHKFLOW_TEST_TIMING = $previousTiming
         $env:AHKFLOW_TEST_TIMING_DIR = $previousTimingDirectory
+        $elapsed = [Math]::Round($stopwatch.Elapsed.TotalSeconds, 2)
+
+        # The Mode writes into one fixed folder and clears it at the start of every run, so the TRX
+        # has to be copied out here or run five overwrites run four. A failed run needs its TRX most.
+        # A run that fails before it clears that folder finds the TRX of an earlier run there. Those
+        # are older than this run's own timing folder, so they are left out.
+        $startedAtUtc = (Get-Item -LiteralPath $timingDirectory).CreationTimeUtc
+        $sharedName = if ($Mode -eq 'Coverage') { 'coverage' } else { "test-fast\$Mode" }
+        $sharedResults = Join-Path $RepoRoot "TestResults\$sharedName"
+        foreach ($trx in @(Get-ChildItem -LiteralPath $sharedResults -Recurse -Filter '*.trx' -ErrorAction SilentlyContinue)) {
+            if ($trx.LastWriteTimeUtc -lt $startedAtUtc) { continue }
+            Copy-Item -LiteralPath $trx.FullName -Destination (Join-Path $RunDirectory $trx.Name) -Force
+        }
+
+        # The command boundary, written beside the run's own artifacts. Only this function knows it,
+        # and the report must not need a human to retype a number the driver already measured.
+        [pscustomobject][ordered]@{
+            Label          = $Label
+            ElapsedSeconds = $elapsed
+            Failed         = $null -ne $message
+            Message        = $message
+        } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $RunDirectory 'run.json') -Encoding utf8
     }
-
-    $elapsed = [Math]::Round($stopwatch.Elapsed.TotalSeconds, 2)
-
-    # The Mode writes into one fixed folder and clears it at the start of every run, so the TRX
-    # has to be copied out here or run five overwrites run four.
-    $sharedName = if ($Mode -eq 'Coverage') { 'coverage' } else { "test-fast\$Mode" }
-    $sharedResults = Join-Path $RepoRoot "TestResults\$sharedName"
-    foreach ($trx in @(Get-ChildItem -LiteralPath $sharedResults -Recurse -Filter '*.trx' -ErrorAction SilentlyContinue)) {
-        Copy-Item -LiteralPath $trx.FullName -Destination (Join-Path $RunDirectory $trx.Name) -Force
-    }
-
-    # The command boundary, written beside the run's own artifacts. Only this function knows it,
-    # and the report must not need a human to retype a number the driver already measured.
-    [pscustomobject]@{ Label = $Label; ElapsedSeconds = $elapsed } |
-        ConvertTo-Json |
-        Set-Content -LiteralPath (Join-Path $RunDirectory 'run.json') -Encoding utf8
 
     Write-Host ("{0}: {1:N2} s" -f $Label, $elapsed) -ForegroundColor Green
     return $elapsed
