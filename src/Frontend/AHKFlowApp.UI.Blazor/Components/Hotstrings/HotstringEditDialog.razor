@@ -107,6 +107,7 @@
             }
             @if (Item.Kind == HotstringKind.Raw)
             {
+                <PathWarning IsCode="true" Value="@Item.Replacement" />
                 <MudExpansionPanels Elevation="0" Class="raw-templates"
                                     UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "raw-templates" })">
                     <MudExpansionPanel Text="Examples" Dense="true" Expanded="_rawExamplesExpanded"

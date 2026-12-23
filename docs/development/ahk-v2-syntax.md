@@ -464,7 +464,7 @@ Each `HotkeyActionKind` owns its own stored field(s) and exactly one emitted for
 |---|---|---|
 | `SendText` | `Text` | `SendText("<escaped>")` |
 | `SendKeys` | `SendKeysContent` | `Send("<escaped>")` — plus the `$` prefix |
-| `Run` | `RunTarget`, `RunTargetKind` | `Run("<escaped>")` — `RunTargetKind` is a display label and changes nothing |
+| `Run` | `RunTarget`, `RunTargetKind` | `Run("<escaped>")`, but the three user folder names become `EnvGet(...)` (see below) — `RunTargetKind` is a display label and changes nothing |
 | `Window` | `WindowOp` | five one-line ops — `WinMinimize("A")`, `WinMaximize("A")`, `WinRestore("A")`, `WinClose("A")`, `WinSetAlwaysOnTop(-1, "A")` — plus two block-bodied snap ops (see below) |
 | `Remap` | `RemapDest` | the destination key name, bare |
 | `Disable` | — | `return` |
@@ -503,6 +503,7 @@ at the far-right edge. Both bodies in full — these are the emitted strings ver
 Only the three kinds that embed user text in a quoted literal — `SendText`, `SendKeys`, `Run` — pass
 through `AhkEscaping.EscapeStringLiteral`. `Remap` emits a bare key name with no literal to escape,
 `Disable` emits a fixed word, `Window` emits from an enum, and `Raw` is verbatim by definition.
+`Run` escapes each quoted part separately, because an `EnvGet` call can stand between two parts.
 
 **Token validation and literal escaping are separate layers.** `"` and `` ` `` are legal
 one-character `SendKeys` tokens — `Send` types them — so a token that passed validation still has to
@@ -519,6 +520,30 @@ An action kind the emitter doesn't know throws rather than emitting a broken lin
 without a `WindowOp` and `Remap` without a `RemapDest`. The rest degrade instead of throwing: the
 three quoted-literal kinds emit an empty literal (`a::Run("")`) when their column is null, and `Raw`
 with a null `Body` emits a bare `a::`. Deliberate, and unreachable through the API.
+
+#### User folders in a Run target
+
+A `Run` target can hold `%USERPROFILE%`, `%APPDATA%` or `%LOCALAPPDATA%`, in upper or lower case.
+Each name becomes an `EnvGet` call, and a space joins the parts. So the script finds the folder on
+the computer that runs it. A target of `%USERPROFILE%\Documents` emits:
+
+```ahk
+F1::Run(EnvGet("USERPROFILE") "\Documents")
+```
+
+A target of `notepad.exe "%USERPROFILE%\notes.txt"` emits:
+
+```ahk
+F2::Run("notepad.exe `"" EnvGet("USERPROFILE") "\notes.txt`"")
+```
+
+Only these three names are replaced, for two reasons:
+
+- `Run` does not replace `%NAME%` itself. So the emitter has to do it.
+- A general rule would break web addresses. `https://example.com/a%20b%20c` holds `%20b%`, which
+  looks like a name.
+
+A target without one of the three names emits the same line as before.
 
 #### `Raw` is unchecked
 

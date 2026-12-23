@@ -52,6 +52,12 @@
     vertical-align: middle;
 }
 
+/* The Action column is narrow. Without the icon, the Path warning button does not break
+   %USERPROFILE% in the middle of the word. */
+::deep .hotkeys-grid [data-test="path-warning"] .mud-alert-icon {
+    display: none;
+}
+
 /* 1 select · 2 Description · 3 Hotkey · 4 Action · 5 Profiles · 6 Categories · 7 row actions */
 ::deep .hotkeys-grid th:nth-child(1),
 ::deep .hotkeys-grid td:nth-child(1) {
