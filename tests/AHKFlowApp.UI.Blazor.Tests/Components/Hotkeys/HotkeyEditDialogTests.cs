@@ -3,6 +3,7 @@ using AHKFlowApp.UI.Blazor.Components.Hotkeys;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Services;
 using AHKFlowApp.UI.Blazor.Validation;
+using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using Bunit;
 using FluentAssertions;
@@ -459,6 +460,65 @@ public sealed class HotkeyEditDialogTests : BunitContext, IAsyncLifetime
             dialog.SaveFieldErrors.Should().NotContainKey(nameof(HotkeyEditModel.RunTarget));
             // The untouched field keeps its verdict — the error isolation is preserved.
             dialog.SaveFieldErrors.Should().ContainKey(nameof(HotkeyEditModel.Description));
+        });
+    }
+
+    [Theory] // backlog 239
+    [InlineData(HotkeyActionKind.Run, true, true)]
+    [InlineData(HotkeyActionKind.Raw, true, false)]
+    [InlineData(HotkeyActionKind.SendText, false, false)]
+    public async Task PathWarning_ShowsForRunAndRawOnly(HotkeyActionKind kind, bool warns, bool hasButton)
+    {
+        const string path = @"C:\Users\jane\x";
+        IRenderedComponent<MudDialogProvider> provider = await ShowDialogAsync(
+            new HotkeyEditModel { ActionKind = kind, RunTarget = path, Body = path, Text = path });
+
+        provider.FindAll("[data-test=\"path-warning\"]").Should().HaveCount(warns ? 1 : 0);
+        provider.FindAll("[data-test=\"use-userprofile\"]").Should().HaveCount(hasButton ? 1 : 0);
+
+        if (!warns)
+            return;
+
+        provider.Find("[data-test=\"path-warning\"]").TextContent.Should().Contain(kind == HotkeyActionKind.Run
+            ? "This target uses the user folder \"jane\". On another computer that folder can have a different name, "
+              + "and then this hotkey does not work."
+            : "This code uses the user folder \"jane\". On another computer that folder can have a different name, "
+              + "and then the code may not work. Use EnvGet(\"USERPROFILE\") for that folder, for example: "
+              + "Run(EnvGet(\"USERPROFILE\") \"\\Documents\")");
+    }
+
+    [Fact] // backlog 239
+    public async Task UseUserProfile_CorrectsTheTarget_AndClearsItsSaveError()
+    {
+        _api.CreateAsync(Arg.Any<CreateHotkeyDto>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<HotkeyDto>.Failure(
+                ApiResultStatus.Validation,
+                new ApiProblemDetails(null, "Validation failed", 400, null, null,
+                    new Dictionary<string, string[]> { ["Input.RunTarget"] = ["Run target is not allowed."] })));
+
+        IRenderedComponent<MudDialogProvider> provider = await ShowDialogAsync(new HotkeyEditModel
+        {
+            Description = "d",
+            Key = "n",
+            ActionKind = HotkeyActionKind.Run,
+            RunTarget = @"C:\Users\jane\Documents",
+            RunTargetKind = RunTargetKind.Folder,
+        });
+        HotkeyEditDialog dialog = provider.FindComponent<HotkeyEditDialog>().Instance;
+
+        provider.Find("button.commit-edit").Click();
+        provider.WaitForAssertion(() =>
+            dialog.SaveFieldErrors.Should().ContainKey(nameof(HotkeyEditModel.RunTarget)));
+
+        await provider.Find("[data-test=\"use-userprofile\"]").ClickAsync(new MouseEventArgs());
+
+        provider.WaitForAssertion(() =>
+        {
+            IElement input = provider.Find("input[data-test=\"run-target-input\"]");
+            input.GetAttribute("value").Should().Be(@"%USERPROFILE%\Documents");
+            input.GetAttribute("placeholder").Should().Be(@"%USERPROFILE%\Documents");
+            provider.FindAll("[data-test=\"path-warning\"]").Should().BeEmpty();
+            dialog.SaveFieldErrors.Should().NotContainKey(nameof(HotkeyEditModel.RunTarget));
         });
     }
 

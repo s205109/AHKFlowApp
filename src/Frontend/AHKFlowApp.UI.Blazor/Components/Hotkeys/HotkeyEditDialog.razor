@@ -146,6 +146,7 @@
                                       ErrorText="@FieldError(nameof(HotkeyEditModel.RunTarget))"
                                       HelperText="A command line — arguments are allowed, e.g. rundll32.exe user32.dll,LockWorkStation"
                                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "run-target-input" })" />
+                        <PathWarning Value="@Item.RunTarget" ValueChanged="OnRunTargetCorrected" />
                     </div>
                     break;
 
@@ -194,6 +195,7 @@
                                           HelperText="Emitted verbatim after ::. Include your own { } for a block body. Braces must balance; # directives and lines that define another hotkey or hotstring are rejected."
                                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "raw-body-input" })" />
                         </div>
+                        <PathWarning IsCode="true" Value="@Item.Body" />
                     </div>
                     break;
             }
@@ -433,10 +435,17 @@
         RefreshPreview();
     }
 
+    // The Path warning button changed the target, so treat it like an edit the owner typed.
+    private void OnRunTargetCorrected(string target)
+    {
+        Item.RunTarget = target;
+        OnFieldDebounced(nameof(HotkeyEditModel.RunTarget));
+    }
+
     private string RunTargetPlaceholder() => Item.RunTargetKind switch
     {
         DTOs.RunTargetKind.Url => "https://github.com",
-        DTOs.RunTargetKind.Folder => @"C:\Users\me\Documents",
+        DTOs.RunTargetKind.Folder => @"%USERPROFILE%\Documents",
         _ => "notepad.exe",
     };
 

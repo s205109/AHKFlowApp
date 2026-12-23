@@ -869,6 +869,7 @@
             <MudTextField T="string" @bind-Value="edit.RunTarget" Immediate="true"
                           MaxLength="@HotkeyEditModel.RunTargetMaxLength" Placeholder="notepad.exe"
                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "run-target-input", ["aria-label"] = HotkeyActionDisplay.Label(edit.ActionKind) })" />
+            <PathWarning Value="@edit.RunTarget" ValueChanged="@((string target) => edit.RunTarget = target)" />
         }
         else
         {
