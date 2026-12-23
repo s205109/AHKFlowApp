@@ -25,3 +25,7 @@ Failed!  - Failed:     6, Passed:    38, Skipped:     0, Total:    44
 
 **Recovery task:** In UserFolderPath: end an unquoted name at & (finding 1); unescape `n, `r and `t before the search (finding 3); do not warn on a Format placeholder such as {} (finding 4); keep an apostrophe inside a name outside a string (finding 5). Finding 2 is declined.
 
+- Recovery, Claude review findings 1, 3, 4 and 5: done at a3fb5775. Tests: pass, UI.Blazor 1243 of 1243. Deferrals: finding 2 declined.
+- Simplify: nothing to simplify.
+- Verify: only the search helper changed, so unit tests are the check. Six new rows were red before the fix. No screen changed, and the format check passed.
+- Document: the boxes stay ticked. The known limit in the item now names `&`.
