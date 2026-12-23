@@ -231,6 +231,9 @@ function Invoke-TimedRun {
     # the call and restored after it. Each run writes its own timing files, beside its own TRX.
     $timingDirectory = Join-Path $RunDirectory 'fixture-timing'
     New-Item -ItemType Directory -Path $timingDirectory -Force | Out-Null
+
+    # Read before the run starts. On Linux this time moves when a file is added to the folder.
+    $startedAtUtc = (Get-Item -LiteralPath $timingDirectory).CreationTimeUtc
     $previousTiming = $env:AHKFLOW_TEST_TIMING
     $previousTimingDirectory = $env:AHKFLOW_TEST_TIMING_DIR
     $env:AHKFLOW_TEST_TIMING = '1'
@@ -259,8 +262,7 @@ function Invoke-TimedRun {
         # The Mode writes into one fixed folder and clears it at the start of every run, so the TRX
         # has to be copied out here or run five overwrites run four. A failed run needs its TRX most.
         # A run that fails before it clears that folder finds the TRX of an earlier run there. Those
-        # are older than this run's own timing folder, so they are left out.
-        $startedAtUtc = (Get-Item -LiteralPath $timingDirectory).CreationTimeUtc
+        # are older than this run, so they are left out.
         $sharedName = if ($Mode -eq 'Coverage') { 'coverage' } else { "test-fast\$Mode" }
         $sharedResults = Join-Path $RepoRoot "TestResults\$sharedName"
         foreach ($trx in @(Get-ChildItem -LiteralPath $sharedResults -Recurse -Filter '*.trx' -ErrorAction SilentlyContinue)) {

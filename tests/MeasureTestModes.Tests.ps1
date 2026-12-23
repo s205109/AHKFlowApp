@@ -310,6 +310,12 @@ else {
 $minimumSleepMilliseconds = 20
 $sleep = [Math]::Max($sleeps[($run - 1) % $sleeps.Count], $minimumSleepMilliseconds)
 Start-Sleep -Milliseconds $sleep
+
+# The real recorder adds one timing file per test process. On Linux that also moves the creation
+# time of the timing folder. The check keeps the file out of the folder of an outer timed run.
+if ("$env:AHKFLOW_TEST_TIMING_DIR".StartsWith($repoRoot)) {
+    Set-Content -LiteralPath (Join-Path $env:AHKFLOW_TEST_TIMING_DIR "$run.json") -Value '{}' -Encoding utf8
+}
 } finally {
     if ($null -ne $delegateLock) { Exit-AhkFlowTestRunLock -Handle $delegateLock }
 }
