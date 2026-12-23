@@ -42,6 +42,18 @@ public sealed class PathWarningFlowTests(StackFixtureC fixture) : IAsyncLifetime
         await target.FillAsync(@"C:\Users\jane\Documents");
         await Assertions.Expect(warning).ToContainTextAsync("the user folder \"jane\"");
 
+        // The Action column is narrow and its cells do not wrap text. So the words can be there while
+        // the box is cut off, and the box can push the Target field out of sight.
+        (await warning.EvaluateAsync<bool>(
+            """
+            box => {
+                const cell = box.closest('td').getBoundingClientRect();
+                return [box, ...box.querySelectorAll('div, button')]
+                    .every(part => part.getBoundingClientRect().right <= cell.right);
+            }
+            """)).Should().BeTrue("the whole warning must fit in the Action cell");
+        (await target.BoundingBoxAsync())!.Width.Should().BeGreaterThan(80, "the owner still has to type");
+
         // The warning does not block the save.
         await editRow.Locator("button.commit-edit").ClickAsync();
         await page.WaitForSelectorAsync("text=Hotkey updated.");

@@ -5,7 +5,8 @@
    the owner changes the path by hand, so it only shows what to write instead. *@
 @if (Folder is { } folder)
 {
-    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2"
+    @* A grid cell does not wrap text, so the box sets its own wrapping. *@
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" Style="white-space: normal; overflow-wrap: anywhere;"
               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "path-warning" })">
         @if (IsCode)
         {
