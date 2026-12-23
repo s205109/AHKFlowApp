@@ -124,12 +124,6 @@ function Get-ShownLine {
     )
 }
 
-# The notice about missing output. Cases below check that it is absent, and that proves nothing when
-# the script prints other words.
-$missingOutputNotice = 'some of its output may not be above'
-Assert-True ((Get-Content -LiteralPath $watchScript -Raw).Contains($missingOutputNotice)) `
-    "Notice text: watch-task.ps1 must print '$missingOutputNotice'."
-
 # Caps every wait in a child session, so a fixture that answers by call count, not by time, does
 # not pay the real poll interval. Positional and -Seconds calls are converted, not dropped.
 $fastSleepStub = @'
@@ -139,6 +133,12 @@ function Start-Sleep {
     Microsoft.PowerShell.Utility\Start-Sleep -Milliseconds ([Math]::Min($wait, 50))
 }
 '@
+
+# The notice about missing output. Cases below check that it is absent, and that proves nothing when
+# the script prints other words.
+$missingOutputNotice = 'some of its output may not be above'
+Assert-True ((Get-Content -LiteralPath $watchScript -Raw).Contains($missingOutputNotice)) `
+    "Notice text: watch-task.ps1 must print '$missingOutputNotice'."
 
 # --- The project folder name mangling, pinned against real observed names ---
 
