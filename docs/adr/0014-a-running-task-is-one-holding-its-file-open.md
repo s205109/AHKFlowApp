@@ -4,6 +4,12 @@
 <!-- This ADR is a point-in-time record. Its code citations were true when it was written, on
      2026-09-08. Backlog 144 then moved those lines while carrying out the decision here. -->
 
+> **The script is gone.** Backlog 237 deleted `scripts/watch-task.ps1` and its test on 2026-12-23.
+> Claude Code had changed the folder names that the script searched, so it found no running task. An
+> agent now hands over one PowerShell line with the full path of the Task output file. The line is in
+> `.claude/CLAUDE.md`. This file stays as a record, and it describes the script as it was. Git
+> history keeps the script: commit `1eaf67ef` holds it.
+
 The watcher decides that a background command is still running by asking the operating system
 whether anything holds its Task output file open for writing. It opens the file for reading while
 denying others write access, and treats one outcome as running: a sharing violation, HResult
