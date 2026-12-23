@@ -25,12 +25,16 @@ know what already uses these keys.
 text cannot wrap. The Hotstrings grid already releases both rules on its edit row, and the
 Hotkeys grid does not.
 
+There is a second cause, found by measuring the page. The Hotkey cell is about 104 px wide at
+1280 px. The cell padding, the alert padding and the alert icon leave about 4 px for text. So
+wrapping alone is not enough.
+
 ## Acceptance criteria
 
-- [ ] In the Hotkeys inline edit row at 1280 px, the whole `ShortcutWarning` text is readable.
-- [ ] A browser test in `tests/AHKFlowApp.E2E.Tests` checks that the warning fits its table
+- [x] In the Hotkeys inline edit row at 1280 px, the whole `ShortcutWarning` text is readable.
+- [x] A browser test in `tests/AHKFlowApp.E2E.Tests` checks that the warning fits its table
       cell. It fails without the fix.
-- [ ] Hotkeys rows that are not in edit mode still keep their text on one line.
+- [x] Hotkeys rows that are not in edit mode still keep their text on one line.
 
 ## Out of scope
 
