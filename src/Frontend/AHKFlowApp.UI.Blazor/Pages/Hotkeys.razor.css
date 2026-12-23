@@ -98,9 +98,11 @@
 }
 
 /* The Hotkey column is about 104px wide at 1280px. The default cell padding, the alert padding and
-   the alert icon together leave no room for one word of a warning. So the edit row trims this cell
-   and drops the icon. overflow-wrap covers a long key name in a narrow window. */
-::deep .hotkeys-grid .edit-row td:nth-child(3) {
+   the alert icon together leave no room for one word of a warning. So the edit row trims both
+   paddings and drops the icon. That fits words up to "applications" whole. overflow-wrap covers
+   longer text, such as "Ctrl+Shift+Escape", and narrower windows. */
+::deep .hotkeys-grid .edit-row td:nth-child(3),
+::deep .hotkeys-grid .edit-row .mud-alert {
     padding-left: 4px;
     padding-right: 4px;
 }
