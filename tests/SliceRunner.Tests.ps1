@@ -866,6 +866,16 @@ else {
     Write-Host '  SKIP  Windows PowerShell 5.1 runs the Slice runner (no powershell.exe on this machine)' -ForegroundColor Yellow
 }
 
+# CI runs this Suite only on Windows, where nothing reads 'ps'. A stand-in for it lets CI check the
+# Linux rule too.
+Invoke-TestCase 'A process whose main thread ended still counts while another thread runs' {
+    # An alias, not a function: on Windows 'ps' already is an alias, and an alias wins over a function.
+    function Get-FakePsRow { '  100 42 Ss'; '  101 42 Z'; '  102 42 Zs'; '  103 42 Zl'; '  104 42 Zsl+'; '  105 43 S' }
+    Set-Alias -Name ps -Value Get-FakePsRow -Scope Local -Force
+    $rows = @(Get-AhkFlowGroupRow -Owner ([pscustomobject]@{ Kind = 'group'; GroupId = 42 })) -join ','
+    Assert-True ($rows -eq '100,103,104') "Got: $rows"
+}
+
 Invoke-TestCase 'A typographic single quote survives the quoting' {
     # PowerShell reads U+2018 to U+201B as single quotes too, so a path that holds one must not
     # end the quoted string in the launcher or the stub.
