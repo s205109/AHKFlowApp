@@ -937,7 +937,7 @@ function Read-InitialTailText {
         $count = $buffer.Length - $from
         $chars = [char[]]::new($Reader.Decoder.GetCharCount($buffer, $from, $count, $false))
         $written = $Reader.Decoder.GetChars($buffer, $from, $count, $chars, 0, $false)
-        $text = if ($written -gt 0) { [string]::new($chars, 0, $written) } else { '' }
+        $text = [string]::new($chars, 0, $written)
 
         # A read that started mid-file opens with the tail of a line whose start is not here, so
         # that fragment is dropped. The one exception is the over-long line the bound stopped on.
