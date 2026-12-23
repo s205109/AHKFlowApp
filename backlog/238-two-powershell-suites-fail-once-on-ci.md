@@ -54,6 +54,19 @@ By then the process has often exited, and Windows gives its number to a new proc
 
 This cleanup is a defect in any case. It can end a program that the Suite did not start.
 
+## Fix
+
+- **Failure 1:** the setup now asks git through `Get-GitOutput` in `scripts/worktree-git.common.ps1`. When
+  git gives no answer, the error names the command, the exit code and git's error text. The setup also
+  stops when `git worktree list` gives no answer. Before, it read that as "no other worktree", so it could
+  hand out ports that are in use.
+- **The possible cause of failure 1:** the cleanup in `SliceRunner.Tests.ps1` now skips a process that is
+  younger than its marker. This does not prove that the cleanup caused failure 1. If git prints nothing
+  again, the exit code in the error helps to tell: a process that another process ends in this way has
+  exit code -1.
+- **Failure 2:** the check holds the `Process` object while it asks Windows, and it fails when Windows gives
+  no answer. It forces a garbage collection first, so a lost handle fails on every run.
+
 ## User story
 
 As a developer, I want a red check to mean that my change is wrong, so that I do not have to run a job
@@ -61,12 +74,12 @@ again to find out.
 
 ## Acceptance criteria
 
-- [ ] This item states the cause of each failure with a citation of the line. Where a cause is not
+- [x] This item states the cause of each failure with a citation of the line. Where a cause is not
       proven, it says so.
-- [ ] When git prints nothing during the worktree setup, the error names the git command, its exit
+- [x] When git prints nothing during the worktree setup, the error names the git command, its exit
       code and its error text.
-- [ ] Each fix has a test or a repeatable proof that fails without the fix.
-- [ ] No test is skipped or weakened, and no Suite runs again by itself after a failure.
+- [x] Each fix has a test or a repeatable proof that fails without the fix.
+- [x] No test is skipped or weakened, and no Suite runs again by itself after a failure.
 
 ## Out of scope
 
