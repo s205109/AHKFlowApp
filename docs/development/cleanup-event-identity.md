@@ -1,5 +1,9 @@
 # What the cleanup event count measures
 
+> **The script is gone.** Backlog 236 deleted `scripts/measure-process-friction.ps1` and its test on
+> 2026-12-23. This file stays as a record, and it describes the script as it was. Git history keeps
+> the script: commit `1eaf67ef` holds it.
+
 Friction metric 3 counts cleanup outcome log lines. Backlog 103 labelled every row it published
 and recorded the rule below. Read this before you quote the figure, change the metric, or add a
 row to the ledger.
@@ -40,15 +44,15 @@ Each of those three words carries weight:
   (`scripts/worktree-log.common.ps1:92`, "    return '{0}  {1}  {2}' -f $stamp, $Worktree, $single").
   A line counts when it has that shape and its message starts with something a cleanup script
   writes. The shape rule is
-  (`scripts/measure-process-friction.ps1:100`, "$script:CleanupLogLinePattern = ")
+  (`scripts/measure-process-friction.ps1:100`, "$script:CleanupLogLinePattern = ") <!-- citation-check:ignore: backlog 236 deleted the script -->
   and the message rule is
-  (`scripts/measure-process-friction.ps1:104`, "$script:CleanupOutcomePatterns = @(").
+  (`scripts/measure-process-friction.ps1:104`, "$script:CleanupOutcomePatterns = @("). <!-- citation-check:ignore: backlog 236 deleted the script -->
 - **Distinct.** The same line read twice is one event. One tool result can carry the whole
   tail of the log, and a session often reads that tail more than once.
 - **In a transcript.** A cleanup event that no session ever read is invisible to this metric.
   Section 5 gives the size of that gap.
 - **In-window.** The window is fixed
-  (`scripts/measure-process-friction.ps1:74`, "$script:WindowStart = [datetime]::Parse('2026-07-15T14:14:32Z').ToUniversalTime()")
+  (`scripts/measure-process-friction.ps1:74`, "$script:WindowStart = [datetime]::Parse('2026-07-15T14:14:32Z').ToUniversalTime()") <!-- citation-check:ignore: backlog 236 deleted the script -->
   and runs four weeks, to 2026-08-12.
 
 ## 2. Why "reported" against "quoted" is the wrong split
@@ -66,7 +70,7 @@ moment somebody looked. Treating one route as a real event and the other as talk
 event would draw a line where the data has none.
 
 `Get-CleanupEventLine`
-(`scripts/measure-process-friction.ps1:406`, "function Get-CleanupEventLine {")
+(`scripts/measure-process-friction.ps1:406`, "function Get-CleanupEventLine {") <!-- citation-check:ignore: backlog 236 deleted the script -->
 therefore counts both, and that is deliberate rather than a defect to patch.
 
 ## 3. The route label that is worth keeping
@@ -82,7 +86,7 @@ to both is a tool result:
 | 3 | `unresolved` | neither rule matched, or no record answers to the row's `Key` |
 
 The rules apply in the order above. The second rule is the metric's own human-turn rule
-(`scripts/measure-process-friction.ps1:186`, "function Test-HumanTurn {"),
+(`scripts/measure-process-friction.ps1:186`, "function Test-HumanTurn {"), <!-- citation-check:ignore: backlog 236 deleted the script -->
 and the labelling called it rather than copied it, so the two agree by construction. Because the
 rule is mechanical, a script computed each label instead of a person judging it. Backlog 188
 retired that script and its test; git history keeps both.
@@ -92,7 +96,7 @@ unresolved row is a row nobody labelled, and the test failed one.
 
 A row's `Key` is the identity the metric wrote for its record: `msg:<message.id>` when the
 record carries a message id, `uuid:<uuid>` otherwise
-(`scripts/measure-process-friction.ps1:270`, "function Get-MessageKey {").
+(`scripts/measure-process-friction.ps1:270`, "function Get-MessageKey {"). <!-- citation-check:ignore: backlog 236 deleted the script -->
 The labelling looked up both. Its third form, `text:<text>`, names no record and cannot be
 resolved; the same test failed a ledger row that carried one.
 
