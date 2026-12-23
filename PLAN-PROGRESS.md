@@ -9,3 +9,4 @@
 - Simplify: nothing to simplify.
 - Verify: `SliceRunner` on Windows and on Linux, all green. The Gate runs the other Suites that load the runner.
 - Document: item 240 has a Fix section and ticked boxes. No guide describes the changed code.
+- Gate green at 071fea26.
