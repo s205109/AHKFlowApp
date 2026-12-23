@@ -6,3 +6,4 @@
 - Simplify: the test clock file is now written in one step. Nothing else to simplify.
 - Verify: the whole `MeasureTestModes` Suite on Windows and on Linux, the load test and the four mutations.
 - Document: item 242 has a Fix section and ticked boxes. No guide describes how these cases measure time.
+- Gate green at 99bc3a4c. All 77 Suites passed. The computer was busy: this Suite took 167.7 s, longer than the 149 s of the run that failed.
