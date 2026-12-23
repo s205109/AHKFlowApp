@@ -24,28 +24,34 @@ the script also works on my other computer.
 
 ## Acceptance criteria
 
-- [ ] A Run target of `%USERPROFILE%\Documents` generates
+- [x] A Run target of `%USERPROFILE%\Documents` generates
       `Run(EnvGet("USERPROFILE") "\Documents")`.
-- [ ] `%APPDATA%` and `%LOCALAPPDATA%` work in the same way. Each name works in upper or lower case,
+- [x] `%APPDATA%` and `%LOCALAPPDATA%` work in the same way. Each name works in upper or lower case,
       and anywhere in the target.
-- [ ] A target of `notepad.exe "%USERPROFILE%\notes.txt"` generates
+- [x] A target of `notepad.exe "%USERPROFILE%\notes.txt"` generates
       ``Run("notepad.exe `"" EnvGet("USERPROFILE") "\notes.txt`"")``.
-- [ ] A Run target without one of these names generates the same line as before. Examples are
+- [x] A Run target without one of these names generates the same line as before. Examples are
       `%TEMP%\log.txt` and `https://example.com/a%20b%20c`.
-- [ ] A Run target with a User folder path shows the Path warning, in the edit dialog and in the
+- [x] A Run target with a User folder path shows the Path warning, in the edit dialog and in the
       inline row.
-- [ ] A Raw hotstring, a Raw hotkey and a Header/Footer template with such a path show it too.
-- [ ] `C:\Users\<name>` counts with `\` or `/`, with any drive letter, and in upper or lower case.
-- [ ] `C:\Users\Public`, `Default`, `Default User` and `All Users` do not count. A comment line in Raw
+- [x] A Raw hotstring, a Raw hotkey and a Header/Footer template with such a path show it too.
+- [x] `C:\Users\<name>` counts with `\` or `/`, with any drive letter, and in upper or lower case.
+- [x] `C:\Users\Public`, `Default`, `Default User` and `All Users` do not count. A comment line in Raw
       or a template does not count either.
-- [ ] For a Run target, the warning has the button "Use %USERPROFILE%". One click replaces every user
+- [x] For a Run target, the warning has the button "Use %USERPROFILE%". One click replaces every user
       folder in the target, and the warning disappears.
-- [ ] For Raw and for a template, the warning shows the code to write instead, and it has no button.
-- [ ] The warning never blocks saving.
-- [ ] Text and Macro hotstrings, and Send text hotkeys, never show it.
-- [ ] The folder example in the Target field is `%USERPROFILE%\Documents`.
-- [ ] `docs/development/ahk-v2-syntax.md` describes the new Run line, and says why only three names
+- [x] For Raw and for a template, the warning shows the code to write instead, and it has no button.
+- [x] The warning never blocks saving.
+- [x] Text and Macro hotstrings, and Send text hotkeys, never show it.
+- [x] The folder example in the Target field is `%USERPROFILE%\Documents`.
+- [x] `docs/development/ahk-v2-syntax.md` describes the new Run line, and says why only three names
       are replaced.
+
+How two of the boxes are read:
+
+- A comment line is a line that starts with `;`. A path inside a `/* */` block still shows the warning.
+  The owner accepted this with the plan (decision 5).
+- The app shows every button text in upper case, so the button reads `USE %USERPROFILE%` on screen.
 
 ## Words on screen
 
