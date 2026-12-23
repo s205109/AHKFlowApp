@@ -1094,7 +1094,7 @@ function Watch-Record {
 
     if ($NoFollow) {
         Write-Host ''
-        Write-Host 'This task is still running. Run the command again to see more.'
+        Write-Host 'This task was running when the search found it. Run the command again to see the latest output.'
         return 0
     }
 

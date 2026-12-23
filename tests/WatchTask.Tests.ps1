@@ -2095,10 +2095,27 @@ try {
     $record = [pscustomobject]@{ Path = $partialPath; LastWrite = (Get-Date); Running = $true; ExitCode = $null }
     $output = (Get-ShownLine -Record @(Watch-Record -Record $record -Tail 40 -NoFollow 6>&1)) -join "`n"
     Assert-True ($output -match 'UNFINISHED') "NoFollow: the unfinished last line must be printed. Output: $output"
-    Assert-True ($output -match 'still running') "NoFollow: a running task must be reported as running. Output: $output"
+    Assert-True ($output -match 'was running when the search found it') "NoFollow: a running task must be reported as running. Output: $output"
 }
 finally {
     Remove-Item -LiteralPath $partialPath -Force -ErrorAction SilentlyContinue
+}
+
+# --- -NoFollow does not call a task running after it printed that task's exit marker ---
+#
+# The search runs before the read. A task can end between the two, so what the search saw is not
+# the state now.
+
+$endedPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-ended-$([guid]::NewGuid()).output")
+try {
+    [System.IO.File]::WriteAllText($endedPath, "ONLY-LINE`n[exited with code 7]`n")
+    $record = [pscustomobject]@{ Path = $endedPath; LastWrite = (Get-Date); Running = $true; ExitCode = $null }
+    $output = (Get-ShownLine -Record @(Watch-Record -Record $record -Tail 40 -NoFollow 6>&1)) -join "`n"
+    Assert-True ($output -match 'exited with code 7') "NoFollow: the exit marker must be printed. Output: $output"
+    Assert-True ($output -notmatch 'is still running') "NoFollow: a finished task must not be called running. Output: $output"
+}
+finally {
+    Remove-Item -LiteralPath $endedPath -Force -ErrorAction SilentlyContinue
 }
 
 # --- A replacement arriving after the catch-up read is still printed before its verdict ---
