@@ -454,28 +454,10 @@ function Get-WatchTaskRecord {
                 $file = $_.File
                 $owner = $_.Checkout
                 # Probe liveness first, then read the state, so the state read is the newer
-                # observation. A task that finishes between the two is then read as finished.
+                # observation. A task that finishes between the two is then read as finished. A writer
+                # that opens the file between the two is listed as stopped until the next run.
                 $held = Test-TaskFileHeldOpen -Path $file.FullName
                 $state = Get-TaskState -Path $file.FullName
-
-                # The probe ran before the state read, so a replacement run that opened the
-                # file in the gap between them is not in $held yet. The state read then finds
-                # no terminal marker, and the record would say the task is not running while a
-                # writer really holds the file. Select-WatchTaskRecord drops such a record, so
-                # the caller could end up following another session. Re-probe once when the
-                # two signals disagree, and let the newer observation win. This is the same
-                # reconciliation the follow loop does between its liveness probe and its
-                # state read.
-                #
-                # The re-probe is then the newest observation, which is the wrong way round for
-                # the rest of the record: Terminal and ExitCode below come from the text. Read
-                # the state again afterwards to put the order back. Without it, a task that
-                # writes its exit marker while the re-probe runs is recorded as stopped with no
-                # marker at all, and the file it points at says it exited.
-                if ($null -ne $state -and $state.Running -and -not $held) {
-                    $held = Test-TaskFileHeldOpen -Path $file.FullName
-                    $state = Get-TaskState -Path $file.FullName
-                }
 
                 if ($null -ne $state) {
                     $terminal = if ($state.Running) { 'none' }
