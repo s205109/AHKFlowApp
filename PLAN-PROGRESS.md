@@ -20,3 +20,4 @@ Outside review at 484ec348, 1 required finding: the line in .claude/CLAUDE.md st
 - Simplify: nothing to simplify.
 - Verify: exemption 1, only an agent rule changed. The probe above stands in for a test.
 - Document: CLAUDE.md is the document. The pull request text gets the same line.
+- Gate green at 5ad370b9.
