@@ -53,3 +53,10 @@ Outside review at 553092ce. (1) Required: watch-task.ps1 -NoFollow says 'This ta
 
 **Recovery task:** Task 9: a message for -NoFollow that is true in both cases, regression test first. Task 10: decide by the run ID in attempt.txt which TRX files belong to a run, regression test first. Task 11: one mode expression.
 
+
+- Task 9, a true message for -NoFollow: done at dcbb68d2. Tests: pass, also with dbac549b reverted. Deferrals: none.
+- Task 10, the run ID decides which TRX files belong to a run: done at b0958378. Tests: pass, on Windows and in a Linux container. Deferrals: none.
+- Task 11, one mode expression: done at 2bbe80ad. Tests: pass. Deferrals: findings 3 to 6 of the outside review go to the separate watcher task.
+- Simplify: nothing to simplify.
+- Verify: both new checks fail on the scripts before the fix, for the stated reason. Each of the nine deletion commits still reverts alone.
+- Document: item 236 notes and the line numbers in item 212 updated. No guide describes the changed text.

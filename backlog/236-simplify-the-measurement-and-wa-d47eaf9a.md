@@ -53,6 +53,11 @@ them takes less time to understand and to test.
 - The Claude review of 2026-12-23 found nine points in two rounds, and all are fixed. Part 2 had also deleted
   the saved results of a failed run, which cost 11 code lines to bring back. Part 3 had also deleted
   the check on a missing search folder, which cost 3.
+- An outside review of 2026-12-23 found seven points. Three are fixed: a false "still running" with
+  `-NoFollow`, TRX files of another run that a refused run kept, and a duplicate expression. The
+  second fix uses the run ID in `attempt.txt`. `scripts/measure-test-modes.ps1` now has 479 code
+  lines. The other four are about the structure and the speed of `scripts/watch-task.ps1`. They
+  belong to the separate task that decides whether that script stays.
 - The target of 20% for part 3 is not met. The rest of the edge cases prevent a hang, a wrong
   number, or missing output without a warning.
 - Spec: none — the approved prompt of 2026-12-23 is the spec
