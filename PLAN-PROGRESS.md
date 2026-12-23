@@ -5,3 +5,14 @@
 - Verify: the four affected Suites, green.
 - Document: testing-workflow.md and the four friction documents updated, boxes ticked.
 - Gate green at 4ef50944.
+
+## Failure edge to 4-execute (2026-12-23)
+
+**Red evidence:**
+
+```
+Claude review round 1 (review 6478162003) at f8515322. (1) A failed Fast or E2E run in measure-test-modes.ps1 no longer keeps its TRX files, and run.json is not written. main writes both, with Failed and Message. (2) watch-task.ps1 says that output is missing when a task ended before the first read, and nothing is missing. (3) The order liveness probe first, state read second in Get-WatchTaskRecord has no test: swapping the two lines keeps the Suite green. (4) No test covers the unfinished last line with -NoFollow: -KeepPartial from Record.Running keeps the Suite green. (5) Commit 5980ffa4 holds deletions that revert one by one, so it breaks the rule of one commit per deletion. Optional: (6) a -Root on a missing drive gives a PowerShell parameter error, (7) the promptSource rule of the Stop hook has no test.
+```
+
+**Recovery task:** Task 4: write the evidence of a failed run again, regression test first. Task 5: a true sentence for the end of a follow, regression test first. Task 6: cases for the probe order, for the unfinished last line with -NoFollow and for promptSource. Task 7: revert 5980ffa4, keep the missing folder check, and delete the rest again with one commit per deletion.
+
