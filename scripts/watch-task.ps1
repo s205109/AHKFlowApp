@@ -304,17 +304,9 @@ function Read-FileEndText {
 
     try {
         $want = [int][Math]::Min([long] $Count, $stream.Length)
-        if ($want -le 0) {
-            return [pscustomobject]@{ Text = ''; BytesRead = 0 }
-        }
-
         $stream.Position = $stream.Length - $want
         $buffer = [byte[]]::new($want)
         $read = $stream.Read($buffer, 0, $want)
-        if ($read -le 0) {
-            return [pscustomobject]@{ Text = ''; BytesRead = 0 }
-        }
-
         return [pscustomobject]@{
             Text      = [System.Text.Encoding]::UTF8.GetString($buffer, 0, $read)
             BytesRead = $read
