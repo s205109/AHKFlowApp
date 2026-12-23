@@ -4,3 +4,4 @@
 - Simplify: nothing to simplify. Reviewed the diff inline, without the /simplify agents. The old edit-mode checkbox rule is already deleted.
 - Verify: the extended browser test fails on the old stylesheet and passes with the fix. Screenshot of a Run hotkey on Win+E at 1280 px shows the whole warning.
 - Document: CHANGELOG.md and changelog.json updated, item root cause updated, boxes ticked.
+- Gate green at a770e72b. E2E suite 98 of 98.
