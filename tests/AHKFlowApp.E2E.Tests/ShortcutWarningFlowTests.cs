@@ -95,8 +95,9 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
         await Assertions.Expect(warning).ToContainTextAsync("those applications are in front");
 
         // Backlog 241. The text can be in the page while the grid cell cuts it off. So measure every
-        // word: it has to stay whole, and end inside the box and inside the cell. Word widths depend
-        // on the font, and the page loads it with display=swap, so wait for it first.
+        // word: it has to be shown, stay whole, and end inside the box and inside the cell. Word
+        // widths depend on the font, and the page loads it with display=swap, so wait for it first.
+        await Assertions.Expect(warning).ToBeVisibleAsync();
         await page.EvaluateAsync("() => document.fonts.ready.then(() => true)");
         Assert.True(await warning.EvaluateAsync<bool>(
             """
@@ -111,7 +112,8 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
                         range.setStart(texts.currentNode, word.index);
                         range.setEnd(texts.currentNode, word.index + word[0].length);
                         const pieces = [...range.getClientRects()];
-                        if (pieces.length > 1 || pieces.some(piece => piece.right > limit)) return false;
+                        // No rectangle means the word is hidden. Two or more mean it is split.
+                        if (pieces.length !== 1 || pieces[0].right > limit) return false;
                     }
                 }
                 return frame.right <= cell.right + 0.5;
