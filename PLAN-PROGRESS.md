@@ -1,0 +1,8 @@
+- Task 1, the two cases use a test clock: done at 3923e28c. Tests: pass. Deferrals: none.
+  - Old cases under load, 48 busy processes on 16 logical processors: case 1 failed 12 of 15 times, case 2 failed 8 of 15 times.
+  - New cases under the same load: 9 of 9 runs passed. In 3 of them the old cases ran at the same time.
+  - Mutations: `KeepHead` and `MedianOfAll` fail case 1 only. `IgnoreCeiling` and `CeilingCapsWait` fail case 2 only.
+  - The whole Suite on Windows and on Linux: `measure-test-modes orchestration tests passed.`
+- Simplify: the test clock file is now written in one step. Nothing else to simplify.
+- Verify: the whole `MeasureTestModes` Suite on Windows and on Linux, the load test and the four mutations.
+- Document: item 242 has a Fix section and ticked boxes. No guide describes how these cases measure time.

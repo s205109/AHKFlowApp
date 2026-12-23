@@ -46,6 +46,38 @@ Measured on 2026-12-23 on a computer with 16 logical processors, with only these
 Case 2 failed in two ways. Once it got 4 calls and not 5. Six times it got 5 calls, but the 5 s had already
 passed after the fourth warm-up run, so the harness had no reason to name the ceiling.
 
+## Fix
+
+Both cases now use a test clock. The new fixture function `Use-TestClock` in
+`tests/MeasureTestModes.Tests.ps1` edits the copy of the harness that the case runs. In that copy, the
+stopwatch, the build age and the wait at the ceiling all use the test clock. Only the sleep of the stub and
+the wait of the harness move it. `scripts/measure-test-modes.ps1` itself does not change.
+
+- **Case 1** checks for a median of exactly 0.02 s.
+- **Case 2** checks for 4 warm-up runs and 1 counted run, for a wait of exactly 4 s, and for a build age of
+  exactly 5 s.
+
+The load test ran the cases while 48 other processes kept 16 logical processors busy:
+
+| Cases | Runs | Case 1 | Case 2 |
+|---|---|---|---|
+| Old | 15 | 12 failed | 8 failed |
+| New | 9 | none failed | none failed |
+
+For 3 runs of each, the old and the new cases ran at the same time, under the same load.
+
+Four broken copies of the harness each fail the right case, and only that one:
+
+| Broken rule | Case that fails | Message |
+|---|---|---|
+| The counted runs keep the slow head | 1 | `Got 0.6.` |
+| The median takes the warm-up runs too | 1 | `Got 0.6.` |
+| The harness ignores the ceiling | 2 | `Expected 4 warm-up plus 1 counted run, got 18.` |
+| The ceiling also ends the wait | 2 | `Reaching the ceiling must say so` |
+
+One thing is lost. Case 2 was the only case that ran the settle clock on real time. `Use-TestClock` fails
+when one of the real calls changes, but it does not run them.
+
 ## User story
 
 As a developer, I want a red `MeasureTestModes` Suite to mean that the harness is wrong, so that I do not
@@ -53,11 +85,11 @@ have to run a Gate again to find out.
 
 ## Acceptance criteria
 
-- [ ] Both cases pass in every run of a repeatable load test in which the old cases fail.
-- [ ] Case 1 fails when the harness keeps the slow head.
-- [ ] Case 2 fails when the harness ignores the ceiling, and when the ceiling also ends the wait.
-- [ ] Neither case compares a real run time with a fixed number.
-- [ ] No case is skipped, no case runs again after a failure, and no limit is raised.
+- [x] Both cases pass in every run of a repeatable load test in which the old cases fail.
+- [x] Case 1 fails when the harness keeps the slow head.
+- [x] Case 2 fails when the harness ignores the ceiling, and when the ceiling also ends the wait.
+- [x] Neither case compares a real run time with a fixed number.
+- [x] No case is skipped, no case runs again after a failure, and no limit is raised.
 
 ## Out of scope
 
