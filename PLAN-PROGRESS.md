@@ -60,3 +60,4 @@ Outside review at 553092ce. (1) Required: watch-task.ps1 -NoFollow says 'This ta
 - Simplify: nothing to simplify.
 - Verify: both new checks fail on the scripts before the fix, for the stated reason. Each of the nine deletion commits still reverts alone.
 - Document: item 236 notes and the line numbers in item 212 updated. No guide describes the changed text.
+- Gate green at 13cd5ff5. One real Fast run through measure-test-modes.ps1 kept its TRX file by run ID.
