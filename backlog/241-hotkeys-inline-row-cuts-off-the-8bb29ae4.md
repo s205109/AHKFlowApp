@@ -43,4 +43,4 @@ Hotkeys grid does not.
 - Found while verifying backlog 239. Pull request 522 also edits `Hotkeys.razor.css`, so the
   second of the two to merge may need a small conflict fix.
 - Spec: none — moderate bug fix with a known root cause.
-- Plan: none — not written yet.
+- Plan: `docs/superpowers/plans/2026-12-23-hotkeys-inline-warning-cut-off-plan-241.md`
