@@ -21,18 +21,18 @@ them takes less time to understand and to test.
 
 ## Acceptance criteria
 
-- [ ] `scripts/measure-process-friction.ps1` and `tests/ProcessFriction.Tests.ps1` do not exist,
+- [x] `scripts/measure-process-friction.ps1` and `tests/ProcessFriction.Tests.ps1` do not exist,
       and `tests/powershell-suites.json` does not name the suite.
-- [ ] `scripts/measure-verdict.ps1`, `scripts/measure-evidence.common.ps1` and
+- [x] `scripts/measure-verdict.ps1`, `scripts/measure-evidence.common.ps1` and
       `tests/MeasureEvidence.Tests.ps1` do not exist, and `tests/powershell-suites.json` does not
       name the suite.
-- [ ] `scripts/measure-test-modes.ps1` has no `-Setting` and no `-SoakMode` parameter. Its other
+- [x] `scripts/measure-test-modes.ps1` has no `-Setting` and no `-SoakMode` parameter. Its other
       parameters work as before.
-- [ ] `docs/development/friction-samples/` is unchanged, and each document about that measurement
+- [x] `docs/development/friction-samples/` is unchanged, and each document about that measurement
       says that the script is gone.
-- [ ] The pull request names each deleted edge case, its commit, why it is safe, and what happens
+- [x] The pull request names each deleted edge case, its commit, why it is safe, and what happens
       now when it occurs. It also names the edge cases that were considered and kept.
-- [ ] The pull request states the code lines of both scripts before the work, after part 2, and
+- [x] The pull request states the code lines of both scripts before the work, after part 2, and
       after part 3.
 
 ## Out of scope
@@ -47,5 +47,10 @@ them takes less time to understand and to test.
   the spec. The user also approved skipping the Design and Plan stages and the Outside review.
 - Baseline at `1eaf67ef`, in code lines without blank lines and comments:
   `scripts/watch-task.ps1` has 1023 and `scripts/measure-test-modes.ps1` has 735.
+- After part 2, `scripts/measure-test-modes.ps1` has 462 code lines and `scripts/watch-task.ps1`
+  still has 1023. After part 3 they have 462 and 896. Part 3 found no edge case in
+  `scripts/measure-test-modes.ps1` that the rules allow to delete.
+- The target of 20% for part 3 is not met. The rest of the edge cases prevent a hang, a wrong
+  number, or missing output without a warning.
 - Spec: none — the approved prompt of 2026-12-23 is the spec
 - Plan: none — the user approved skipping the Plan stage on 2026-12-23
