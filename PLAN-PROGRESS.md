@@ -16,3 +16,11 @@ Claude review round 1 (review 6478162003) at f8515322. (1) A failed Fast or E2E 
 
 **Recovery task:** Task 4: write the evidence of a failed run again, regression test first. Task 5: a true sentence for the end of a follow, regression test first. Task 6: cases for the probe order, for the unfinished last line with -NoFollow and for promptSource. Task 7: revert 5980ffa4, keep the missing folder check, and delete the rest again with one commit per deletion.
 
+
+- Task 4, evidence of a failed run: done at 3c1cdfd2. Tests: pass. Deferrals: none.
+- Task 5, a true notice at the end of a follow: done at b63b9ad3. Tests: pass. Deferrals: none.
+- Task 6, cases for live behaviour that had lost its test: done at 3e6171f0 and d842bdf6. Tests: pass. Deferrals: none.
+- Task 7, one commit per deletion: 5980ffa4 reverted at d45b6dc6 and split into 6837f055, f2516eb2, 9ed59209, 1aba2b66 and 897d8aff. The missing folder check stays, with a case at 9fe04c44. Tests: pass. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: the four affected Suites, green, and a broken copy that fails each new coverage case.
+- Document: item 236 notes and the line numbers in item 212 updated. No guide describes the changed text.
