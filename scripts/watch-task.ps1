@@ -723,7 +723,6 @@ function Read-TailText {
                 $want = [int][Math]::Min([long] $script:TailReadLength, $available)
                 $buffer = [byte[]]::new($want)
                 $read = $stream.Read($buffer, 0, $buffer.Length)
-                if ($read -lt 0) { $read = 0 }
             }
 
             # A shorter file was truncated. A file whose start has changed was replaced, and that
