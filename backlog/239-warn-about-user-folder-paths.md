@@ -81,4 +81,4 @@ For Raw and for a template:
 - Follow `ShortcutWarning.razor`, which also shows in the dialog and in the inline row.
 - `CONTEXT.md` defines User folder path and Path warning.
 - Spec: none — the grilling session of 2026-12-23 settled the design
-- Plan: none — not planned yet
+- Plan: `docs/superpowers/plans/2026-12-23-warn-about-user-folder-paths-plan-239.md`
