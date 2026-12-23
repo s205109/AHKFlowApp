@@ -644,6 +644,32 @@ finally {
     Remove-Item -LiteralPath $root -Recurse -Force
 }
 
+# --- Discovery reads the state after the liveness probe, not before it ---
+#
+# A task that writes its exit marker while the probe runs must be listed as exited. With the two
+# steps the other way round, the text is older than the probe, and the task is listed as stopped
+# without a marker.
+
+$root = New-WatchTestRoot
+$realHeld = ${function:Test-TaskFileHeldOpen}
+try {
+    New-FakeTaskOutput -Root $root -ProjectFolder "$prefix-late" -LastWrite (Get-Date) -Lines @('work started') | Out-Null
+    function Test-TaskFileHeldOpen {
+        param([Parameter(Mandatory)][string] $Path)
+        Add-Content -LiteralPath $Path -Value '[exited with code 7]'
+        return $false
+    }
+
+    $records = @(Get-WatchTaskRecord -SearchRoot $root -CheckoutPath @($mainRoot) -NeighbourPath @() -OwnCheckoutPath $mainRoot)
+    Assert-True ($records.Count -eq 1) "Probe order: exactly one record must be found, got $($records.Count)."
+    Assert-True ($records.Count -eq 1 -and $records[0].Terminal -eq 'exited' -and $records[0].ExitCode -eq 7) `
+        "Probe order: a task that exits during the probe must be listed as exited with 7. Record: $($records | ConvertTo-Json -Compress)"
+}
+finally {
+    ${function:Test-TaskFileHeldOpen} = $realHeld
+    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # --- The watcher prefers the caller's own session ---
 #
 # Claude Code sets CLAUDE_CODE_SESSION_ID in the environment of a command it runs, and its value
@@ -2044,6 +2070,23 @@ Watch-Record -Record `$record -Tail 40 | Out-Null
 finally {
     if ($job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue }
     Remove-Item -LiteralPath $endedPath -Force -ErrorAction SilentlyContinue
+}
+
+# --- -NoFollow prints the unfinished last line of a running task ---
+#
+# A follow keeps that text back until its line is complete. -NoFollow has no later read, so text
+# that it keeps back is never shown.
+
+$partialPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-partial-$([guid]::NewGuid()).output")
+try {
+    [System.IO.File]::WriteAllText($partialPath, "FULL-LINE`nUNFINISHED")
+    $record = [pscustomobject]@{ Path = $partialPath; LastWrite = (Get-Date); Running = $true; ExitCode = $null }
+    $output = (Get-ShownLine -Record @(Watch-Record -Record $record -Tail 40 -NoFollow 6>&1)) -join "`n"
+    Assert-True ($output -match 'UNFINISHED') "NoFollow: the unfinished last line must be printed. Output: $output"
+    Assert-True ($output -match 'still running') "NoFollow: a running task must be reported as running. Output: $output"
+}
+finally {
+    Remove-Item -LiteralPath $partialPath -Force -ErrorAction SilentlyContinue
 }
 
 # --- A replacement arriving after the catch-up read is still printed before its verdict ---
