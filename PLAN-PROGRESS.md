@@ -30,3 +30,21 @@ Failed!  - Failed:     6, Passed:    38, Skipped:     0, Total:    44
 - Verify: only the search helper changed, so unit tests are the check. Six new rows were red before the fix. No screen changed, and the format check passed.
 - Document: the boxes stay ticked. The known limit in the item now names `&`.
 - Gate green at 83f544fc.
+
+## Failure edge to 4-execute (2026-12-23)
+
+**Red evidence:**
+
+```
+dotnet test tests/AHKFlowApp.UI.Blazor.Tests --configuration Release --filter "FullyQualifiedName~UserFolderPathTests"
+(with new rows for the two findings of the Outside review, not yet committed)
+
+Expected UserFolderPath.FirstInTarget(target) to be <null>, but found "..".
+Expected UserFolderPath.FirstInTarget(target) to be <null>, but found ".".
+Expected UserFolderPath.FirstInTarget(target) to be "jane" with a length of 4, but ".." has a length of 2.
+Expected UserFolderPath.FirstInCode(code) to be "{Jane}", but found <null>.
+Failed!  - Failed:     4, Passed:    45, Skipped:     0, Total:    49
+```
+
+**Recovery task:** In UserFolderPath: do not count . or .. as a user folder (Outside finding 1); in Raw and templates, skip only a Format placeholder, not every name that starts with { (Outside finding 2).
+
