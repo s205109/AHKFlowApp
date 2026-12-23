@@ -27,6 +27,7 @@ public sealed class UserFolderPathTests
     [InlineData(@"robocopy C:\Users\Public\a C:\Users\jane\b", "jane", @"robocopy C:\Users\Public\a %USERPROFILE%\b")]
     [InlineData(@"tool.exe C:\Users\jane,C:\Users\bob;D:\x", "jane", @"tool.exe %USERPROFILE%,%USERPROFILE%;D:\x")]
     [InlineData(@"cmd /k cd /d C:\Users\jane&&npm start", "jane", @"cmd /k cd /d %USERPROFILE%&&npm start")]
+    [InlineData(@"robocopy C:\Users\..\Windows C:\Users\jane\b", "jane", @"robocopy C:\Users\..\Windows %USERPROFILE%\b")]
     public void Target_NamesTheFirstFolder_AndReplacesEveryOne(string target, string name, string replaced)
     {
         UserFolderPath.FirstInTarget(target).Should().Be(name);
@@ -44,6 +45,8 @@ public sealed class UserFolderPathTests
     [InlineData(@"C:\Users\All Users")]
     [InlineData(@"explorer.exe C:\Users\All Users")]
     [InlineData(@"cmd /k cd /d C:\Users\Public&&dir")]
+    [InlineData(@"C:\Users\..\Windows\System32")]
+    [InlineData(@"C:\Users\.\jane\Documents")]
     [InlineData("powershell -Command \"ls ('C:\\Users\\' + $env:USERNAME)\"")]
     [InlineData("https://example.com/Users/jane")]
     [InlineData(@"%USERPROFILE%\Documents")]
@@ -66,6 +69,8 @@ public sealed class UserFolderPathTests
     [InlineData("Send(\"C:\\Users\\jane`tDone\")", "jane")]
     [InlineData("Run(Format(\"C:\\Users\\{}\\Documents\", A_UserName))", null)]
     [InlineData("::docs::C:\\Users\\O'Brien\\Documents", "O'Brien")]
+    [InlineData("Run(Format(\"C:\\Users\\{1:s}\\x\", A_UserName))", null)]
+    [InlineData("Run(\"C:\\Users\\{Jane}\\Documents\")", "{Jane}")]
     public void Code_ReadsEachString_AndSkipsCommentLines(string code, string? name) =>
         UserFolderPath.FirstInCode(code).Should().Be(name);
 }

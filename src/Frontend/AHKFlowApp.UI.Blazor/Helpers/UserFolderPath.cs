@@ -36,6 +36,10 @@ internal static partial class UserFolderPath
         RegexOptions.CultureInvariant)]
     private static partial Regex CodePiece();
 
+    // {} or {1}, once or more. A : ends a name, so {1:s} arrives here as {1.
+    [GeneratedRegex(@"^(\{\d*\}?)+$", RegexOptions.CultureInvariant)]
+    private static partial Regex FormatPlaceholder();
+
     /// <summary>The name of the first user folder in a Run target, or null.</summary>
     public static string? FirstInTarget(string? target) => Folders(target ?? "").FirstOrDefault();
 
@@ -58,8 +62,8 @@ internal static partial class UserFolderPath
                     .Replace("`\"", "\"").Replace("`'", "'")
                     .Replace("`n", "\n").Replace("`r", "\r").Replace("`t", "\t");
 
-                // Format fills in {} or {1} when the script runs, so that is not a folder name.
-                if (Folders(text).FirstOrDefault(folder => !folder.StartsWith('{')) is { } name)
+                // Format fills in a placeholder when the script runs, so that is not a folder name.
+                if (Folders(text).FirstOrDefault(folder => !FormatPlaceholder().IsMatch(folder)) is { } name)
                     return name;
             }
         }
@@ -77,6 +81,7 @@ internal static partial class UserFolderPath
             .Select(match => match.Groups["name"].Value)
             .Where(IsUserFolder);
 
+    // . and .. mean "this folder" and "the folder above", so they name no user.
     private static bool IsUserFolder(string name) =>
-        !BuiltInFolders.Contains(name, StringComparer.OrdinalIgnoreCase);
+        name is not ("." or "..") && !BuiltInFolders.Contains(name, StringComparer.OrdinalIgnoreCase);
 }
