@@ -742,4 +742,61 @@ try {
     Remove-TempTree $repo
 }
 
+# --- backlog 238: the error names a git that gives no answer ---
+# On CI this Suite once ended with "You cannot call a method on a null-valued expression." and
+# nothing else, because the setup called .Trim() on the output of a git that printed nothing.
+#
+# Returns the error of one setup run. With -SilentCommand, a 'git' function stands in front of the
+# real git. It passes every call through, except one: there it prints nothing and sets exit code -1,
+# which is what PowerShell sees when another process ends git.
+function Get-SetupError {
+    param([string] $RepoRoot, [string] $SilentCommand = '', [int] $SilentCall = 0)
+
+    if ($SilentCommand) {
+        $silentGit = @{
+            Exe  = (Get-Command git -CommandType Application | Select-Object -First 1).Source
+            Seen = 0
+        }
+        function git {
+            if (($args -join ' ').EndsWith($SilentCommand)) {
+                $silentGit.Seen++
+                if ($silentGit.Seen -eq $SilentCall) { $global:LASTEXITCODE = -1; return }
+            }
+            & $silentGit.Exe @args
+        }
+    }
+
+    try { & $setupScript -RepoRoot $RepoRoot -Quiet } catch { return $_.Exception.Message }
+    return '(no error)'
+}
+
+# Every row stops before the manifest is written, so one worktree serves them all.
+$repo = New-TempMainCheckout
+try {
+    $wtPath = Add-TestWorktree -RepoDir $repo -BranchName 'silent-git'
+    foreach ($row in @(
+            @('rev-parse --git-dir', 1),
+            @('rev-parse --git-common-dir', 1),
+            @('worktree list --porcelain', 1),
+            # The first call names the database, the second one the Compose project.
+            @('rev-parse --abbrev-ref HEAD', 1),
+            @('rev-parse --abbrev-ref HEAD', 2))) {
+        $command, $call = $row
+        $message = Get-SetupError -RepoRoot $wtPath -SilentCommand $command -SilentCall $call
+        Assert-True ($message.Contains("$command' printed nothing. Exit code: -1. Error text: (none)")) "Silent '$command', call $call. Got: $message"
+    }
+} finally {
+    Remove-TempTree $repo
+}
+
+# The real git, because a stand-in cannot prove that git's own error text comes through.
+$noRepo = Join-Path ([System.IO.Path]::GetTempPath()) ('wtsetup-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '/no-repo')
+New-Item -ItemType Directory -Path $noRepo -Force | Out-Null
+try {
+    $message = Get-SetupError -RepoRoot $noRepo
+    Assert-True ($message.Contains("rev-parse --git-dir' printed nothing. Exit code: 128. Error text: fatal: not a git repository")) "A folder with no repository. Got: $message"
+} finally {
+    Remove-TempTree $noRepo
+}
+
 Write-Host 'Worktree local-dev setup no-auth tests passed.'

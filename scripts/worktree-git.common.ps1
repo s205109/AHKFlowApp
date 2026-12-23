@@ -1,14 +1,34 @@
 #Requires -Version 5.1
 # Shared git-worktree probes used by new-worktree.ps1 and setup-worktree-local-dev.ps1.
 # Both scripts must agree on what "a linked worktree" means, so keep it defined once.
+
+# Runs a git command that must print something, and returns that text, trimmed. When git gives no
+# answer, the error names the command, the exit code and git's own error text. A plain
+# (& git ...).Trim() says only "You cannot call a method on a null-valued expression."
+# (backlog 238). An empty -Root runs git in the current directory.
+function Get-GitOutput {
+    param([string] $Root, [string[]] $Arguments)
+
+    # Under 'Stop', Windows PowerShell 5.1 throws at the first line of git's error text, before the
+    # exit code can be read. This assignment lasts only until the function returns.
+    $ErrorActionPreference = 'Continue'
+    if ($Root) { $Arguments = @('-C', $Root) + $Arguments }
+    $lines = @(& git @Arguments 2>&1)
+    $exitCode = $LASTEXITCODE
+
+    $errorText = (@($lines | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }) -join "`n").Trim()
+    $output = (@($lines | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }) -join "`n").Trim()
+    if ($exitCode -eq 0 -and $output) { return $output }
+
+    $result = if ($output) { 'failed' } else { 'printed nothing' }
+    if (-not $errorText) { $errorText = '(none)' }
+    throw "'git $($Arguments -join ' ')' $result. Exit code: $exitCode. Error text: $errorText"
+}
+
 function Resolve-GitPath {
     param([string] $Root, [string] $Kind)
 
-    $path = (& git -C $Root rev-parse $Kind 2>$null).Trim()
-    if (-not $path) {
-        throw "Could not resolve git path: $Kind."
-    }
-
+    $path = Get-GitOutput -Root $Root -Arguments 'rev-parse', $Kind
     if ([System.IO.Path]::IsPathRooted($path)) {
         return (Resolve-Path -LiteralPath $path).Path
     }

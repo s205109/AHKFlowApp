@@ -1,5 +1,8 @@
 # 238 - Two PowerShell suites fail once on CI
 
+<!-- citation-check:ignore-file -->
+<!-- This item cites the lines as they were before the fix. -->
+
 ## Metadata
 
 - **Epic**: Test reliability
