@@ -52,3 +52,4 @@ Failed!  - Failed:     4, Passed:    45, Skipped:     0, Total:    49
 - Simplify: nothing to simplify.
 - Verify: only the search helper changed, so unit tests are the check. Four new rows were red before the fix, and one guards the placeholder case. No screen changed, and the format check passed.
 - Document: the boxes stay ticked. Nothing else to document.
+- Gate green at f959f51f.
