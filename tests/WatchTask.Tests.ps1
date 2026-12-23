@@ -124,24 +124,6 @@ function Get-ShownLine {
     )
 }
 
-# Runs Watch-Record -NoFollow on a running record in this process, and returns the text it
-# showed. -NoFollow has no loop, so call it only once every replaced seam is restored. Only the
-# Write-Host lines count, as only they reached the screen of the old child.
-function Get-NoFollowShownText {
-    param([Parameter(Mandatory)][string] $Path)
-
-    $record = [pscustomobject]@{ Path = $Path; LastWrite = (Get-Date); Running = $true; ExitCode = $null }
-    $captured = [System.Collections.Generic.List[object]]::new()
-    try {
-        Watch-Record -Record $record -Tail 40 -NoFollow *>&1 | ForEach-Object { $captured.Add($_) }
-    } catch {
-        $captured.Add($_)
-    }
-    $errors = @($captured | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
-    Assert-True ($errors.Count -eq 0) "NoFollow must not throw or write errors: $errors"
-    return (Get-ShownLine -Record $captured.ToArray()) -join "`n"
-}
-
 # Caps every wait in a child session, so a fixture that answers by call count, not by time, does
 # not pay the real poll interval. Positional and -Seconds calls are converted, not dropped.
 $fastSleepStub = @'
@@ -151,6 +133,12 @@ function Start-Sleep {
     Microsoft.PowerShell.Utility\Start-Sleep -Milliseconds ([Math]::Min($wait, 50))
 }
 '@
+
+# The notice about missing output. Cases below check that it is absent, and that proves nothing when
+# the script prints other words.
+$missingOutputNotice = 'some of its output may not be above'
+Assert-True ((Get-Content -LiteralPath $watchScript -Raw).Contains($missingOutputNotice)) `
+    "Notice text: watch-task.ps1 must print '$missingOutputNotice'."
 
 # --- The project folder name mangling, pinned against real observed names ---
 
@@ -481,7 +469,7 @@ try {
     }
 
     $initial = Show-Tail -Path $largePath -Count 2
-    $initialBytes = $initial.Reader.PSObject.Properties['InitialReadBytes']
+    $initialBytes = $initial.PSObject.Properties['InitialReadBytes']
     Assert-True ($null -ne $initialBytes) 'Bounded initial tail: the reader must report how many bytes it read to find the last lines.'
     if ($null -ne $initialBytes) {
         Assert-True ($initialBytes.Value -lt $length) "Bounded initial tail: finding two lines must not read the complete log. Read $($initialBytes.Value) of $length bytes."
@@ -507,10 +495,8 @@ try {
 
     # ReadSucceeded is what proves Set-TailReaderCheckpoint bound: a $null Consumed argument
     # throws a binding error inside Read-InitialTailText, which its catch turns into
-    # ReadSucceeded = $false. This case locks three of the five comma sites: the zero-length
-    # returns in Read-FileHead and Read-FileCheckpoint, and the else branch in Read-InitialTailText.
-    # The two "return , $exact" sites need a read that stops short of what was asked for, and the
-    # case below forces one.
+    # ReadSucceeded = $false. This case locks the commas in Read-FileHead and in the else branch of
+    # Read-InitialTailText.
     Assert-True ($reader.ReadSucceeded) `
         "Zero bytes: the read must succeed, but it failed with: $($reader.ReadError)"
     Assert-True ($text -eq '') 'Zero bytes: an empty file has no text to show.'
@@ -523,70 +509,6 @@ try {
 }
 finally {
     Remove-Item -LiteralPath $emptyPath -Force -ErrorAction SilentlyContinue
-}
-
-# --- A read that stops short keeps its comma, so the caller still gets an array ---
-#
-# Read-FileHead and Read-FileCheckpoint ask for a byte count worked out from the stream's length,
-# and FileStream.Read is allowed to return fewer bytes than that. The file can also shrink between
-# the length and the read. Both functions then trim the buffer to what arrived and return it with
-# a comma, because a one-byte result would otherwise unroll to a single byte and the caller's
-# byte[] parameter would not bind.
-#
-# A real file cannot be made to stop short on demand, so these cases pass a FileStream whose Read
-# serves one byte per call. It is a real FileStream, which is what the two functions accept.
-
-class ShortReadFileStream : System.IO.FileStream {
-    ShortReadFileStream([string] $path) : base(
-        $path,
-        [System.IO.FileMode]::Open,
-        [System.IO.FileAccess]::Read,
-        [System.IO.FileShare]::ReadWrite) { }
-
-    # Reads through the path rather than through the method this one replaces. A PowerShell
-    # override cannot call the base method it overrides: the cast that looks like it would still
-    # dispatches back here, and the call never ends.
-    [int] Read([byte[]] $buffer, [int] $offset, [int] $count) {
-        if ($count -le 0) { return 0 }
-        $all = [System.IO.File]::ReadAllBytes($this.Name)
-        $position = [int] $this.Position
-        if ($position -ge $all.Length) { return 0 }
-        $buffer[$offset] = $all[$position]
-        return 1
-    }
-}
-
-$shortPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-short-$([guid]::NewGuid()).output")
-try {
-    # Byte at index n holds the value n + 1, so a returned byte names the offset it came from.
-    [System.IO.File]::WriteAllBytes($shortPath, [byte[]] (1..40))
-
-    $stream = [ShortReadFileStream]::new($shortPath)
-    try {
-        $head = Read-FileHead -Stream $stream -Count 16
-        Assert-True ($head -is [byte[]]) `
-            "Short read: Read-FileHead must return a byte array, got $(if ($null -eq $head) { 'nothing' } else { $head.GetType().Name })."
-        Assert-True ($head -is [byte[]] -and $head.Length -eq 1) `
-            "Short read: Read-FileHead must return only the bytes that arrived, got $(if ($head -is [byte[]]) { $head.Length } else { 'no array' })."
-        Assert-True ($head -is [byte[]] -and $head.Length -eq 1 -and $head[0] -eq 1) `
-            'Short read: Read-FileHead must return the first byte of the file.'
-    }
-    finally { $stream.Dispose() }
-
-    $stream = [ShortReadFileStream]::new($shortPath)
-    try {
-        $checkpoint = Read-FileCheckpoint -Stream $stream -EndOffset 40 -Count 16
-        Assert-True ($checkpoint -is [byte[]]) `
-            "Short read: Read-FileCheckpoint must return a byte array, got $(if ($null -eq $checkpoint) { 'nothing' } else { $checkpoint.GetType().Name })."
-        Assert-True ($checkpoint -is [byte[]] -and $checkpoint.Length -eq 1) `
-            "Short read: Read-FileCheckpoint must return only the bytes that arrived, got $(if ($checkpoint -is [byte[]]) { $checkpoint.Length } else { 'no array' })."
-        Assert-True ($checkpoint -is [byte[]] -and $checkpoint.Length -eq 1 -and $checkpoint[0] -eq 25) `
-            'Short read: Read-FileCheckpoint must read from EndOffset minus Count, which is offset 24.'
-    }
-    finally { $stream.Dispose() }
-}
-finally {
-    Remove-Item -LiteralPath $shortPath -Force -ErrorAction SilentlyContinue
 }
 
 # The fixture project folder must match the real prefix, because the script derives that prefix
@@ -699,95 +621,6 @@ finally {
     Remove-Item -LiteralPath $root -Recurse -Force
 }
 
-# --- Discovery re-probes liveness when a writer opens during the first probe ---
-#
-# Get-WatchTaskRecord probes liveness, then reads the file's text. A replacement run that
-# opens the file in the gap between the two is not in the first probe, and the text read right
-# after it holds no terminal marker. The record would then say the task is not running while a
-# writer really holds the file, and Select-WatchTaskRecord would drop it, so the caller could
-# end up following another session. The discovery path re-probes once when its two signals
-# disagree, the same way the follow loop reconciles them.
-
-$root = New-WatchTestRoot
-$realHeld = ${function:Test-TaskFileHeldOpen}
-try {
-    $probeFile = New-FakeTaskOutput -Root $root -ProjectFolder "$prefix-probe" -LastWrite (Get-Date) -Lines @(
-        'work started', 'NO-MARKER-YET'
-    )
-
-    # The first probe misses the writer that opens right after it. Every later probe sees it.
-    $script:probeCalls = 0
-    function Test-TaskFileHeldOpen {
-        param([Parameter(Mandatory)][string] $Path)
-        $script:probeCalls++
-        return ($script:probeCalls -ge 2)
-    }
-
-    $records = @(Get-WatchTaskRecord -SearchRoot $root -CheckoutPath @($mainRoot) -NeighbourPath @() -OwnCheckoutPath $mainRoot)
-    Assert-True ($records.Count -eq 1) `
-        "Discovery re-probe: exactly one record must be found, got $($records.Count)."
-    Assert-True ($records.Count -eq 1 -and $records[0].Running -eq $true) `
-        'Discovery re-probe: a writer that opens during the first probe must be recorded as running, not stopped.'
-
-    $picked = Select-WatchTaskRecord -Record $records -SessionId ''
-    Assert-True ($null -ne $picked -and $picked.Path -eq $probeFile) `
-        'Discovery re-probe: the reconciled running task must survive selection, not be dropped.'
-}
-finally {
-    ${function:Test-TaskFileHeldOpen} = $realHeld
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-}
-
-# --- Discovery re-reads the state when the task finishes during the second probe ---
-#
-# The re-probe above makes the liveness probe the newer observation, which is the wrong way round
-# for the rest of the record: Terminal and ExitCode come from the file's text, and that text was
-# read before the re-probe. A task that writes its exit marker while the second probe runs leaves
-# the record saying "nobody holds it, and there is no terminal marker", which is the
-# stopped-without-saying-so state. The file says it exited with 7. Read the state again after the
-# re-probe, so the state read stays the newest observation the record is built from.
-
-$root = New-WatchTestRoot
-$realHeld = ${function:Test-TaskFileHeldOpen}
-try {
-    $lateFile = New-FakeTaskOutput -Root $root -ProjectFolder "$prefix-late" -LastWrite (Get-Date) -Lines @(
-        'work started', 'NO-MARKER-YET'
-    )
-
-    # Nobody ever holds the file. The task writes its exit marker during the second probe, which
-    # is the one moment after the first state read and before the record is built.
-    $script:lateProbeCalls = 0
-    function Test-TaskFileHeldOpen {
-        param([Parameter(Mandatory)][string] $Path)
-        $script:lateProbeCalls++
-        if ($script:lateProbeCalls -eq 2) {
-            Add-Content -LiteralPath $Path -Value '[exited with code 7]'
-        }
-        return $false
-    }
-
-    $records = @(Get-WatchTaskRecord -SearchRoot $root -CheckoutPath @($mainRoot) -NeighbourPath @() -OwnCheckoutPath $mainRoot)
-
-    Assert-True ($records.Count -eq 1) `
-        "Late exit: exactly one record must be found, got $($records.Count)."
-    Assert-True ($script:lateProbeCalls -ge 2) `
-        "Late exit: the second probe must have run, it ran $($script:lateProbeCalls) time(s)."
-
-    $late = if ($records.Count -eq 1) { $records[0] } else { $null }
-    Assert-True ($null -ne $late -and -not $late.Running) `
-        'Late exit: nobody holds the file, so the record must not say running.'
-    Assert-True ($null -ne $late -and $late.Terminal -eq 'exited') `
-        "Late exit: a task that exits during the second probe must be recorded as exited, got '$(if ($null -ne $late) { $late.Terminal })'."
-    Assert-True ($null -ne $late -and $late.ExitCode -eq 7) `
-        "Late exit: the exit code written during the second probe must be read, got '$(if ($null -ne $late) { $late.ExitCode })'."
-    Assert-True ($null -ne $late -and $late.Path -eq $lateFile) `
-        'Late exit: the record must name the file the marker was written to.'
-}
-finally {
-    ${function:Test-TaskFileHeldOpen} = $realHeld
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-}
-
 # --- The nothing-is-running path returns the newest finished task and exits 0 ---
 
 $root = New-WatchTestRoot
@@ -810,6 +643,44 @@ try {
 finally {
     Remove-Item -LiteralPath $root -Recurse -Force
 }
+
+# --- Discovery reads the state after the liveness probe, not before it ---
+#
+# A task that writes its exit marker while the probe runs must be listed as exited. With the two
+# steps the other way round, the text is older than the probe, and the task is listed as stopped
+# without a marker.
+
+$root = New-WatchTestRoot
+$realHeld = ${function:Test-TaskFileHeldOpen}
+try {
+    New-FakeTaskOutput -Root $root -ProjectFolder "$prefix-late" -LastWrite (Get-Date) -Lines @('work started') | Out-Null
+    function Test-TaskFileHeldOpen {
+        param([Parameter(Mandatory)][string] $Path)
+        Add-Content -LiteralPath $Path -Value '[exited with code 7]'
+        return $false
+    }
+
+    $records = @(Get-WatchTaskRecord -SearchRoot $root -CheckoutPath @($mainRoot) -NeighbourPath @() -OwnCheckoutPath $mainRoot)
+    Assert-True ($records.Count -eq 1) "Probe order: exactly one record must be found, got $($records.Count)."
+    Assert-True ($records.Count -eq 1 -and $records[0].Terminal -eq 'exited' -and $records[0].ExitCode -eq 7) `
+        "Probe order: a task that exits during the probe must be listed as exited with 7. Record: $($records | ConvertTo-Json -Compress)"
+}
+finally {
+    ${function:Test-TaskFileHeldOpen} = $realHeld
+    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# --- A search folder on a drive that does not exist holds no tasks ---
+#
+# Get-ChildItem -Directory fails on such a path with an error about the parameter, not the path,
+# and -ErrorAction does not stop it.
+
+$driveError = $null
+$records = @()
+try { $records = @(Get-WatchTaskRecord -SearchRoot 'NoSuchDrive:\claude' -CheckoutPath @($mainRoot) -NeighbourPath @()) }
+catch { $driveError = $_ }
+Assert-True ($null -eq $driveError -and $records.Count -eq 0) `
+    "Missing drive: the search must find nothing and not throw. Error: $driveError"
 
 # --- The watcher prefers the caller's own session ---
 #
@@ -1243,7 +1114,7 @@ try {
         "Abandoned run: the last bytes on disk must be printed before the verdict. Output: $output"
     Assert-True ((Get-LastNonEmptyLine -Text $output) -eq 'State: stopped without a terminal marker') `
         "Abandoned run: the verdict must name the third state. Output: $output"
-    Assert-True ($output -notmatch 'The file changed while it was being followed') `
+    Assert-True ($output -notmatch $missingOutputNotice) `
         "Abandoned run: a released file is not a stale byte offset. Output: $output"
 }
 finally {
@@ -1446,7 +1317,7 @@ Watch-Record -Record `$record -Tail 40 | Out-Null
         "Settle read failure: a marked file must not be reported markerless. Output: $output"
     Assert-True ((Get-LastNonEmptyLine -Text $output) -eq 'Exit code: 7') `
         "Settle read failure: the verdict must be the real terminal state. Output: $output"
-    Assert-True ($output -notmatch 'was being followed') `
+    Assert-True ($output -notmatch $missingOutputNotice) `
         "Settle read failure: a failed read must be retried, not answered with the missing-output notice. Output: $output"
 }
 finally {
@@ -1890,9 +1761,9 @@ finally {
 # --- Two replacements inside one call must be reported, not read as the end of the file ---
 #
 # The reader gives up after a bounded number of replacements in one call and leaves the rest to the
-# next poll. It returns an empty string to say so, and an empty string is also what it returns at
-# the end of a file. A caller that cannot tell those apart stops reading a file it never read: the
-# catch-up loop treats a round that read nothing as the run being finished, and prints the verdict.
+# next poll. It returns an empty string, and an empty string is also what it returns at the end of a
+# file. So it reports a failed read. A caller that cannot tell those apart stops reading a file it
+# never read, and prints the verdict.
 
 $exhaustPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-retry-exhaust-$([guid]::NewGuid()).output")
 try {
@@ -1911,39 +1782,14 @@ try {
 
     Assert-True ($text -eq '') `
         "Retry exhaustion: the call must return nothing once it gives up. Got $($text.Length) characters."
-    Assert-True ($reader.ReadSucceeded) `
-        'Retry exhaustion: giving up is not a read failure.'
+    Assert-True (-not $reader.ReadSucceeded) `
+        'Retry exhaustion: the reader must report a failed read, so a caller can tell it apart from the end of the file.'
     Assert-True (-not $reader.AtEnd) `
         'Retry exhaustion: the reader has not reached the end of the file it now follows.'
-
-    # PSObject.Properties rather than a plain property read: under Set-StrictMode a missing
-    # property throws, which would end the suite and hide every case below this one.
-    $deferred = $reader.PSObject.Properties['ReadDeferred']
-    Assert-True ($null -ne $deferred -and $deferred.Value) `
-        'Retry exhaustion: the reader must say the read was deferred, so a caller can tell it apart from the end of the file.'
 }
 finally {
     $script:headSwapsLeft = 0
     Remove-Item -LiteralPath $exhaustPath -Force -ErrorAction SilentlyContinue
-}
-
-# --- A deferred read must clear on the next call ---
-#
-# A flag that stays set would keep the catch-up loop going round until it runs out of rounds.
-
-$clearPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-defer-clear-$([guid]::NewGuid()).output")
-try {
-    [System.IO.File]::WriteAllText($clearPath, "DEFER-CLEAR`n")
-    $reader = New-TailReader -Path $clearPath
-    Read-TailText -Reader $reader | Out-Null
-    Read-TailText -Reader $reader | Out-Null
-
-    $deferred = $reader.PSObject.Properties['ReadDeferred']
-    Assert-True ($null -ne $deferred -and -not $deferred.Value) `
-        'Deferred read: an ordinary read must leave the deferred flag clear.'
-}
-finally {
-    Remove-Item -LiteralPath $clearPath -Force -ErrorAction SilentlyContinue
 }
 
 }
@@ -1954,9 +1800,9 @@ finally {
 
 # --- Two replacements inside one catch-up read must not end the watch ---
 #
-# The case above proves the reader reports a deferred read. This one proves the watcher acts on
+# The case above proves the reader reports a read it gave up on. This one proves the watcher acts on
 # it. The catch-up loop reads to the file's end, asks the file for its state, and repeats until a
-# whole round reads nothing. A deferred read returns nothing while the new run's output is still
+# whole round reads nothing. Such a read returns nothing while the new run's output is still
 # sitting unread on disk, so a loop that treats it as "nothing left" prints the verdict over
 # output that never reached the screen.
 #
@@ -1964,7 +1810,7 @@ finally {
 # wrappers work together. Get-TaskState arms the swap the first time it reports a finished run,
 # which is the exact moment the watcher leaves the follow loop and starts catching up. Read-FileHead
 # then swaps twice, so one catch-up read gives up. Arming on the marker alone would fire one poll
-# too early, in the follow loop, which handles a deferred read on its own and would prove nothing.
+# too early, in the follow loop, which retries a failed read on its own and would prove nothing.
 
 $job = $null
 $catchUpPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-catchup-defer-$([guid]::NewGuid()).output")
@@ -2040,95 +1886,6 @@ finally {
     Remove-Item -LiteralPath $catchUpPath -Force -ErrorAction SilentlyContinue
 }
 
-# --- A deferred read on the last settle round must not end the watch ---
-#
-# The case above gives up once, early in the settle loop, and the loop goes round again. This one
-# keeps the replacements coming until the loop runs out of rounds with a read still deferred. The
-# loop's round limit then ends it, and the code after the loop must not take that as a finished
-# run: the file still holds everything the last run wrote, and reporting its exit code there prints
-# a verdict over output nobody saw.
-#
-# The seam fires twice per read, which is what makes one read give up, so it is armed with
-# 2 * $script:MaxSettleRounds swaps: exactly enough for every round of one pass to end deferred.
-
-$job = $null
-$settlePath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-settle-defer-$([guid]::NewGuid()).output")
-try {
-    [System.IO.File]::WriteAllText($settlePath, "RUN-START-LINE`n")
-
-    $job = Start-ThreadJob -ScriptBlock {
-        param($exe, $script, $path, $heldStub)
-        & $exe -NoProfile -Command @"
-. '$script'
-$heldStub
-
-`$script:swapPath = '$path'
-
-# One swap short of the budget carries filler; the last one is the run whose output must appear.
-`$script:swapTexts = @()
-foreach (`$n in 1..((2 * `$script:MaxSettleRounds) - 1)) {
-    `$script:swapTexts += "RUN-FILLER-`$n-LINE``n[exited with code 7]``n"
-}
-`$script:swapTexts += "RUN-FINAL-LINE``n[exited with code 11]``n"
-
-`$script:swapsLeft = 0
-`$script:armSwaps = `$script:swapTexts.Count
-
-`$script:realGetTaskState = `${function:Get-TaskState}
-function Get-TaskState {
-    param([Parameter(Mandatory)][string] `$Path)
-
-    `$state = & `$script:realGetTaskState -Path `$Path
-    if (`$null -ne `$state -and -not `$state.Running -and `$script:armSwaps -gt 0) {
-        `$script:swapsLeft = `$script:armSwaps
-        `$script:armSwaps = 0
-    }
-    return `$state
-}
-
-`$script:realReadFileHead = `${function:Read-FileHead}
-function Read-FileHead {
-    param(
-        [Parameter(Mandatory)][System.IO.FileStream] `$Stream,
-        [Parameter(Mandatory)][int] `$Count
-    )
-
-    `$bytes = & `$script:realReadFileHead -Stream `$Stream -Count `$Count
-    if (`$script:swapsLeft -gt 0) {
-        `$next = `$script:swapTexts[`$script:swapTexts.Count - `$script:swapsLeft]
-        `$script:swapsLeft--
-        [System.IO.File]::Delete(`$script:swapPath)
-        [System.IO.File]::WriteAllText(`$script:swapPath, `$next)
-        `$tunneled = [System.IO.File]::GetCreationTimeUtc(`$script:swapPath)
-        [System.IO.File]::SetCreationTimeUtc(`$script:swapPath, `$tunneled.AddMinutes(5))
-    }
-    return `$bytes
-}
-
-`$record = [pscustomobject]@{ Path = '$path'; LastWrite = (Get-Date); Running = `$true; ExitCode = `$null }
-Watch-Record -Record `$record -Tail 40 | Out-Null
-"@ 2>&1
-    } -ArgumentList $hostExe, $watchScript, $settlePath, $heldStub
-
-    $entered = Wait-ForJobOutput -Job $job -Pattern 'RUN-START-LINE'
-    Assert-True $entered 'Settle deferral: the watcher must print the first run before the swaps.'
-
-    [System.IO.File]::AppendAllText($settlePath, "[exited with code 3]`n")
-
-    $finished = Wait-Job -Job $job -Timeout 45
-    Assert-True ($null -ne $finished) 'Settle deferral: the watcher must stop, but it was still running after 45s.'
-
-    $output = Get-JobOutputSoFar -Job $job
-    Assert-True ($output -match 'RUN-FINAL-LINE') `
-        "Settle deferral: the last run's output must be printed, not skipped. Output: $output"
-    Assert-True ((Get-LastNonEmptyLine -Text $output) -eq 'Exit code: 11') `
-        "Settle deferral: the verdict must be the last run's. Output: $output"
-}
-finally {
-    if ($job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue }
-    Remove-Item -LiteralPath $settlePath -Force -ErrorAction SilentlyContinue
-}
-
 # --- A selected output file that disappears ends with a visible failure ---
 
 $root = New-WatchTestRoot
@@ -2164,26 +1921,6 @@ finally {
     if ($writer) { $writer.Dispose() }
     if ($job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue }
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-}
-
-# --- A task that finished between the scan and the tail is not reported as still running ---
-#
-# The record says running, but the file already holds the marker. Backlog 188 dropped the follow
-# variant of this case: the stale-record check returns before the -NoFollow branch, so this case
-# covers both, and the follow loop would report the exit code anyway.
-
-$stalePath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-stale-nofollow-$([guid]::NewGuid()).output")
-try {
-    [System.IO.File]::WriteAllText($stalePath, "ALREADY-DONE`n[exited with code 5]`n")
-
-    # Every seam a case above replaces is restored by now.
-    $output = Get-NoFollowShownText -Path $stalePath
-
-    Assert-True ($output -notmatch 'still running') "Stale running with -NoFollow: the watcher must not say the task is still running. Output: $output"
-    Assert-True ($output -match 'Exit code: 5') "Stale running with -NoFollow: the exit code must be reported. Output: $output"
-}
-finally {
-    Remove-Item -LiteralPath $stalePath -Force -ErrorAction SilentlyContinue
 }
 
 # --- A replacement that looks identical from the outside still ends the watch ---
@@ -2246,26 +1983,6 @@ finally {
     if ($writer) { $writer.Dispose() }
     if ($job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue }
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-}
-
-# --- A task that ends without a final newline is still reported as finished ---
-#
-# The marker is normally a line of its own. A task killed mid-write can leave it with no newline
-# after it, which makes it the unfinished text at the end of the file rather than a complete
-# line. -NoFollow printed that text and then said the task was still running.
-
-$stalePath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-nonewline-$([guid]::NewGuid()).output")
-try {
-    [System.IO.File]::WriteAllText($stalePath, "ALREADY-DONE`n[exited with code 5]")
-
-    # Every seam a case above replaces is restored by now.
-    $output = Get-NoFollowShownText -Path $stalePath
-
-    Assert-True ($output -notmatch 'still running') "No final newline: the watcher must not say the task is still running. Output: $output"
-    Assert-True ($output -match 'Exit code: 5') "No final newline: the exit code must be reported. Output: $output"
-}
-finally {
-    Remove-Item -LiteralPath $stalePath -Force -ErrorAction SilentlyContinue
 }
 
 # --- A replacement that arrives during the catch-up read is not judged by the old file ---
@@ -2333,6 +2050,74 @@ finally {
     Remove-Item -LiteralPath $swapPath -Force -ErrorAction SilentlyContinue
 }
 
+# --- A task that ended before the first read is not reported as missing output ---
+#
+# The record says running, but the file already holds its marker. The first tail prints all of the
+# file, so the follow loop reads nothing new. The notice about that must not claim that output is
+# missing, because nothing is.
+
+$job = $null
+$endedPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-ended-$([guid]::NewGuid()).output")
+try {
+    [System.IO.File]::WriteAllText($endedPath, "ONLY-LINE`n[exited with code 5]`n")
+
+    $job = Start-ThreadJob -ScriptBlock {
+        param($exe, $script, $path)
+        & $exe -NoProfile -Command @"
+. '$script'
+`$record = [pscustomobject]@{ Path = '$path'; LastWrite = (Get-Date); Running = `$true; ExitCode = `$null }
+Watch-Record -Record `$record -Tail 40 | Out-Null
+"@ 2>&1
+    } -ArgumentList $hostExe, $watchScript, $endedPath
+
+    $finished = Wait-Job -Job $job -Timeout 25
+    Assert-True ($null -ne $finished) 'Ended before the first read: the watcher must stop, but it was still running after 25s.'
+
+    $output = Get-JobOutputSoFar -Job $job
+    Assert-True ($output -notmatch 'output is not above') `
+        "Ended before the first read: nothing is missing, so the watcher must not say so. Output: $output"
+    Assert-True ((Get-LastNonEmptyLine -Text $output) -eq 'Exit code: 5') `
+        "Ended before the first read: the last line must be the exit code. Output: $output"
+}
+finally {
+    if ($job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue }
+    Remove-Item -LiteralPath $endedPath -Force -ErrorAction SilentlyContinue
+}
+
+# --- -NoFollow prints the unfinished last line of a running task ---
+#
+# A follow keeps that text back until its line is complete. -NoFollow has no later read, so text
+# that it keeps back is never shown.
+
+$partialPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-partial-$([guid]::NewGuid()).output")
+try {
+    [System.IO.File]::WriteAllText($partialPath, "FULL-LINE`nUNFINISHED")
+    $record = [pscustomobject]@{ Path = $partialPath; LastWrite = (Get-Date); Running = $true; ExitCode = $null }
+    $output = (Get-ShownLine -Record @(Watch-Record -Record $record -Tail 40 -NoFollow 6>&1)) -join "`n"
+    Assert-True ($output -match 'UNFINISHED') "NoFollow: the unfinished last line must be printed. Output: $output"
+    Assert-True ($output -match 'was running when the search found it') "NoFollow: a running task must be reported as running. Output: $output"
+}
+finally {
+    Remove-Item -LiteralPath $partialPath -Force -ErrorAction SilentlyContinue
+}
+
+# --- -NoFollow does not call a task running after it printed that task's exit marker ---
+#
+# The search runs before the read. A task can end between the two, so what the search saw is not
+# the state now.
+
+$endedPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-ended-$([guid]::NewGuid()).output")
+try {
+    [System.IO.File]::WriteAllText($endedPath, "ONLY-LINE`n[exited with code 7]`n")
+    $record = [pscustomobject]@{ Path = $endedPath; LastWrite = (Get-Date); Running = $true; ExitCode = $null }
+    $output = (Get-ShownLine -Record @(Watch-Record -Record $record -Tail 40 -NoFollow 6>&1)) -join "`n"
+    Assert-True ($output -match 'exited with code 7') "NoFollow: the exit marker must be printed. Output: $output"
+    Assert-True ($output -notmatch 'is still running') "NoFollow: a finished task must not be called running. Output: $output"
+}
+finally {
+    Remove-Item -LiteralPath $endedPath -Force -ErrorAction SilentlyContinue
+}
+
 # --- A replacement arriving after the catch-up read is still printed before its verdict ---
 #
 # The catch-up read runs first, then the state is read again. A new run can replace the file
@@ -2396,9 +2181,8 @@ finally {
 # --- A state read that keeps failing after catch-up ends the watch instead of spinning ---
 #
 # The state is read twice per pass: once to notice the task ended, once after the catch-up read.
-# The first read resets the failure count on every success, so it cannot bound a failure that
-# only happens on the second read. The second read needs its own count, or the loop repeats with
-# no sleep and no end.
+# A first read that works must not reset the count of the second one, or the loop repeats with no
+# sleep and no end.
 #
 # The stub answers by call order. The odd calls are the first read and report the task finished.
 # The even calls are the read after catch-up and fail.
@@ -2506,7 +2290,7 @@ exit (Watch-Record -Record `$record -Tail 40)
 
     # The fallback re-tail only runs when the whole pass read nothing. Seeing it here means the
     # failed read was taken for an empty file and the verdict was printed over unread output.
-    Assert-True ($output -notmatch 'was being followed') `
+    Assert-True ($output -notmatch $missingOutputNotice) `
         "Catch-up failure: a failed read must be retried, not answered with the missing-output notice. Output: $output"
 
     $lastLine = Get-LastNonEmptyLine -Text $output

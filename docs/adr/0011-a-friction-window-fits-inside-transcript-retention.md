@@ -1,14 +1,18 @@
 # A friction measurement window fits inside transcript retention
 
+> **The script is gone.** Backlog 236 deleted `scripts/measure-process-friction.ps1` and its test on
+> 2026-12-23. This file stays as a record, and it describes the script as it was. Git history keeps
+> the script: commit `1eaf67ef` holds it.
+
 Friction metrics 1 and 4 match on wording, so their recall is unknown. Measuring it needs a
 sample of messages read by hand. The sample is evidence only while the messages it describes
 still exist.
 
 Claude Code deletes session transcripts older than `cleanupPeriodDays`, which defaults to 30
 days. The wave-2 window runs 2026-07-15T14:14:32Z to 2026-08-12T14:14:32Z
-(`scripts/measure-process-friction.ps1:74`, "$script:WindowStart = [datetime]::Parse('2026-07-15T14:14:32Z')")
+(`scripts/measure-process-friction.ps1:74`, "$script:WindowStart = [datetime]::Parse('2026-07-15T14:14:32Z')") <!-- citation-check:ignore: backlog 236 deleted the script -->
 and
-(`scripts/measure-process-friction.ps1:75`, "$script:WindowEnd = [datetime]::Parse('2026-08-12T14:14:32Z')").
+(`scripts/measure-process-friction.ps1:75`, "$script:WindowEnd = [datetime]::Parse('2026-08-12T14:14:32Z')"). <!-- citation-check:ignore: backlog 236 deleted the script -->
 
 That window started ageing out of the transcripts on 2026-08-14, two days after it closed. By
 2026-08-21 its first week was gone, along with nine of the 38 flagged next-step asks. A copy of

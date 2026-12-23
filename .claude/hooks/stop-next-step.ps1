@@ -41,9 +41,8 @@ function Get-Field {
     return $property.Value
 }
 
-# The same test as Test-HumanTurn in scripts/measure-process-friction.ps1. A tool result and
-# injected skill text are stored as user records too, so type alone is not enough.
-# tests/StopNextStepHook.Tests.ps1 runs both functions on the same records.
+# A tool result and injected skill text are stored as user records too, so type alone is not
+# enough.
 function Test-HumanPrompt {
     param([AllowNull()] $Record)
     if ((Get-Field $Record 'type') -ne 'user') { return $false }

@@ -304,17 +304,9 @@ function Read-FileEndText {
 
     try {
         $want = [int][Math]::Min([long] $Count, $stream.Length)
-        if ($want -le 0) {
-            return [pscustomobject]@{ Text = ''; BytesRead = 0 }
-        }
-
         $stream.Position = $stream.Length - $want
         $buffer = [byte[]]::new($want)
         $read = $stream.Read($buffer, 0, $want)
-        if ($read -le 0) {
-            return [pscustomobject]@{ Text = ''; BytesRead = 0 }
-        }
-
         return [pscustomobject]@{
             Text      = [System.Text.Encoding]::UTF8.GetString($buffer, 0, $read)
             BytesRead = $read
@@ -454,28 +446,10 @@ function Get-WatchTaskRecord {
                 $file = $_.File
                 $owner = $_.Checkout
                 # Probe liveness first, then read the state, so the state read is the newer
-                # observation. A task that finishes between the two is then read as finished.
+                # observation. A task that finishes between the two is then read as finished. A writer
+                # that opens the file between the two is listed as stopped until the next run.
                 $held = Test-TaskFileHeldOpen -Path $file.FullName
                 $state = Get-TaskState -Path $file.FullName
-
-                # The probe ran before the state read, so a replacement run that opened the
-                # file in the gap between them is not in $held yet. The state read then finds
-                # no terminal marker, and the record would say the task is not running while a
-                # writer really holds the file. Select-WatchTaskRecord drops such a record, so
-                # the caller could end up following another session. Re-probe once when the
-                # two signals disagree, and let the newer observation win. This is the same
-                # reconciliation the follow loop does between its liveness probe and its
-                # state read.
-                #
-                # The re-probe is then the newest observation, which is the wrong way round for
-                # the rest of the record: Terminal and ExitCode below come from the text. Read
-                # the state again afterwards to put the order back. Without it, a task that
-                # writes its exit marker while the re-probe runs is recorded as stopped with no
-                # marker at all, and the file it points at says it exited.
-                if ($null -ne $state -and $state.Running -and -not $held) {
-                    $held = Test-TaskFileHeldOpen -Path $file.FullName
-                    $state = Get-TaskState -Path $file.FullName
-                }
 
                 if ($null -ne $state) {
                     $terminal = if ($state.Running) { 'none' }
@@ -577,11 +551,6 @@ function New-TailReader {
         ReadSucceeded  = $true
         ReadError      = $null
         AtEnd          = $false
-
-        # True when a read gave up part-way and left the rest to the next poll. It returns an
-        # empty string to do that, and an empty string also means the end of the file, so a
-        # caller that treats the two alike stops reading a file it has not read.
-        ReadDeferred   = $false
         FileIdentity   = $null
         CheckpointOffset = 0
         Checkpoint     = $null
@@ -606,22 +575,16 @@ function Read-FileHead {
     )
 
     $want = [int][Math]::Min([long] $Count, $Stream.Length)
-    if ($want -le 0) {
-        # A bare return unrolls a zero-length array to nothing, and the caller is handed $null.
-        # The comma wraps it, and the wrapper is what unrolls instead.
-        return , [byte[]]::new(0)
-    }
-
     $Stream.Position = 0
     $buffer = [byte[]]::new($want)
-    $read = $Stream.Read($buffer, 0, $want)
-    if ($read -eq $want) {
-        return $buffer
-    }
 
-    $exact = [byte[]]::new([Math]::Max(0, $read))
-    [System.Array]::Copy($buffer, $exact, $exact.Length)
-    return , $exact
+    # A file that shrinks inside this read leaves zero bytes at the end. The next check then sees a
+    # different file, and the reader starts again from the beginning.
+    [void] $Stream.Read($buffer, 0, $want)
+
+    # A bare return unrolls a zero-length array to nothing, and the caller is handed $null.
+    # The comma wraps it, and the wrapper is what unrolls instead.
+    return , $buffer
 }
 
 function Test-SameHead {
@@ -665,17 +628,11 @@ function Read-FileCheckpoint {
     )
 
     $end = [Math]::Min($EndOffset, $Stream.Length)
-    if ($end -le 0) { return , [byte[]]::new(0) }
-
     $want = [int][Math]::Min([long] $Count, $end)
     $Stream.Position = $end - $want
     $buffer = [byte[]]::new($want)
-    $read = $Stream.Read($buffer, 0, $want)
-    if ($read -eq $want) { return $buffer }
-
-    $exact = [byte[]]::new([Math]::Max(0, $read))
-    [System.Array]::Copy($buffer, $exact, $exact.Length)
-    return , $exact
+    [void] $Stream.Read($buffer, 0, $want)
+    return , $buffer
 }
 
 function Set-TailReaderCheckpoint {
@@ -726,7 +683,6 @@ function Read-TailText {
     $Reader.ReadSucceeded = $true
     $Reader.ReadError = $null
     $Reader.AtEnd = $false
-    $Reader.ReadDeferred = $false
 
     $stream = $null
     try {
@@ -767,7 +723,6 @@ function Read-TailText {
                 $want = [int][Math]::Min([long] $script:TailReadLength, $available)
                 $buffer = [byte[]]::new($want)
                 $read = $stream.Read($buffer, 0, $buffer.Length)
-                if ($read -lt 0) { $read = 0 }
             }
 
             # A shorter file was truncated. A file whose start has changed was replaced, and that
@@ -814,12 +769,10 @@ function Read-TailText {
             # the pass below reads the head of whatever file it ends up following, and adopts it.
             $Reader.Head = $null
 
-            # A file replaced again while this call was reading it. Leave the reader at the start
-            # and let the next poll try, rather than spin here against a writer. The caller is
-            # told, because an empty string on its own would read as the end of the file.
+            # A file replaced again while this call was reading it. The reader stays at the start and
+            # the read counts as failed, so the caller waits, tries again, and stops after a few.
             if ($attempt -ge $script:MaxReplacementRetries) {
-                $Reader.ReadDeferred = $true
-                return ''
+                throw 'The file was replaced again while it was being read.'
             }
 
             # A run that replaces the path, rather than overwriting the file, leaves this handle
@@ -853,10 +806,6 @@ function Read-TailText {
 
         $chars = [char[]]::new($Reader.Decoder.GetCharCount($buffer, 0, $read, $false))
         $written = $Reader.Decoder.GetChars($buffer, 0, $read, $chars, 0, $false)
-        if ($written -le 0) {
-            return ''
-        }
-
         return ([string]::new($chars, 0, $written))
     }
     catch {
@@ -885,7 +834,6 @@ function Read-InitialTailText {
     $Reader.ReadSucceeded = $true
     $Reader.ReadError = $null
     $Reader.AtEnd = $false
-    $Reader.ReadDeferred = $false
 
     $stream = $null
     try {
@@ -968,10 +916,6 @@ function Read-InitialTailText {
         $consumed = if ($chunks.Count -gt 0) { $chunks[0] } else { , [byte[]]::new(0) }
         Set-TailReaderCheckpoint -Reader $Reader -Consumed $consumed
 
-        if ($total -le 0) {
-            return ''
-        }
-
         $buffer = [byte[]]::new($total)
         $destination = 0
         for ($i = $chunks.Count - 1; $i -ge 0; $i--) {
@@ -993,7 +937,7 @@ function Read-InitialTailText {
         $count = $buffer.Length - $from
         $chars = [char[]]::new($Reader.Decoder.GetCharCount($buffer, $from, $count, $false))
         $written = $Reader.Decoder.GetChars($buffer, $from, $count, $chars, 0, $false)
-        $text = if ($written -gt 0) { [string]::new($chars, 0, $written) } else { '' }
+        $text = [string]::new($chars, 0, $written)
 
         # A read that started mid-file opens with the tail of a line whose start is not here, so
         # that fragment is dropped. The one exception is the over-long line the bound stopped on.
@@ -1098,46 +1042,12 @@ function Show-Tail {
         Write-Host $lines[$i]
     }
 
-    $printedPartial = ''
     if ($printPartial) {
-        $printedPartial = $reader.Carry
         Write-Host $reader.Carry
         $reader.Carry = ''
     }
 
-    # Whether the text just consumed already ends the task. The caller needs this because it
-    # decided the task was running before this function read anything, and the marker it would
-    # otherwise wait for has now been read and printed here.
-    #
-    # The last text printed is the unfinished tail when there is one, not the last complete line.
-    # A task killed mid-write leaves the marker with no newline after it, and reading only
-    # complete lines missed that and called the task still running.
-    $lastText = $null
-    if ($printedPartial.Trim().Length -gt 0) {
-        $lastText = $printedPartial
-    }
-    else {
-        for ($i = $lines.Count - 1; $i -ge 0; $i--) {
-            if ($lines[$i].Trim().Length -eq 0) { continue }
-            $lastText = $lines[$i]
-            break
-        }
-    }
-
-    $exitCode = $null
-    $killed = $false
-    if ($null -ne $lastText -and $lastText -match $script:ExitMarker) {
-        $exitCode = [int] $Matches[1]
-    }
-    elseif ($null -ne $lastText -and $lastText -match $script:KilledMarker) {
-        $killed = $true
-    }
-
-    return [pscustomobject]@{
-        Reader   = $reader
-        ExitCode = $exitCode
-        Killed   = $killed
-    }
+    return $reader
 }
 
 function Watch-Record {
@@ -1166,16 +1076,7 @@ function Watch-Record {
 
     $following = $Record.Running -and -not $NoFollow
 
-    # Not named $tail. Variable names ignore case here, so that would overwrite the $Tail
-    # parameter, which is typed [int], and the assignment would throw.
-    try {
-        $initial = Show-Tail -Path $Record.Path -Count $Tail -KeepPartial:$following
-    }
-    catch {
-        Write-Host $_.Exception.Message
-        return 1
-    }
-    $reader = $initial.Reader
+    $reader = Show-Tail -Path $Record.Path -Count $Tail -KeepPartial:$following
 
     if (-not $Record.Running) {
         Write-Host ''
@@ -1191,31 +1092,14 @@ function Watch-Record {
         return 0
     }
 
-    # The scan read the running flag before the tail above ran. A task that finished in between
-    # leaves that flag stale, and the marker has already been printed and consumed here, so the
-    # follow loop would wait for a line that can never arrive.
-    if ($null -ne $initial.ExitCode) {
-        Write-Host ''
-        Write-Host "Exit code: $($initial.ExitCode)"
-        return 0
-    }
-    if ($initial.Killed) {
-        Write-Host ''
-        Write-Host 'State: killed'
-        return 0
-    }
-
     if ($NoFollow) {
         Write-Host ''
-        Write-Host 'This task is still running. Run the command again to see more.'
+        Write-Host 'This task was running when the search found it. Run the command again to see the latest output.'
         return 0
     }
 
     $tailReadFailures = 0
-    $stateReadFailures = 0
-    $settleReadFailures = 0
     $catchUpReadFailures = 0
-    $settleDeferrals = 0
     while ($true) {
         $text = Read-TailText -Reader $reader
         if (-not $reader.ReadSucceeded) {
@@ -1242,19 +1126,10 @@ function Watch-Record {
             # written between the two is on the side that wins.
             $held = Test-TaskFileHeldOpen -Path $reader.Path
             $state = Get-TaskState -Path $reader.Path
-            if ($null -eq $state) {
-                $stateReadFailures++
-                if ($stateReadFailures -ge $script:MaxTailReadFailures) {
-                    Write-Host ''
-                    Write-Host "Task output could no longer be read after $stateReadFailures attempts: $($reader.Path)"
-                    return 1
-                }
-            }
-            else {
-                $stateReadFailures = 0
-            }
 
-            if ($null -ne $state -and (-not $state.Running -or -not $held)) {
+            # A state that cannot be read takes the same path. The pass below reads it again, and
+            # it stops the watch when that keeps failing.
+            if ($null -eq $state -or -not $state.Running -or -not $held) {
                 # The state above was read after the tail read returned, so the run can have
                 # written its last lines in between. Read to the file's end, then ask the file
                 # for its state again.
@@ -1305,21 +1180,18 @@ function Watch-Record {
                     else {
                         $confirmRounds = 0
                     }
-                    # A deferred read returns nothing, but the file still has everything the new
-                    # run wrote. Settling on it would print the verdict over output that never
-                    # reached the screen, so it counts as a round that read something.
                 } while ($settleRounds -lt $script:MaxSettleRounds -and
                          $null -ne $settled -and
                          (-not $settled.Running -or -not $settledHeld) -and
                          ($roundBytes -gt 0 -or
-                          $reader.ReadDeferred -or
                           (-not $settledHeld -and $settled.Running -and $confirmRounds -lt 3)))
 
                 # A catch-up read that failed is not the same as a file with nothing left to
                 # read. Its lines are still on disk, unread. Taking the state now would print
                 # the verdict over output that never reached the screen, so the whole pass is
-                # retried instead, under a failure count of its own.
-                if ($catchUpFailed) {
+                # retried instead, under a failure count of its own. A state that cannot be read is
+                # retried the same way.
+                if ($catchUpFailed -or $null -eq $settled) {
                     $catchUpReadFailures++
                     if ($catchUpReadFailures -ge $script:MaxTailReadFailures) {
                         Write-Host ''
@@ -1331,41 +1203,6 @@ function Watch-Record {
                     continue
                 }
                 $catchUpReadFailures = 0
-
-                # This read keeps its own failure count. The count above resets on every read
-                # that works, so it can never bound a file that reads there and fails here.
-                if ($null -eq $settled) {
-                    $settleReadFailures++
-                    if ($settleReadFailures -ge $script:MaxTailReadFailures) {
-                        Write-Host ''
-                        Write-Host "Task output could no longer be read after $settleReadFailures attempts: $($reader.Path)"
-                        return 1
-                    }
-
-                    Start-Sleep -Milliseconds 500
-                    continue
-                }
-                $settleReadFailures = 0
-
-                # The loop above also ends when it runs out of rounds, and that can happen with a
-                # read still deferred. It means the file was replaced faster than the reader could
-                # follow it, so the last run's output is still on disk and unread. Reporting the
-                # state here would print a verdict over output nobody saw, which is the whole
-                # defect this item exists to fix, so the pass starts again under a count of its
-                # own. A file that keeps doing this is one the reader cannot keep up with, and
-                # saying so beats a silent wrong answer.
-                if ($reader.ReadDeferred) {
-                    $settleDeferrals++
-                    if ($settleDeferrals -ge $script:MaxTailReadFailures) {
-                        Write-Host ''
-                        Write-Host "Task output was replaced faster than it could be read, $settleDeferrals times running: $($reader.Path)"
-                        return 1
-                    }
-
-                    Start-Sleep -Milliseconds 500
-                    continue
-                }
-                $settleDeferrals = 0
 
                 # A run that is still going keeps the watch going. This covers a replacement that
                 # opened during a probe: the round after it opens sees the new writer, so
@@ -1381,22 +1218,17 @@ function Watch-Record {
                     $reader.Carry = ''
                 }
 
-                # No text at all from the reader, but a terminal file end, means its byte offset
-                # went stale. Show the real end so the caller is not left with a silent gap. A run
-                # that stopped without a marker is not that: nothing was missed, the run simply
-                # ended without saying how.
+                # No text at all from the reader, but a terminal file end, has two causes. Its byte
+                # offset went stale, and output is missing above. Or the run had ended before the
+                # first read, and nothing is missing. The two look the same here, so the notice says
+                # "may". Show the real end so the caller is not left with a silent gap. A run that
+                # stopped without a marker is neither: it simply ended without saying how.
                 if ($text.Length -eq 0 -and $caughtUp -eq 0 -and -not $state.Running) {
                     Write-Host ''
-                    Write-Host 'The file changed while it was being followed, so some of its output is not above.'
+                    Write-Host 'The last read of this file found nothing new, so some of its output may not be above.'
                     Write-Host 'Its last lines:'
                     Write-Host ''
-                    try {
-                        Show-Tail -Path $reader.Path -Count $Tail | Out-Null
-                    }
-                    catch {
-                        Write-Host $_.Exception.Message
-                        return 1
-                    }
+                    Show-Tail -Path $reader.Path -Count $Tail | Out-Null
                 }
 
                 Write-Host ''
@@ -1521,13 +1353,7 @@ function Invoke-WatchTask {
         $newest = $records[0]
         Write-Host 'No task is running now. Showing the newest stopped task.'
         Write-Host ''
-        try {
-            Show-Tail -Path $newest.Path -Count $Tail | Out-Null
-        }
-        catch {
-            Write-Host $_.Exception.Message
-            return 1
-        }
+        Show-Tail -Path $newest.Path -Count $Tail | Out-Null
         Write-Host ''
         Write-Host "Path: $($newest.Path)"
         if ($newest.Terminal -eq 'exited') {

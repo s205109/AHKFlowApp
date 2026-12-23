@@ -1,5 +1,9 @@
 # Friction measurement: the labelled sample
 
+> **The script is gone.** Backlog 236 deleted `scripts/measure-process-friction.ps1` and its test on
+> 2026-12-23. This file stays as a record, and it describes the script as it was. Git history keeps
+> the script: commit `1eaf67ef` holds it.
+
 `scripts/measure-process-friction.ps1` counts five things. Two of them match on wording, and a
 word list gives a repeatable number rather than a right one. This file records what those two
 metrics caught, what they missed, and how each label was decided.

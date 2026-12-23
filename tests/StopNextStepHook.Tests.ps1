@@ -8,9 +8,6 @@ Each case writes a small transcript and a hook input under the temp folder, then
 .claude/hooks/stop-next-step.ps1 as its own process, the way Claude Code runs it. The exit code
 is the answer: 2 refuses the stop, 0 allows it.
 
-The last case loads the hook's functions directly. It proves the hook's human-prompt test agrees
-with Test-HumanTurn in scripts/measure-process-friction.ps1.
-
 Run it by hand with:  pwsh ./tests/StopNextStepHook.Tests.ps1
 #>
 [CmdletBinding()]
@@ -201,6 +198,14 @@ try {
         Assert-True ($result.ExitCode -eq 2) "Expected exit 2, got $($result.ExitCode)."
     }
 
+    Invoke-TestCase 'A prompt that only promptSource marks as human starts a new turn' {
+        # A queued prompt can have no origin field. Missed, the hook reads on to the old tool call.
+        $queued = [ordered]@{ type = 'user'; promptSource = 'queued'; message = [ordered]@{ role = 'user'; content = 'and this?' } }
+        $path = New-Transcript -Records @((New-HumanRecord), (New-ToolCallRecord), (New-ToolResultRecord), $queued, (New-TextRecord))
+        $result = Invoke-Hook (New-HookInput -TranscriptPath $path -Message 'Here is the answer.')
+        Assert-True ($result.ExitCode -eq 0) "Expected exit 0, got $($result.ExitCode). Stderr: $($result.Stderr)"
+    }
+
     Invoke-TestCase '.claude/settings.json runs this hook on Stop, once' {
         $settings = Get-Content -LiteralPath (Join-Path $repoRoot '.claude/settings.json') -Raw | ConvertFrom-Json
         Assert-True ($null -ne $settings.hooks.PSObject.Properties['Stop']) '.claude/settings.json has no Stop hook.'
@@ -208,29 +213,6 @@ try {
             Where-Object { $_.PSObject.Properties['command'] -and $_.command -match 'stop-next-step\.ps1' })
         Assert-True ($entries.Count -eq 1) "Expected one Stop entry for stop-next-step.ps1, found $($entries.Count)."
         Assert-True ($entries[0].command -match '-NoProfile') 'The hook must start pwsh with -NoProfile. A profile adds start-up time to every turn end.'
-    }
-
-    # --- The functions, loaded directly ---
-
-    # A missing hook must fail the cases below, not end the run before the summary.
-    if (Test-Path -LiteralPath $script:HookPath) { . $script:HookPath -AsModule }
-
-    Invoke-TestCase 'Test-HumanPrompt agrees with Test-HumanTurn in measure-process-friction.ps1' {
-        . (Join-Path $repoRoot 'scripts/measure-process-friction.ps1') -AsModule
-        $records = @(
-            (New-HumanRecord)
-            [pscustomobject]@{ type = 'user'; promptSource = 'suggestion_accepted'; origin = [pscustomobject]@{ kind = 'human' } }
-            [pscustomobject]@{ type = 'user'; promptSource = 'queued' }
-            [pscustomobject]@{ type = 'user'; promptSource = 'system'; origin = [pscustomobject]@{ kind = 'task-notification' } }
-            (New-ToolResultRecord)
-            (New-ToolCallRecord)
-            [pscustomobject]@{ type = 'user'; isMeta = $true; message = [pscustomobject]@{ content = 'injected skill text' } }
-        )
-        foreach ($record in $records) {
-            $parsed = ($record | ConvertTo-Json -Depth 20 -Compress) | ConvertFrom-Json -Depth 20
-            $json = $record | ConvertTo-Json -Depth 20 -Compress
-            Assert-True ((Test-HumanPrompt -Record $parsed) -eq (Test-HumanTurn -Record $parsed)) "The two tests disagree on $json"
-        }
     }
 }
 finally {

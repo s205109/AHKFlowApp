@@ -1,5 +1,9 @@
 # The removal log carries one line per attempt
 
+> **The script is gone.** Backlog 236 deleted `scripts/measure-process-friction.ps1` and its test on
+> 2026-12-23. This file stays as a record, and it describes the script as it was. Git history keeps
+> the script: commit `1eaf67ef` holds it.
+
 `.claude/worktrees/worktree-removal.log` mixes two audiences. A human opens it to learn what
 happened to a worktree. A script opens it to count cleanup outcomes for friction metric 3.
 Today it serves neither well: one removal writes about twenty lines, and only the last one is
@@ -45,7 +49,7 @@ this ADR's own dividing line, but friction metric 3 counts outcome words, and a 
 nothing would inflate the removal count.
 
 **The nine existing outcome patterns stay, and three new ones are added beside them.**
-(`scripts/measure-process-friction.ps1:104`, "$script:CleanupOutcomePatterns = @(") is the
+(`scripts/measure-process-friction.ps1:104`, "$script:CleanupOutcomePatterns = @(") is the <!-- citation-check:ignore: backlog 236 deleted the script -->
 list. Deleting the old nine would make the historical part of the same file unreadable to the
 script that measured it. The three new patterns are `^Removed\.`, `^Kept: `, and `^Failed: `.
 
