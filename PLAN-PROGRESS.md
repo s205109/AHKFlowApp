@@ -42,3 +42,14 @@ Claude review round 2 (review 6479169644) at 14dd0e22. (8) In Invoke-TimedRun of
 - Verify: two cases of MeasureTestModes.Tests.ps1 fail on Linux without the fix. The whole Suite passes there with it.
 - Document: item 236 notes and the line numbers in item 212 updated.
 - Gate green at 8925a77b.
+
+## Failure edge to 4-execute (2026-12-23)
+
+**Red evidence:**
+
+```
+Outside review at 553092ce. (1) Required: watch-task.ps1 -NoFollow says 'This task is still running' under a printed exit marker, when the task ended between the search and the read. main prints the exit code. (2) Optional: in Invoke-TimedRun of measure-test-modes.ps1 a time stamp decides which run wrote a TRX file. A run that the test lock refuses copies the fresh TRX files of the run that holds the lock. (7) Optional: the same mode expression is calculated twice. Findings 3 to 6 are deferred to the separate watcher task, with the approval of the human.
+```
+
+**Recovery task:** Task 9: a message for -NoFollow that is true in both cases, regression test first. Task 10: decide by the run ID in attempt.txt which TRX files belong to a run, regression test first. Task 11: one mode expression.
+
