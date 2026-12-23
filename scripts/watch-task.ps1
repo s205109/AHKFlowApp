@@ -916,10 +916,6 @@ function Read-InitialTailText {
         $consumed = if ($chunks.Count -gt 0) { $chunks[0] } else { , [byte[]]::new(0) }
         Set-TailReaderCheckpoint -Reader $Reader -Consumed $consumed
 
-        if ($total -le 0) {
-            return ''
-        }
-
         $buffer = [byte[]]::new($total)
         $destination = 0
         for ($i = $chunks.Count - 1; $i -ge 0; $i--) {
