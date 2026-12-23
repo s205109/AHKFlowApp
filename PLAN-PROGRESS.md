@@ -2,3 +2,4 @@
 - Task 2, find the folder and show the notice: done at d319e1fe. Tests: pass, UserFolderPathTests 38 of 38, no new build warning. Deferrals: none.
 - Task 3, hotkeys show the Path warning: done at 4db8d48c. Tests: pass, HotkeyEditDialogTests 108 of 108, PathWarningFlowTests 1 of 1. Deferrals: none.
 - Task 4, Raw hotstrings and templates show the Path warning: done at 628c51e7. Tests: pass, HotstringEditDialogTests and ProfilesPageTests 147 of 147. Deferrals: none.
+- Simplify: one change, RunArgument now handles an empty part in one place (HotkeyEmitterTests 37 of 37). Skipped: a shared E2E PostAsync helper, a split of one theory, a debounce on the template fields and an earlier exit in FirstInCode, because the plan sets those shapes or the gain is under 1 ms.
