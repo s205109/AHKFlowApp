@@ -87,5 +87,5 @@ again to find out.
 - GitHub keeps the logs for 90 days, so until about 2027-03-23.
 - `backlog/done/137-powershell-worktree-suites-fail-13b421fb.md` found the same error text in another
   worktree Suite. The cause there was a file that a test read too early.
-- Spec: none yet
-- Plan: none yet
+- Spec: none. The item is `moderate`.
+- Plan: `docs/superpowers/plans/2026-12-23-two-powershell-suites-fail-once-on-ci-plan-238.md`
