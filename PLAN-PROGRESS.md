@@ -1,0 +1,1 @@
+- Task 1, the setup names a git that gives no answer: done at ba6893b2. Tests: pass, on PowerShell 7 and Windows PowerShell 5.1. Deferrals: none.
