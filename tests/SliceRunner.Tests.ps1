@@ -336,10 +336,19 @@ function Get-MarkerId {
 function Get-StartTick { param([string] $Folder, [string] $Name) return [long]((Read-Marker $Folder "start-$Name.txt") -split '\s+')[1] }
 function Get-EndTick { param([string] $Folder, [string] $Name) return [long](Read-Marker $Folder "end-$Name.txt") }
 
+# Whether a process still runs. On Linux, Get-Process also returns an ended process that its parent
+# has not waited for yet. So there the runner's own rule decides (backlog 240).
+function Test-ProcessRunning {
+    param([int] $Id)
+    if ($IsWindows) { return ($null -ne (Get-Process -Id $Id -ErrorAction SilentlyContinue)) }
+    $state = ((& ps -o stat= -p $Id) -join '').Trim()
+    return ($state -ne '' -and -not (Test-AhkFlowEndedState $state))
+}
+
 function Test-ProcessGone {
     param([int] $Id, [int] $Seconds = 2)
     $deadline = [DateTime]::UtcNow.AddSeconds($Seconds)
-    while ($null -ne (Get-Process -Id $Id -ErrorAction SilentlyContinue)) {
+    while (Test-ProcessRunning $Id) {
         if ([DateTime]::UtcNow -gt $deadline) { return $false }
         Start-Sleep -Milliseconds 100
     }
@@ -545,12 +554,14 @@ function Start-StopRunspace {
     param([object[]] $Slice, [int] $SlicesAtOnce, [string] $Folder, [int] $RoundSeconds = 30, [string] $Wrapper = '')
     $worker = [PowerShell]::Create()
     [void]$worker.AddScript({
-        param($Repo, $Slice, $SlicesAtOnce, $Folder, $RoundSeconds, $Wrapper)
+        param($Repo, $Slice, $SlicesAtOnce, $Folder, $RoundSeconds, $Wrapper, $TestRunning)
         $ErrorActionPreference = 'Stop'
         . (Join-Path $Repo 'scripts/test-lanes.common.ps1')
         . (Join-Path $Repo 'scripts/progress.common.ps1')
         . (Join-Path $Repo 'scripts/progress.parallel.ps1')
         . (Join-Path $Repo 'scripts/slice-runner.common.ps1')
+        # The Suite's functions do not exist in this runspace, so this one comes in as text.
+        ${function:Test-ProcessRunning} = $TestRunning
         $global:SliceTestRealKill = ${function:Invoke-AhkFlowOwnerKill}
         $global:SliceTestFolder = $Folder
         if ($Wrapper -eq 'record') {
@@ -578,11 +589,11 @@ function Start-StopRunspace {
             foreach ($file in @(Get-ChildItem -LiteralPath $Folder -Filter '*.txt' -File)) {
                 if ($file.Name -notmatch '^(start|grandchild|intermediate)-') { continue }
                 $id = [int](([System.IO.File]::ReadAllText($file.FullName).Trim() -split '\s+')[0])
-                if ($null -ne (Get-Process -Id $id -ErrorAction SilentlyContinue)) { $running.Add([string]$id) }
+                if (Test-ProcessRunning $id) { $running.Add([string]$id) }
             }
             [System.IO.File]::WriteAllText((Join-Path $Folder 'released.txt'), ($running -join ' '))
         }
-    }).AddArgument($repoRoot).AddArgument($Slice).AddArgument($SlicesAtOnce).AddArgument($Folder).AddArgument($RoundSeconds).AddArgument($Wrapper)
+    }).AddArgument($repoRoot).AddArgument($Slice).AddArgument($SlicesAtOnce).AddArgument($Folder).AddArgument($RoundSeconds).AddArgument($Wrapper).AddArgument([string]${function:Test-ProcessRunning})
     $invocation = $worker.BeginInvoke()
     return [pscustomobject]@{ Worker = $worker; Invocation = $invocation }
 }
@@ -623,6 +634,34 @@ Invoke-TestCase 'A process whose parent already exited is ended by the stop' {
     }
 }
 
+if (-not $script:OnWindows) {
+    # The shell starts a child and then becomes 'sleep', which never waits for a child. So the ended
+    # child stays in the process list until the 'sleep' ends.
+    Invoke-TestCase 'On Linux an ended process that nobody has waited for counts as gone' {
+        $folder = New-TempFolder
+        $parent = $null
+        try {
+            $childFile = Join-Path $folder 'child.txt'
+            $script = Join-Path $folder 'parent.sh'
+            [System.IO.File]::WriteAllText($script, "sleep 0.2 &`necho `$! > '$childFile'`nexec sleep 60`n")
+            $parent = Start-Process -FilePath 'sh' -ArgumentList $script -PassThru
+            Wait-ForPath @($childFile)
+            Start-Sleep -Seconds 1
+            $child = Get-MarkerId $folder 'child.txt'
+            $state = ((& ps -o stat= -p $child) -join '').Trim()
+            Assert-True ($state.StartsWith('Z')) "The child is not a zombie. State: '$state'"
+            Assert-True (Test-ProcessGone $child) "The ended child ($child) counts as running."
+        }
+        finally {
+            if ($null -ne $parent -and -not $parent.HasExited) { $parent.Kill() }
+            Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+else {
+    Write-Host '  SKIP  On Linux an ended process that nobody has waited for counts as gone (this is not Linux)' -ForegroundColor Yellow
+}
+
 $script:StopCase = $null
 
 Invoke-TestCase 'Stopping the run ends every Slice it started before the caller releases anything' {
@@ -645,7 +684,7 @@ Invoke-TestCase 'Stopping the run ends every Slice it started before the caller 
         Assert-True ((Read-Marker $folder 'released.txt') -eq '') "released.txt: '$(Read-Marker $folder 'released.txt')'"
         foreach ($id in $marked) { Assert-True (Test-ProcessGone $id) "Marked process $id still runs." }
         $script:StopCase = [pscustomobject]@{
-            UnrelatedAlive = ($null -ne (Get-Process -Id $unrelated.Id -ErrorAction SilentlyContinue))
+            UnrelatedAlive = (Test-ProcessRunning $unrelated.Id)
             Calls = @(Get-Content -LiteralPath (Join-Path $folder 'kill-calls.txt') -ErrorAction SilentlyContinue)
         }
     }
@@ -703,7 +742,7 @@ Invoke-TestCase 'A process that outlives the first kill keeps the run from retur
         $until = [DateTime]::UtcNow.AddSeconds(2)
         while ([DateTime]::UtcNow -lt $until) {
             Assert-True (-not (Test-Path -LiteralPath (Join-Path $folder 'released.txt'))) 'released.txt appeared while a process still ran.'
-            Assert-True ($null -ne (Get-Process -Id $grandchild -ErrorAction SilentlyContinue)) 'The grandchild ended before the second kill.'
+            Assert-True (Test-ProcessRunning $grandchild) 'The grandchild ended before the second kill.'
             Start-Sleep -Milliseconds 200
         }
         Assert-True ($stopping.AsyncWaitHandle.WaitOne(30000)) 'The runspace did not stop within 30 s.'
