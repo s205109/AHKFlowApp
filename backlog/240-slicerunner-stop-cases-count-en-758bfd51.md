@@ -6,7 +6,7 @@
 - **Type**: Bug
 - **Interfaces**: none (PowerShell Suites and the Slice runner)
 - **Difficulty**: moderate
-- **Stage**: 1-pickup
+- **Stage**: 3-plan
 
 ## Summary
 
