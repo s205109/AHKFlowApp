@@ -9,7 +9,7 @@
 - **Type**: Bug
 - **Interfaces**: none (PowerShell Suites and the Slice runner)
 - **Difficulty**: moderate
-- **Stage**: 4-execute
+- **Stage**: 8-review
 
 ## Summary
 
