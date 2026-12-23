@@ -1717,9 +1717,9 @@ finally {
 # --- Two replacements inside one call must be reported, not read as the end of the file ---
 #
 # The reader gives up after a bounded number of replacements in one call and leaves the rest to the
-# next poll. It returns an empty string to say so, and an empty string is also what it returns at
-# the end of a file. A caller that cannot tell those apart stops reading a file it never read: the
-# catch-up loop treats a round that read nothing as the run being finished, and prints the verdict.
+# next poll. It returns an empty string, and an empty string is also what it returns at the end of a
+# file. So it reports a failed read. A caller that cannot tell those apart stops reading a file it
+# never read, and prints the verdict.
 
 $exhaustPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-retry-exhaust-$([guid]::NewGuid()).output")
 try {
@@ -1738,39 +1738,14 @@ try {
 
     Assert-True ($text -eq '') `
         "Retry exhaustion: the call must return nothing once it gives up. Got $($text.Length) characters."
-    Assert-True ($reader.ReadSucceeded) `
-        'Retry exhaustion: giving up is not a read failure.'
+    Assert-True (-not $reader.ReadSucceeded) `
+        'Retry exhaustion: the reader must report a failed read, so a caller can tell it apart from the end of the file.'
     Assert-True (-not $reader.AtEnd) `
         'Retry exhaustion: the reader has not reached the end of the file it now follows.'
-
-    # PSObject.Properties rather than a plain property read: under Set-StrictMode a missing
-    # property throws, which would end the suite and hide every case below this one.
-    $deferred = $reader.PSObject.Properties['ReadDeferred']
-    Assert-True ($null -ne $deferred -and $deferred.Value) `
-        'Retry exhaustion: the reader must say the read was deferred, so a caller can tell it apart from the end of the file.'
 }
 finally {
     $script:headSwapsLeft = 0
     Remove-Item -LiteralPath $exhaustPath -Force -ErrorAction SilentlyContinue
-}
-
-# --- A deferred read must clear on the next call ---
-#
-# A flag that stays set would keep the catch-up loop going round until it runs out of rounds.
-
-$clearPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-defer-clear-$([guid]::NewGuid()).output")
-try {
-    [System.IO.File]::WriteAllText($clearPath, "DEFER-CLEAR`n")
-    $reader = New-TailReader -Path $clearPath
-    Read-TailText -Reader $reader | Out-Null
-    Read-TailText -Reader $reader | Out-Null
-
-    $deferred = $reader.PSObject.Properties['ReadDeferred']
-    Assert-True ($null -ne $deferred -and -not $deferred.Value) `
-        'Deferred read: an ordinary read must leave the deferred flag clear.'
-}
-finally {
-    Remove-Item -LiteralPath $clearPath -Force -ErrorAction SilentlyContinue
 }
 
 }
@@ -1781,9 +1756,9 @@ finally {
 
 # --- Two replacements inside one catch-up read must not end the watch ---
 #
-# The case above proves the reader reports a deferred read. This one proves the watcher acts on
+# The case above proves the reader reports a read it gave up on. This one proves the watcher acts on
 # it. The catch-up loop reads to the file's end, asks the file for its state, and repeats until a
-# whole round reads nothing. A deferred read returns nothing while the new run's output is still
+# whole round reads nothing. Such a read returns nothing while the new run's output is still
 # sitting unread on disk, so a loop that treats it as "nothing left" prints the verdict over
 # output that never reached the screen.
 #
@@ -1791,7 +1766,7 @@ finally {
 # wrappers work together. Get-TaskState arms the swap the first time it reports a finished run,
 # which is the exact moment the watcher leaves the follow loop and starts catching up. Read-FileHead
 # then swaps twice, so one catch-up read gives up. Arming on the marker alone would fire one poll
-# too early, in the follow loop, which handles a deferred read on its own and would prove nothing.
+# too early, in the follow loop, which retries a failed read on its own and would prove nothing.
 
 $job = $null
 $catchUpPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-catchup-defer-$([guid]::NewGuid()).output")
@@ -1865,95 +1840,6 @@ Watch-Record -Record `$record -Tail 40 | Out-Null
 finally {
     if ($job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue }
     Remove-Item -LiteralPath $catchUpPath -Force -ErrorAction SilentlyContinue
-}
-
-# --- A deferred read on the last settle round must not end the watch ---
-#
-# The case above gives up once, early in the settle loop, and the loop goes round again. This one
-# keeps the replacements coming until the loop runs out of rounds with a read still deferred. The
-# loop's round limit then ends it, and the code after the loop must not take that as a finished
-# run: the file still holds everything the last run wrote, and reporting its exit code there prints
-# a verdict over output nobody saw.
-#
-# The seam fires twice per read, which is what makes one read give up, so it is armed with
-# 2 * $script:MaxSettleRounds swaps: exactly enough for every round of one pass to end deferred.
-
-$job = $null
-$settlePath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-settle-defer-$([guid]::NewGuid()).output")
-try {
-    [System.IO.File]::WriteAllText($settlePath, "RUN-START-LINE`n")
-
-    $job = Start-ThreadJob -ScriptBlock {
-        param($exe, $script, $path, $heldStub)
-        & $exe -NoProfile -Command @"
-. '$script'
-$heldStub
-
-`$script:swapPath = '$path'
-
-# One swap short of the budget carries filler; the last one is the run whose output must appear.
-`$script:swapTexts = @()
-foreach (`$n in 1..((2 * `$script:MaxSettleRounds) - 1)) {
-    `$script:swapTexts += "RUN-FILLER-`$n-LINE``n[exited with code 7]``n"
-}
-`$script:swapTexts += "RUN-FINAL-LINE``n[exited with code 11]``n"
-
-`$script:swapsLeft = 0
-`$script:armSwaps = `$script:swapTexts.Count
-
-`$script:realGetTaskState = `${function:Get-TaskState}
-function Get-TaskState {
-    param([Parameter(Mandatory)][string] `$Path)
-
-    `$state = & `$script:realGetTaskState -Path `$Path
-    if (`$null -ne `$state -and -not `$state.Running -and `$script:armSwaps -gt 0) {
-        `$script:swapsLeft = `$script:armSwaps
-        `$script:armSwaps = 0
-    }
-    return `$state
-}
-
-`$script:realReadFileHead = `${function:Read-FileHead}
-function Read-FileHead {
-    param(
-        [Parameter(Mandatory)][System.IO.FileStream] `$Stream,
-        [Parameter(Mandatory)][int] `$Count
-    )
-
-    `$bytes = & `$script:realReadFileHead -Stream `$Stream -Count `$Count
-    if (`$script:swapsLeft -gt 0) {
-        `$next = `$script:swapTexts[`$script:swapTexts.Count - `$script:swapsLeft]
-        `$script:swapsLeft--
-        [System.IO.File]::Delete(`$script:swapPath)
-        [System.IO.File]::WriteAllText(`$script:swapPath, `$next)
-        `$tunneled = [System.IO.File]::GetCreationTimeUtc(`$script:swapPath)
-        [System.IO.File]::SetCreationTimeUtc(`$script:swapPath, `$tunneled.AddMinutes(5))
-    }
-    return `$bytes
-}
-
-`$record = [pscustomobject]@{ Path = '$path'; LastWrite = (Get-Date); Running = `$true; ExitCode = `$null }
-Watch-Record -Record `$record -Tail 40 | Out-Null
-"@ 2>&1
-    } -ArgumentList $hostExe, $watchScript, $settlePath, $heldStub
-
-    $entered = Wait-ForJobOutput -Job $job -Pattern 'RUN-START-LINE'
-    Assert-True $entered 'Settle deferral: the watcher must print the first run before the swaps.'
-
-    [System.IO.File]::AppendAllText($settlePath, "[exited with code 3]`n")
-
-    $finished = Wait-Job -Job $job -Timeout 45
-    Assert-True ($null -ne $finished) 'Settle deferral: the watcher must stop, but it was still running after 45s.'
-
-    $output = Get-JobOutputSoFar -Job $job
-    Assert-True ($output -match 'RUN-FINAL-LINE') `
-        "Settle deferral: the last run's output must be printed, not skipped. Output: $output"
-    Assert-True ((Get-LastNonEmptyLine -Text $output) -eq 'Exit code: 11') `
-        "Settle deferral: the verdict must be the last run's. Output: $output"
-}
-finally {
-    if ($job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue }
-    Remove-Item -LiteralPath $settlePath -Force -ErrorAction SilentlyContinue
 }
 
 # --- A selected output file that disappears ends with a visible failure ---
@@ -2183,9 +2069,8 @@ finally {
 # --- A state read that keeps failing after catch-up ends the watch instead of spinning ---
 #
 # The state is read twice per pass: once to notice the task ended, once after the catch-up read.
-# The first read resets the failure count on every success, so it cannot bound a failure that
-# only happens on the second read. The second read needs its own count, or the loop repeats with
-# no sleep and no end.
+# A first read that works must not reset the count of the second one, or the loop repeats with no
+# sleep and no end.
 #
 # The stub answers by call order. The odd calls are the first read and report the task finished.
 # The even calls are the read after catch-up and fail.

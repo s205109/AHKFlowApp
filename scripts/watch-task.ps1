@@ -547,11 +547,6 @@ function New-TailReader {
         ReadSucceeded  = $true
         ReadError      = $null
         AtEnd          = $false
-
-        # True when a read gave up part-way and left the rest to the next poll. It returns an
-        # empty string to do that, and an empty string also means the end of the file, so a
-        # caller that treats the two alike stops reading a file it has not read.
-        ReadDeferred   = $false
         FileIdentity   = $null
         CheckpointOffset = 0
         Checkpoint     = $null
@@ -684,7 +679,6 @@ function Read-TailText {
     $Reader.ReadSucceeded = $true
     $Reader.ReadError = $null
     $Reader.AtEnd = $false
-    $Reader.ReadDeferred = $false
 
     $stream = $null
     try {
@@ -771,12 +765,10 @@ function Read-TailText {
             # the pass below reads the head of whatever file it ends up following, and adopts it.
             $Reader.Head = $null
 
-            # A file replaced again while this call was reading it. Leave the reader at the start
-            # and let the next poll try, rather than spin here against a writer. The caller is
-            # told, because an empty string on its own would read as the end of the file.
+            # A file replaced again while this call was reading it. The reader stays at the start and
+            # the read counts as failed, so the caller waits, tries again, and stops after a few.
             if ($attempt -ge $script:MaxReplacementRetries) {
-                $Reader.ReadDeferred = $true
-                return ''
+                throw 'The file was replaced again while it was being read.'
             }
 
             # A run that replaces the path, rather than overwriting the file, leaves this handle
@@ -838,7 +830,6 @@ function Read-InitialTailText {
     $Reader.ReadSucceeded = $true
     $Reader.ReadError = $null
     $Reader.AtEnd = $false
-    $Reader.ReadDeferred = $false
 
     $stream = $null
     try {
@@ -1104,10 +1095,7 @@ function Watch-Record {
     }
 
     $tailReadFailures = 0
-    $stateReadFailures = 0
-    $settleReadFailures = 0
     $catchUpReadFailures = 0
-    $settleDeferrals = 0
     while ($true) {
         $text = Read-TailText -Reader $reader
         if (-not $reader.ReadSucceeded) {
@@ -1134,19 +1122,10 @@ function Watch-Record {
             # written between the two is on the side that wins.
             $held = Test-TaskFileHeldOpen -Path $reader.Path
             $state = Get-TaskState -Path $reader.Path
-            if ($null -eq $state) {
-                $stateReadFailures++
-                if ($stateReadFailures -ge $script:MaxTailReadFailures) {
-                    Write-Host ''
-                    Write-Host "Task output could no longer be read after $stateReadFailures attempts: $($reader.Path)"
-                    return 1
-                }
-            }
-            else {
-                $stateReadFailures = 0
-            }
 
-            if ($null -ne $state -and (-not $state.Running -or -not $held)) {
+            # A state that cannot be read takes the same path. The pass below reads it again, and
+            # it stops the watch when that keeps failing.
+            if ($null -eq $state -or -not $state.Running -or -not $held) {
                 # The state above was read after the tail read returned, so the run can have
                 # written its last lines in between. Read to the file's end, then ask the file
                 # for its state again.
@@ -1197,21 +1176,18 @@ function Watch-Record {
                     else {
                         $confirmRounds = 0
                     }
-                    # A deferred read returns nothing, but the file still has everything the new
-                    # run wrote. Settling on it would print the verdict over output that never
-                    # reached the screen, so it counts as a round that read something.
                 } while ($settleRounds -lt $script:MaxSettleRounds -and
                          $null -ne $settled -and
                          (-not $settled.Running -or -not $settledHeld) -and
                          ($roundBytes -gt 0 -or
-                          $reader.ReadDeferred -or
                           (-not $settledHeld -and $settled.Running -and $confirmRounds -lt 3)))
 
                 # A catch-up read that failed is not the same as a file with nothing left to
                 # read. Its lines are still on disk, unread. Taking the state now would print
                 # the verdict over output that never reached the screen, so the whole pass is
-                # retried instead, under a failure count of its own.
-                if ($catchUpFailed) {
+                # retried instead, under a failure count of its own. A state that cannot be read is
+                # retried the same way.
+                if ($catchUpFailed -or $null -eq $settled) {
                     $catchUpReadFailures++
                     if ($catchUpReadFailures -ge $script:MaxTailReadFailures) {
                         Write-Host ''
@@ -1223,41 +1199,6 @@ function Watch-Record {
                     continue
                 }
                 $catchUpReadFailures = 0
-
-                # This read keeps its own failure count. The count above resets on every read
-                # that works, so it can never bound a file that reads there and fails here.
-                if ($null -eq $settled) {
-                    $settleReadFailures++
-                    if ($settleReadFailures -ge $script:MaxTailReadFailures) {
-                        Write-Host ''
-                        Write-Host "Task output could no longer be read after $settleReadFailures attempts: $($reader.Path)"
-                        return 1
-                    }
-
-                    Start-Sleep -Milliseconds 500
-                    continue
-                }
-                $settleReadFailures = 0
-
-                # The loop above also ends when it runs out of rounds, and that can happen with a
-                # read still deferred. It means the file was replaced faster than the reader could
-                # follow it, so the last run's output is still on disk and unread. Reporting the
-                # state here would print a verdict over output nobody saw, which is the whole
-                # defect this item exists to fix, so the pass starts again under a count of its
-                # own. A file that keeps doing this is one the reader cannot keep up with, and
-                # saying so beats a silent wrong answer.
-                if ($reader.ReadDeferred) {
-                    $settleDeferrals++
-                    if ($settleDeferrals -ge $script:MaxTailReadFailures) {
-                        Write-Host ''
-                        Write-Host "Task output was replaced faster than it could be read, $settleDeferrals times running: $($reader.Path)"
-                        return 1
-                    }
-
-                    Start-Sleep -Milliseconds 500
-                    continue
-                }
-                $settleDeferrals = 0
 
                 # A run that is still going keeps the watch going. This covers a replacement that
                 # opened during a probe: the round after it opens sees the new writer, so
