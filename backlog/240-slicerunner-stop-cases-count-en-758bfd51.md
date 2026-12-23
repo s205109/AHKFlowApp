@@ -1,5 +1,8 @@
 # 240 - SliceRunner stop cases count ended Linux processes
 
+<!-- citation-check:ignore-file -->
+<!-- The citations show the code before the fix, at 34df1cdc. -->
+
 ## Metadata
 
 - **Epic**: Test reliability
@@ -36,6 +39,16 @@ The difference is easy to measure. A PowerShell process started a child and ende
 there was a moment in which the process was a `Z` and still owned its child. In every one of those moments
 it had two or more threads.
 
+## Fix
+
+- **The rule:** `Test-AhkFlowEndedState` in `scripts/slice-runner.common.ps1` counts a process as ended when
+  `ps` shows `Z` without the letter `l`. The runner uses it, so the stop waits until the last thread has
+  ended.
+- **The Suite:** `Test-ProcessRunning` in `tests/SliceRunner.Tests.ps1` uses the same function on Linux. On
+  Windows it asks `Get-Process`, as before.
+- **Measured after the fix:** 8 of 8 full runs on Linux passed, and one full run on Windows. A copy of the
+  runner whose stop ends nothing still fails seven cases on Linux.
+
 ## User story
 
 As a developer who runs the Suites on Linux, I want a red case to mean that a process really still runs, so
@@ -43,12 +56,12 @@ that I do not have to run the Suite again to find out.
 
 ## Acceptance criteria
 
-- [ ] On Linux, the Suite counts a zombie with no other thread as ended, and a case shows it.
-- [ ] The runner counts a `Z` process that still has other threads as running, and a case shows it. That case
+- [x] On Linux, the Suite counts a zombie with no other thread as ended, and a case shows it.
+- [x] The runner counts a `Z` process that still has other threads as running, and a case shows it. That case
       runs on Windows too, because CI runs this Suite only there.
-- [ ] The Suite and the runner decide this with the same function.
-- [ ] The full Suite passes in eight container runs in a row on Linux, and it passes on Windows.
-- [ ] No case is skipped or weakened, and nothing runs again by itself after a failure.
+- [x] The Suite and the runner decide this with the same function.
+- [x] The full Suite passes in eight container runs in a row on Linux, and it passes on Windows.
+- [x] No case is skipped or weakened, and nothing runs again by itself after a failure.
 
 ## Out of scope
 

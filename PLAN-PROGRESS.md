@@ -1,11 +1,11 @@
-- Task 1, the setup names a git that gives no answer: done at ba6893b2. Tests: pass, on PowerShell 7 and Windows PowerShell 5.1. Deferrals: none.
-- Task 2, the job check holds the process: done at 17b476a5. Tests: pass. Deferrals: none.
-  - Ruling: the forced collection sits in a function of its own. The plan put it inside `Test-ProcessInJob`, and there the mutation passed. In fresh processes the inline form lost 0 of 24 handles, and the separate function lost 24 of 24. An object that is held lost 0 of 24. Cost if wrong: the case passes although the handle is lost, as before.
-  - Mutation, handle read from `(Get-Process -Id $Process.Id).Handle`: `FAIL  On Windows every process of a Slice is in its job`, `IsProcessInJob gave no answer: The handle is invalid.`, exit code 1.
-  - Without the mutation: `All SliceRunner cases passed.`, exit code 0.
-- Task 3, the cleanup ends only processes of its Suite: done at 2053d1e6. Tests: pass. Deferrals: none.
-  - Before the fix: `The cleanup ended a process that started after the marker was written.`
+- Task 1, the runner waits for a process whose threads still run: done at 590b142a. Tests: pass. Deferrals: none.
+  - Before the fix: `FAIL  A process whose main thread ended still counts while another thread runs`, `Got: 100`, exit code 1.
+  - Windows PowerShell 5.1 gives the same answers from `Test-AhkFlowEndedState`: ended = Z, Zs.
+- Task 2, the Suite uses the runner's rule: done at 97212e9c. Tests: pass. Deferrals: none.
+  - Before the fix, on Linux: `The ended child (770) counts as running.`, exit code 1.
+  - Eight full runs on Linux, at most four at the same time: exit code 0 and 31 cases passed in each. They took 37, 39, 40, 40, 45, 48, 48 and 48 seconds.
+  - One full run on Windows: `All SliceRunner cases passed.`, exit code 0.
+  - Mutation, a stop that ends nothing, on Linux: seven cases fail, and `released.txt` names the running processes. So the new check still sees them.
 - Simplify: nothing to simplify.
-- Verify: the setup Suite on PowerShell 7, on Windows PowerShell 5.1 and in a Linux container, and `SliceRunner` on Windows, all green. In a Linux container the new `SliceRunner` case passes. Two older cases there fail now and then, with and without this branch: they count an ended process that nobody has waited for as a running one.
-- Document: item 238 has a Fix section and ticked boxes. No guide describes the changed text.
-- Gate green at 966f7178.
+- Verify: `SliceRunner` on Windows and on Linux, all green. The Gate runs the other Suites that load the runner.
+- Document: item 240 has a Fix section and ticked boxes. No guide describes the changed code.
