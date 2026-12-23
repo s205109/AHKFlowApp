@@ -1,3 +1,4 @@
 - Task 1, Run target uses the user folder names: done at ff69e5d6. Tests: pass, HotkeyEmitterTests 37 of 37. Deferrals: none.
 - Task 2, find the folder and show the notice: done at d319e1fe. Tests: pass, UserFolderPathTests 38 of 38, no new build warning. Deferrals: none.
 - Task 3, hotkeys show the Path warning: done at 4db8d48c. Tests: pass, HotkeyEditDialogTests 108 of 108, PathWarningFlowTests 1 of 1. Deferrals: none.
+- Task 4, Raw hotstrings and templates show the Path warning: done at 628c51e7. Tests: pass, HotstringEditDialogTests and ProfilesPageTests 147 of 147. Deferrals: none.
