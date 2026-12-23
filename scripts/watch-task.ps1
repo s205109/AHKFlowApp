@@ -806,10 +806,6 @@ function Read-TailText {
 
         $chars = [char[]]::new($Reader.Decoder.GetCharCount($buffer, 0, $read, $false))
         $written = $Reader.Decoder.GetChars($buffer, 0, $read, $chars, 0, $false)
-        if ($written -le 0) {
-            return ''
-        }
-
         return ([string]::new($chars, 0, $written))
     }
     catch {
