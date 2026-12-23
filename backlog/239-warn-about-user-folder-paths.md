@@ -83,7 +83,7 @@ For Raw and for a template:
   saved `%USERPROFILE%\Documents` fails. It works after this change.
 - Tested on AutoHotkey 2.0.19: `Run` does not replace `%USERPROFILE%`. For a user folder that does not
   exist, it stops with `Failed attempt to launch program or document`.
-- Known limit: a path used as an argument needs quotes when the user folder contains a space.
+- Known limit: a path used as an argument needs quotes when the user folder contains a space or `&`.
 - Follow `ShortcutWarning.razor`, which also shows in the dialog and in the inline row.
 - `CONTEXT.md` defines User folder path and Path warning.
 - Spec: none — the grilling session of 2026-12-23 settled the design

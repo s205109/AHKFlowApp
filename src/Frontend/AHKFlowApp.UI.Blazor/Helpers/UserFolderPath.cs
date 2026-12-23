@@ -23,20 +23,21 @@ internal static partial class UserFolderPath
         $@"(?<=\A\s*{Root}){Spaced}(?=[\\/]|\s*\z)" +            // the path is the whole text
         $@"|(?<=""[^""\s]*{Root}){Spaced}" +                     // the path starts a "..." argument
         $@"|(?<='{Root})[^{Stop}']*[^{Stop}'\s]" +               // the path starts right after a '
-        $@"|(?!')(?:All Users(?![^{Stop}\s])|[^{Stop}\s]+))",    // an unquoted argument
+        $@"|(?!')(?:All Users(?![^{Stop}&\s])|[^{Stop}&\s]+))",  // an unquoted argument; & starts a command
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex UserFolder();
 
     // One string without its quotes, or the text between two strings.
-    [GeneratedRegex(@"""(?<text>(?:`.|[^""`])*)""?|'(?<text>(?:`.|[^'`])*)'?|(?<text>[^""']+)",
+    // A ' directly after a letter or a digit is an apostrophe, so it does not start a string.
+    [GeneratedRegex(
+        @"""(?<text>(?:`.|[^""`])*)""?" +
+        @"|(?<![A-Za-z0-9])'(?<text>(?:`.|[^'`])*)'?" +
+        @"|(?<text>(?:[^""']|(?<=[A-Za-z0-9])')+)",
         RegexOptions.CultureInvariant)]
     private static partial Regex CodePiece();
 
     /// <summary>The name of the first user folder in a Run target, or null.</summary>
-    public static string? FirstInTarget(string? target) =>
-        UserFolder().Matches(target ?? "")
-            .Select(match => match.Groups["name"].Value)
-            .FirstOrDefault(IsUserFolder);
+    public static string? FirstInTarget(string? target) => Folders(target ?? "").FirstOrDefault();
 
     /// <summary>
     /// The name of the first user folder in AutoHotkey code, or null. Skips <c>;</c> comment lines
@@ -52,9 +53,13 @@ internal static partial class UserFolderPath
 
             foreach (Match piece in CodePiece().Matches(line))
             {
-                string text = piece.Groups["text"].Value.Replace("`\"", "\"").Replace("`'", "'");
+                // AutoHotkey escapes. A line break or a tab ends a folder name.
+                string text = piece.Groups["text"].Value
+                    .Replace("`\"", "\"").Replace("`'", "'")
+                    .Replace("`n", "\n").Replace("`r", "\r").Replace("`t", "\t");
 
-                if (FirstInTarget(text) is { } name)
+                // Format fills in {} or {1} when the script runs, so that is not a folder name.
+                if (Folders(text).FirstOrDefault(folder => !folder.StartsWith('{')) is { } name)
                     return name;
             }
         }
@@ -66,6 +71,11 @@ internal static partial class UserFolderPath
     public static string UseUserProfile(string target) =>
         UserFolder().Replace(target, match =>
             IsUserFolder(match.Groups["name"].Value) ? "%USERPROFILE%" : match.Value);
+
+    private static IEnumerable<string> Folders(string text) =>
+        UserFolder().Matches(text)
+            .Select(match => match.Groups["name"].Value)
+            .Where(IsUserFolder);
 
     private static bool IsUserFolder(string name) =>
         !BuiltInFolders.Contains(name, StringComparer.OrdinalIgnoreCase);
