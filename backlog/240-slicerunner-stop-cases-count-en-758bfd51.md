@@ -67,4 +67,4 @@ that I do not have to run the Suite again to find out.
 - CI has never failed this way, because it never runs this Suite on Linux. The three Suite jobs run on
   `windows-latest`.
 - Spec: none. The item is `moderate`.
-- Plan: to be written in the Plan stage.
+- Plan: `docs/superpowers/plans/2026-12-23-slicerunner-stop-cases-count-ended-linux-processes-plan-240.md`.
