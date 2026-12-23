@@ -28,6 +28,7 @@ public sealed class HotkeyTokenRulesTests
     [InlineData("^ab")]                // more than one key
     [InlineData("{{date:yyyy-MM-dd}}")]// macro leak — double brace
     [InlineData("{Up")]                // unbalanced brace
+    [InlineData("}")]                  // a lone closing brace is not a bare printable key
     [InlineData("^")]                  // modifiers with no key
     [InlineData("{NotAKey}")]          // braced unknown name
     [InlineData("^^v")]                // duplicate modifier
