@@ -16,3 +16,8 @@ Probe at 1280px, hotkey on Ctrl+T: text width=71.9px, font 14px Inter, split=[ap
 
 **Recovery task:** Task 2: trim the edit-row alert side padding so no warning word splits at 1280px (review finding 1); wait for fonts and set the 1280px viewport in the test (finding 2)
 
+
+- Task 2: done at 8a728631. Tests: pass, ShortcutWarningFlowTests and HotkeysCrudFlowTests, 14 of 14. Deferrals: none.
+- Simplify: nothing to simplify. Reviewed the diff inline. The two paddings share one rule.
+- Verify: the extended test fails on the previous stylesheet with Ctrl+T and passes with the fix. New screenshots for Win+E and Ctrl+T at 1280 px show whole words.
+- Document: nothing to document. The CHANGELOG.md line still describes the fix.
