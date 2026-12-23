@@ -204,5 +204,18 @@ public sealed class HotkeyEmitterTests
         HotkeyEmitter.Emit(hk).Should().Be("a::Run(\"\")");
     }
 
+    [Theory] // backlog 239
+    [InlineData(@"%USERPROFILE%\Documents", """Run(EnvGet("USERPROFILE") "\Documents")""")]
+    [InlineData("%AppData%", """Run(EnvGet("APPDATA"))""")]
+    [InlineData(@"explorer.exe %localappdata%\Temp", """Run("explorer.exe " EnvGet("LOCALAPPDATA") "\Temp")""")]
+    [InlineData(@"robocopy %USERPROFILE%\Documents %LOCALAPPDATA%\Backup",
+        """Run("robocopy " EnvGet("USERPROFILE") "\Documents " EnvGet("LOCALAPPDATA") "\Backup")""")]
+    [InlineData("notepad.exe \"%USERPROFILE%\\notes.txt\"",
+        """Run("notepad.exe `"" EnvGet("USERPROFILE") "\notes.txt`"")""")]
+    [InlineData(@"%TEMP%\log.txt", """Run("%TEMP%\log.txt")""")]
+    [InlineData("https://example.com/a%20b%20c", """Run("https://example.com/a%20b%20c")""")]
+    public void Emit_Run_ReplacesOnlyTheThreeUserFolderNames(string target, string expected) =>
+        Line(new HotkeyBuilder().WithKey("a").WithRun(target)).Should().Be($"a::{expected}");
+
     private static string Line(HotkeyBuilder b) => HotkeyEmitter.Emit(b.Build());
 }

@@ -73,7 +73,7 @@ For Raw and for a template:
 
 - Build the Run line first, because the button depends on it.
 - Today the emitter writes the target as fixed text
-  (`src/Backend/AHKFlowApp.Application/Services/HotkeyEmitter.cs:30`, "HotkeyActionKind.Run =>"). So a
+  (`src/Backend/AHKFlowApp.Application/Services/HotkeyEmitter.cs:33`, "HotkeyActionKind.Run =>"). So a
   saved `%USERPROFILE%\Documents` fails. It works after this change.
 - Tested on AutoHotkey 2.0.19: `Run` does not replace `%USERPROFILE%`. For a user folder that does not
   exist, it stops with `Failed attempt to launch program or document`.
