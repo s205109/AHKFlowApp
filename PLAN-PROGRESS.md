@@ -22,3 +22,5 @@ Probe at 1280px, hotkey on Ctrl+T: text width=71.9px, font 14px Inter, split=[ap
 - Verify: the extended test fails on the previous stylesheet with Ctrl+T and passes with the fix. New screenshots for Win+E and Ctrl+T at 1280 px show whole words.
 - Document: nothing to document. The CHANGELOG.md line still describes the fix.
 - Gate green at cfc3c221. E2E suite 98 of 98.
+- Review, Outside review finding 1 (optional): fixed at 4754cc6 on the owner's OK. This is an exception to workflow.md Stage 8 rule 4. The new check fails on a hidden box and on hidden text.
+- Gate green at 4754cc6. ShortcutWarningFlowTests 8 of 8.
