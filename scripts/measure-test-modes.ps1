@@ -483,8 +483,8 @@ try {
 
     # Reserve before build and timing. Keep this share across warm-ups and checkout releases.
     $laneShare = if ($isSoak) { 'Half' } else { 'Whole' }
-    $laneMode = if ($isSoak) { "Soak:$Soak" } else { "Measure:$Mode" }
-    $laneState = Enter-AhkFlowLaneRun -Mode $laneMode -Checkout $repoRoot -Share $laneShare
+    $sessionMode = if ($isSoak) { "Soak:$Soak" } else { "Measure:$Mode" }
+    $laneState = Enter-AhkFlowLaneRun -Mode $sessionMode -Checkout $repoRoot -Share $laneShare
 
     # The lock covers the build, not only the runs. A build that overlaps another session's
     # coverage instrumentation measures the overlap rather than the test suite, and the first
@@ -497,12 +497,11 @@ try {
     # parent still holding it. That leaves a gap between the release and the first run. Another
     # session can take the lock in that gap, and then test-fast.ps1 refuses and names the run
     # holding it, which is a loud failure rather than a corrupted measurement.
-    $lockMode = if ($isSoak) { "Soak:$Soak" } else { "Measure:$Mode" }
     $lock = $null
     $soakPreparationAttempted = $false
     $previousConnectionString = $env:AHKFLOW_TEST_SQL_CONNECTION_STRING
     try {
-        $lock = Enter-AhkFlowTestRunLock -RepoRoot $repoRoot -Mode $lockMode
+        $lock = Enter-AhkFlowTestRunLock -RepoRoot $repoRoot -Mode $sessionMode
 
         # Gate Mode builds inside every run, because the Gate does.
         if (-not $NoBuild -and $Mode -ne 'Gate') {
