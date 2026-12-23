@@ -15,8 +15,18 @@
 **Red evidence:**
 
 ```
-Outside review, round 1. Required 1: tests/SliceRunner.Tests.ps1:373 lets the cleanup end a process that started up to 1 second after its marker. Required 2: with GIT_TRACE=1 the setup Suite fails at tests/WorktreeLocalDevSetup.Tests.ps1:797 and passes at c3e104f8.
+Outside review, round 1. Required 1: Stop-MarkedProcess in tests/SliceRunner.Tests.ps1 ends a process that started up to 1 second after its marker. Required 2: with GIT_TRACE=1 tests/WorktreeLocalDevSetup.Tests.ps1 fails in the case for a folder with no repository, and it passes at c3e104f8.
 ```
 
-**Recovery task:** Task R1: the marker stores the start time of its process, and the cleanup compares it exactly on Windows. Task R2: the setup Suite compares with the line that git itself prints. The same pass fixes the three optional findings: a test for a warning with an answer and for half an answer, the empty error line on Windows PowerShell 5.1, and the citation in workflow.md:374.
+**Recovery task:** Task R1: the marker stores the start time of its process, and the cleanup compares it exactly on Windows. Task R2: the setup Suite compares with the line that git itself prints. The same pass fixes the three optional findings: a test for a warning with an answer and for half an answer, the empty error line on Windows PowerShell 5.1, and the outdated citation in workflow.md.
 
+- Task R1, the marker holds the start time of its process: done at c95941d4. Tests: pass. Deferrals: none.
+  - Before the fix: `The cleanup ended process 28488, although its marker has another start time.`
+  - Ruling: Windows compares exactly, Linux allows one second. Two readers got the same start time in 24 of 24 tries on Windows and in 0 of 24 on Linux, with at most 3.8 ms between them. Removing the tolerance from the old check was not possible: in 15 of 100 tries on Windows the file time of the marker was up to 5.2 ms before the start time. Cost if wrong: on Linux the cleanup could end a process that started within one second of the marked one and got the same number.
+- Task R2, the setup Suite takes the expected text from git: done at ff467909. Tests: pass, also with GIT_TRACE=1. Deferrals: none.
+  - Not reproduced: a translated git. Neither this computer nor the Linux container has the translations.
+- Optional findings: done at ff467909 and 1108647b.
+  - Before the fix, the empty line case showed `System.Management.Automation.RemoteException`. The two cases for an answer with a warning and for half an answer passed at once, because the code was right. Without the exit code check, `Half an answer from a failed git is not used.` fails.
+- Simplify: nothing to simplify.
+- Verify: the setup Suite on PowerShell 7 and on Windows PowerShell 5.1, and `SliceRunner` on Windows, all green. In a Linux container the new `SliceRunner` case passed in 3 of 3 runs. One of those runs failed in the older case `A process that outlives the first kill`, which item 240 fixes.
+- Document: item 238 and the line numbers in `workflow.md` updated.
