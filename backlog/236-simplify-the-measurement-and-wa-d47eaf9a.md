@@ -6,7 +6,7 @@
 - **Type**: Chore
 - **Interfaces**: none (`scripts/watch-task.ps1`, `scripts/measure-test-modes.ps1`)
 - **Difficulty**: moderate
-- **Stage**: 3-plan
+- **Stage**: 4-execute
 
 ## Summary
 
