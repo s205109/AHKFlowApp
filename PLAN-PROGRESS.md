@@ -8,3 +8,4 @@
 - Simplify: nothing to simplify.
 - Verify: the setup Suite on PowerShell 7, on Windows PowerShell 5.1 and in a Linux container, and `SliceRunner` on Windows, all green. In a Linux container the new `SliceRunner` case passes. Two older cases there fail now and then, with and without this branch: they count an ended process that nobody has waited for as a running one.
 - Document: item 238 has a Fix section and ticked boxes. No guide describes the changed text.
+- Gate green at 966f7178.
