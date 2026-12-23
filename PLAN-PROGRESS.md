@@ -15,3 +15,8 @@ Outside review at 484ec348, 1 required finding: the line in .claude/CLAUDE.md st
 
 **Recovery task:** Task 3: match the whole end marker, in .claude/CLAUDE.md and in the pull request text
 
+
+- Task 3, match the whole end marker: done at 1b34128c. Tests: the line, run as committed on live files, shows "[killed processes] 0" and stops only at "[exited with code 0]", "[killed]" and a negative exit code. The old line stopped at the first of these texts. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: exemption 1, only an agent rule changed. The probe above stands in for a test.
+- Document: CLAUDE.md is the document. The pull request text gets the same line.
