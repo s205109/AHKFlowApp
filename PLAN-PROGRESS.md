@@ -1,0 +1,7 @@
+- Task 1, delete the process friction measurement: done at 7f436ee5. Tests: pass. Deferrals: none.
+- Task 2, delete the settings comparison mode: done at 97361c3f. Tests: pass. Deferrals: none.
+- Task 3, delete edge cases: done at f46156ba. Tests: pass. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: the four affected Suites, green.
+- Document: testing-workflow.md and the four friction documents updated, boxes ticked.
+- Gate green at 4ef50944.
