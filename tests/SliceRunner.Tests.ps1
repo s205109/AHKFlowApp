@@ -257,26 +257,31 @@ function Start-Hidden([string] $Arguments) {
     $info.RedirectStandardError = $true
     return [System.Diagnostics.Process]::Start($info)
 }
+# The last field of every marker that names a process. The cleanup compares it.
+function Get-StartTime([System.Diagnostics.Process] $Process) {
+    return $Process.StartTime.ToUniversalTime().Ticks
+}
 function Start-Grandchild {
     $p = Start-Hidden '-NoProfile -NonInteractive -Command Start-Sleep 300'
-    Write-Marker "grandchild-$Name.txt" ([string]$p.Id)
+    Write-Marker "grandchild-$Name.txt" "$($p.Id) $(Get-StartTime $p)"
 }
+$self = [System.Diagnostics.Process]::GetCurrentProcess()
 if ($StartGrandchildOnly) {
     Start-Grandchild
-    Write-Marker "intermediate-$Name.txt" ([string]$PID)
+    Write-Marker "intermediate-$Name.txt" "$PID $(Get-StartTime $self)"
     exit 0
 }
 $start = "$PID $([DateTime]::UtcNow.Ticks)"
 if ([System.IO.Path]::DirectorySeparatorChar -ne '\') {
     $start += ' ' + ((& ps -o ppid=,pgid= -p $PID) -join ' ').Trim()
 }
-Write-Marker "start-$Name.txt" $start
+Write-Marker "start-$Name.txt" "$start $(Get-StartTime $self)"
 [Console]::Out.WriteLine("out-$Name")
 [Console]::Error.WriteLine("err-$Name")
 if ($Grandchild) { Start-Grandchild }
 if ($Intermediate) {
-    $self = $MyInvocation.MyCommand.Path
-    $middle = Start-Hidden ("-NoProfile -NonInteractive -File `"$self`" -Name $Name -Marker `"$Marker`" -StartGrandchildOnly")
+    $script = $MyInvocation.MyCommand.Path
+    $middle = Start-Hidden ("-NoProfile -NonInteractive -File `"$script`" -Name $Name -Marker `"$Marker`" -StartGrandchildOnly")
     $middle.WaitForExit()
 }
 if ($WaitFor) {
@@ -366,7 +371,7 @@ function Wait-ForPath {
 
 # Ends every process a case's markers name, so no case leaves a 300 s sleep behind.
 #
-# A marker is written after its process started. A process that is younger than the marker is
+# The last field of a marker is the start time of its process. A process with another start time is
 # another program that got the same number, so it is left alone.
 function Stop-MarkedProcess {
     param([string] $Folder)
@@ -374,12 +379,15 @@ function Stop-MarkedProcess {
         if ($file.Name -notmatch '^(start|grandchild|intermediate)-') { continue }
         $id = Get-MarkerId -Folder $Folder -File $file.Name
         if (-not $id) { continue }
+        $started = [long]((Read-Marker -Folder $Folder -File $file.Name) -split '\s+')[-1]
+        # On Linux .NET computes the start time from the boot time, so two readers get values that
+        # differ by a few milliseconds. On Windows they get the same value.
+        $allowed = if ($script:OnWindows) { 0 } else { [TimeSpan]::TicksPerSecond }
         try {
             $process = Get-Process -Id $id -ErrorAction Stop
             # .NET keeps this handle for StartTime and Kill, so both reach the same process.
             [void]$process.Handle
-            # The extra second is for Linux, where .NET computes the start time from the boot time.
-            if ($process.StartTime.ToUniversalTime() -le $file.LastWriteTimeUtc.AddSeconds(1)) { $process.Kill() }
+            if ([math]::Abs($process.StartTime.ToUniversalTime().Ticks - $started) -le $allowed) { $process.Kill() }
         }
         catch { } # The process is gone, or it ended between two of these lines.
     }
@@ -705,27 +713,39 @@ Invoke-TestCase 'The stop never ends a process that the run did not start' {
 }
 
 # Windows gives the number of an ended process to a new one within seconds, so a marker can name a
-# program that has nothing to do with this Suite.
-Invoke-TestCase 'The cleanup never ends a process that is younger than its marker' {
+# program that has nothing to do with this Suite. Its start time then differs from the marker's.
+Invoke-TestCase 'The cleanup ends a process only when it has the start time in its marker' {
     $folder = New-TempFolder
-    $process = $null
+    $fake = $null
     try {
-        $hidden = @{}
-        if ($script:OnWindows) { $hidden.WindowStyle = 'Hidden' }
-        $process = Start-Process -FilePath $hostExe -ArgumentList '-NoProfile -NonInteractive -Command Start-Sleep 60' -PassThru @hidden
-        $marker = Join-Path $folder 'start-S.txt'
-        [System.IO.File]::WriteAllText($marker, "$($process.Id) 0")
+        $info = [System.Diagnostics.ProcessStartInfo]::new($hostExe)
+        foreach ($argument in (New-FakeArgument -Name 'S' -Folder $folder -SleepMs 60000 -Grandchild)) { $info.ArgumentList.Add($argument) }
+        $info.CreateNoWindow = $true
+        $info.RedirectStandardOutput = $true
+        $info.RedirectStandardError = $true
+        $fake = [System.Diagnostics.Process]::Start($info)
+        Wait-ForPath @(Join-Path $folder 'grandchild-S.txt')
+        $files = @('start-S.txt', 'grandchild-S.txt')
+        $ids = @($files | ForEach-Object { Get-MarkerId $folder $_ })
+        $texts = @($files | ForEach-Object { Read-Marker $folder $_ })
 
-        [System.IO.File]::SetLastWriteTimeUtc($marker, [DateTime]::UtcNow.AddSeconds(-60))
+        # The cleanup allows one second on Linux, so the difference is larger there.
+        $milliseconds = if ($script:OnWindows) { 500 } else { 60000 }
+        for ($n = 0; $n -lt $files.Count; $n++) {
+            $fields = $texts[$n] -split '\s+'
+            $fields[-1] = [string]([long]$fields[-1] - $milliseconds * [TimeSpan]::TicksPerMillisecond)
+            [System.IO.File]::WriteAllText((Join-Path $folder $files[$n]), ($fields -join ' '))
+        }
         Stop-MarkedProcess $folder
-        Assert-True (-not $process.WaitForExit(1000)) 'The cleanup ended a process that started after the marker was written.'
+        Start-Sleep -Seconds 1
+        foreach ($id in $ids) { Assert-True ($null -ne (Get-Process -Id $id -ErrorAction SilentlyContinue)) "The cleanup ended process $id, although its marker has another start time." }
 
-        [System.IO.File]::SetLastWriteTimeUtc($marker, [DateTime]::UtcNow)
+        for ($n = 0; $n -lt $files.Count; $n++) { [System.IO.File]::WriteAllText((Join-Path $folder $files[$n]), $texts[$n]) }
         Stop-MarkedProcess $folder
-        Assert-True ($process.WaitForExit(10000)) 'The cleanup did not end the process the marker names.'
+        foreach ($id in $ids) { Assert-True (Test-ProcessGone $id 10) "The cleanup did not end process $id, which its marker names." }
     }
     finally {
-        if ($null -ne $process -and -not $process.HasExited) { $process.Kill() }
+        if ($null -ne $fake -and -not $fake.HasExited) { $fake.Kill($true) }
         Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

@@ -16,7 +16,10 @@ function Get-GitOutput {
     $lines = @(& git @Arguments 2>&1)
     $exitCode = $LASTEXITCODE
 
-    $errorText = (@($lines | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }) -join "`n").Trim()
+    # Windows PowerShell 5.1 shows an empty line of the error text as the name of a type.
+    $errorLines = @($lines | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } |
+        ForEach-Object { "$_" -replace '^System\.Management\.Automation\.RemoteException$', '' })
+    $errorText = ($errorLines -join "`n").Trim()
     $output = (@($lines | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }) -join "`n").Trim()
     if ($exitCode -eq 0 -and $output) { return $output }
 
