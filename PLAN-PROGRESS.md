@@ -48,3 +48,7 @@ Failed!  - Failed:     4, Passed:    45, Skipped:     0, Total:    49
 
 **Recovery task:** In UserFolderPath: do not count . or .. as a user folder (Outside finding 1); in Raw and templates, skip only a Format placeholder, not every name that starts with { (Outside finding 2).
 
+- Recovery, Outside review findings 1 and 2: done at 70ab1984. Tests: pass, UI.Blazor 1248 of 1248. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: only the search helper changed, so unit tests are the check. Four new rows were red before the fix, and one guards the placeholder case. No screen changed, and the format check passed.
+- Document: the boxes stay ticked. Nothing else to document.
