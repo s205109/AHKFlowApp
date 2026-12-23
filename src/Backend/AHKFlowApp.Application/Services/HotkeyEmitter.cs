@@ -48,15 +48,17 @@ internal static partial class HotkeyEmitter
 
     private static string RunArgument(string target)
     {
+        if (target.Length == 0)
+            return "\"\"";
+
         // Split keeps each captured name, so the parts alternate: text, name, text.
-        string[] parts = UserFolderName().Split(target);
-        IEnumerable<string> arguments = parts.Select((part, i) =>
+        IEnumerable<string?> arguments = UserFolderName().Split(target).Select((part, i) =>
             i % 2 == 1 ? $"EnvGet(\"{part.ToUpperInvariant()}\")"
-            : part.Length == 0 && parts.Length > 1 ? ""
-            : $"\"{AhkEscaping.EscapeStringLiteral(part)}\"");
+            : part.Length > 0 ? $"\"{AhkEscaping.EscapeStringLiteral(part)}\""
+            : null);
 
         // AHK joins two values that have a space between them.
-        return string.Join(' ', arguments.Where(argument => argument.Length > 0));
+        return string.Join(' ', arguments.OfType<string>());
     }
 
     private static string WindowCall(WindowOp? op) => op switch
