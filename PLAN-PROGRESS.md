@@ -21,3 +21,4 @@ Probe at 1280px, hotkey on Ctrl+T: text width=71.9px, font 14px Inter, split=[ap
 - Simplify: nothing to simplify. Reviewed the diff inline. The two paddings share one rule.
 - Verify: the extended test fails on the previous stylesheet with Ctrl+T and passes with the fix. New screenshots for Win+E and Ctrl+T at 1280 px show whole words.
 - Document: nothing to document. The CHANGELOG.md line still describes the fix.
+- Gate green at cfc3c221. E2E suite 98 of 98.
