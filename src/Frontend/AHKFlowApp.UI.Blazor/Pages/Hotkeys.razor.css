@@ -89,12 +89,30 @@
     width: 12%;
 }
 
-/* The cell rule above sets white-space: nowrap, so the edit-mode checkbox label could not wrap and
-   clipped its last letter instead: 32px control plus an 82px label needs 114px, and the content box
-   is 101px. Let this one label wrap onto a second line. That holds at any zoom, where adding a few
-   pixels of column width would not. */
-::deep .hotkeys-grid td:nth-child(5) .mud-checkbox {
+/* The row in edit mode holds editors, warnings and error text, so it must not inherit the one-line
+   clipping above. That clipping cut the shortcut warning down to "Windo". The edit-row class comes
+   from GetRowClass, so read-only rows keep one line. The Hotstrings grid does the same. */
+::deep .hotkeys-grid .edit-row .mud-table-cell {
+    overflow: visible;
     white-space: normal;
+}
+
+/* The Hotkey column is about 104px wide at 1280px. The default cell padding, the alert padding and
+   the alert icon together leave no room for one word of a warning. So the edit row trims both
+   paddings and drops the icon. That fits words up to "applications" whole. overflow-wrap covers
+   longer text, such as "Ctrl+Shift+Escape", and narrower windows. */
+::deep .hotkeys-grid .edit-row td:nth-child(3),
+::deep .hotkeys-grid .edit-row .mud-alert {
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+::deep .hotkeys-grid .edit-row .mud-alert {
+    overflow-wrap: anywhere;
+}
+
+::deep .hotkeys-grid .edit-row .mud-alert-icon {
+    display: none;
 }
 
 /* The row actions column takes its width from HeaderStyle on the Actions column in Hotkeys.razor.

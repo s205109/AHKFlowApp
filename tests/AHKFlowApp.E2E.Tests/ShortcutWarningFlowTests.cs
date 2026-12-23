@@ -54,7 +54,9 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
     [Fact]
     public async Task RekeyingAnExistingHotkeyInline_WarnsInTheRow()
     {
-        await using IBrowserContext context = await fixture.Browser.NewContextAsync();
+        // The width backlog 241 was reported at. The grid columns, and so the warning, depend on it.
+        await using IBrowserContext context = await fixture.Browser.NewContextAsync(
+            new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = 1280, Height = 800 } });
 
         // A SendText hotkey edits inline, in the grid row, never in the dialog. The row changes the
         // key and every modifier, so the row has to warn about them too.
@@ -81,8 +83,42 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
         await keyInput.PressAsync("Tab");
         await row.Locator("input[data-test=\"win-checkbox\"]").CheckAsync();
 
-        await Assertions.Expect(row.Locator("[data-test=\"shortcut-warning\"]"))
-            .ToContainTextAsync("Windows uses Win+E to open File Explorer.");
+        ILocator warning = row.Locator("[data-test=\"shortcut-warning\"]");
+        await Assertions.Expect(warning).ToContainTextAsync("Windows uses Win+E to open File Explorer.");
+
+        // Ctrl+T has a long word, "applications", which a narrow box splits in two.
+        await row.Locator("input[data-test=\"win-checkbox\"]").UncheckAsync();
+        await keyInput.ClickAsync();
+        await keyInput.FillAsync("t");
+        await keyInput.PressAsync("Tab");
+        await row.Locator("input[data-test=\"ctrl-checkbox\"]").CheckAsync();
+        await Assertions.Expect(warning).ToContainTextAsync("those applications are in front");
+
+        // Backlog 241. The text can be in the page while the grid cell cuts it off. So measure every
+        // word: it has to be shown, stay whole, and end inside the box and inside the cell. Word
+        // widths depend on the font, and the page loads it with display=swap, so wait for it first.
+        await Assertions.Expect(warning).ToBeVisibleAsync();
+        await page.EvaluateAsync("() => document.fonts.ready.then(() => true)");
+        Assert.True(await warning.EvaluateAsync<bool>(
+            """
+            box => {
+                const cell = box.closest('td').getBoundingClientRect();
+                const frame = box.getBoundingClientRect();
+                const limit = Math.min(cell.right, frame.right) + 0.5;
+                const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+                const range = document.createRange();
+                while (texts.nextNode()) {
+                    for (const word of texts.currentNode.textContent.matchAll(/\S+/g)) {
+                        range.setStart(texts.currentNode, word.index);
+                        range.setEnd(texts.currentNode, word.index + word[0].length);
+                        const pieces = [...range.getClientRects()];
+                        // No rectangle means the word is hidden. Two or more mean it is split.
+                        if (pieces.length !== 1 || pieces[0].right > limit) return false;
+                    }
+                }
+                return frame.right <= cell.right + 0.5;
+            }
+            """), "every word of the warning must fit in its table cell");
     }
 
     [Fact]
