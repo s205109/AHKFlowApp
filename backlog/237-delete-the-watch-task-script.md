@@ -58,4 +58,4 @@ tell a working run from a hung one. I do not want to maintain 2500 code lines fo
 - Findings 3 to 6 of the outside review of pull request 520 are about this script. The deletion
   answers all four.
 - Spec: none — a moderate item
-- Plan: none yet
+- Plan: `docs/superpowers/plans/2026-12-23-delete-the-watch-task-script-plan-237.md`
