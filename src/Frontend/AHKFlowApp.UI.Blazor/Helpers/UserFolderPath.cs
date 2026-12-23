@@ -1,0 +1,72 @@
+using System.Text.RegularExpressions;
+
+namespace AHKFlowApp.UI.Blazor.Helpers;
+
+/// <summary>
+/// Finds User folder paths such as <c>C:\Users\jane\Documents</c>. A script that holds one works only
+/// on a computer where the user folder has the same name.
+/// </summary>
+internal static partial class UserFolderPath
+{
+    // Characters that always end a folder name. Windows does not allow , or ; in a user name.
+    private const string Stop = @"\\/:*?""<>|,;\r\n\t";
+    private const string Root = @"(?<![A-Za-z0-9])[A-Za-z]:[\\/]+Users[\\/]+";
+
+    // A name that can hold spaces, but does not end in one.
+    private const string Spaced = $@"[^{Stop}]*[^{Stop}\s]";
+
+    // Windows creates these folders itself, so they have the same name on every computer.
+    private static readonly string[] BuiltInFolders = ["Public", "Default", "Default User", "All Users"];
+
+    [GeneratedRegex(
+        $@"{Root}(?<name>" +
+        $@"(?<=\A\s*{Root}){Spaced}(?=[\\/]|\s*\z)" +            // the path is the whole text
+        $@"|(?<=""[^""\s]*{Root}){Spaced}" +                     // the path starts a "..." argument
+        $@"|(?<='{Root})[^{Stop}']*[^{Stop}'\s]" +               // the path starts right after a '
+        $@"|(?!')(?:All Users(?![^{Stop}\s])|[^{Stop}\s]+))",    // an unquoted argument
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex UserFolder();
+
+    // One string without its quotes, or the text between two strings.
+    [GeneratedRegex(@"""(?<text>(?:`.|[^""`])*)""?|'(?<text>(?:`.|[^'`])*)'?|(?<text>[^""']+)",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex CodePiece();
+
+    /// <summary>The name of the first user folder in a Run target, or null.</summary>
+    public static string? FirstInTarget(string? target) =>
+        UserFolder().Matches(target ?? "")
+            .Select(match => match.Groups["name"].Value)
+            .FirstOrDefault(IsUserFolder);
+
+    /// <summary>
+    /// The name of the first user folder in AutoHotkey code, or null. Skips <c>;</c> comment lines
+    /// and reads each string on its own.
+    /// </summary>
+    public static string? FirstInCode(string? code)
+    {
+        foreach (string line in (code ?? "").Split('\n'))
+        {
+            // The Users test keeps an ordinary line cheap while the owner types.
+            if (line.TrimStart().StartsWith(';') || !line.Contains("Users", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            foreach (Match piece in CodePiece().Matches(line))
+            {
+                string text = piece.Groups["text"].Value.Replace("`\"", "\"").Replace("`'", "'");
+
+                if (FirstInTarget(text) is { } name)
+                    return name;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A Run target with every user folder replaced by <c>%USERPROFILE%</c>.</summary>
+    public static string UseUserProfile(string target) =>
+        UserFolder().Replace(target, match =>
+            IsUserFolder(match.Groups["name"].Value) ? "%USERPROFILE%" : match.Value);
+
+    private static bool IsUserFolder(string name) =>
+        !BuiltInFolders.Contains(name, StringComparer.OrdinalIgnoreCase);
+}
