@@ -124,24 +124,6 @@ function Get-ShownLine {
     )
 }
 
-# Runs Watch-Record -NoFollow on a running record in this process, and returns the text it
-# showed. -NoFollow has no loop, so call it only once every replaced seam is restored. Only the
-# Write-Host lines count, as only they reached the screen of the old child.
-function Get-NoFollowShownText {
-    param([Parameter(Mandatory)][string] $Path)
-
-    $record = [pscustomobject]@{ Path = $Path; LastWrite = (Get-Date); Running = $true; ExitCode = $null }
-    $captured = [System.Collections.Generic.List[object]]::new()
-    try {
-        Watch-Record -Record $record -Tail 40 -NoFollow *>&1 | ForEach-Object { $captured.Add($_) }
-    } catch {
-        $captured.Add($_)
-    }
-    $errors = @($captured | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
-    Assert-True ($errors.Count -eq 0) "NoFollow must not throw or write errors: $errors"
-    return (Get-ShownLine -Record $captured.ToArray()) -join "`n"
-}
-
 # Caps every wait in a child session, so a fixture that answers by call count, not by time, does
 # not pay the real poll interval. Positional and -Seconds calls are converted, not dropped.
 $fastSleepStub = @'
@@ -481,7 +463,7 @@ try {
     }
 
     $initial = Show-Tail -Path $largePath -Count 2
-    $initialBytes = $initial.Reader.PSObject.Properties['InitialReadBytes']
+    $initialBytes = $initial.PSObject.Properties['InitialReadBytes']
     Assert-True ($null -ne $initialBytes) 'Bounded initial tail: the reader must report how many bytes it read to find the last lines.'
     if ($null -ne $initialBytes) {
         Assert-True ($initialBytes.Value -lt $length) "Bounded initial tail: finding two lines must not read the complete log. Read $($initialBytes.Value) of $length bytes."
@@ -2011,26 +1993,6 @@ finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# --- A task that finished between the scan and the tail is not reported as still running ---
-#
-# The record says running, but the file already holds the marker. Backlog 188 dropped the follow
-# variant of this case: the stale-record check returns before the -NoFollow branch, so this case
-# covers both, and the follow loop would report the exit code anyway.
-
-$stalePath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-stale-nofollow-$([guid]::NewGuid()).output")
-try {
-    [System.IO.File]::WriteAllText($stalePath, "ALREADY-DONE`n[exited with code 5]`n")
-
-    # Every seam a case above replaces is restored by now.
-    $output = Get-NoFollowShownText -Path $stalePath
-
-    Assert-True ($output -notmatch 'still running') "Stale running with -NoFollow: the watcher must not say the task is still running. Output: $output"
-    Assert-True ($output -match 'Exit code: 5') "Stale running with -NoFollow: the exit code must be reported. Output: $output"
-}
-finally {
-    Remove-Item -LiteralPath $stalePath -Force -ErrorAction SilentlyContinue
-}
-
 # --- A replacement that looks identical from the outside still ends the watch ---
 #
 # The reader compares three things: the file's length, its first 256 bytes, and the 256 bytes
@@ -2091,26 +2053,6 @@ finally {
     if ($writer) { $writer.Dispose() }
     if ($job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue }
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-}
-
-# --- A task that ends without a final newline is still reported as finished ---
-#
-# The marker is normally a line of its own. A task killed mid-write can leave it with no newline
-# after it, which makes it the unfinished text at the end of the file rather than a complete
-# line. -NoFollow printed that text and then said the task was still running.
-
-$stalePath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-nonewline-$([guid]::NewGuid()).output")
-try {
-    [System.IO.File]::WriteAllText($stalePath, "ALREADY-DONE`n[exited with code 5]")
-
-    # Every seam a case above replaces is restored by now.
-    $output = Get-NoFollowShownText -Path $stalePath
-
-    Assert-True ($output -notmatch 'still running') "No final newline: the watcher must not say the task is still running. Output: $output"
-    Assert-True ($output -match 'Exit code: 5') "No final newline: the exit code must be reported. Output: $output"
-}
-finally {
-    Remove-Item -LiteralPath $stalePath -Force -ErrorAction SilentlyContinue
 }
 
 # --- A replacement that arrives during the catch-up read is not judged by the old file ---

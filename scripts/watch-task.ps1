@@ -1047,46 +1047,12 @@ function Show-Tail {
         Write-Host $lines[$i]
     }
 
-    $printedPartial = ''
     if ($printPartial) {
-        $printedPartial = $reader.Carry
         Write-Host $reader.Carry
         $reader.Carry = ''
     }
 
-    # Whether the text just consumed already ends the task. The caller needs this because it
-    # decided the task was running before this function read anything, and the marker it would
-    # otherwise wait for has now been read and printed here.
-    #
-    # The last text printed is the unfinished tail when there is one, not the last complete line.
-    # A task killed mid-write leaves the marker with no newline after it, and reading only
-    # complete lines missed that and called the task still running.
-    $lastText = $null
-    if ($printedPartial.Trim().Length -gt 0) {
-        $lastText = $printedPartial
-    }
-    else {
-        for ($i = $lines.Count - 1; $i -ge 0; $i--) {
-            if ($lines[$i].Trim().Length -eq 0) { continue }
-            $lastText = $lines[$i]
-            break
-        }
-    }
-
-    $exitCode = $null
-    $killed = $false
-    if ($null -ne $lastText -and $lastText -match $script:ExitMarker) {
-        $exitCode = [int] $Matches[1]
-    }
-    elseif ($null -ne $lastText -and $lastText -match $script:KilledMarker) {
-        $killed = $true
-    }
-
-    return [pscustomobject]@{
-        Reader   = $reader
-        ExitCode = $exitCode
-        Killed   = $killed
-    }
+    return $reader
 }
 
 function Watch-Record {
@@ -1115,16 +1081,7 @@ function Watch-Record {
 
     $following = $Record.Running -and -not $NoFollow
 
-    # Not named $tail. Variable names ignore case here, so that would overwrite the $Tail
-    # parameter, which is typed [int], and the assignment would throw.
-    try {
-        $initial = Show-Tail -Path $Record.Path -Count $Tail -KeepPartial:$following
-    }
-    catch {
-        Write-Host $_.Exception.Message
-        return 1
-    }
-    $reader = $initial.Reader
+    $reader = Show-Tail -Path $Record.Path -Count $Tail -KeepPartial:$following
 
     if (-not $Record.Running) {
         Write-Host ''
@@ -1137,20 +1094,6 @@ function Watch-Record {
         else {
             Write-Host 'This task has already stopped. State: stopped without a terminal marker'
         }
-        return 0
-    }
-
-    # The scan read the running flag before the tail above ran. A task that finished in between
-    # leaves that flag stale, and the marker has already been printed and consumed here, so the
-    # follow loop would wait for a line that can never arrive.
-    if ($null -ne $initial.ExitCode) {
-        Write-Host ''
-        Write-Host "Exit code: $($initial.ExitCode)"
-        return 0
-    }
-    if ($initial.Killed) {
-        Write-Host ''
-        Write-Host 'State: killed'
         return 0
     }
 
@@ -1339,13 +1282,7 @@ function Watch-Record {
                     Write-Host 'The file changed while it was being followed, so some of its output is not above.'
                     Write-Host 'Its last lines:'
                     Write-Host ''
-                    try {
-                        Show-Tail -Path $reader.Path -Count $Tail | Out-Null
-                    }
-                    catch {
-                        Write-Host $_.Exception.Message
-                        return 1
-                    }
+                    Show-Tail -Path $reader.Path -Count $Tail | Out-Null
                 }
 
                 Write-Host ''
@@ -1470,13 +1407,7 @@ function Invoke-WatchTask {
         $newest = $records[0]
         Write-Host 'No task is running now. Showing the newest stopped task.'
         Write-Host ''
-        try {
-            Show-Tail -Path $newest.Path -Count $Tail | Out-Null
-        }
-        catch {
-            Write-Host $_.Exception.Message
-            return 1
-        }
+        Show-Tail -Path $newest.Path -Count $Tail | Out-Null
         Write-Host ''
         Write-Host "Path: $($newest.Path)"
         if ($newest.Terminal -eq 'exited') {
