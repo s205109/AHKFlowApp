@@ -3,3 +3,4 @@
 - Simplify: nothing to simplify. The branch adds no code.
 - Verify: the two "Gate Mode with a change" cases and the RunFrontend Suite are green. The citation check reports no problem.
 - Document: CLAUDE.md, CONTEXT.md, ADR 0014 and testing-workflow.md updated, boxes ticked. The progress lines of item 236 are on the branch of pull request 520.
+- Gate green at 13578f70.
