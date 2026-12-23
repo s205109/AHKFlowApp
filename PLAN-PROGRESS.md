@@ -29,3 +29,4 @@ Failed!  - Failed:     6, Passed:    38, Skipped:     0, Total:    44
 - Simplify: nothing to simplify.
 - Verify: only the search helper changed, so unit tests are the check. Six new rows were red before the fix. No screen changed, and the format check passed.
 - Document: the boxes stay ticked. The known limit in the item now names `&`.
+- Gate green at 83f544fc.
