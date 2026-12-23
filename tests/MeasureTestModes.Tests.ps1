@@ -268,6 +268,7 @@ if ($Mode -eq 'Coverage' -or $Mode -eq 'Integration') {
     $shared = Join-Path $repoRoot $(if ($Mode -eq 'Coverage') { 'TestResults\coverage' } else { 'TestResults\test-fast\Integration' })
     Remove-Item -LiteralPath $shared -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Path (Join-Path $shared 'P.Tests') -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $shared 'attempt.txt'), $env:AHKFLOW_RUN_ATTEMPT)
     Set-Content -LiteralPath (Join-Path $shared 'P.Tests\P.Tests.trx') -Value "call $(@(Get-Content -LiteralPath $callsPath).Count)"
 }
 
@@ -310,12 +311,6 @@ else {
 $minimumSleepMilliseconds = 20
 $sleep = [Math]::Max($sleeps[($run - 1) % $sleeps.Count], $minimumSleepMilliseconds)
 Start-Sleep -Milliseconds $sleep
-
-# The real recorder adds one timing file per test process. On Linux that also moves the creation
-# time of the timing folder. The check keeps the file out of the folder of an outer timed run.
-if ("$env:AHKFLOW_TEST_TIMING_DIR".StartsWith($repoRoot)) {
-    Set-Content -LiteralPath (Join-Path $env:AHKFLOW_TEST_TIMING_DIR "$run.json") -Value '{}' -Encoding utf8
-}
 } finally {
     if ($null -ne $delegateLock) { Exit-AhkFlowTestRunLock -Handle $delegateLock }
 }
@@ -996,7 +991,7 @@ foreach ($failure in @('fail-build', 'fail-fast', 'fail-run.txt', 'none')) {
     Invoke-TestCase "Same-host $failure restores its marker and releases its Lanes and checkout" {
         $root = New-HarnessFixture; $pool = New-PinnedLanePool 4
         try {
-            Use-LaneEnvironment -Value @{ AHKFLOW_TEST_LANES_ROOT = $pool.Root; AHKFLOW_TEST_LANES_HOLDER = '  ' } -Body {
+            Use-LaneEnvironment -Value @{ AHKFLOW_TEST_LANES_ROOT = $pool.Root; AHKFLOW_TEST_LANES_HOLDER = '  '; AHKFLOW_RUN_ATTEMPT = 'outer run' } -Body {
                 $previousPath = $env:PATH
                 try {
                     $env:PATH = (Join-Path $root 'stub') + [IO.Path]::PathSeparator + $previousPath
@@ -1010,6 +1005,7 @@ foreach ($failure in @('fail-build', 'fail-fast', 'fail-run.txt', 'none')) {
                     $expected = if ($failure -eq 'fail-run.txt') { 2 } else { 4 }
                     foreach ($line in $lines) { Assert-True ($line -match "held=$expected holder=$PID$") "Reservation missing before failure: $line" }
                     Assert-True ($env:AHKFLOW_TEST_LANES_HOLDER -eq '  ') 'Restore the exact previous marker in the same host.'
+                    Assert-True ($env:AHKFLOW_RUN_ATTEMPT -eq 'outer run') 'Restore the previous run ID in the same host.'
                     Assert-True ((Get-RunLaneCount $pool) -eq 0) 'Release Lanes after invocation.'
                     Assert-True (@(Get-ChildItem (Join-Path $pool.Root 'runs') -File).Count -eq 0) 'Completion must remove its advisory record.'
                     Assert-True (-not (Test-AhkFlowLaneFileHeld (Join-Path $root '.test-run.lock'))) 'Release checkout after invocation.'
@@ -1022,7 +1018,8 @@ foreach ($failure in @('fail-build', 'fail-fast', 'fail-run.txt', 'none')) {
 }
 
 # A failed run is the one whose results somebody wants to read. A run that fails before it clears the
-# shared folder finds the TRX of an earlier run there, and must not keep that one as its own.
+# shared folder finds the TRX of another run there, and must not keep that one as its own. That TRX
+# can be newer than the failed run, when the other run holds the test lock and still writes.
 foreach ($scenario in @(
         @{ Flag = 'fail-fast'; TrxCount = 1; Message = 'Forced timed invocation failure.' }
         @{ Flag = 'fail-early'; TrxCount = 0; Message = 'Forced failure before the results folder is cleared.' })) {
@@ -1032,7 +1029,10 @@ foreach ($scenario in @(
             Set-Content -LiteralPath (Join-Path $root "stub\$($scenario.Flag)") -Value '1' -Encoding utf8
             $shared = Join-Path $root 'TestResults\test-fast\Integration'
             New-Item -ItemType Directory -Path $shared -Force | Out-Null
-            Set-Content -LiteralPath (Join-Path $shared 'Older.Tests.trx') -Value 'an earlier run' -Encoding utf8
+            Set-Content -LiteralPath (Join-Path $shared 'attempt.txt') -Value 'another run' -Encoding utf8
+            $foreign = Join-Path $shared 'Foreign.Tests.trx'
+            Set-Content -LiteralPath $foreign -Value 'another run' -Encoding utf8
+            (Get-Item -LiteralPath $foreign).LastWriteTimeUtc = [DateTime]::UtcNow.AddMinutes(5)
 
             $result = Invoke-Harness -Root $root -Arguments @('-Mode', 'Integration', '-Runs', '1', '-WarmUpRuns', '0', '-SettleSeconds', '0', '-NoBuild')
             Assert-True ($result.ExitCode -ne 0) "A failed run must fail the session. Output: $($result.Output)"
@@ -1045,6 +1045,7 @@ foreach ($scenario in @(
             Assert-True (Test-Path -LiteralPath $recorded) 'A failed run must write run.json.'
             $run = Get-Content -LiteralPath $recorded -Raw | ConvertFrom-Json
             Assert-True ($run.Failed -and $run.Message -eq $scenario.Message) "run.json: $($run | ConvertTo-Json -Compress)"
+            Assert-True (($result.Output -match 'no TRX files kept') -eq ($scenario.TrxCount -eq 0)) "The run must say when it keeps no TRX. Output: $($result.Output)"
         }
         finally { Remove-HarnessFixture -Root $root }
     }

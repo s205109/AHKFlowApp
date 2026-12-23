@@ -231,13 +231,16 @@ function Invoke-TimedRun {
     # the call and restored after it. Each run writes its own timing files, beside its own TRX.
     $timingDirectory = Join-Path $RunDirectory 'fixture-timing'
     New-Item -ItemType Directory -Path $timingDirectory -Force | Out-Null
-
-    # Read before the run starts. On Linux this time moves when a file is added to the folder.
-    $startedAtUtc = (Get-Item -LiteralPath $timingDirectory).CreationTimeUtc
     $previousTiming = $env:AHKFLOW_TEST_TIMING
     $previousTimingDirectory = $env:AHKFLOW_TEST_TIMING_DIR
     $env:AHKFLOW_TEST_TIMING = '1'
     $env:AHKFLOW_TEST_TIMING_DIR = $timingDirectory
+
+    # The Mode writes this ID to attempt.txt after it clears the results folder, inside the test
+    # lock. So the ID proves which run the results in that folder belong to.
+    $attempt = [guid]::NewGuid().ToString()
+    $previousAttempt = $env:AHKFLOW_RUN_ATTEMPT
+    $env:AHKFLOW_RUN_ATTEMPT = $attempt
 
     $message = $null
     $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -257,17 +260,22 @@ function Invoke-TimedRun {
         $stopwatch.Stop()
         $env:AHKFLOW_TEST_TIMING = $previousTiming
         $env:AHKFLOW_TEST_TIMING_DIR = $previousTimingDirectory
+        $env:AHKFLOW_RUN_ATTEMPT = $previousAttempt
         $elapsed = [Math]::Round($stopwatch.Elapsed.TotalSeconds, 2)
 
         # The Mode writes into one fixed folder and clears it at the start of every run, so the TRX
         # has to be copied out here or run five overwrites run four. A failed run needs its TRX most.
-        # A run that fails before it clears that folder finds the TRX of an earlier run there. Those
-        # are older than this run, so they are left out.
+        # A run that fails before it clears that folder finds the TRX of another run there. Those are
+        # left out.
         $sharedName = if ($Mode -eq 'Coverage') { 'coverage' } else { "test-fast\$Mode" }
         $sharedResults = Join-Path $RepoRoot "TestResults\$sharedName"
-        foreach ($trx in @(Get-ChildItem -LiteralPath $sharedResults -Recurse -Filter '*.trx' -ErrorAction SilentlyContinue)) {
-            if ($trx.LastWriteTimeUtc -lt $startedAtUtc) { continue }
-            Copy-Item -LiteralPath $trx.FullName -Destination (Join-Path $RunDirectory $trx.Name) -Force
+        if ((Get-Content -LiteralPath (Join-Path $sharedResults 'attempt.txt') -ErrorAction SilentlyContinue) -eq $attempt) {
+            foreach ($trx in @(Get-ChildItem -LiteralPath $sharedResults -Recurse -Filter '*.trx' -ErrorAction SilentlyContinue)) {
+                Copy-Item -LiteralPath $trx.FullName -Destination (Join-Path $RunDirectory $trx.Name) -Force
+            }
+        }
+        else {
+            Write-Host "${Label}: no TRX files kept, because the results folder does not hold the results of this run." -ForegroundColor Yellow
         }
 
         # The command boundary, written beside the run's own artifacts. Only this function knows it,
