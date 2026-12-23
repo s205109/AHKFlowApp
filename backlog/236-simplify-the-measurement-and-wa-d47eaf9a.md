@@ -50,7 +50,7 @@ them takes less time to understand and to test.
 - After part 2, `scripts/measure-test-modes.ps1` has 473 code lines and `scripts/watch-task.ps1`
   still has 1023. After part 3 they have 473 and 899. Part 3 found no edge case in
   `scripts/measure-test-modes.ps1` that the rules allow to delete.
-- The Claude review of 2026-12-23 found seven points, and all seven are fixed. Part 2 had also deleted
+- The Claude review of 2026-12-23 found nine points in two rounds, and all are fixed. Part 2 had also deleted
   the saved results of a failed run, which cost 11 code lines to bring back. Part 3 had also deleted
   the check on a missing search folder, which cost 3.
 - The target of 20% for part 3 is not met. The rest of the edge cases prevent a hang, a wrong

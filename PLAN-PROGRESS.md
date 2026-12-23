@@ -36,3 +36,8 @@ Claude review round 2 (review 6479169644) at 14dd0e22. (8) In Invoke-TimedRun of
 
 **Recovery task:** Task 8: read the start time before the run starts. The stub writes a timing file as the real recorder does, so the existing cases fail on Linux first.
 
+
+- Task 8, the start time of a timed run on Linux: done at 5dac3256. Tests: pass, on Windows and in a Linux container. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: two cases of MeasureTestModes.Tests.ps1 fail on Linux without the fix. The whole Suite passes there with it.
+- Document: item 236 notes and the line numbers in item 212 updated.
