@@ -124,6 +124,12 @@ function Get-ShownLine {
     )
 }
 
+# The notice about missing output. Cases below check that it is absent, and that proves nothing when
+# the script prints other words.
+$missingOutputNotice = 'some of its output may not be above'
+Assert-True ((Get-Content -LiteralPath $watchScript -Raw).Contains($missingOutputNotice)) `
+    "Notice text: watch-task.ps1 must print '$missingOutputNotice'."
+
 # Caps every wait in a child session, so a fixture that answers by call count, not by time, does
 # not pay the real poll interval. Positional and -Seconds calls are converted, not dropped.
 $fastSleepStub = @'
@@ -1070,7 +1076,7 @@ try {
         "Abandoned run: the last bytes on disk must be printed before the verdict. Output: $output"
     Assert-True ((Get-LastNonEmptyLine -Text $output) -eq 'State: stopped without a terminal marker') `
         "Abandoned run: the verdict must name the third state. Output: $output"
-    Assert-True ($output -notmatch 'The file changed while it was being followed') `
+    Assert-True ($output -notmatch $missingOutputNotice) `
         "Abandoned run: a released file is not a stale byte offset. Output: $output"
 }
 finally {
@@ -1273,7 +1279,7 @@ Watch-Record -Record `$record -Tail 40 | Out-Null
         "Settle read failure: a marked file must not be reported markerless. Output: $output"
     Assert-True ((Get-LastNonEmptyLine -Text $output) -eq 'Exit code: 7') `
         "Settle read failure: the verdict must be the real terminal state. Output: $output"
-    Assert-True ($output -notmatch 'was being followed') `
+    Assert-True ($output -notmatch $missingOutputNotice) `
         "Settle read failure: a failed read must be retried, not answered with the missing-output notice. Output: $output"
 }
 finally {
@@ -2006,6 +2012,40 @@ finally {
     Remove-Item -LiteralPath $swapPath -Force -ErrorAction SilentlyContinue
 }
 
+# --- A task that ended before the first read is not reported as missing output ---
+#
+# The record says running, but the file already holds its marker. The first tail prints all of the
+# file, so the follow loop reads nothing new. The notice about that must not claim that output is
+# missing, because nothing is.
+
+$job = $null
+$endedPath = Join-Path ([System.IO.Path]::GetTempPath()) ("watch-task-ended-$([guid]::NewGuid()).output")
+try {
+    [System.IO.File]::WriteAllText($endedPath, "ONLY-LINE`n[exited with code 5]`n")
+
+    $job = Start-ThreadJob -ScriptBlock {
+        param($exe, $script, $path)
+        & $exe -NoProfile -Command @"
+. '$script'
+`$record = [pscustomobject]@{ Path = '$path'; LastWrite = (Get-Date); Running = `$true; ExitCode = `$null }
+Watch-Record -Record `$record -Tail 40 | Out-Null
+"@ 2>&1
+    } -ArgumentList $hostExe, $watchScript, $endedPath
+
+    $finished = Wait-Job -Job $job -Timeout 25
+    Assert-True ($null -ne $finished) 'Ended before the first read: the watcher must stop, but it was still running after 25s.'
+
+    $output = Get-JobOutputSoFar -Job $job
+    Assert-True ($output -notmatch 'output is not above') `
+        "Ended before the first read: nothing is missing, so the watcher must not say so. Output: $output"
+    Assert-True ((Get-LastNonEmptyLine -Text $output) -eq 'Exit code: 5') `
+        "Ended before the first read: the last line must be the exit code. Output: $output"
+}
+finally {
+    if ($job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue }
+    Remove-Item -LiteralPath $endedPath -Force -ErrorAction SilentlyContinue
+}
+
 # --- A replacement arriving after the catch-up read is still printed before its verdict ---
 #
 # The catch-up read runs first, then the state is read again. A new run can replace the file
@@ -2178,7 +2218,7 @@ exit (Watch-Record -Record `$record -Tail 40)
 
     # The fallback re-tail only runs when the whole pass read nothing. Seeing it here means the
     # failed read was taken for an empty file and the verdict was printed over unread output.
-    Assert-True ($output -notmatch 'was being followed') `
+    Assert-True ($output -notmatch $missingOutputNotice) `
         "Catch-up failure: a failed read must be retried, not answered with the missing-output notice. Output: $output"
 
     $lastLine = Get-LastNonEmptyLine -Text $output

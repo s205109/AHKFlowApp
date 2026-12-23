@@ -1214,13 +1214,14 @@ function Watch-Record {
                     $reader.Carry = ''
                 }
 
-                # No text at all from the reader, but a terminal file end, means its byte offset
-                # went stale. Show the real end so the caller is not left with a silent gap. A run
-                # that stopped without a marker is not that: nothing was missed, the run simply
-                # ended without saying how.
+                # No text at all from the reader, but a terminal file end, has two causes. Its byte
+                # offset went stale, and output is missing above. Or the run had ended before the
+                # first read, and nothing is missing. The two look the same here, so the notice says
+                # "may". Show the real end so the caller is not left with a silent gap. A run that
+                # stopped without a marker is neither: it simply ended without saying how.
                 if ($text.Length -eq 0 -and $caughtUp -eq 0 -and -not $state.Running) {
                     Write-Host ''
-                    Write-Host 'The file changed while it was being followed, so some of its output is not above.'
+                    Write-Host 'The last read of this file found nothing new, so some of its output may not be above.'
                     Write-Host 'Its last lines:'
                     Write-Host ''
                     Show-Tail -Path $reader.Path -Count $Tail | Out-Null
