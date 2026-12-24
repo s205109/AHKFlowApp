@@ -11,3 +11,7 @@ Plan: `docs/superpowers/plans/2026-12-24-selected-kind-icon-is-hard-to-see-plan-
     | Not selected | 5.12:1 on `rgb(255,255,255)` | 6.74:1 on `rgb(55,55,63)` |
 
   - Screenshots, local only: `.superpowers/prototypes/252-app-<light|dark>-<date|macro|raw>.png`.
+- Task 2 (close the records): done at 53887ef1. `generate-changelog-json.ps1 -Check` exits 0. Deferrals: none.
+- Simplify: nothing to simplify. The fix only removes three parameters.
+- Verify: one new bUnit test, and the measurements and screenshots under Task 1. All three acceptance boxes hold.
+- Document: changelog and item updated. No other document names these icon colors.
