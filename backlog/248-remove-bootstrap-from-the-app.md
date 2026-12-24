@@ -45,5 +45,6 @@ before and the new theme does not have to work against a second one.
 - The font list for code came from Bootstrap too. It is now in `wwwroot/css/app.css`.
 - MudBlazor sets every margin and padding to 0, so lists lose their indent and paragraphs lose their
   space when Bootstrap goes.
-- Spec: `docs/superpowers/specs/2026-12-24-design-system-foundation-design-247.md`, section "Bootstrap out"
+- The design is in the section "Bootstrap out" of the spec of backlog 247,
+  `docs/superpowers/specs/2026-12-24-design-system-foundation-design-247.md`. That spec stays open for 247 and 249.
 - Plan: `docs/superpowers/plans/2026-12-24-remove-bootstrap-from-the-app-plan-248.md`
