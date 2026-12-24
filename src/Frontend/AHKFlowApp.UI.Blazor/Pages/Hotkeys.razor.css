@@ -11,11 +11,6 @@
     min-height: 80vh;
 }
 
-.chip-strip {
-    overflow-x: auto;
-    white-space: nowrap;
-}
-
 /* FAB fixed-position rules live in the global wwwroot/css/app.css — MudFab renders its
    own root <button>, which never receives this page's CSS-isolation scope attribute, so
    scoped selectors here would silently fail to match. See backlog 032 (done). */

@@ -31,6 +31,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 
 ### Fixed
 
+- The list on the Hotstrings page and the Hotkeys page stays in place while the page loads. The category filters above it used to appear late and push the list down, so a click could land on the wrong row. The filters now stay on one line. Scroll sideways to reach the ones that do not fit.
 - A Raw hotkey or Raw hotstring with a `#` directive after the end of a block comment, such as `*/ #SingleInstance Force`, is refused. It used to be saved, and the directive then changed the whole script.
 - A Raw hotkey with a `#` directive line is refused, whichever line break comes before that line. A body sent through the API with a lone carriage return before the line used to be saved, and the directive then changed the whole script.
 - The Hotkeys page shows the whole shortcut warning while you edit a hotkey in the grid row. The column used to cut the warning off, so only the first few letters showed.

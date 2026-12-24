@@ -64,8 +64,7 @@
 
             <CategoryFilterChips Categories="_categoryOptions"
                                  SelectedIds="_selectedCategoryIds"
-                                 SelectedIdsChanged="OnCategoryFilterChangedAsync"
-                                 Class="mb-2" />
+                                 SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
             <MudDataGrid @ref="_grid" T="HotstringEditModel" ServerData="LoadServerData"
                          Class="hotstrings-grid"
@@ -247,14 +246,9 @@
                 <MudSelectItem T="HotstringKind?" Value="HotstringKind.Raw">Raw</MudSelectItem>
             </MudSelect>
 
-            @if (_categories.Count > 0)
-            {
-                <div class="chip-strip mb-2">
-                    <CategoryFilterChips Categories="_categoryOptions"
-                                         SelectedIds="_selectedCategoryIds"
-                                         SelectedIdsChanged="OnCategoryFilterChangedAsync" />
-                </div>
-            }
+            <CategoryFilterChips Categories="_categoryOptions"
+                                 SelectedIds="_selectedCategoryIds"
+                                 SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
             @if (_loadError is not null)
             {
