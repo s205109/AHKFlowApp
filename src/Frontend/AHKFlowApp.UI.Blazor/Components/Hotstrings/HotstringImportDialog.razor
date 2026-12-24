@@ -9,7 +9,7 @@
 
 <MudDialog Class="hotstring-import-dialog">
     <TitleContent>
-        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
+        <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
             <MudIconButton Class="cancel-import" Icon="@Icons.Material.Filled.ArrowBack" OnClick="Cancel"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Cancel import" })" />
             <MudText Typo="Typo.h6">Import hotstrings</MudText>
@@ -21,7 +21,7 @@
         </MudStack>
     </TitleContent>
     <DialogContent>
-        <MudStack Spacing="3" Class="pa-2">
+        <MudStack Spacing="4" Class="pa-2">
             <MudTextField T="string" @bind-Value="_script" @bind-Value:after="OnScriptChanged"
                           Label="Paste your .ahk script" Lines="8"
                           Variant="Variant.Outlined" Immediate="true"
