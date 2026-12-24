@@ -9,3 +9,9 @@
 - Task 4, titles, headings and focus after navigation: done at 7b1a2459. Tests: Fast pass, E2E 105 of 105 pass. Both new checks failed first. Deferrals: none.
   - Ruling: fields stay 16px on wide screens. MudBlazor gives a field the Subtitle1 size, so the design's 18px subtitle made every field bigger. The design's 14px field also has a height of 40px, so that comes with the page items. Cost if wrong: field text is 2px bigger than in the kit until then.
   - Measured in the browser at 360px, 599px and 600px: every page has one h1, 26px below 600px and 31px from 600px. Home fits at 360px. The field rule came after the test run. Task 5's run covers it.
+- Task 5, code and figures: done at b151e329. Tests: Fast pass, E2E 105 of 105 pass. Deferrals: none.
+  - Ruling: a field that holds code is 14px like all code, and 16px below 600px. This covers the Raw definition, the Raw hotkey body, and a profile's header and footer. Cost if wrong: one CSS rule.
+  - Ruling: a long trigger in the mobile list ends in an ellipsis inside its code box. The new box would push the replacement away. Cost if wrong: the whole trigger shows only after a tap on the row's Edit.
+  - Ruling: the code box in the Hotkeys grid is smaller than other code, with less cell padding. The normal box cut off "Ctrl+Alt+M" at 1280px. Cost if wrong: that text is 2px smaller than other code.
+  - Ruling: the light code colors are also on `:root`, because the startup error screen has no theme element around it. Cost if wrong: none.
+  - Measured in the browser at 960px, 1280px, 1440px and 1920px: every hotkey fits from 1280px. At 960px the longer ones are cut off, as before this item.
