@@ -49,5 +49,17 @@ public sealed class ActionsCellTests(StackFixtureB fixture)
         second.Cell.Y.Should().BeGreaterThan(first.Cell.Y, "the row must move, or this test proves nothing");
         ActionsCell.AssertInsideItsCellOnOneLine("first measurement", first, expectedButtons: 3);
         ActionsCell.AssertInsideItsCellOnOneLine("second measurement", second, expectedButtons: 3);
+
+        // The check above does not compare heights with the cell. Without this, one call for the cell
+        // and a second call for all the buttons would still pass.
+        foreach (ActionsCellLayout layout in new[] { first, second })
+        {
+            float cellBottom = layout.Cell.Y + layout.Cell.Height;
+            foreach (LocatorBoundingBoxResult button in layout.Buttons)
+            {
+                button.Y.Should().BeGreaterThanOrEqualTo(layout.Cell.Y, "the cell and its buttons are measured at one moment");
+                (button.Y + button.Height).Should().BeLessThanOrEqualTo(cellBottom, "the cell and its buttons are measured at one moment");
+            }
+        }
     }
 }
