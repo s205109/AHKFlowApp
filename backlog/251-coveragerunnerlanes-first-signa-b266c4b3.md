@@ -31,6 +31,33 @@ this message. The same message also came twice in local Gate runs on 2026-12-24,
 On 2026-12-23, backlog 236 and 237 deleted Suites, and the remaining Suites were divided over the three CI
 jobs anew. `CoverageRunnerLanes.Tests.ps1` moved from `powershell-suites-1` to `powershell-suites-3`.
 
+## Cause
+
+The first use of the C# compiler on a CI machine is slow, and it counts against the 15 seconds.
+
+`run-coverage.ps1` puts each group of tests in a Windows job. The code for that is C# text that PowerShell
+compiles in every run (`scripts/slice-runner.common.ps1:325`, "Add-Type -TypeDefinition $script:AhkFlowSliceJobSource -Language CSharp").
+The case starts its clock before that and allows 15 seconds
+(`tests/DotnetLane.Common.ps1:89`, "stub/ready-$call").
+
+Measured on 2026-12-24 in [run 51611067339](https://github.com/s205109/AHKFlowApp/actions/runs/51611067339),
+on 12 fresh `windows-latest` machines. Three real neighbour Suites ran beside the case. On half of the
+machines, the compiler was used once before:
+
+| Machines | Round | Compile | First signal |
+|---|---|---|---|
+| 6, compiler not used before | first | 5.7 to 8.5 s | 9.5 to 11.4 s |
+| the same 6 | second to fourth | 0.6 to 1.3 s | 2.7 to 6.7 s |
+| 6, compiler used once before | first | 1.0 to 1.5 s | 4.0 to 5.3 s |
+
+So a slow first compile leaves only 4 to 5 seconds of the limit. No probe round passed 15 seconds, and the
+three red CI runs carry no step times. That the compile was the slow step in those runs too is a conclusion
+from these facts:
+
+- Only the first case ever failed. Only that case can meet a compiler that nothing used before.
+- Until 2026-12-22, `CoverageRunnerProgress.Tests.ps1` started about 40 seconds earlier in the same CI job. It
+  runs the same script, so it used the compiler first. In `powershell-suites-3`, no earlier Suite does that.
+
 ## User story
 
 As a developer, I want a red `CoverageRunnerLanes` Suite to mean that something is wrong, so that I do not
@@ -39,7 +66,8 @@ have to run the job again to find out.
 ## Acceptance criteria
 
 - [ ] This item names what makes the first signal late, with step times from hosted runners.
-- [ ] The Suite passes when the first signal comes as late as the slowest one measured on a hosted runner.
+- [ ] The case that failed passes when the compile takes 20 seconds longer. It failed with that delay before
+      the fix.
 - [ ] A route whose process ends before its signal still fails at once, with the output of that process.
 - [ ] A route that never gives its signal still fails, and the message says how long the Suite waited.
 - [ ] No case is skipped or weakened, and no case runs again by itself after a failure.
@@ -48,10 +76,13 @@ have to run the job again to find out.
 
 - The stall of `LaneFileLockPrimitive.Tests.ps1` (backlog 225).
 - How the Suites are divided over the CI jobs.
+- The time that the compile itself takes in a real coverage run. It is about one second after the first use.
 
 ## Notes / dependencies
 
 - CI run [51458920321](https://github.com/s205109/AHKFlowApp/actions/runs/51458920321) failed in the same
   Suite with another message, `The waiting route must retain the admission lock.` It happened once.
+- Four of the 48 probe rounds ended with `Lane child output did not settle.` The probe kept six extra output
+  reads open, so the probe itself may be the reason. No CI run of this Suite shows that message.
 - Spec: none — the item is `moderate`
 - Plan: to be written at Plan
