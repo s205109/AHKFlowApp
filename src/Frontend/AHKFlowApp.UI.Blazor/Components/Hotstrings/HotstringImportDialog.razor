@@ -10,7 +10,7 @@
 <MudDialog Class="hotstring-import-dialog">
     <TitleContent>
         <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
-            <MudIconButton Class="cancel-import" Icon="@Icons.Material.Filled.ArrowBack" OnClick="Cancel"
+            <MudIconButton Class="cancel-import" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Cancel"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Cancel import" })" />
             <MudText Typo="Typo.h4" HtmlTag="h2">Import hotstrings</MudText>
             <MudButton Class="confirm-import" Color="Color.Primary" Variant="Variant.Filled"
@@ -35,7 +35,7 @@
             <MudFileUpload T="IBrowserFile" Accept=".ahk,.txt" FilesChanged="OnFileSelectedAsync">
                 <CustomContent>
                     <MudButton Class="import-upload" Variant="Variant.Outlined"
-                               StartIcon="@Icons.Material.Filled.UploadFile"
+                               StartIcon="@Icons.Material.Outlined.UploadFile"
                                OnClick="@context.OpenFilePickerAsync">
                         Upload .ahk / .txt
                     </MudButton>
@@ -52,7 +52,7 @@
             }
 
             <MudButton Class="preview-import" Variant="Variant.Filled" Color="Color.Secondary"
-                       StartIcon="@Icons.Material.Filled.Visibility"
+                       StartIcon="@Icons.Material.Outlined.Visibility"
                        Disabled="@(string.IsNullOrWhiteSpace(_script) || _scriptTooLarge || _busy)"
                        OnClick="PreviewAsync">
                 Preview

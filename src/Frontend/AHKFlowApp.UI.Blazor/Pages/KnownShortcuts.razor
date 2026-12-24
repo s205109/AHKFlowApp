@@ -19,19 +19,19 @@
 <MudPaper Class="pa-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
         <MudButton Class="add-known-shortcut" Variant="Variant.Filled" Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add" OnClick="StartAdd"
+                   StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAdd"
                    Disabled="@(!_isAuthenticated || _adding || _busy)">
             Add
         </MudButton>
         <MudButton Class="reload-known-shortcuts" Variant="Variant.Filled" Color="Color.Secondary"
-                   StartIcon="@Icons.Material.Filled.Refresh" OnClick="ReloadAsync"
+                   StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
                    Disabled="@(!_isAuthenticated || _loading || _busy)">
             Reload
         </MudButton>
         <MudTextField T="string" @bind-Value="_search" @bind-Value:after="OnSearchChanged"
                       Immediate="true" Clearable="true"
                       Placeholder="Search" Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      AdornmentIcon="@Icons.Material.Outlined.Search"
                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "known-shortcut-search" })" />
     </MudStack>
 

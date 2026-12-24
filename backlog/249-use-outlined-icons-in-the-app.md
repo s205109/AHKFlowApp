@@ -20,10 +20,10 @@ something, such as the default profile.
 
 ## Acceptance criteria
 
-- [ ] Every Material icon in the app is the outlined form, except the two below.
-- [ ] The star of the default profile is filled on Profiles and Downloads, and the star of every other
+- [x] Every Material icon in the app is the outlined form, except the two below.
+- [x] The star of the default profile is filled on Profiles and Downloads, and the star of every other
       profile is an outline.
-- [ ] The dot in Recent activity on Home is filled.
+- [x] The dot in Recent activity on Home is filled.
 
 ## Out of scope
 
@@ -34,6 +34,8 @@ something, such as the default profile.
 
 ## Notes / dependencies
 
+- Builds on design system backlog 001, as 247 does. The icons are in `docs/design/DESIGN.md`, under
+  "Iconography is **Material Symbols (Outlined)**". No newer design change is needed.
 - Last of three stacked items: 248, then 247, then this one. It is based on the branch of 247, because
   both change many of the same Razor files.
 - All 51 filled icon names in the app and its tests have an outlined form in MudBlazor 9.3.0. That was

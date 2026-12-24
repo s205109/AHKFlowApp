@@ -356,16 +356,17 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
         IRenderedComponent<KnownShortcuts> page = RenderPage();
 
         page.Find(".desktop-branch button.ignore-use").InnerHtml
-            .Should().Contain(IconPath(Icons.Material.Filled.NotificationsActive));
+            .Should().Contain(IconPath(Icons.Material.Outlined.NotificationsActive));
         page.Find(".desktop-branch button.restore-use").InnerHtml
-            .Should().Contain(IconPath(Icons.Material.Filled.NotificationsOff));
+            .Should().Contain(IconPath(Icons.Material.Outlined.NotificationsOff));
     }
 
     // MudBlazor icons are whole SVG strings. Only the path data survives rendering unchanged, so
-    // that is what the assertion compares — and it comes from the constant, never retyped.
+    // that is what the assertion compares — and it comes from the constant, never retyped. It takes
+    // the last path. The first one is the empty background, which is the same for both bells.
     private static string IconPath(string icon)
     {
-        int start = icon.IndexOf("d=\"", StringComparison.Ordinal) + 3;
+        int start = icon.LastIndexOf(" d=\"", StringComparison.Ordinal) + 4;
         int end = icon.IndexOf('"', start);
         return icon[start..end];
     }

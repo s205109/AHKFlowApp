@@ -30,6 +30,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 - New hotstrings no longer trigger inside words by default, matching AutoHotkey. Turn on **Trigger inside words** in the web UI, or pass `--inside-word` to `ahkflow hotstring new`, to get the old behavior. Hotstrings you already saved keep their setting.
 - The app has new colors, text sizes and fonts in the light and the dark theme. Text and buttons are easier to read. Delete buttons are copper. Red now shows only errors.
 - Pressing Enter right after a delete confirmation opens now cancels. It used to delete.
+- Icons are outlined. A filled star marks the default profile.
 
 ### Fixed
 

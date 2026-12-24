@@ -14,13 +14,13 @@
 <MudPaper Class="pa-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
         <MudButton Class="download-all" Variant="Variant.Filled" Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Archive"
+                   StartIcon="@Icons.Material.Outlined.Archive"
                    Disabled="@(!_isAuthenticated || _zipLoading || _profiles.Count == 0)"
                    OnClick="DownloadAllAsync">
             Download all (zip)
         </MudButton>
         <MudButton Class="reload-profiles" Variant="Variant.Filled" Color="Color.Secondary"
-                   StartIcon="@Icons.Material.Filled.Refresh"
+                   StartIcon="@Icons.Material.Outlined.Refresh"
                    Disabled="@(!_isAuthenticated || _loading)"
                    OnClick="ReloadAsync">
             Reload
@@ -48,7 +48,7 @@
             <MudTd>@context.Name</MudTd>
             <MudTd>
                 <MudButton Class="download-profile" Variant="Variant.Outlined" Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.Download"
+                           StartIcon="@Icons.Material.Outlined.Download"
                            Disabled="@(_busyProfileId == context.Id)"
                            OnClick="() => DownloadProfileAsync(context)">
                     Download
