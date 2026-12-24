@@ -127,6 +127,8 @@ public sealed class HotkeyHistoryDialogTests : BunitContext, IAsyncLifetime
         provider.Markup.Should().Contain("notepad.exe");
         // Backlog 169: the summary read "1 profile(s) · 2 category(s)".
         provider.Markup.Should().Contain("1 profile · 2 categories");
+        // Backlog 247: the key is in the code font, as in the grid.
+        provider.Find(".ahk-code").TextContent.Should().Be(HotkeyActionDisplay.ComboLabel(RunSnapshot()));
         provider.Markup.Should().NotContain("(s)");
     }
 

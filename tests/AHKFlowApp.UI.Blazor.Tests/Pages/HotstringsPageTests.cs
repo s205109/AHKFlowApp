@@ -2,6 +2,7 @@ using System.Security.Claims;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
+using AHKFlowApp.UI.Blazor.Tests.Components.Common;
 using AHKFlowApp.UI.Blazor.Validation;
 using Bunit;
 using FluentAssertions;
@@ -206,11 +207,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         _api.BulkDeleteAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(ApiResult<BulkDeleteResultDto>.Ok(new BulkDeleteResultDto(2, [])));
 
-        IDialogService dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>())
-            .Returns(Task.FromResult<bool?>(true));
+        IDialogService dialogService = DeleteConfirmationStub.Answering(true);
         Services.AddSingleton(dialogService);
 
         IRenderedComponent<Hotstrings> cut = RenderPage();
@@ -244,11 +241,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         _api.BulkDeleteAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(ApiResult<BulkDeleteResultDto>.Ok(new BulkDeleteResultDto(1, [])));
 
-        IDialogService dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>())
-            .Returns(Task.FromResult<bool?>(true));
+        IDialogService dialogService = DeleteConfirmationStub.Answering(true);
         Services.AddSingleton(dialogService);
         // Registered after the constructor's AddMudServices, so it wins over MudBlazor's snackbar.
         ISnackbar snackbar = Substitute.For<ISnackbar>();
@@ -262,10 +255,9 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() => cut.Find("button.bulk-delete-hotstrings"));
         cut.Find("button.bulk-delete-hotstrings").Click();
 
-        cut.WaitForAssertion(() => dialogService.Received(1).ShowMessageBoxAsync(
-            Arg.Is<string>(t => t == "Delete hotstring?"),
-            Arg.Is<string>(m => m == "Delete 1 hotstring? You can restore it from the Recycle Bin."),
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DialogOptions>()));
+        cut.WaitForAssertion(() => dialogService.ReceivedDeleteConfirmation(
+            "Delete hotstring?",
+            "Delete 1 hotstring? You can restore it from the Recycle Bin."));
         cut.WaitForAssertion(() => snackbar.Received(1).Add(
             "Deleted 1 hotstring.", Severity.Success,
             Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>()));
@@ -284,11 +276,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         _api.BulkDeleteAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(ApiResult<BulkDeleteResultDto>.Ok(new BulkDeleteResultDto(2, [])));
 
-        IDialogService dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>())
-            .Returns(Task.FromResult<bool?>(true));
+        IDialogService dialogService = DeleteConfirmationStub.Answering(true);
         Services.AddSingleton(dialogService);
 
         IRenderedComponent<Hotstrings> cut = RenderPage();

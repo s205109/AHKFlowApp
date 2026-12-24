@@ -1,12 +1,15 @@
 # AHKFlow - Claude Design Brief
 
+> **Replaced.** [`docs/design/DESIGN.md`](../design/DESIGN.md) replaces this brief for every question about
+> how the app looks. This file stays for the product context.
+
 ## Purpose
 
 This brief gives Claude Design product context without requiring the full .NET architecture overview.
 
 Use this document for UI design direction, screen composition, visual hierarchy, and product experience decisions. For the engineering overview, see [Product Vision & .NET Architecture Overview](product-vision.md).
 
-The canonical design authority is the AHKFlow design system repo (`C:\Dev\claude-design-projects\2026-06-22 AHKFlow Design System`): `PRODUCT.md` for strategy, personality, and anti-references; `DESIGN.md` for tokens, components, patterns, and all voice/microcopy rules. Where this brief and those files disagree, they win.
+The canonical design authority is the AHKFlow design system repo (`C:\Dev\claude-design-projects\2026-06-22 AHKFlow Design System`): `PRODUCT.md` for strategy, personality, and anti-references; `DESIGN.md` for tokens, components, patterns, and all voice/microcopy rules. This repository has a copy of that second file: [`docs/design/DESIGN.md`](../design/DESIGN.md). Where this brief and those files disagree, they win.
 
 ## Product Promise
 

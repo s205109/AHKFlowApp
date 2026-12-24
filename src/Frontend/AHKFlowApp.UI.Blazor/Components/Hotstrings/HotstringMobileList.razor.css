@@ -5,7 +5,7 @@
 }
 
 .mobile-list .mobile-header {
-    background: var(--mud-palette-background-grey);
+    background: var(--mud-palette-background-gray);
 }
 
 .mobile-list .mobile-header th {
@@ -37,8 +37,13 @@
     white-space: nowrap;
 }
 
+/* The code box is as wide as its text. A trigger too long for the column ends in an ellipsis. */
 .mobile-list .trigger-cell code {
     display: block;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .mobile-list .replacement-cell {
@@ -55,7 +60,7 @@
 }
 
 .mobile-list .mobile-row-expanded {
-    background: var(--mud-palette-background-grey);
+    background: var(--mud-palette-background-gray);
 }
 
 .mobile-list {
@@ -75,7 +80,6 @@
 }
 
 .script-body {
-    font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
     overflow-wrap: break-word;
     max-width: 100%;
 }

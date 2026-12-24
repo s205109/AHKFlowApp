@@ -1,0 +1,26 @@
+@* Open it through DeleteConfirmation.ConfirmDeleteAsync. Cancel is the first control, so it takes the
+   focus, and Enter right after the dialog opens keeps the record. *@
+<MudDialog DefaultFocus="DefaultFocus.FirstChild">
+    <TitleContent>
+        <MudText Typo="Typo.h4" HtmlTag="h2">@Dialog.Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Style="overflow-wrap: anywhere;">@Message</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Class="cancel-delete" Variant="Variant.Text" OnClick="Dialog.Cancel">Cancel</MudButton>
+        <MudButton Class="confirm-delete" Variant="Variant.Filled" Color="Color.Tertiary"
+                   OnClick="Confirm">
+            @ConfirmLabel
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Message { get; set; } = default!;
+    [Parameter, EditorRequired] public string ConfirmLabel { get; set; } = default!;
+
+    private void Confirm() => Dialog.Close(DialogResult.Ok(true));
+}

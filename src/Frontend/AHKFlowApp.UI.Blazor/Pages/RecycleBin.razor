@@ -9,7 +9,7 @@
 
 <PageTitle>Recycle Bin</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Recycle Bin</MudText>
+<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Recycle Bin</MudText>
 
 <MudPaper Class="pa-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
@@ -57,7 +57,7 @@
                     }
                     else if (context.Kind == HotstringKind.Raw)
                     {
-                        <span class="script-summary">@context.Details</span>
+                        <span class="script-summary ahk-code">@context.Details</span>
                     }
                     else
                     {
@@ -71,7 +71,7 @@
                                    OnClick="() => RestoreAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Restore {context.Name}" })" />
                     <MudIconButton Class="purge-item" Icon="@Icons.Material.Filled.DeleteForever"
-                                   Color="Color.Error" Disabled="@IsBusy(context)"
+                                   Color="Color.Tertiary" Disabled="@IsBusy(context)"
                                    OnClick="() => PurgeAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {context.Name} forever" })" />
                 </MudTd>
@@ -208,12 +208,10 @@
 
     private async Task PurgeAsync(RecycleBinRow row)
     {
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: "Delete forever?",
             message: $"Delete \"{row.Name}\" forever? This cannot be undone.",
-            yesText: "Delete forever",
-            cancelText: "Cancel");
-        if (confirm != true)
+            confirmLabel: "Delete forever"))
             return;
 
         string key = BusyKey(row);

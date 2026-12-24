@@ -276,6 +276,11 @@ request all keep their names, because none of them carries the number.
 
 A housekeeping round files no backlog item at all, so none of this applies to it.
 
+**An item that changes the UI names its design.** It names the design-system item it builds on, or it
+says why it needs none. A correction of a broken page is an example of that.
+[`docs/design/README.md`](../design/README.md) says where the design is and where the app differs from
+it on purpose.
+
 <a id="stage-1-pickup"></a>
 
 ### Stage 1 — Pickup

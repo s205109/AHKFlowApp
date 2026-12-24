@@ -187,6 +187,12 @@ _Avoid_: hard delete, destroy, wipe
 Where deleted hotstrings and hotkeys wait to be Restored or Purged.
 _Avoid_: trash, bin, archive
 
+### Look
+
+**Design system**:
+The separate record of how the app looks: its colors, type, layout and interaction patterns. It decides how a feature is presented. This repository decides which features exist, how they flow, and what they say. When a design rule would prevent a feature the app has, the feature stays and the rule changes.
+_Avoid_: style guide, theme, mockup, brand guide
+
 ### Process
 
 These terms name how work moves through this repository, not what the app does. The process

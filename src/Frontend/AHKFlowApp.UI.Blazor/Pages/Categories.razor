@@ -9,7 +9,7 @@
 
 <PageTitle>Categories</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Categories</MudText>
+<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Categories</MudText>
 
 <MudPaper Class="pa-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
@@ -70,7 +70,7 @@
                     <MudIconButton Class="start-edit" Icon="@Icons.Material.Filled.Edit"
                                    OnClick="() => StartEdit(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(context)}" })" />
-                    <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                    <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
                                    OnClick="() => DeleteAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(context)}" })" />
                 </MudTd>
@@ -239,11 +239,10 @@
         }
 
         CategoryUsageDto usage = usageResult.Value!;
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: "Delete category?",
-            message: CategoryDeleteWording.Message(dto.Name, usage.HotstringCount, usage.HotkeyCount),
-            yesText: "Delete", cancelText: "Cancel");
-        if (confirm != true) return;
+            message: CategoryDeleteWording.Message(dto.Name, usage.HotstringCount, usage.HotkeyCount)))
+            return;
 
         ApiResult result = await Api.DeleteAsync(dto.Id, _cts.Token);
         if (result.IsSuccess)

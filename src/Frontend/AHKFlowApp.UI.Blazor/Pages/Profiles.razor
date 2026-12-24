@@ -11,7 +11,7 @@
 
 <PageTitle>Profiles</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Profiles</MudText>
+<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Profiles</MudText>
 
 <MudPaper Class="pa-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
@@ -87,7 +87,7 @@
                     <MudIconButton Class="start-edit" Icon="@Icons.Material.Filled.Edit"
                                    OnClick="() => StartEdit(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(context)}" })" />
-                    <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                    <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
                                    OnClick="() => DeleteAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(context)}" })" />
                 </MudTd>
@@ -98,7 +98,7 @@
             {
                 ProfileEditModel? edit = _editing.GetValueOrDefault(context.Id);
                 <td colspan="5">
-                    <MudPaper Elevation="0" Class="pa-3" Style="background-color: var(--mud-palette-background-grey);">
+                    <MudPaper Elevation="0" Class="pa-3">
                         <MudText Typo="Typo.subtitle2">Header template</MudText>
                         @if (edit is not null)
                         {
@@ -109,26 +109,26 @@
                             </MudButton>
                             <MudTextField @bind-Value="edit.HeaderTemplate"
                                           T="string" Lines="20" Variant="Variant.Outlined"
-                                          MaxLength="8000" Style="font-family: monospace;" Immediate="true"
+                                          MaxLength="8000" Class="ahk-mono" Immediate="true"
                                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "profile-header-input", ["aria-label"] = "Header template" })" />
                             <PathWarning IsCode="true" Value="@edit.HeaderTemplate" />
                         }
                         else
                         {
-                            <pre style="white-space: pre-wrap; font-family: monospace;">@context.HeaderTemplate</pre>
+                            <pre style="white-space: pre-wrap;">@context.HeaderTemplate</pre>
                         }
                         <MudText Typo="Typo.subtitle2" Class="mt-3">Footer template</MudText>
                         @if (edit is not null)
                         {
                             <MudTextField @bind-Value="edit.FooterTemplate"
                                           T="string" Lines="10" Variant="Variant.Outlined"
-                                          MaxLength="4000" Style="font-family: monospace;" Immediate="true"
+                                          MaxLength="4000" Class="ahk-mono" Immediate="true"
                                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "profile-footer-input", ["aria-label"] = "Footer template" })" />
                             <PathWarning IsCode="true" Value="@edit.FooterTemplate" />
                         }
                         else
                         {
-                            <pre style="white-space: pre-wrap; font-family: monospace;">@context.FooterTemplate</pre>
+                            <pre style="white-space: pre-wrap;">@context.FooterTemplate</pre>
                         }
                         @if (edit is null)
                         {
@@ -165,7 +165,7 @@
                                     }
                                     else if (preview.Preview is not null)
                                     {
-                                        <pre class="profile-preview-script" style="white-space: pre-wrap; font-family: monospace;">@preview.Preview.Script</pre>
+                                        <pre class="profile-preview-script" style="white-space: pre-wrap;">@preview.Preview.Script</pre>
                                     }
                                     else
                                     {
@@ -469,11 +469,10 @@
         }
 
         ProfileUsageDto usage = usageResult.Value!;
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: "Delete profile?",
-            message: ProfileDeleteWording.Confirmation(dto.Name, usage.HotstringsLeftWithNoProfile, usage.HotkeysLeftWithNoProfile),
-            yesText: "Delete", cancelText: "Cancel");
-        if (confirm != true) return;
+            message: ProfileDeleteWording.Confirmation(dto.Name, usage.HotstringsLeftWithNoProfile, usage.HotkeysLeftWithNoProfile)))
+            return;
 
         ApiResult result = await Api.DeleteAsync(dto.Id, _cts.Token);
         if (result.IsSuccess)

@@ -4,8 +4,8 @@
             <MudIcon Icon="@Icon" Size="Size.Small" Color="Color.Default" />
             <MudText Typo="Typo.overline">@Title</MudText>
         </MudStack>
-        <MudText Typo="Typo.h3" data-test="stat-card-total">@Total</MudText>
-        <MudText Typo="Typo.caption" Color="Color.Default" data-test="stat-card-footer">@FooterText</MudText>
+        <div class="ahk-metric" data-test="stat-card-total">@Total</div>
+        <MudText Typo="Typo.caption" Color="Color.Default" Class="ahk-tabular" data-test="stat-card-footer">@FooterText</MudText>
         <MudChart ChartType="ChartType.Bar"
                   ChartSeries="@_series"
                   ChartLabels="@_emptyLabels"
@@ -28,7 +28,7 @@
     {
         ShowLegend = false,
         ShowToolTips = false,
-        ChartPalette = ["#6AA84F"],
+        ChartPalette = ["var(--ahk-chart-bar)"],
     };
 
     protected override void OnParametersSet()

@@ -10,7 +10,7 @@
 
 <PageTitle>Hotkeys</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Hotkeys</MudText>
+<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Hotkeys</MudText>
 
 <div class="desktop-branch">
 <MudPaper Class="pa-4">
@@ -27,7 +27,7 @@
         </MudButton>
         @if (_selected.Count > 0)
         {
-            <MudButton Class="bulk-delete-hotkeys" Variant="Variant.Filled" Color="Color.Error"
+            <MudButton Class="bulk-delete-hotkeys" Variant="Variant.Filled" Color="Color.Tertiary"
                        StartIcon="@Icons.Material.Filled.DeleteSweep" OnClick="BulkDeleteAsync">
                 Delete @_selected.Count selected
             </MudButton>
@@ -586,11 +586,10 @@
         if (item.Id is not { } id)
             return;
 
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: "Delete hotkey?",
-            message: $"Delete \"{item.Description}\"? You can restore it from the Recycle Bin.",
-            yesText: "Delete", cancelText: "Cancel");
-        if (confirm != true) return;
+            message: $"Delete \"{item.Description}\"? You can restore it from the Recycle Bin."))
+            return;
 
         ApiResult result = await Api.DeleteAsync(id, _cts.Token);
         if (result.IsSuccess)
@@ -641,11 +640,9 @@
         if (ids.Length == 0)
             return;
 
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: BulkDeleteWording.Title(ids.Length, "hotkey", "hotkeys"),
-            message: BulkDeleteWording.Message(ids.Length, "hotkey", "hotkeys"),
-            yesText: "Delete", cancelText: "Cancel");
-        if (confirm != true)
+            message: BulkDeleteWording.Message(ids.Length, "hotkey", "hotkeys")))
             return;
 
         ApiResult<BulkDeleteResultDto> result = await Api.BulkDeleteAsync(ids, _cts.Token);
@@ -780,11 +777,10 @@
     {
         if (ids.Count == 0) return;
 
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: BulkDeleteWording.Title(ids.Count, "hotkey", "hotkeys"),
-            message: BulkDeleteWording.Message(ids.Count, "hotkey", "hotkeys"),
-            yesText: "Delete", cancelText: "Cancel");
-        if (confirm != true) return;
+            message: BulkDeleteWording.Message(ids.Count, "hotkey", "hotkeys")))
+            return;
 
         ApiResult<BulkDeleteResultDto> result = await Api.BulkDeleteAsync(ids, _cts.Token);
         if (result.IsSuccess)
@@ -970,7 +966,7 @@
                 <MudIconButton Class="show-history" Icon="@Icons.Material.Filled.History"
                                OnClick="() => ShowHistoryAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Show history for {item.Description}" })" />
-                <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
                                OnClick="() => DeleteAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {item.Description}" })" />
                 <MudIconButton Class="start-edit" Icon="@Icons.Material.Filled.Edit"

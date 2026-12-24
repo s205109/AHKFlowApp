@@ -1,5 +1,5 @@
 /* Type chips read as data, not actions. The toolbar already owns saturated fill in the brand
-   triad (Primary green #6AA84F, Secondary blue #3B8FC2, Tertiary brick #8C3A3A), so these hues
+   triad (Primary green, Secondary blue, Tertiary copper, see AhkFlowTheme.cs), so these hues
    are picked off that triad and kept as soft tints. Mixing against theme variables tracks
    light/dark without needing a dark-mode selector.
 

@@ -12,7 +12,7 @@
         <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
             <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Filled.ArrowBack" OnClick="Cancel"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close without saving" })" />
-            <MudText Typo="Typo.h6">@(Item.Id is null ? "New hotkey" : "Edit hotkey")</MudText>
+            <MudText Typo="Typo.h4" HtmlTag="h2">@(Item.Id is null ? "New hotkey" : "Edit hotkey")</MudText>
             <MudButton Class="commit-edit" Color="Color.Primary" Variant="Variant.Filled"
                        OnClick="SaveAsync" Disabled="@_saving">Save</MudButton>
         </MudStack>
@@ -185,7 +185,7 @@
                             @HotkeyActionDisplay.RawWarningText
                         </MudAlert>
                         <div class="raw-body-wrap">
-                            <MudTextField T="string" Label="Action body" @bind-Value="Item.Body"
+                            <MudTextField T="string" Label="Action body" Class="ahk-mono" @bind-Value="Item.Body"
                                           Lines="6" MaxLength="@HotkeyEditModel.BodyMaxLength" Immediate="true"
                                           OnDebounceIntervalElapsed="@(() => OnFieldDebounced(nameof(HotkeyEditModel.Body)))"
                                           DebounceInterval="300"

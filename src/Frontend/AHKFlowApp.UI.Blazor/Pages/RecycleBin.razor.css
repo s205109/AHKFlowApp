@@ -4,7 +4,6 @@
    wrap makes its column wider, and Restore and Delete move out of view. So this rule lets the
    line wrap like other cell text, and then shows only its first visual line. */
 .script-summary {
-    font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 1;

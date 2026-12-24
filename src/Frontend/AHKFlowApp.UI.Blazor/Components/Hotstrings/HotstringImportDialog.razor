@@ -12,7 +12,7 @@
         <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
             <MudIconButton Class="cancel-import" Icon="@Icons.Material.Filled.ArrowBack" OnClick="Cancel"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Cancel import" })" />
-            <MudText Typo="Typo.h6">Import hotstrings</MudText>
+            <MudText Typo="Typo.h4" HtmlTag="h2">Import hotstrings</MudText>
             <MudButton Class="confirm-import" Color="Color.Primary" Variant="Variant.Filled"
                        Disabled="@(_preview is null || _importableCount == 0 || _busy)"
                        OnClick="ConfirmAsync">
@@ -23,7 +23,7 @@
     <DialogContent>
         <MudStack Spacing="4" Class="pa-2">
             <MudTextField T="string" @bind-Value="_script" @bind-Value:after="OnScriptChanged"
-                          Label="Paste your .ahk script" Lines="8"
+                          Label="Paste your .ahk script" Lines="8" Class="ahk-mono"
                           Variant="Variant.Outlined" Immediate="true"
                           MaxLength="PasteBoxMaxLength"
                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "import-script" })" />
