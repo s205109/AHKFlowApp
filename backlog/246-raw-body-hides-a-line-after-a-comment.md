@@ -101,3 +101,4 @@ What happens to such a row after this fix, for a hotkey and for a hotstring:
   [lines 2455 to 2463](https://github.com/AutoHotkey/AutoHotkey/blob/43e233e771633908dd2f211678980ccc25489ab8/source/script.cpp#L2455-L2463).
   So `} #SingleInstance Force` looks like the same kind of gap. It has nothing to do with comments.
 - Spec: none — moderate bug fix, the root cause is above.
+- Plan: `docs/superpowers/plans/2026-12-24-raw-directive-after-comment-closer-plan-246.md`
