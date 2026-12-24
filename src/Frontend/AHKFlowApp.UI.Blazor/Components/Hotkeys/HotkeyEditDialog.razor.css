@@ -4,15 +4,10 @@
    definition (which needs !important to beat the inline style) is what lets the seven kinds
    wrap instead of being squeezed into one unreadable row.
 
-   Both rules below are keyed on a plain <div> this component renders itself — that div is what
-   carries the CSS-isolation scope attribute. Putting the class on MudToggleGroup or MudTextField
-   via Class= would place it on a child component's root, which never carries this scope, and the
-   rule would silently never match. Same trap as the chip host in HotkeyActionChip. */
+   The rule below is keyed on a plain <div> this component renders itself — that div is what carries
+   the CSS-isolation scope attribute. Putting the class on MudToggleGroup via Class= would place it
+   on a child component's root, which never carries this scope, and the rule would silently never
+   match. Same trap as the chip host in HotkeyActionChip. */
 .action-kind-wrap ::deep .mud-toggle-group {
     grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)) !important;
-}
-
-.raw-body-wrap ::deep textarea {
-    font-family: var(--mud-typography-caption-family, monospace);
-    font-size: 0.85rem;
 }

@@ -10,7 +10,7 @@
 
 <PageTitle>Hotstrings</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Hotstrings</MudText>
+<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Hotstrings</MudText>
 
 <div class="desktop-branch">
     <MudPaper Class="pa-4">
@@ -32,7 +32,7 @@
             </MudButton>
             @if (_selected.Count > 0)
             {
-                <MudButton Class="bulk-delete-hotstrings" Variant="Variant.Filled" Color="Color.Error"
+                <MudButton Class="bulk-delete-hotstrings" Variant="Variant.Filled" Color="Color.Tertiary"
                            StartIcon="@Icons.Material.Filled.DeleteSweep" OnClick="BulkDeleteAsync">
                     Delete @_selected.Count selected
                 </MudButton>
@@ -64,8 +64,7 @@
 
             <CategoryFilterChips Categories="_categoryOptions"
                                  SelectedIds="_selectedCategoryIds"
-                                 SelectedIdsChanged="OnCategoryFilterChangedAsync"
-                                 Class="mb-2" />
+                                 SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
             <MudDataGrid @ref="_grid" T="HotstringEditModel" ServerData="LoadServerData"
                          Class="hotstrings-grid"
@@ -121,7 +120,7 @@
                             }
                             else if (context.Item.Kind == HotstringKind.Raw)
                             {
-                                <span class="script-summary">@context.Item.RawSummary</span>
+                                <span class="script-summary ahk-code">@context.Item.RawSummary</span>
                             }
                             else
                             {
@@ -170,7 +169,7 @@
                             <MudTooltip Text="@OptionsTooltip(context.Item)">
                                 <span class="kind-badge">
                                     @RenderKindChip(context.Item)
-                                    <span class="option-glyphs">@OptionGlyphs(context.Item)</span>
+                                    <span class="option-glyphs ahk-code">@OptionGlyphs(context.Item)</span>
                                     @if (context.Item.ContextMatchType is not null)
                                     {
                                         <MudIcon Icon="@Icons.Material.Filled.DesktopWindows" Size="Size.Small" Class="context-icon" />
@@ -247,14 +246,9 @@
                 <MudSelectItem T="HotstringKind?" Value="HotstringKind.Raw">Raw</MudSelectItem>
             </MudSelect>
 
-            @if (_categories.Count > 0)
-            {
-                <div class="chip-strip mb-2">
-                    <CategoryFilterChips Categories="_categoryOptions"
-                                         SelectedIds="_selectedCategoryIds"
-                                         SelectedIdsChanged="OnCategoryFilterChangedAsync" />
-                </div>
-            }
+            <CategoryFilterChips Categories="_categoryOptions"
+                                 SelectedIds="_selectedCategoryIds"
+                                 SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
             @if (_loadError is not null)
             {
@@ -583,11 +577,10 @@
         if (item.Id is not { } id)
             return;
 
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: "Delete hotstring?",
-            message: $"Delete \"{item.Trigger}\"? You can restore it from the Recycle Bin.",
-            yesText: "Delete", cancelText: "Cancel");
-        if (confirm != true) return;
+            message: $"Delete \"{item.Trigger}\"? You can restore it from the Recycle Bin."))
+            return;
 
         ApiResult result = await Api.DeleteAsync(id, _cts.Token);
         if (result.IsSuccess)
@@ -637,11 +630,9 @@
         if (ids.Length == 0)
             return;
 
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: BulkDeleteWording.Title(ids.Length, "hotstring", "hotstrings"),
-            message: BulkDeleteWording.Message(ids.Length, "hotstring", "hotstrings"),
-            yesText: "Delete", cancelText: "Cancel");
-        if (confirm != true)
+            message: BulkDeleteWording.Message(ids.Length, "hotstring", "hotstrings")))
             return;
 
         ApiResult<BulkDeleteResultDto> result = await Api.BulkDeleteAsync(ids, _cts.Token);
@@ -869,11 +860,10 @@
     {
         if (ids.Count == 0) return;
 
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: BulkDeleteWording.Title(ids.Count, "hotstring", "hotstrings"),
-            message: BulkDeleteWording.Message(ids.Count, "hotstring", "hotstrings"),
-            yesText: "Delete", cancelText: "Cancel");
-        if (confirm != true) return;
+            message: BulkDeleteWording.Message(ids.Count, "hotstring", "hotstrings")))
+            return;
 
         ApiResult<BulkDeleteResultDto> result = await Api.BulkDeleteAsync(ids, _cts.Token);
         if (result.IsSuccess)
@@ -1061,7 +1051,7 @@
                 <MudIconButton Class="show-history" Icon="@Icons.Material.Filled.History"
                                OnClick="() => ShowHistoryAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Show history for {RowName(item)}" })" />
-                <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
                                OnClick="() => DeleteAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(item)}" })" />
             }

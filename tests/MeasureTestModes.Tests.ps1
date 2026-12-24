@@ -10,8 +10,8 @@
 # two-function fake that logs instead of calling Docker, so it costs seconds and needs no Docker.
 #
 # One case is not orchestration: it calls Get-AhkFlowMedian with fixed values. The median is the
-# number every performance claim in backlog 128 rests on, and driving it through the harness can
-# only check it against wall-clock timings.
+# number every performance claim in backlog 128 rests on, and fixed values test its arithmetic
+# directly, with no harness run in between.
 #
 # It deliberately covers no timing. The numbers the harness reports are evidence gathered by
 # running it for real against the repository, and no stub can stand in for that.
@@ -31,7 +31,7 @@ $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $hostExe = [System.Diagnostics.Process]::GetCurrentProcess().Path
 
 # The real file, not the fixture copy. The median case calls Get-AhkFlowMedian with fixed values,
-# which is the only way to test the arithmetic with no wall clock in the assertion. It defines
+# which tests the arithmetic directly, with no wall clock in the assertion. The file defines
 # functions and nothing else, so dot-sourcing it here has no side effect.
 . (Join-Path $repoRoot 'scripts\test-results.common.ps1')
 . (Join-Path $repoRoot 'scripts\test-lanes.common.ps1')
@@ -310,7 +310,9 @@ else {
 # that with a sleep of 0 (GitHub issue 468). 20 ms is four times the 5 ms limit.
 $minimumSleepMilliseconds = 20
 $sleep = [Math]::Max($sleeps[($run - 1) % $sleeps.Count], $minimumSleepMilliseconds)
-Start-Sleep -Milliseconds $sleep
+# Use-TestClock defines this function in the harness, which runs this stub in its own process.
+if (Test-Path -LiteralPath function:Add-TestClockTime) { Add-TestClockTime ($sleep / 1000) }
+else { Start-Sleep -Milliseconds $sleep }
 } finally {
     if ($null -ne $delegateLock) { Exit-AhkFlowTestRunLock -Handle $delegateLock }
 }
@@ -340,6 +342,50 @@ exit 0
     }
 
     return $root
+}
+
+function Use-TestClock {
+    <#
+      Gives the copied harness a clock that only the test moves, and returns its start.
+
+      Backlog 242. A real run time also holds the start of the stub and every wait for the CPU, so
+      a busy computer changes it. This clock moves only by the sleeps the stub is asked for and by
+      the harness's own wait. So a case can compare a time with an exact number.
+
+      It edits the fixture's copy. Production has no test gate.
+    #>
+    param([Parameter(Mandatory)][string] $Root)
+
+    $start = [DateTime]::new(2026, 1, 1, 12, 0, 0, [DateTimeKind]::Utc)
+    Set-Content -LiteralPath (Join-Path $Root 'scripts/test-clock.ps1') -Encoding utf8 -Value (@'
+$TestClock = [pscustomobject]@{ UtcNow = [DateTime]::new(START_TICKS, [DateTimeKind]::Utc) }
+function Add-TestClockTime {
+    param([double]$Seconds)
+    $TestClock.UtcNow = $TestClock.UtcNow.AddSeconds($Seconds)
+}
+function Start-TestStopwatch {
+    [pscustomobject]@{ Clock = $TestClock; Started = $TestClock.UtcNow } |
+        Add-Member -PassThru -MemberType ScriptProperty -Name Elapsed -Value { $this.Clock.UtcNow - $this.Started } |
+        Add-Member -PassThru -MemberType ScriptMethod -Name Stop -Value { }
+}
+'@.Replace('START_TICKS', "$($start.Ticks)"))
+
+    $harnessPath = Join-Path $Root 'scripts/measure-test-modes.ps1'
+    $harness = Get-Content -LiteralPath $harnessPath -Raw
+    $lastHelper = '. "$PSScriptRoot\code-change-filter.common.ps1"'
+    $edits = [ordered]@{
+        $lastHelper = "$lastHelper; . `"`$PSScriptRoot/test-clock.ps1`""
+        '[System.Diagnostics.Stopwatch]::StartNew()' = 'Start-TestStopwatch'
+        '([DateTime]::UtcNow - $buildCompletedAtUtc)' = '($TestClock.UtcNow - $buildCompletedAtUtc)'
+        'Start-Sleep -Seconds $remaining' = 'Add-TestClockTime $remaining'
+    }
+    foreach ($real in $edits.Keys) {
+        Assert-True ($harness.Contains($real)) "The test clock must replace this text, and the harness no longer holds it: $real"
+        $harness = $harness.Replace($real, $edits[$real])
+    }
+    Set-Content -LiteralPath $harnessPath -Value $harness
+
+    return $start
 }
 
 function Remove-HarnessFixture {
@@ -559,8 +605,8 @@ Invoke-TestCase 'A slow head is discarded and the median is the flat tail' {
     $root = New-HarnessFixture
     try {
         # Three slow runs then two flat ones. The median of all five is 0.60 s. The median of the
-        # counted tail is near 0.02 s, the stub's floor. A harness that forgot to discard cannot
-        # land near 0.02 s by accident, and 0.30 s of margin on each side survives machine load.
+        # counted tail is 0.02 s, the stub's floor. The test clock makes both numbers exact.
+        Use-TestClock -Root $root | Out-Null
         Set-Content -LiteralPath (Join-Path $root 'stub\sleeps.txt') -Value '600,600,600,0,0' -Encoding utf8
 
         $result = Invoke-Harness -Root $root -Arguments @(
@@ -573,8 +619,8 @@ Invoke-TestCase 'A slow head is discarded and the median is the flat tail' {
         $text = $result.Output -join "`n"
         Assert-True ($text -match 'median\s+:\s+([\d.,]+)') "No median line. Output: $text"
         $median = [double]($Matches[1] -replace ',', '.')
-        Assert-True ($median -lt 0.3) `
-            "The median must come from the flat tail near 0.02 s, not the whole list near 0.60 s. Got $median."
+        Assert-True ($median -eq 0.02) `
+            "The median must be the 0.02 s of the flat tail, not the 0.60 s of the whole list. Got $median."
     }
     finally { Remove-HarnessFixture -Root $root }
 }
@@ -604,14 +650,16 @@ Invoke-TestCase 'The warm-up ceiling caps the runs and never the wait' {
     try {
         Set-Content -LiteralPath (Join-Path $root 'stub\sleeps.txt') -Value '300' -Encoding utf8
 
-        # A build output file written just now, so the settle clock is not satisfied.
+        $clockStart = Use-TestClock -Root $root
+
+        # A build output file written at the start of the test clock, so the tree is new.
         $binFolder = Join-Path $root 'tests\FakeProject\bin\Release\net10.0'
         New-Item -ItemType Directory -Path $binFolder -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $binFolder 'Fake.dll') -Value 'not a real assembly' -Encoding utf8
+        $buildOutput = Join-Path $binFolder 'Fake.dll'
+        Set-Content -LiteralPath $buildOutput -Value 'not a real assembly' -Encoding utf8
+        (Get-Item -LiteralPath $buildOutput).LastWriteTimeUtc = $clockStart
 
-        # Four warm-up runs at 300 ms cannot fill a 5 s target, so the ceiling is reached first.
-        # Backlog 188 tried 100 ms and 3 s. On a GitHub runner three warm-ups filled 3 s, so the
-        # ceiling never ran: start-up costs about a second a run there. Keep the 5 s margin.
+        # Four warm-up runs at 0.3 s fill 1.2 s of a 5 s target, so the ceiling is reached first.
         # That is the shape of a real short Mode: the Fast Mode measured 13.5 to 16.1 s a run, and
         # a 600 s target would need more than forty runs to fill. The ceiling must cap the runs
         # without ever letting the counted runs start on a tree that is still cold.
@@ -627,15 +675,15 @@ Invoke-TestCase 'The warm-up ceiling caps the runs and never the wait' {
         $text = $result.Output -join "`n"
         Assert-True ($text -match 'warm-up ceiling') `
             "Reaching the ceiling must say so, or a reader reads a cold median as a settled one. Output: $text"
-        Assert-True ($text -match 'Waiting') `
-            "The ceiling caps the runs, not the wait. It must wait out the rest. Output: $text"
+        Assert-True ($text -match 'Waiting 4 s more') `
+            "The ceiling caps the runs, not the wait. It must wait out the 3.8 s that are left. Output: $text"
 
         # The assertion that proves the wait really happened. Without it the counted runs start
-        # about 2 s after the build, and the build-age line reads well under the 5 s target.
+        # 1.2 s after the build.
         Assert-True ($text -match 'built\s+:\s+([\d.,]+)\s+s') "No build-age line. Output: $text"
         $builtAge = [double]($Matches[1] -replace '[,.]', '')
-        Assert-True ($builtAge -ge 5) `
-            "The counted runs must start at or after the 5 s settle target, but the build age reads $builtAge s. Output: $text"
+        Assert-True ($builtAge -eq 5) `
+            "The counted run must start 5.2 s after the build, which prints as 5 s, but the build age reads $builtAge s. Output: $text"
     }
     finally { Remove-HarnessFixture -Root $root }
 }

@@ -11,11 +11,6 @@
     min-height: 80vh;
 }
 
-.chip-strip {
-    overflow-x: auto;
-    white-space: nowrap;
-}
-
 /* FAB fixed-position rules live in the global wwwroot/css/app.css — MudFab renders its
    own root <button>, which never receives this page's CSS-isolation scope attribute, so
    scoped selectors here would silently fail to match. See backlog 032 (done). */
@@ -72,6 +67,15 @@
 ::deep .hotkeys-grid th:nth-child(3),
 ::deep .hotkeys-grid td:nth-child(3) {
     width: 14%;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+/* The column is about 104px wide at 1280px. The normal code box does not fit "Ctrl+Shift+V" there, so
+   this one is smaller. */
+::deep .hotkeys-grid td:nth-child(3) code {
+    padding: 0 4px;
+    font-size: 0.875em;
 }
 
 ::deep .hotkeys-grid th:nth-child(4),

@@ -1,0 +1,363 @@
+/* The design system's values that MudBlazor has no slot for (backlog 247). The rest is in
+   Layout/AhkFlowTheme.cs. The values come from docs/design/DESIGN.md.
+   This file loads after MudBlazor.min.css, so a rule with the same specificity wins here. */
+
+/* MainLayout puts data-theme on this element. Its box does not exist, so it moves nothing.
+   MudThemeProvider writes its variables on :root, so a variable set here wins for the whole app. */
+.theme-root {
+    display: contents;
+}
+
+:root {
+    --ahk-font-code: Consolas, "SF Mono", Menlo, monospace;
+}
+
+/* Also on :root, for the startup error screen. It shows without MainLayout, and is light only. */
+:root,
+[data-theme="light"] {
+    --ahk-code-surface: #EEF1EC;
+    --ahk-border: #DDE4D9;
+    --ahk-border-strong: #C6CEC2;
+    --ahk-focus-ring: #3B8FC2;
+    --ahk-chart-bar: #4C7939;
+}
+
+[data-theme="light"] {
+    --mud-palette-primary-hover: rgba(106, 168, 79, 0.06);
+}
+
+[data-theme="dark"] {
+    --ahk-code-surface: #0F1410;
+    --ahk-border: #474B44;
+    --ahk-border-strong: #5C6058;
+    --ahk-focus-ring: #56A6D6;
+    --ahk-chart-bar: #74B85C;
+
+    /* MudBlazor has one set of shadows for both themes. These are the dark ones, grouped as in
+       AhkFlowTheme. */
+    --ahk-shadow-1: 0 1px 2px rgba(0,0,0,0.40), 0 1px 3px rgba(0,0,0,0.30);
+    --ahk-shadow-2: 0 2px 4px rgba(0,0,0,0.42), 0 3px 6px rgba(0,0,0,0.32);
+    --ahk-shadow-4: 0 4px 10px rgba(0,0,0,0.46), 0 8px 18px rgba(0,0,0,0.34);
+    --ahk-shadow-8: 0 8px 22px rgba(0,0,0,0.52), 0 16px 38px rgba(0,0,0,0.40);
+    --mud-elevation-1: var(--ahk-shadow-1);
+    --mud-elevation-2: var(--ahk-shadow-2);
+    --mud-elevation-3: var(--ahk-shadow-2);
+    --mud-elevation-4: var(--ahk-shadow-4);
+    --mud-elevation-5: var(--ahk-shadow-4);
+    --mud-elevation-6: var(--ahk-shadow-4);
+    --mud-elevation-7: var(--ahk-shadow-4);
+    --mud-elevation-8: var(--ahk-shadow-8);
+    --mud-elevation-9: var(--ahk-shadow-8);
+    --mud-elevation-10: var(--ahk-shadow-8);
+    --mud-elevation-11: var(--ahk-shadow-8);
+    --mud-elevation-12: var(--ahk-shadow-8);
+    --mud-elevation-13: var(--ahk-shadow-8);
+    --mud-elevation-14: var(--ahk-shadow-8);
+    --mud-elevation-15: var(--ahk-shadow-8);
+    --mud-elevation-16: var(--ahk-shadow-8);
+    --mud-elevation-17: var(--ahk-shadow-8);
+    --mud-elevation-18: var(--ahk-shadow-8);
+    --mud-elevation-19: var(--ahk-shadow-8);
+    --mud-elevation-20: var(--ahk-shadow-8);
+    --mud-elevation-21: var(--ahk-shadow-8);
+    --mud-elevation-22: var(--ahk-shadow-8);
+    --mud-elevation-23: var(--ahk-shadow-8);
+    --mud-elevation-24: var(--ahk-shadow-8);
+    --mud-elevation-25: var(--ahk-shadow-8);
+}
+
+/* The line is a shadow inside the bar, not a border, so the bar stays 64px high. */
+.mud-appbar.app-bar {
+    box-shadow: inset 0 -1px 0 var(--ahk-border);
+}
+
+.mud-dialog {
+    box-shadow: var(--mud-elevation-8);
+}
+
+/* A full-screen dialog keeps its square corners. */
+.mud-dialog:not(.mud-dialog-fullscreen) {
+    border-radius: 8px;
+}
+
+/* Menus and select lists. A tooltip is a popover too, and it keeps its small corners. */
+.mud-popover:not(.mud-tooltip) {
+    border-radius: 8px;
+}
+
+/* MudBlazor writes a dialog's title in h6, which this app uses for something smaller. */
+.mud-dialog-title > .mud-typography-h6 {
+    font-size: var(--mud-typography-h4-size);
+    font-weight: var(--mud-typography-h4-weight);
+    line-height: var(--mud-typography-h4-lineheight);
+    letter-spacing: var(--mud-typography-h4-letterspacing);
+}
+
+/* Code. One font everywhere, with a slashed zero. */
+code,
+pre,
+kbd,
+.ahk-code {
+    font-family: var(--ahk-font-code);
+    font-feature-settings: "zero" 1;
+}
+
+pre {
+    margin-bottom: 1rem;
+    padding: 16px 18px;
+    overflow: auto;
+    border: 1px solid var(--ahk-border);
+    border-radius: 4px;
+    background: var(--ahk-code-surface);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+:not(pre) > code {
+    padding: 0.05em 0.4em;
+    border: 1px solid var(--ahk-border);
+    border-radius: 3px;
+    background: var(--ahk-code-surface);
+    color: var(--mud-palette-text-primary);
+    font-size: 14px;
+    overflow-wrap: break-word;
+}
+
+/* A key on the keyboard. No page uses it yet (backlog 247). */
+kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 1px 7px;
+    border: 1px solid var(--ahk-border-strong);
+    border-radius: 4px;
+    background: var(--mud-palette-surface);
+    box-shadow: 0 1px 0 var(--ahk-border-strong);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* A field that holds code (backlog 032). The class is global, because MudTextField puts it on its own
+   wrapper, and a .razor.css rule does not reach that. The long selector beats MudBlazor's
+   `font: inherit` on the text area. */
+.ahk-mono .mud-input > textarea.mud-input-root {
+    font-family: var(--ahk-font-code);
+    font-feature-settings: "zero" 1;
+    font-size: 14px;
+    overflow-wrap: break-word;
+}
+
+/* The command block on Home. It stays dark in both themes. DESIGN.md puts command blocks on the code
+   surface, but the kit draws this one dark, and the owner chose that on 2026-12-24. */
+.cli-block {
+    padding: 12px 16px;
+    border-radius: 4px;
+    background: #0F1410;
+    color: #E6E9E4;
+    font-family: var(--ahk-font-code);
+    font-feature-settings: "zero" 1;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.cli-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+}
+
+.cli-line + .cli-line {
+    margin-top: 2px;
+}
+
+.cli-prompt {
+    color: #6AA84F;
+    user-select: none;
+}
+
+[data-theme="dark"] .cli-prompt {
+    color: #74B85C;
+}
+
+.cli-text {
+    flex: 1;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+/* Every digit has the same width, so numbers in rows line up. */
+.mud-table,
+.mobile-list,
+.ahk-tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+/* A total on Home. MudBlazor has no type slot for it. */
+.ahk-metric {
+    font-size: 48px;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+/* MudBlazor gives a field the subtitle1 size, and that is 18px in the design. The design does not mean
+   fields with it, so they stay 16px, the size of their labels. */
+.mud-input {
+    font-size: 1rem;
+}
+
+/* Titles are smaller on a phone. The title on Home holds one long word, and that does not fit at the
+   normal size (backlog 170). A field needs 16px, or a phone zooms in when the field takes the focus. */
+@media (max-width: 599.98px) {
+    [data-theme] {
+        --mud-typography-h1-size: 30px;
+        --mud-typography-h2-size: 26px;
+        --mud-typography-h3-size: 21px;
+        --mud-typography-h4-size: 18px;
+        --mud-typography-subtitle1-size: 16px;
+    }
+
+    .ahk-metric {
+        font-size: 38px;
+    }
+
+    .mud-input > input.mud-input-root,
+    .mud-input > textarea.mud-input-root,
+    .ahk-mono .mud-input > textarea.mud-input-root {
+        font-size: 16px;
+    }
+}
+
+/* MudBlazor writes these shadows as fixed values, so the theme's shadows do not reach them. */
+.mud-button-filled:not(:disabled, .mud-toggle-item) {
+    box-shadow: var(--mud-elevation-1);
+}
+
+.mud-fab:not(:disabled) {
+    box-shadow: var(--mud-elevation-4);
+}
+
+/* On MudBlazor's gray tint the green text of the active link reads 4.40:1. MudBlazor uses this
+   variable for the link at rest, on hover, on focus and when pressed. */
+[data-theme="light"] .mud-navmenu.mud-navmenu-default .mud-nav-link.active:not(.mud-nav-link-disabled) {
+    --mud-palette-action-default-hover: #EEF7E9;
+}
+
+/* In dark, the palette's primary, secondary and tertiary are pale colors for text. Off-white text on
+   them reads as low as 1.43:1, so a filled element gets a darker fill. The fill goes through
+   MudBlazor's own variable, so MudBlazor still picks the color for hover, keyboard focus, pressed and
+   disabled. A background-color rule here would have to leave out :hover, and a touch screen keeps
+   :hover after a tap. */
+[data-theme="dark"] .mud-button-filled-primary,
+[data-theme="dark"] .mud-fab-primary,
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-primary {
+    --mud-palette-primary: #467034;
+}
+
+[data-theme="dark"] .mud-button-filled-secondary,
+[data-theme="dark"] .mud-fab-secondary,
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-secondary {
+    --mud-palette-secondary: #235674;
+}
+
+[data-theme="dark"] .mud-button-filled-tertiary,
+[data-theme="dark"] .mud-fab-tertiary,
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-tertiary {
+    --mud-palette-tertiary: #834040;
+}
+
+/* White on these three palette colors reads less than 4.5:1 in light. Error has its own fill in dark
+   too, because the dark palette's error color is a pale text color. */
+[data-theme="light"] .mud-alert-filled-success,
+[data-theme="light"] .mud-chip-filled.mud-chip-color-success {
+    background-color: #235C18;
+}
+
+[data-theme="light"] .mud-alert-filled-warning,
+[data-theme="light"] .mud-chip-filled.mud-chip-color-warning {
+    background-color: #8F6007;
+}
+
+[data-theme="light"] .mud-alert-filled-error,
+[data-theme="light"] .mud-chip-filled.mud-chip-color-error {
+    background-color: #882B25;
+}
+
+[data-theme="dark"] .mud-alert-filled-error,
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-error {
+    background-color: #9E332C;
+}
+
+/* Small text in a status color. Icons keep the palette's color, because they need only 3:1.
+   MudBlazor's own rule has !important. */
+[data-theme="light"] .mud-typography.mud-success-text {
+    color: #235C18 !important;
+}
+
+[data-theme="light"] .mud-typography.mud-warning-text {
+    color: #8F6007 !important;
+}
+
+[data-theme="dark"] .mud-typography.mud-success-text {
+    color: #7FCB6B !important;
+}
+
+[data-theme="dark"] .mud-typography.mud-info-text {
+    color: #79A8DC !important;
+}
+
+/* Text in an alert is normal ink. The icon and the background carry the status. */
+.mud-alert-text-info,
+.mud-alert-text-success,
+.mud-alert-text-warning,
+.mud-alert-text-error {
+    color: var(--mud-palette-text-primary);
+}
+
+/* Focus ring policy (backlog 168). The one place that decides how a focused control looks.
+   - Covered: nav links, and every MudBlazor button, including the buttons that hold a checkbox
+     or a switch.
+   - Colour: --ahk-focus-ring. In the app bar and in a toast: their own text colour, because the
+     blue reads as low as 1.08:1 on a toast.
+   - Offset: 2px outside a button. 2px inside a nav link, because the drawer cuts off anything
+     outside it.
+   - Not covered: text fields and selects keep MudBlazor's 2px underline or border. The skip
+     link's target, #main-content, is not a control.
+   - The rules use :focus-visible, so a mouse click shows no ring.
+   - MudBlazor.min.css sets outline: none on a, button and .mud-button-root. These rules win by
+     specificity and because this file loads later. */
+a.mud-nav-link:focus-visible,
+.mud-button-root:focus-visible,
+.mud-button-root:has(input:focus-visible) {
+    outline: 2px solid var(--ahk-focus-ring);
+    outline-offset: 2px;
+}
+
+a.mud-nav-link:focus-visible {
+    outline-offset: -2px;
+}
+
+.mud-appbar .mud-button-root:focus-visible,
+.mud-snackbar .mud-button-root:focus-visible {
+    outline-color: currentColor;
+}
+
+#main-content:focus {
+    outline: none;
+}
+
+/* Skip link (backlog 168). It is the first Tab stop on every page. It waits above the top of the
+   window and moves into view when it takes focus. It must stay global: MudButton renders its own
+   root <button>, which never receives MainLayout's CSS-isolation scope attribute. */
+button.skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: calc(var(--mud-zindex-appbar) + 1);
+    transform: translateY(-200%);
+}
+
+button.skip-link:focus {
+    transform: none;
+}

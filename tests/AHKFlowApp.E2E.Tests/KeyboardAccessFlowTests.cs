@@ -24,8 +24,8 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         Task.CompletedTask;
 
     // Backlog 168. MudBlazor removes the browser outline and only tints the background by
-    // 6 percent on focus. The policy in app.css draws a 2px ring instead, in both themes.
-    // The ring colours are MudBlazor 9.3.0's text colour per theme, measured on 2026-10-16.
+    // 6 percent on focus. The policy in design-system.css draws a 2px ring instead, in both themes.
+    // The ring is the design system's blue, one value per theme (backlog 247).
     [Fact]
     public async Task FocusRing_OnKeyboardFocus_DrawsTheRingInBothThemes()
     {
@@ -36,7 +36,7 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await row.WaitForAsync();
         ILocator darkModeToggle = page.Locator("header button.dark-mode-toggle");
 
-        await AssertRingsAsync(page, row, textColour: "rgb(66, 66, 66)");
+        await AssertRingsAsync(page, row, ringColour: "rgb(59, 143, 194)", barColour: "rgb(15, 20, 16)");
 
         // A mouse click is not keyboard focus. The toggle keeps focus, so a missing ring means
         // the policy held, not that focus went somewhere else.
@@ -44,7 +44,35 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await Assertions.Expect(darkModeToggle).ToBeFocusedAsync();
         await Assertions.Expect(darkModeToggle).ToHaveCSSAsync("outline-style", "none");
 
-        await AssertRingsAsync(page, row, textColour: "rgba(255, 255, 255, 0.698)");
+        await AssertRingsAsync(page, row, ringColour: "rgb(86, 166, 214)", barColour: "rgb(230, 233, 228)");
+    }
+
+    // Backlog 247. A toast has a filled background, and the blue ring reads as low as 1.08:1 on it.
+    // So the ring takes the toast's own text color. The test above has no toast on its page.
+    [Fact]
+    public async Task FocusRing_OnAToast_HasTheToastsTextColor()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/settings");
+        ILocator toast = page.Locator(".mud-snackbar", new() { HasTextString = "Settings saved." });
+        ILocator close = toast.Locator("button");
+
+        foreach (string theme in new[] { "light", "dark" })
+        {
+            await Assertions.Expect(page.Locator("[data-theme]")).ToHaveAttributeAsync("data-theme", theme);
+            await page.Locator("button.save-settings").ClickAsync();
+            await close.WaitForAsync();
+
+            // A Tab press puts the browser in keyboard mode, so FocusAsync matches :focus-visible.
+            await page.Keyboard.PressAsync("Tab");
+            string textColor = await toast.EvaluateAsync<string>("element => getComputedStyle(element).color");
+            await AssertRingAsync(close, null, textColor, offset: "2px");
+            (await RenderedContrast.OfAsync(toast)).Should().BeGreaterThanOrEqualTo(3, $"the ring on a {theme} toast");
+
+            await close.ClickAsync();
+            await Assertions.Expect(toast).ToHaveCountAsync(0);
+            await page.Locator("header button.dark-mode-toggle").ClickAsync();
+        }
     }
 
     // Backlog 168. Without a skip link, page content starts at the fourteenth Tab press. The app
@@ -85,6 +113,23 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await Assertions.Expect(darkModeToggle).ToHaveAccessibleNameAsync("Switch to dark mode");
         await darkModeToggle.ClickAsync();
         await Assertions.Expect(darkModeToggle).ToHaveAccessibleNameAsync("Switch to light mode");
+
+        // Backlog 247. After a page change the focus is on the new title, so a screen reader reads
+        // it. The checks above prove that the first page load does not do this.
+        await drawerToggle.ClickAsync();
+        ILocator title = page.Locator("h1");
+        await page.Locator("a.mud-nav-link", new() { HasTextString = "Profiles" }).ClickAsync();
+        await Assertions.Expect(title).ToHaveTextAsync("Profiles");
+        await Assertions.Expect(title).ToBeFocusedAsync();
+        await Assertions.Expect(title).ToHaveCSSAsync("outline-style", "none");
+
+        await page.GoBackAsync();
+        await Assertions.Expect(title).ToHaveTextAsync("Hotstrings");
+        await Assertions.Expect(title).ToBeFocusedAsync();
+
+        await page.GoForwardAsync();
+        await Assertions.Expect(title).ToHaveTextAsync("Profiles");
+        await Assertions.Expect(title).ToBeFocusedAsync();
     }
 
     // Backlog 186. bUnit proves the aria-label is on the field. Only a browser proves it becomes
@@ -140,23 +185,23 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await Assertions.Expect(editRow.Locator("input[data-test=\"profile-select\"]")).ToHaveAccessibleNameAsync("Profiles");
     }
 
-    private static async Task AssertRingsAsync(IPage page, ILocator row, string textColour)
+    private static async Task AssertRingsAsync(IPage page, ILocator row, string ringColour, string barColour)
     {
         // Real Tab presses prove the nav link is reachable by keyboard. They also put the
         // browser in keyboard mode, so the focus() calls below match :focus-visible.
         ILocator navLink = page.Locator("a.mud-nav-link", new() { HasTextString = "Hotkeys" });
         await TabToAsync(page, navLink);
-        await AssertRingAsync(navLink, navLink, textColour, offset: "-2px");
+        await AssertRingAsync(navLink, navLink, ringColour, offset: "-2px");
 
-        await AssertRingAsync(page.Locator(".desktop-branch button.add-hotstring"), null, textColour, offset: "2px");
-        await AssertRingAsync(row.Locator("button.edit"), null, textColour, offset: "2px");
+        await AssertRingAsync(page.Locator(".desktop-branch button.add-hotstring"), null, ringColour, offset: "2px");
+        await AssertRingAsync(row.Locator("button.edit"), null, ringColour, offset: "2px");
 
         // A checkbox hides its input inside a MudBlazor button, so the ring is on that button.
         await AssertRingAsync(row.Locator("td:first-child input[type=checkbox]"),
-            row.Locator("td:first-child .mud-button-root"), textColour, offset: "2px");
+            row.Locator("td:first-child .mud-button-root"), ringColour, offset: "2px");
 
-        // The app bar is green in both themes, so its ring takes the bar's white text colour.
-        await AssertRingAsync(page.Locator("header button.drawer-toggle"), null, "rgb(255, 255, 255)", offset: "2px");
+        // The app bar's ring takes the bar's own text colour.
+        await AssertRingAsync(page.Locator("header button.drawer-toggle"), null, barColour, offset: "2px");
     }
 
     // Focuses `focusTarget` unless it already has focus, proves it matches :focus-visible, then

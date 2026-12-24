@@ -7,7 +7,7 @@
 <RemoteAuthenticatorView Action="@Action">
     <LogInFailed Context="errorMessage">
         <MudPaper Class="pa-6 ma-4" Elevation="2">
-            <MudText Typo="Typo.h5" GutterBottom="true">Sign-in failed</MudText>
+            <MudText Typo="Typo.h3" HtmlTag="h1" GutterBottom="true">Sign-in failed</MudText>
 
             @if (HostEnvironment.IsDevelopment())
             {
@@ -17,8 +17,7 @@
                         before the app could finish the redirect flow.
                     </MudText>
                     <MudText Class="mt-2">From the repo root, run:</MudText>
-                    <MudText Typo="Typo.body2" Class="mt-1"
-                             Style="font-family: monospace;">
+                    <MudText Typo="Typo.body2" Class="mt-1 ahk-code">
                         pwsh scripts/setup-dev-entra.ps1
                     </MudText>
                     <MudText Class="mt-2">

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using AHKFlowApp.E2E.Tests.Fixtures;
 using AHKFlowApp.UI.Blazor.Components.Hotstrings;
 using Microsoft.Playwright;
@@ -41,6 +42,8 @@ public sealed class HotstringImportPasteFlowTests(StackFixtureA fixture) : IAsyn
 
         await PasteAsync(ctx, page, script);
 
+        // The script is code (backlog 247).
+        await Assertions.Expect(page.Locator(ScriptBox)).ToHaveCSSAsync("font-family", new Regex("^Consolas"));
         Assert.Equal(script.Length, (await page.Locator(ScriptBox).InputValueAsync()).Length);
         await Assertions.Expect(page.Locator(".import-too-large")).ToHaveCountAsync(0);
 

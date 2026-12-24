@@ -18,7 +18,7 @@
         @* Results arrive ordered by group, so groups cluster; this label is what tells the
            user which cluster they are looking at, standing in for the group headers
            MudAutocomplete 9.3.0 does not support. Blank for vk/sc codes, which have no group. *@
-        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        <MudStack Spacing="4" Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="flex-grow-1">
             <span>@context</span>
             @if (Catalog.GroupOf(context) is { } group)
             {

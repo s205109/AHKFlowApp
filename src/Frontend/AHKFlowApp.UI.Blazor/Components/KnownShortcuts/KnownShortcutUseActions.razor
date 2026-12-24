@@ -14,7 +14,7 @@
 {
     <MudTooltip Text="Delete this record" Class="use-action-tooltip-text"
                 UserAttributes="@TooltipAttributes()">
-        <MudIconButton Class="delete-use" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+        <MudIconButton Class="delete-use" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
                        OnClick="() => OnDelete.InvokeAsync(Row)" Disabled="@Busy"
                        UserAttributes="@Attributes($"Delete the record that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
     </MudTooltip>

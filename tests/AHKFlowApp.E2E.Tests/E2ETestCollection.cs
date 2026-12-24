@@ -13,13 +13,13 @@ namespace AHKFlowApp.E2E.Tests;
 /// <summary>Group A — 58.54 s. ShortcutWarningFlowTests 38.44, ProfileScriptDownloadFlowTests 9.22, ProductAndPageNamesFlowTests 4.74, HotstringImportPasteFlowTests 4.44, DashboardFirstViewFlowTests 1.69.</summary>
 public sealed class StackFixtureA() : StackFixture("AHKFlowApp.E2E.Tests.A") { }
 
-/// <summary>Group B — 56.99 s. HotkeysCrudFlowTests 23.90, HotstringsMobileFlowTests 11.08, KnownShortcutsMobileFlowTests 10.19, BootFailureFlowTests 7.96, MacroHotstringFlowTests 3.85, PublishFreshnessTests 0.01. Added later, not yet measured: NoProfileNoticeFlowTests (backlog 211), ActionsCellTests (backlog 243).</summary>
+/// <summary>Group B — 56.99 s. HotkeysCrudFlowTests 23.90, HotstringsMobileFlowTests 11.08, KnownShortcutsMobileFlowTests 10.19, BootFailureFlowTests 7.96, MacroHotstringFlowTests 3.85, PublishFreshnessTests 0.01. Added later, not yet measured: NoProfileNoticeFlowTests (backlog 211), ActionsCellTests (backlog 243), CategoryChipsLayoutFlowTests (backlog 244).</summary>
 public sealed class StackFixtureB() : StackFixture("AHKFlowApp.E2E.Tests.B") { }
 
 /// <summary>Group C — 57.47 s. RawHotstringFlowTests 21.80, KeyboardAccessFlowTests 12.44, WindowSnapFlowTests 10.35, FirstPageLoadDiagnosticsTests 9.08, ProfileHeaderPresetFlowTests 3.81. Added later, not yet measured: PathWarningFlowTests (backlog 239).</summary>
 public sealed class StackFixtureC() : StackFixture("AHKFlowApp.E2E.Tests.C") { }
 
-/// <summary>Group D — 57.70 s. VersionHistoryFlowTests 18.98, HotkeysMobileFlowTests 17.18, HotstringsCrudFlowTests 9.31, ProfileCreateDefaultHeaderFlowTests 6.03, DownloadsSaveFailureFlowTests 4.45, ChangelogFlowTests 1.75.</summary>
+/// <summary>Group D — 57.70 s. VersionHistoryFlowTests 18.98, HotkeysMobileFlowTests 17.18, HotstringsCrudFlowTests 9.31, ProfileCreateDefaultHeaderFlowTests 6.03, DownloadsSaveFailureFlowTests 4.45, ChangelogFlowTests 1.75. Added later, not yet measured: DesignSystemFlowTests (backlog 247).</summary>
 public sealed class StackFixtureD() : StackFixture("AHKFlowApp.E2E.Tests.D") { }
 
 [CollectionDefinition(Name)]

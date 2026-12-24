@@ -8,7 +8,7 @@
 
 <PageTitle>Health</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true" data-test="health-heading">Health</MudText>
+<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true" data-test="health-heading">Health</MudText>
 
 <MudPaper Class="pa-4">
     @if (_loading)
@@ -63,7 +63,7 @@
 
         @if (_healthCheck.Checks.Count > 0)
         {
-            <MudText Typo="Typo.h6" Class="mt-4 mb-2">Component Checks</MudText>
+            <MudText Typo="Typo.h4" HtmlTag="h2" Class="mt-4 mb-2">Component Checks</MudText>
             <MudSimpleTable Dense="true" Striped="true">
                 <thead>
                     <tr>
