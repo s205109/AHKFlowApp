@@ -131,7 +131,7 @@
                                         <MudButton Class="start-edit" Variant="Variant.Filled" Color="Color.Primary"
                                                    StartIcon="@Icons.Material.Filled.Edit"
                                                    OnClick="@(async () => await OnEdit.InvokeAsync(item))">Edit</MudButton>
-                                        <MudButton Class="delete" Variant="Variant.Filled" Color="Color.Error"
+                                        <MudButton Class="delete" Variant="Variant.Filled" Color="Color.Tertiary"
                                                    StartIcon="@Icons.Material.Filled.Delete"
                                                    OnClick="@(async () => await OnDelete.InvokeAsync(item))">Delete</MudButton>
                                     </MudStack>
@@ -148,7 +148,7 @@
     {
         <div class="select-action-bar">
             <MudButton Variant="Variant.Text" OnClick="ToggleSelectMode">Cancel</MudButton>
-            <MudButton Class="bulk-delete-hotstrings" Variant="Variant.Filled" Color="Color.Error"
+            <MudButton Class="bulk-delete-hotstrings" Variant="Variant.Filled" Color="Color.Tertiary"
                        StartIcon="@Icons.Material.Filled.DeleteSweep"
                        OnClick="RaiseBulkDelete">Delete @_selectedIds.Count</MudButton>
         </div>

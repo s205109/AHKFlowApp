@@ -19,7 +19,7 @@ public sealed class StackFixtureB() : StackFixture("AHKFlowApp.E2E.Tests.B") { }
 /// <summary>Group C — 57.47 s. RawHotstringFlowTests 21.80, KeyboardAccessFlowTests 12.44, WindowSnapFlowTests 10.35, FirstPageLoadDiagnosticsTests 9.08, ProfileHeaderPresetFlowTests 3.81. Added later, not yet measured: PathWarningFlowTests (backlog 239).</summary>
 public sealed class StackFixtureC() : StackFixture("AHKFlowApp.E2E.Tests.C") { }
 
-/// <summary>Group D — 57.70 s. VersionHistoryFlowTests 18.98, HotkeysMobileFlowTests 17.18, HotstringsCrudFlowTests 9.31, ProfileCreateDefaultHeaderFlowTests 6.03, DownloadsSaveFailureFlowTests 4.45, ChangelogFlowTests 1.75.</summary>
+/// <summary>Group D — 57.70 s. VersionHistoryFlowTests 18.98, HotkeysMobileFlowTests 17.18, HotstringsCrudFlowTests 9.31, ProfileCreateDefaultHeaderFlowTests 6.03, DownloadsSaveFailureFlowTests 4.45, ChangelogFlowTests 1.75. Added later, not yet measured: DesignSystemFlowTests (backlog 247).</summary>
 public sealed class StackFixtureD() : StackFixture("AHKFlowApp.E2E.Tests.D") { }
 
 [CollectionDefinition(Name)]

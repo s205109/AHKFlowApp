@@ -71,7 +71,7 @@
                                    OnClick="() => RestoreAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Restore {context.Name}" })" />
                     <MudIconButton Class="purge-item" Icon="@Icons.Material.Filled.DeleteForever"
-                                   Color="Color.Error" Disabled="@IsBusy(context)"
+                                   Color="Color.Tertiary" Disabled="@IsBusy(context)"
                                    OnClick="() => PurgeAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {context.Name} forever" })" />
                 </MudTd>

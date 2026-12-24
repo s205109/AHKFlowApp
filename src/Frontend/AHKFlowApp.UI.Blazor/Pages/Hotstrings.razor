@@ -32,7 +32,7 @@
             </MudButton>
             @if (_selected.Count > 0)
             {
-                <MudButton Class="bulk-delete-hotstrings" Variant="Variant.Filled" Color="Color.Error"
+                <MudButton Class="bulk-delete-hotstrings" Variant="Variant.Filled" Color="Color.Tertiary"
                            StartIcon="@Icons.Material.Filled.DeleteSweep" OnClick="BulkDeleteAsync">
                     Delete @_selected.Count selected
                 </MudButton>
@@ -1055,7 +1055,7 @@
                 <MudIconButton Class="show-history" Icon="@Icons.Material.Filled.History"
                                OnClick="() => ShowHistoryAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Show history for {RowName(item)}" })" />
-                <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
                                OnClick="() => DeleteAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(item)}" })" />
             }

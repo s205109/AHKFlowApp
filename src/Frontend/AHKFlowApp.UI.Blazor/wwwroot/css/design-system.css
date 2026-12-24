@@ -18,6 +18,7 @@
     --ahk-border-strong: #C6CEC2;
     --ahk-focus-ring: #3B8FC2;
     --ahk-chart-bar: #4C7939;
+    --mud-palette-primary-hover: rgba(106, 168, 79, 0.06);
 }
 
 [data-theme="dark"] {
@@ -75,7 +76,7 @@
 }
 
 /* MudBlazor writes these shadows as fixed values, so the theme's shadows do not reach them. */
-.mud-button-filled:not(:disabled) {
+.mud-button-filled:not(:disabled, .mud-toggle-item) {
     box-shadow: var(--mud-elevation-1);
 }
 
@@ -87,6 +88,75 @@
    variable for the link at rest, on hover, on focus and when pressed. */
 [data-theme="light"] .mud-navmenu.mud-navmenu-default .mud-nav-link.active:not(.mud-nav-link-disabled) {
     --mud-palette-action-default-hover: #EEF7E9;
+}
+
+/* In dark, the palette's primary, secondary and tertiary are pale colors for text. Off-white text on
+   them reads as low as 1.43:1, so a filled element gets a darker fill. Hover, keyboard focus and
+   pressed are left out, because MudBlazor then uses the palette's darker value. */
+[data-theme="dark"] .mud-button-filled-primary:not(:disabled, :hover, :focus-visible, :active),
+[data-theme="dark"] .mud-fab-primary:not(:disabled, :hover, :focus-visible, :active),
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-primary:not(.mud-clickable:hover, .mud-clickable:focus-visible, .mud-clickable:active) {
+    background-color: #467034;
+}
+
+[data-theme="dark"] .mud-button-filled-secondary:not(:disabled, :hover, :focus-visible, :active),
+[data-theme="dark"] .mud-fab-secondary:not(:disabled, :hover, :focus-visible, :active),
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-secondary:not(.mud-clickable:hover, .mud-clickable:focus-visible, .mud-clickable:active) {
+    background-color: #235674;
+}
+
+[data-theme="dark"] .mud-button-filled-tertiary:not(:disabled, :hover, :focus-visible, :active),
+[data-theme="dark"] .mud-fab-tertiary:not(:disabled, :hover, :focus-visible, :active),
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-tertiary:not(.mud-clickable:hover, .mud-clickable:focus-visible, .mud-clickable:active) {
+    background-color: #834040;
+}
+
+/* White on these three palette colors reads less than 4.5:1 in light. Error has its own fill in dark
+   too, because the dark palette's error color is a pale text color. */
+[data-theme="light"] .mud-alert-filled-success,
+[data-theme="light"] .mud-chip-filled.mud-chip-color-success {
+    background-color: #235C18;
+}
+
+[data-theme="light"] .mud-alert-filled-warning,
+[data-theme="light"] .mud-chip-filled.mud-chip-color-warning {
+    background-color: #8F6007;
+}
+
+[data-theme="light"] .mud-alert-filled-error,
+[data-theme="light"] .mud-chip-filled.mud-chip-color-error {
+    background-color: #882B25;
+}
+
+[data-theme="dark"] .mud-alert-filled-error,
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-error {
+    background-color: #9E332C;
+}
+
+/* Small text in a status color. Icons keep the palette's color, because they need only 3:1.
+   MudBlazor's own rule has !important. */
+[data-theme="light"] .mud-typography.mud-success-text {
+    color: #235C18 !important;
+}
+
+[data-theme="light"] .mud-typography.mud-warning-text {
+    color: #8F6007 !important;
+}
+
+[data-theme="dark"] .mud-typography.mud-success-text {
+    color: #7FCB6B !important;
+}
+
+[data-theme="dark"] .mud-typography.mud-info-text {
+    color: #79A8DC !important;
+}
+
+/* Text in an alert is normal ink. The icon and the background carry the status. */
+.mud-alert-text-info,
+.mud-alert-text-success,
+.mud-alert-text-warning,
+.mud-alert-text-error {
+    color: var(--mud-palette-text-primary);
 }
 
 /* Focus ring policy (backlog 168). The one place that decides how a focused control looks.

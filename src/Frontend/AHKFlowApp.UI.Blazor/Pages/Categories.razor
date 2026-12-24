@@ -70,7 +70,7 @@
                     <MudIconButton Class="start-edit" Icon="@Icons.Material.Filled.Edit"
                                    OnClick="() => StartEdit(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(context)}" })" />
-                    <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                    <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
                                    OnClick="() => DeleteAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(context)}" })" />
                 </MudTd>

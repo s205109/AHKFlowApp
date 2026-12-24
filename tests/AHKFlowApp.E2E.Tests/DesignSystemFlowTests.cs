@@ -1,0 +1,228 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using AHKFlowApp.E2E.Tests.Fixtures;
+using FluentAssertions;
+using Microsoft.Playwright;
+using Xunit;
+
+namespace AHKFlowApp.E2E.Tests;
+
+/// <summary>
+/// Backlog 247. The parts of the design system that only a browser can prove, because they depend
+/// on which rule wins between design-system.css and MudBlazor's own stylesheet.
+/// </summary>
+[Collection(E2ECollectionD.Name)]
+public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyncLifetime
+{
+    // The three buttons that the app does not have. See PlainButtons.
+    private const string AddPlainButtons =
+        """
+        kinds => {
+            for (const kind of kinds) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = kind;
+                const variant = kind.split('-')[0];
+                button.className = `mud-button-root mud-button mud-button-${variant} mud-button-${kind} plain-${kind}`;
+                document.getElementById('main-content').append(button);
+            }
+        }
+        """;
+
+    private static readonly BrowserNewContextOptions DesktopViewport = new()
+    {
+        ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
+    };
+
+    private static readonly Look FilledPrimary = new("filled primary",
+        Light: new("rgb(76, 121, 57)", "rgb(60, 95, 46)", "rgb(255, 255, 255)"),
+        Dark: new("rgb(70, 112, 52)", "rgb(62, 99, 46)", "rgb(230, 233, 228)"));
+
+    private static readonly Look FilledSecondary = new("filled secondary",
+        Light: new("rgb(42, 103, 140)", "rgb(37, 91, 123)", "rgb(255, 255, 255)"),
+        Dark: new("rgb(35, 86, 116)", "rgb(31, 76, 102)", "rgb(230, 233, 228)"));
+
+    private static readonly Look FilledTertiary = new("filled tertiary",
+        Light: new("rgb(140, 58, 58)", "rgb(101, 42, 42)", "rgb(255, 255, 255)"),
+        Dark: new("rgb(131, 64, 64)", "rgb(115, 56, 56)", "rgb(230, 233, 228)"));
+
+    // Outlined and text buttons have the same colors.
+    private static readonly Look PlainPrimary = new("outlined or text primary",
+        Light: new("rgba(0, 0, 0, 0)", "rgba(106, 168, 79, 0.06)", "rgb(76, 121, 57)"),
+        Dark: new("rgba(0, 0, 0, 0)", "rgba(160, 209, 142, 0.1)", "rgb(160, 209, 142)"));
+
+    private static readonly Look PlainSecondary = new("outlined or text secondary",
+        Light: new("rgba(0, 0, 0, 0)", "rgba(42, 103, 140, 0.1)", "rgb(42, 103, 140)"),
+        Dark: new("rgba(0, 0, 0, 0)", "rgba(145, 199, 227, 0.1)", "rgb(145, 199, 227)"));
+
+    private static readonly Look PlainTertiary = new("outlined or text tertiary",
+        Light: new("rgba(0, 0, 0, 0)", "rgba(140, 58, 58, 0.1)", "rgb(140, 58, 58)"),
+        Dark: new("rgba(0, 0, 0, 0)", "rgba(221, 181, 178, 0.1)", "rgb(221, 181, 178)"));
+
+    // The app has no button of these three kinds, so the test adds them to the page. They prove
+    // the CSS rules only. They do not prove that MudBlazor still writes these class names. Add a
+    // kind here only when the app has no real button of that kind.
+    private static readonly (string Kind, Look Look)[] PlainButtons =
+    [
+        ("outlined-tertiary", PlainTertiary),
+        ("text-secondary", PlainSecondary),
+        ("text-tertiary", PlainTertiary),
+    ];
+
+    public Task InitializeAsync() => fixture.ResetDataAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    // Stops a rule in design-system.css from losing to MudBlazor's own rule, for example after a
+    // MudBlazor upgrade. The dark palette's primary color is a pale text color, so a lost fill
+    // rule puts off-white text on it, at 1.43:1. AhkFlowThemeTests cannot see that: it reads no CSS.
+    [Fact]
+    public async Task Buttons_StayReadable_InEveryStateAndBothThemes()
+    {
+        await using (IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport))
+        {
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+            IReadOnlyList<(ILocator Button, Look Look)> buttons = await ShowHotstringsButtonsAsync(page);
+            await AssertEveryStateAsync(page, buttons, dark: false);
+            await SwitchThemeAsync(page, dark: true);
+            await AssertEveryStateAsync(page, buttons, dark: true);
+        }
+
+        // A fresh start in dark, because the app then reads the theme from the owner's settings.
+        await using IBrowserContext darkCtx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage darkPage = await FirstPageLoad.OpenAsync(darkCtx, $"{fixture.Spa.BaseUrl}/hotstrings");
+        await ExpectThemeAsync(darkPage, dark: true);
+        foreach ((ILocator button, Look look) in await ShowHotstringsButtonsAsync(darkPage))
+            await AssertStateAsync(button, look.Name, "rest after a start in dark", look.Dark.Rest, look.Dark.Text);
+
+        ILocator add = darkPage.Locator("button.add-hotstring");
+        await add.EvaluateAsync("button => button.disabled = true");
+        await ExpectColorsAsync(add, "a disabled filled button", "rgba(230, 233, 228, 0.12)", "rgba(230, 233, 228, 0.3)");
+
+        await darkPage.Locator("a.mud-nav-link", new() { HasTextString = "Profiles" }).ClickAsync();
+        await darkPage.Locator("button.start-edit").First.ClickAsync();
+        IReadOnlyList<(ILocator Button, Look Look)> preset = [(darkPage.Locator("button.header-preset-open"), PlainPrimary)];
+        await AssertEveryStateAsync(darkPage, preset, dark: true);
+        await SwitchThemeAsync(darkPage, dark: false);
+        await AssertEveryStateAsync(darkPage, preset, dark: false);
+
+        await darkPage.Locator("button.cancel-edit").ClickAsync();
+        await darkPage.Locator("button.toggle-expand").First.ClickAsync();
+        await darkPage.Locator(".profile-preview-pane .mud-expand-panel-header").ClickAsync();
+        await darkPage.Locator("button.profile-preview-refresh").ClickAsync();
+        await darkPage.Locator("pre.profile-preview-script").WaitForAsync();
+        IReadOnlyList<(ILocator Button, Look Look)> copy = [(darkPage.Locator("button.profile-preview-copy"), PlainSecondary)];
+        await AssertEveryStateAsync(darkPage, copy, dark: false);
+        await SwitchThemeAsync(darkPage, dark: true);
+        await AssertEveryStateAsync(darkPage, copy, dark: true);
+    }
+
+    private static async Task<IReadOnlyList<(ILocator Button, Look Look)>> ShowHotstringsButtonsAsync(IPage page)
+    {
+        await page.Locator(".desktop-branch .search-hotstrings input").FillAsync("no hotstring has this text");
+        ILocator clearFilters = page.Locator(".desktop-branch button.clear-filters");
+        await clearFilters.WaitForAsync();
+        await page.EvaluateAsync(AddPlainButtons, PlainButtons.Select(button => button.Kind).ToArray());
+
+        return
+        [
+            (page.Locator("button.add-hotstring"), FilledPrimary),
+            (page.Locator("button.reload-hotstrings"), FilledSecondary),
+            (page.Locator("button.import-hotstrings"), FilledTertiary),
+            (clearFilters, PlainPrimary),
+            .. PlainButtons.Select(button => (page.Locator($"button.plain-{button.Kind}"), button.Look)),
+        ];
+    }
+
+    private static async Task SwitchThemeAsync(IPage page, bool dark)
+    {
+        await page.Locator("header button.dark-mode-toggle").ClickAsync();
+        await ExpectThemeAsync(page, dark);
+    }
+
+    private static Task ExpectThemeAsync(IPage page, bool dark) =>
+        Assertions.Expect(page.Locator("[data-theme]")).ToHaveAttributeAsync("data-theme", dark ? "dark" : "light");
+
+    private static async Task AssertEveryStateAsync(
+        IPage page, IReadOnlyList<(ILocator Button, Look Look)> buttons, bool dark)
+    {
+        foreach ((ILocator button, Look look) in buttons)
+        {
+            Colors colors = dark ? look.Dark : look.Light;
+            string name = $"{(dark ? "dark" : "light")} {look.Name}";
+
+            await MoveAwayAsync(page);
+            await AssertStateAsync(button, name, "rest", colors.Rest, colors.Text);
+
+            await button.HoverAsync();
+            await AssertStateAsync(button, name, "hover", colors.Hover, colors.Text);
+
+            // The button goes down but never up on the button itself, so nothing is clicked.
+            await page.Mouse.DownAsync();
+            await AssertStateAsync(button, name, "pressed", colors.Hover, colors.Text);
+            await MoveAwayAsync(page);
+            await page.Mouse.UpAsync();
+
+            // A Tab press puts the browser in keyboard mode, so FocusAsync matches :focus-visible.
+            await page.Keyboard.PressAsync("Tab");
+            await button.FocusAsync();
+            (await button.EvaluateAsync<bool>("element => element.matches(':focus-visible')"))
+                .Should().BeTrue($"{name} must have keyboard focus");
+            await AssertStateAsync(button, name, "keyboard focus", colors.Hover, colors.Text);
+            await button.BlurAsync();
+        }
+    }
+
+    private static Task MoveAwayAsync(IPage page) => page.Mouse.MoveAsync(0, 0);
+
+    private static async Task AssertStateAsync(
+        ILocator button, string name, string state, string background, string text)
+    {
+        await ExpectColorsAsync(button, $"{name}, {state}", background, text);
+        (await RenderedContrast.OfAsync(button)).Should().BeGreaterThanOrEqualTo(4.5, $"{name}, {state}");
+
+        // A ripple lays the label color over the fill, and a pressed dark button then reads 3.73:1.
+        string ripple = await button.EvaluateAsync<string>(
+            "element => getComputedStyle(element).getPropertyValue('--mud-ripple-opacity').trim()");
+        ripple.Should().Be("0", $"{name}, {state} shows no ripple");
+    }
+
+    private static async Task ExpectColorsAsync(ILocator button, string what, string background, string text)
+    {
+        // MudBlazor changes a button's colors over 250 ms, so wait for that before reading them.
+        string[] colors = await button.EvaluateAsync<string[]>(
+            """
+            async element => {
+                await Promise.allSettled(element.getAnimations().map(animation => animation.finished));
+                const style = getComputedStyle(element);
+                return [style.backgroundColor, style.color];
+            }
+            """);
+
+        AssertColor(colors[0], background, $"{what}: background");
+        AssertColor(colors[1], text, $"{what}: text");
+    }
+
+    // MudBlazor stores alpha in one byte, so 0.10 comes back as 0.098.
+    private static void AssertColor(string actual, string expected, string what)
+    {
+        double[] left = Parse(actual);
+        double[] right = Parse(expected);
+        left[..3].Should().Equal(right[..3], $"{what} is {actual}, and must be {expected}");
+        left[3].Should().BeApproximately(right[3], 0.01, $"{what} is {actual}, and must be {expected}");
+    }
+
+    private static double[] Parse(string color)
+    {
+        double[] parts = [.. NumberPattern().Matches(color).Select(match => double.Parse(match.Value, CultureInfo.InvariantCulture))];
+        return parts.Length == 3 ? [.. parts, 1] : parts;
+    }
+
+    [GeneratedRegex(@"\d+(\.\d+)?")]
+    private static partial Regex NumberPattern();
+
+    // Hover is the background on hover, on keyboard focus and when pressed.
+    private sealed record Colors(string Rest, string Hover, string Text);
+
+    private sealed record Look(string Name, Colors Light, Colors Dark);
+}
