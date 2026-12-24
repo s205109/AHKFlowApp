@@ -40,9 +40,12 @@ The page can change between two calls. On this page it does:
 5. If that happens after the first button was measured, buttons two and three look 48 px lower than
    button one. The buttons themselves never left their line.
 
-The hotkeys grid has the same order and the same chips
-(`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:63`, "<CategoryFilterChips Categories="),
-and its test uses the same helper. So it can fail in the same way.
+The hotkeys page has the same chips above its grid
+(`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:63`, "<CategoryFilterChips Categories=").
+It asks for the categories together with three other lists, and shows the chips only after all four
+are there (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:389`, "await Task.WhenAll(profilesTask, catTask").
+Its grid also loads the rows with its own request. So the chips can appear after the rows there too.
+Its test uses the same helper, so it can fail in the same way.
 
 ## Evidence
 
