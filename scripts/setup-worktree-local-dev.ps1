@@ -57,12 +57,7 @@ function Resolve-RepoRoot {
         return (Resolve-Path -LiteralPath $Candidate).Path
     }
 
-    $root = (& git rev-parse --show-toplevel 2>$null).Trim()
-    if (-not $root) {
-        throw 'Not inside a git repository.'
-    }
-
-    return (Resolve-Path -LiteralPath $root).Path
+    return (Resolve-Path -LiteralPath (Get-GitOutput -Arguments 'rev-parse', '--show-toplevel')).Path
 }
 
 function Resolve-GitCommonDirectory {
@@ -139,8 +134,7 @@ function Get-WorktreePaths {
 
     $paths = New-Object System.Collections.Generic.List[string]
 
-    $output = & git -C $Root worktree list --porcelain 2>$null
-    foreach ($line in $output) {
+    foreach ($line in (Get-GitOutput -Root $Root -Arguments 'worktree', 'list', '--porcelain') -split "`n") {
         if ($line -like 'worktree *') {
             $path = $line.Substring('worktree '.Length)
             if ($path) {
@@ -292,8 +286,7 @@ function Get-AvailableSqlPort {
 function Get-WorktreeComposeProject {
     param([string] $Root)
 
-    $branch = (& git -C $Root rev-parse --abbrev-ref HEAD 2>$null).Trim()
-    if (-not $branch) { throw 'Could not resolve branch name for the compose project.' }
+    $branch = Get-GitOutput -Root $Root -Arguments 'rev-parse', '--abbrev-ref', 'HEAD'
     return Get-WorktreeComposeProjectForBranch -Branch $branch
 }
 
@@ -573,9 +566,7 @@ function Write-BackendWorktreeDevelopmentConfig {
 function Get-WorktreeDatabaseName {
     param([string] $Root, [string] $ConfigRoot)
 
-    $branch = (& git -C $Root rev-parse --abbrev-ref HEAD 2>$null).Trim()
-    if (-not $branch) { throw 'Could not resolve branch name for the worktree database.' }
-
+    $branch = Get-GitOutput -Root $Root -Arguments 'rev-parse', '--abbrev-ref', 'HEAD'
     $base = (Get-WorktreeDatabaseConfig -RepoRoot $ConfigRoot).BaseName
     return Get-WorktreeDatabaseNameForBranch -BaseName $base -Branch $branch
 }

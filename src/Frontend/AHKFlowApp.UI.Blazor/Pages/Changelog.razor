@@ -9,7 +9,7 @@
 
 <PageTitle>Changelog</PageTitle>
 
-<MudStack Spacing="4">
+<MudStack Spacing="6">
     <MudText Typo="Typo.h4" GutterBottom="true">Changelog</MudText>
 
     @if (_loading)
@@ -31,7 +31,7 @@
         @foreach (ChangelogEntryDto entry in _document.Entries)
         {
             <MudPaper Class="pa-4">
-                <MudStack Spacing="3">
+                <MudStack Spacing="4">
                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                         <MudText Typo="Typo.h5">@entry.Version</MudText>
                         @if (entry.IsUnreleased)

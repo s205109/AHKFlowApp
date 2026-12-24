@@ -7,7 +7,7 @@
 
 <MudDialog Class="hotstring-history-dialog">
     <TitleContent>
-        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
+        <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
             <MudIconButton Class="close-history" Icon="@Icons.Material.Filled.ArrowBack" OnClick="Close"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close history" })" />
             <MudText Typo="Typo.h6">History</MudText>
@@ -29,7 +29,7 @@
         }
         else
         {
-            <MudStack Row="true" Spacing="4" Class="pa-2" AlignItems="AlignItems.Start">
+            <MudStack Row="true" Spacing="6" Class="pa-2" AlignItems="AlignItems.Start">
                 <MudStack Spacing="1" Style="min-width: 160px;">
                     @foreach (HistoryEntryDto entry in _entries)
                     {

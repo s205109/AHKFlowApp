@@ -32,12 +32,13 @@ public sealed class CategoryFilterChipsTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public void Renders_nothing_when_no_categories()
+    public void Renders_an_empty_strip_when_no_categories()
     {
+        // The strip keeps its space before the categories arrive, so the grid below stays still.
         IRenderedComponent<CategoryFilterChips> cut = Render<CategoryFilterChips>(ps => ps
             .Add(p => p.Categories, Array.Empty<EntityOption>()));
 
-        cut.Markup.Trim().Should().BeEmpty();
+        cut.Find(".category-filter-strip").ChildElementCount.Should().Be(0);
     }
 
     [Fact]

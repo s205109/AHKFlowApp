@@ -333,9 +333,10 @@ public sealed class VersionHistoryFlowTests(StackFixtureD fixture) : IAsyncLifet
             IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings", "/api/v1/hotstrings", "/api/v1/categories");
 
             ILocator row = page.Locator(".desktop-branch tbody tr", new() { HasTextString = "rb-bad" });
-            // The category filter chips sit above the grid and arrive after the rows. When they arrive
-            // they push the row down, the pointer leaves the chip, and the tooltip closes before the
-            // assertion below sees it. Backlog 215.
+            // The category filter chips sit above the grid and arrive after the rows. They used to
+            // push the row down, so the pointer left the chip and the tooltip closed before the
+            // assertion below saw it. Backlog 215. The row stays still since backlog 244. The wait
+            // stays, so the hover starts on a page that shows its chips.
             await Assertions.Expect(page.Locator(".desktop-branch .mud-chip", new() { HasTextString = DefaultCategories.Names[0] }))
                 .ToBeVisibleAsync();
             await page.Mouse.MoveAsync(0, 0);

@@ -62,8 +62,7 @@
 
     <CategoryFilterChips Categories="_categoryOptions"
                          SelectedIds="_selectedCategoryIds"
-                         SelectedIdsChanged="OnCategoryFilterChangedAsync"
-                         Class="mb-2" />
+                         SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
     <MudDataGrid @ref="_grid" T="HotkeyEditModel" ServerData="LoadServerData"
                  Class="hotkeys-grid"
@@ -261,14 +260,9 @@
             <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Raw">Raw</MudSelectItem>
         </MudSelect>
 
-        @if (_categories.Count > 0)
-        {
-            <div class="chip-strip mb-2">
-                <CategoryFilterChips Categories="_categoryOptions"
-                                     SelectedIds="_selectedCategoryIds"
-                                     SelectedIdsChanged="OnCategoryFilterChangedAsync" />
-            </div>
-        }
+        <CategoryFilterChips Categories="_categoryOptions"
+                             SelectedIds="_selectedCategoryIds"
+                             SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
         @if (_loadError is not null)
         {
