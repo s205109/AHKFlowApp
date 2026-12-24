@@ -21,30 +21,30 @@ buttons are easy to read in light and dark, and later page work starts from one 
 
 ## Acceptance criteria
 
-- [ ] One hand-written `MudTheme` class holds the light palette, the dark palette, the typography,
+- [x] One hand-written `MudTheme` class holds the light palette, the dark palette, the typography,
       the shadows, the layout properties and the z-index values of `DESIGN.md`. Only the app bar
       height stays at 64px until A2. A comment names the design-system commit it matches. `MainLayout.razor` holds no theme values.
-- [ ] Code blocks, inline code, keycaps, the focus ring, tabular figures and slashed zeros have the
+- [x] Code blocks, inline code, keycaps, the focus ring, tabular figures and slashed zeros have the
       look of `DESIGN.md`, in light and dark. The one exception is Home's command block, which stays
       dark in both themes.
-- [ ] All reading text is Roboto, and `wwwroot/index.html` does not load Inter. Code uses Consolas
+- [x] All reading text is Roboto, and `wwwroot/index.html` does not load Inter. Code uses Consolas
       from the user's machine, with monospace fallbacks. The app serves no Consolas file.
-- [ ] The text of every enabled filled, outlined and text button has a contrast of at least 4.5:1 at
+- [x] The text of every enabled filled, outlined and text button has a contrast of at least 4.5:1 at
       rest, on hover, on keyboard focus and while pressed, in light and dark.
-- [ ] Every dialog title is 20px from 600px wide, and 18px below that, also the titles that MudBlazor
+- [x] Every dialog title is 20px from 600px wide, and 18px below that, also the titles that MudBlazor
       writes itself.
-- [ ] Every page has one `<h1>`, its title. After a click in the menu, focus goes to that title. On
+- [x] Every page has one `<h1>`, its title. After a click in the menu, focus goes to that title. On
       the first page load, the first Tab still reaches the skip link.
-- [ ] Every control that showed a focus ring before still shows one, and the ring has a contrast of
+- [x] Every control that showed a focus ring before still shows one, and the ring has a contrast of
       at least 3:1 against what is around it, the app bar included.
-- [ ] The app bar has the design system's colors: white in light, and the dark surface color in dark.
-- [ ] Every Delete button is copper, also the one inside a confirmation. Red is used only for errors
+- [x] The app bar has the design system's colors: white in light, and the dark surface color in dark.
+- [x] Every Delete button is copper, also the one inside a confirmation. Red is used only for errors
       that the system reports. In a delete confirmation, Cancel has the first focus.
-- [ ] `docs/design/DESIGN.md` is an unchanged copy of the design system's file.
+- [x] `docs/design/DESIGN.md` is an unchanged copy of the design system's file.
       `docs/design/README.md` names the commit it came from and says when to refresh it.
-- [ ] `AGENTS.md` has a rule that an item that changes the UI names the design-system item it builds
+- [x] `AGENTS.md` has a rule that an item that changes the UI names the design-system item it builds
       on, or says why it needs none.
-- [ ] `docs/architecture/claude-design-brief.md` says at the top that `docs/design/DESIGN.md`
+- [x] `docs/architecture/claude-design-brief.md` says at the top that `docs/design/DESIGN.md`
       replaces it.
 
 ## Out of scope
