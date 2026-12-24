@@ -6,7 +6,7 @@
 - **Type**: Bug
 - **Interfaces**: none (PowerShell Suite)
 - **Difficulty**: moderate
-- **Stage**: 1-pickup
+- **Stage**: 3-plan
 
 ## Summary
 
