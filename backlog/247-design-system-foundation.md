@@ -22,8 +22,8 @@ buttons are easy to read in light and dark, and later page work starts from one 
 ## Acceptance criteria
 
 - [ ] One hand-written `MudTheme` class holds the light palette, the dark palette, the typography,
-      the shadows, the layout properties and the z-index values of `DESIGN.md`. A comment in it
-      names the design-system commit it matches. `MainLayout.razor` holds no theme values.
+      the shadows, the layout properties and the z-index values of `DESIGN.md`. Only the app bar
+      height stays at 64px until A2. A comment names the design-system commit it matches. `MainLayout.razor` holds no theme values.
 - [ ] Code blocks, inline code, keycaps, the focus ring, tabular figures and slashed zeros have the
       look of `DESIGN.md`, in light and dark.
 - [ ] All reading text is Roboto, and `wwwroot/index.html` does not load Inter. Code uses Consolas
@@ -34,13 +34,16 @@ buttons are easy to read in light and dark, and later page work starts from one 
       `wwwroot/lib/bootstrap/` folder, and no Bootstrap rules in `wwwroot/css/app.css`.
 - [ ] Text that Bootstrap centered is still centered, and the lists, paragraphs and code on the
       startup error screen, Health and Profiles are still easy to read.
-- [ ] Text on a filled button, and the text of an outlined button, has a contrast of at least 4.5:1
-      in light and dark.
+- [ ] The text of every enabled filled, outlined and text button has a contrast of at least 4.5:1 at
+      rest, on hover, on keyboard focus and while pressed, in light and dark.
+- [ ] Every dialog title is 20px, also the titles that MudBlazor writes itself.
+- [ ] Every page has one `<h1>`, its title. After a click in the menu, focus goes to that title. On
+      the first page load, the first Tab still reaches the skip link.
 - [ ] Every control that showed a focus ring before still shows one, and the ring has a contrast of
       at least 3:1 against what is around it, the app bar included.
 - [ ] The app bar has the design system's colors: white in light, and the dark surface color in dark.
 - [ ] Every Delete button is copper, also the one inside a confirmation. Red is used only for errors
-      that the system reports.
+      that the system reports. In a delete confirmation, Cancel has the first focus.
 - [ ] `docs/design/DESIGN.md` is an unchanged copy of the design system's file.
       `docs/design/README.md` names the commit it came from and says when to refresh it.
 - [ ] `AGENTS.md` has a rule that an item that changes the UI names the design-system item it builds
