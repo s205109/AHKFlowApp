@@ -36,6 +36,7 @@
         {
           "name": "Fixed",
           "items": [
+            "A Raw hotkey with a `#` directive line is refused, whichever line break comes before that line. A body sent through the API with a lone carriage return before the line used to be saved, and the directive then changed the whole script.",
             "The Hotkeys page shows the whole shortcut warning while you edit a hotkey in the grid row. The column used to cut the warning off, so only the first few letters showed.",
             "Ticking Default on a profile makes it the default and clears the old default. It used to fail with a message that said a profile with that name already existed.",
             "The changelog page shows commands and names as code, and bold text as bold. It no longer shows the backtick and asterisk characters around them.",

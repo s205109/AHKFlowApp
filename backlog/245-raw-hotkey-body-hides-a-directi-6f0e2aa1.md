@@ -21,14 +21,14 @@ change the settings of the whole Profile script.
 
 ## Acceptance criteria
 
-- [ ] The body `MsgBox 1`, lone CR, `#SingleInstance Force` fails validation on `Body` with
+- [x] The body `MsgBox 1`, lone CR, `#SingleInstance Force` fails validation on `Body` with
       `Action body must not contain a # directive.`
-- [ ] The same body with CRLF or LF in place of the lone CR fails with the same message.
-- [ ] The comment on `HasDirectiveLine` agrees with what `AhkScriptGenerator.Generate` does to a
+- [x] The same body with CRLF or LF in place of the lone CR fails with the same message.
+- [x] The comment on `HasDirectiveLine` agrees with what `AhkScriptGenerator.Generate` does to a
       lone CR.
-- [ ] This item says whether a stored row can hold such a body, and what happens to that row in the
+- [x] This item says whether a stored row can hold such a body, and what happens to that row in the
       generated script, on edit, on Restore and on Revert.
-- [ ] `CHANGELOG.md` names the fix under `Fixed`.
+- [x] `CHANGELOG.md` names the fix under `Fixed`.
 
 ## Out of scope
 
@@ -60,6 +60,8 @@ What happens to such a row after this fix:
 
 - **Generated script**: no change. A live row that applies to a Profile keeps its directive line
   until the owner edits or deletes it. Script generation does not check stored rows.
+  The app does not mark such a row either, because only an item that applies to no profile shows its
+  Broken rules.
 - **Edit**: the save is refused with `Action body must not contain a # directive.`, even when the
   owner changed only another field. The owner removes the line and saves again.
 - **Restore** from the Recycle Bin: the hotkey comes back, but applies to no profile, and the
