@@ -43,3 +43,10 @@ Outside review, round 2. Required 1: on Linux, Stop-MarkedProcess in tests/Slice
 
 **Recovery task:** Task R3: on Linux the marker holds the start time of the kernel, field 22 of /proc/<id>/stat, and the cleanup compares it exactly. The test uses a difference of 500 ms on Linux too. No pidfd: the human accepted that part of the suggested fix as declined.
 
+- Task R3, the cleanup compares the start time of the kernel on Linux: done at 96b27c61. Tests: pass. Deferrals: none.
+  - Before the fix, on Linux with a difference of 500 ms: `The cleanup ended process 942, although its marker has another start time.`, exit code 1.
+  - Two readers got the same kernel value in 24 of 24 tries. The .NET value differed by up to 8 ms.
+  - Ruling: no pidfd. The human accepted this on 2026-12-24. It covers only the moment between the check and the kill. Linux here has 4194304 process numbers, and at the fastest rate measured, 5194 each second, a number comes back after about 13 minutes. Cost if wrong: in that moment the cleanup could end a program that got the same number.
+- Simplify: `Get-StartTime` has one definition, which the fake program shares.
+- Verify: `SliceRunner` on Windows is green. The cleanup case passed in 3 of 3 Linux runs. Two of those runs failed in older cases that item 240 fixes. Together with item 240, 3 of 3 Linux runs passed with 31 cases each.
+- Document: the Fix section of item 238 updated.

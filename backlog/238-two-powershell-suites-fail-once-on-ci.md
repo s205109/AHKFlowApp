@@ -61,8 +61,8 @@ This cleanup is a defect in any case. It can end a program that the Suite did no
   stops when `git worktree list` gives no answer. Before, it read that as "no other worktree", so it could
   hand out ports that are in use.
 - **The possible cause of failure 1:** each marker in `SliceRunner.Tests.ps1` now holds the start time of its
-  process. The cleanup ends a process only when it has that start time. On Linux it allows one second of
-  difference, because two readers there get values that differ by a few milliseconds.
+  process. The cleanup ends a process only when it has that start time. On Linux the marker holds the
+  number of the kernel, because .NET gives each reader a value that differs by a few milliseconds.
   This does not prove that the cleanup caused failure 1. If git prints nothing
   again, the exit code in the error helps to tell: a process that another process ends in this way has
   exit code -1.
