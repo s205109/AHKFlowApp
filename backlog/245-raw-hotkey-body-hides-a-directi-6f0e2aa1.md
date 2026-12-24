@@ -75,3 +75,8 @@ What happens to such a row after this fix:
   test, so whichever branch merges second has a small conflict there.
 - Spec: none — moderate bug fix, the root cause is above.
 - Plan: `docs/superpowers/plans/2026-12-24-raw-hotkey-body-lone-cr-directive-plan-245.md`
+- Deferred from the Claude review of 2026-12-24, finding 1: a `#` directive that follows a `*/` on the
+  same line still passes validation, because the line starts with `*`. Example: `MsgBox 1`, then `/*`,
+  then `*/ #SingleInstance Force`. AutoHotkey reads the text after the `*/` as code. A throwaway test
+  showed the same gap for a Raw hotstring with a `{ }` body. It is older than this item and has nothing
+  to do with line breaks, so it needs an item of its own.
