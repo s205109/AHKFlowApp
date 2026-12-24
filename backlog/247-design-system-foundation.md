@@ -71,4 +71,4 @@ buttons are easy to read in light and dark, and later page work starts from one 
 - **Split decided at Design on 2026-12-24.** The work ships as three stacked items: 248 removes
   Bootstrap, then this item, then 249 changes the icons.
 - Spec: `docs/superpowers/specs/2026-12-24-design-system-foundation-design-247.md`
-- Plan: to be written at Plan
+- Plan: `docs/superpowers/plans/2026-12-24-design-system-foundation-plan-247.md`
