@@ -6,3 +6,5 @@
 - Verify: the closer rows of Raw_HashDirective_ReportsDirectiveMessage_NotInjectedDefinitionMessage and RawKind_DirectiveAfterCommentCloser_Fails fail before the fix and pass after it. Revert and Restore run the same rules, covered by SnapshotRuleCheckTests.
 - Document: CHANGELOG.md and changelog.json updated, comment decision and stored rows described in the item, boxes ticked.
 - Gate green at b685b7d8. Build, format and whitespace clean, 8 .NET test projects including E2E, coverage thresholds met, 77 PowerShell suites.
+- Claude review round 1: 1 required and 3 optional findings, all confirmed. Wording fixed in cb423731, finding 4 deferred to the item's notes. The literal-text box is open and waits for the owner.
+- Gate green at cb423731. Build, format and whitespace clean, 8 .NET test projects including E2E, coverage thresholds met, 77 PowerShell suites.
