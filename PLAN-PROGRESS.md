@@ -1,9 +1,0 @@
-# Plan progress: backlog 244
-
-- Task 1: done at 17bfeb64. Tests: pass, both CategoryChipsLayoutFlowTests cases, and 107 tests in CategoryFilterChipsTests, HotstringsPageTests and HotkeysPageTests. Deferrals: none. Without the fix, both browser cases failed: 300.375 before, 388.375 after, a jump of 88 px.
-- Simplify: nothing to simplify. Reviewed the diff inline, without the /simplify agents. The pages lost their own wrapper, their `@if` and their `.chip-strip` rule.
-- Verify: the new browser test fails without the fix and passes with it. A temporary probe covered 32 cases of width and category count, a visible scrollbar, the Tab key and a click. The numbers are in the item.
-- Document: CHANGELOG.md and its JSON file, the UI project's CLAUDE.md, item boxes ticked.
-- Gate green at d3a7ca2a. Build, format, 77 PowerShell suites, coverage with all browser tests, and `git diff --check` passed. The PowerShell and coverage steps ran side by side to save time, so these Suites went over their time budget, as a warning only: CoverageRunnerSlices, MeasureTestModes, CoverageRunnerProgress, WorktreeMergedCleanupEligibility, WorktreeLocalDevSetup, WorktreeMergedCleanup, CoverageRunnerLifecycle, WorktreeMergedCleanupSweep, WorktreeSweepRemoteBase, TestSqlContainerLifecycle, CoverageRunnerLanes, TestFastDotnetProgress, BacklogStaleOpen, TestFastPowerShellMode, WorkflowPdfGenerator, LaneFileLockPrimitive.
-- Review round 1, Claude reviewer at ca172f9d: 2 optional findings, both editorial, both confirmed and fixed in eb3a6df9. No required finding.
-- Gate green at eb3a6df9. It ran again in full, because a comment in a `.cs` file changed. 76 PowerShell suites passed and 1 was reused. The PowerShell and coverage steps ran side by side again, so 11 Suites went over their time budget, as a warning only.
