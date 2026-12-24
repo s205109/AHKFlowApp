@@ -5,3 +5,4 @@
 - Simplify: nothing to simplify. Reviewed the diff inline: one shared line test replaces three copies of the same check.
 - Verify: the closer rows of Raw_HashDirective_ReportsDirectiveMessage_NotInjectedDefinitionMessage and RawKind_DirectiveAfterCommentCloser_Fails fail before the fix and pass after it. Revert and Restore run the same rules, covered by SnapshotRuleCheckTests.
 - Document: CHANGELOG.md and changelog.json updated, comment decision and stored rows described in the item, boxes ticked.
+- Gate green at b685b7d8. Build, format and whitespace clean, 8 .NET test projects including E2E, coverage thresholds met, 77 PowerShell suites.
