@@ -42,4 +42,4 @@ before and the new theme does not have to work against a second one.
 - MudBlazor sets every margin and padding to 0, so lists lose their indent and paragraphs lose their
   space when Bootstrap goes.
 - Spec: `docs/superpowers/specs/2026-12-24-design-system-foundation-design-247.md`, section "Bootstrap out"
-- Plan: to be written at Plan
+- Plan: `docs/superpowers/plans/2026-12-24-remove-bootstrap-from-the-app-plan-248.md`
