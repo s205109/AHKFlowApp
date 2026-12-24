@@ -43,6 +43,7 @@ run it again to find out.
       the others.
 - [ ] The case `The cleanup ends a process only when it has the start time in its marker` fails when the
       cleanup accepts a difference of 100 ms.
+- [ ] The same case fails when `Get-StartTime` returns one fixed number for every process.
 - [ ] This item records how often a first read is bad after the fix, on Windows and on Linux.
 - [ ] No case is skipped or weakened, and no case runs again by itself after a failure.
 
@@ -56,10 +57,14 @@ run it again to find out.
 
 - Start this after pull requests 523 (backlog 238) and 524 (backlog 240) are merged. Both change the same
   lines. This branch started before those merges, so merge `main` into it first.
-- Found in round 3 of the Outside review of pull request 523. These are its optional findings 1, 2 and 5.
+- Found in round 3 of the review of pull request 523, which had two Outside reviews. The item takes optional
+  findings 1, 2 and 5 of one review, and optional finding 1 of the other.
 - Suggested fix: in `Write-Marker`, write to `"$path.new"`, then call `[System.IO.File]::Move("$path.new", $path)`.
   The cleanup reads only `*.txt` files, so it does not see the `.new` file.
 - Suggested change to the case: `$difference = 1`, the smallest step of the marker on both systems. On
   2026-12-24 the case failed with it when the cleanup accepted 100 ms, and passed with the real cleanup.
+- Suggested check for a fixed number: assert that the last fields of the two markers in the case differ. The
+  case changes the marker text itself, so today it also passes when `Get-StartTime` reads a field that is
+  always 0.
 - Spec: none — the item is `moderate`
 - Plan: to be written at Plan
