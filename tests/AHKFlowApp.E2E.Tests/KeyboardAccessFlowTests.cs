@@ -47,6 +47,34 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await AssertRingsAsync(page, row, ringColour: "rgb(86, 166, 214)", barColour: "rgb(230, 233, 228)");
     }
 
+    // Backlog 247. A toast has a filled background, and the blue ring reads as low as 1.08:1 on it.
+    // So the ring takes the toast's own text color. The test above has no toast on its page.
+    [Fact]
+    public async Task FocusRing_OnAToast_HasTheToastsTextColor()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/settings");
+        ILocator toast = page.Locator(".mud-snackbar", new() { HasTextString = "Settings saved." });
+        ILocator close = toast.Locator("button");
+
+        foreach (string theme in new[] { "light", "dark" })
+        {
+            await Assertions.Expect(page.Locator("[data-theme]")).ToHaveAttributeAsync("data-theme", theme);
+            await page.Locator("button.save-settings").ClickAsync();
+            await close.WaitForAsync();
+
+            // A Tab press puts the browser in keyboard mode, so FocusAsync matches :focus-visible.
+            await page.Keyboard.PressAsync("Tab");
+            string textColor = await toast.EvaluateAsync<string>("element => getComputedStyle(element).color");
+            await AssertRingAsync(close, null, textColor, offset: "2px");
+            (await RenderedContrast.OfAsync(toast)).Should().BeGreaterThanOrEqualTo(3, $"the ring on a {theme} toast");
+
+            await close.ClickAsync();
+            await Assertions.Expect(toast).ToHaveCountAsync(0);
+            await page.Locator("header button.dark-mode-toggle").ClickAsync();
+        }
+    }
+
     // Backlog 168. Without a skip link, page content starts at the fourteenth Tab press. The app
     // bar names are checked after the Tab checks, because their clicks move focus.
     [Fact]

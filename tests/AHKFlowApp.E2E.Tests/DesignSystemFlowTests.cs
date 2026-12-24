@@ -36,6 +36,13 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
     };
 
+    // A touch screen in place of a mouse, as wide as the desktop, so the same buttons are on the page.
+    private static readonly BrowserNewContextOptions TouchScreen = new(DesktopViewport)
+    {
+        HasTouch = true,
+        IsMobile = true,
+    };
+
     private static readonly Look FilledPrimary = new("filled primary",
         Light: new("rgb(76, 121, 57)", "rgb(60, 95, 46)", "rgb(255, 255, 255)"),
         Dark: new("rgb(70, 112, 52)", "rgb(62, 99, 46)", "rgb(230, 233, 228)"));
@@ -117,6 +124,36 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         await AssertEveryStateAsync(darkPage, copy, dark: false);
         await SwitchThemeAsync(darkPage, dark: true);
         await AssertEveryStateAsync(darkPage, copy, dark: true);
+    }
+
+    // Stops a dark filled button from turning pale after a tap. A touch screen keeps :hover on the
+    // button, but MudBlazor writes its hover colors only for a mouse. The test above uses a mouse, so
+    // it cannot see this.
+    [Fact]
+    public async Task FilledButtons_KeepTheirColors_AfterATap()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(TouchScreen);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+        IReadOnlyList<(ILocator Button, Look Look)> buttons = await ShowHotstringsButtonsAsync(page);
+
+        // A tap, not a click: a click leaves a mouse pointer on the page, and that takes the hover back.
+        await page.Locator("header button.dark-mode-toggle").TapAsync();
+        await ExpectThemeAsync(page, dark: true);
+        (await page.EvaluateAsync<bool>("() => matchMedia('(hover: hover) and (pointer: fine)').matches"))
+            .Should().BeFalse("the page must see a touch screen");
+
+        // A tap still changes the button's state, but it opens no dialog on top of the button.
+        await page.EvaluateAsync("() => window.addEventListener('click', event => event.stopImmediatePropagation(), true)");
+
+        foreach ((ILocator button, Look look) in buttons.Where(item => item.Look.Name.StartsWith("filled", StringComparison.Ordinal)))
+        {
+            await button.TapAsync();
+            await button.EvaluateAsync(
+                "async element => { while (element.matches(':active')) await new Promise(requestAnimationFrame); }");
+            (await button.EvaluateAsync<bool>("element => element.matches(':hover')"))
+                .Should().BeTrue($"a tap leaves the pointer on the {look.Name} button");
+            await AssertStateAsync(button, $"dark {look.Name}", "after a tap", look.Dark.Rest, look.Dark.Text);
+        }
     }
 
     // Stops Enter from deleting a record right after the confirmation opens. MudBlazor's own message

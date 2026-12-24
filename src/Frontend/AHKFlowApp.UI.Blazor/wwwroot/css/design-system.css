@@ -80,6 +80,11 @@
     border-radius: 8px;
 }
 
+/* Menus and select lists. A tooltip is a popover too, and it keeps its small corners. */
+.mud-popover:not(.mud-tooltip) {
+    border-radius: 8px;
+}
+
 /* MudBlazor writes a dialog's title in h6, which this app uses for something smaller. */
 .mud-dialog-title > .mud-typography-h6 {
     font-size: var(--mud-typography-h4-size);
@@ -240,24 +245,26 @@ kbd {
 }
 
 /* In dark, the palette's primary, secondary and tertiary are pale colors for text. Off-white text on
-   them reads as low as 1.43:1, so a filled element gets a darker fill. Hover, keyboard focus and
-   pressed are left out, because MudBlazor then uses the palette's darker value. */
-[data-theme="dark"] .mud-button-filled-primary:not(:disabled, :hover, :focus-visible, :active),
-[data-theme="dark"] .mud-fab-primary:not(:disabled, :hover, :focus-visible, :active),
-[data-theme="dark"] .mud-chip-filled.mud-chip-color-primary:not(.mud-clickable:hover, .mud-clickable:focus-visible, .mud-clickable:active) {
-    background-color: #467034;
+   them reads as low as 1.43:1, so a filled element gets a darker fill. The fill goes through
+   MudBlazor's own variable, so MudBlazor still picks the color for hover, keyboard focus, pressed and
+   disabled. A background-color rule here would have to leave out :hover, and a touch screen keeps
+   :hover after a tap. */
+[data-theme="dark"] .mud-button-filled-primary,
+[data-theme="dark"] .mud-fab-primary,
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-primary {
+    --mud-palette-primary: #467034;
 }
 
-[data-theme="dark"] .mud-button-filled-secondary:not(:disabled, :hover, :focus-visible, :active),
-[data-theme="dark"] .mud-fab-secondary:not(:disabled, :hover, :focus-visible, :active),
-[data-theme="dark"] .mud-chip-filled.mud-chip-color-secondary:not(.mud-clickable:hover, .mud-clickable:focus-visible, .mud-clickable:active) {
-    background-color: #235674;
+[data-theme="dark"] .mud-button-filled-secondary,
+[data-theme="dark"] .mud-fab-secondary,
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-secondary {
+    --mud-palette-secondary: #235674;
 }
 
-[data-theme="dark"] .mud-button-filled-tertiary:not(:disabled, :hover, :focus-visible, :active),
-[data-theme="dark"] .mud-fab-tertiary:not(:disabled, :hover, :focus-visible, :active),
-[data-theme="dark"] .mud-chip-filled.mud-chip-color-tertiary:not(.mud-clickable:hover, .mud-clickable:focus-visible, .mud-clickable:active) {
-    background-color: #834040;
+[data-theme="dark"] .mud-button-filled-tertiary,
+[data-theme="dark"] .mud-fab-tertiary,
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-tertiary {
+    --mud-palette-tertiary: #834040;
 }
 
 /* White on these three palette colors reads less than 4.5:1 in light. Error has its own fill in dark
@@ -311,7 +318,8 @@ kbd {
 /* Focus ring policy (backlog 168). The one place that decides how a focused control looks.
    - Covered: nav links, and every MudBlazor button, including the buttons that hold a checkbox
      or a switch.
-   - Colour: --ahk-focus-ring. In the app bar: the bar's own text colour.
+   - Colour: --ahk-focus-ring. In the app bar and in a toast: their own text colour, because the
+     blue reads as low as 1.08:1 on a toast.
    - Offset: 2px outside a button. 2px inside a nav link, because the drawer cuts off anything
      outside it.
    - Not covered: text fields and selects keep MudBlazor's 2px underline or border. The skip
@@ -330,7 +338,8 @@ a.mud-nav-link:focus-visible {
     outline-offset: -2px;
 }
 
-.mud-appbar .mud-button-root:focus-visible {
+.mud-appbar .mud-button-root:focus-visible,
+.mud-snackbar .mud-button-root:focus-visible {
     outline-color: currentColor;
 }
 
