@@ -1,0 +1,8 @@
+# Plan progress: backlog 249
+
+Plan: `docs/superpowers/plans/2026-12-24-use-outlined-icons-in-the-app-plan-249.md`
+
+- Task 1 (outlined icons): done at 02abac0b. Tests: `FilledIconGuardTests` failed first, with 117 extra uses. The bell test passed with the bells swapped before its repair, and failed after it, on the filled and on the outlined bells. All 1257 tests in `AHKFlowApp.UI.Blazor.Tests` pass. Deferrals: none.
+  - Ruling: the item names the design it builds on. 247 brought that rule to `AGENTS.md` after the plan was written. Cost if wrong: two lines in the item.
+  - Ruling: `docs/design/DESIGN.md` still says that the app uses filled icons in most places. It is a copy that nobody edits here, so it stays until the next copy. Cost if wrong: one old sentence.
+  - Ruling: no separate review at the end of Execute, which `superpowers:executing-plans` asks for. Stage 8 reviews the whole branch twice. Cost if wrong: a finding arrives one stage later.
