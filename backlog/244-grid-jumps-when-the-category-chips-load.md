@@ -78,18 +78,27 @@ Rejected:
 - **Keep the last category list in the browser.** It needs storage for each owner, and the grid
   would still jump when the list changed on another device.
 
+## Result
+
+With the fix, on 2026-12-24, the same measurement gave no jump in any of 32 cases: both pages, at
+375, 960, 1280 and 1920 px, with 0, 1, 8 and 20 categories. The strip was 48 px high in all of them.
+At 375 px, a search during the load made the rows appear before the categories did.
+
+With 20 categories, at 960 px and with visible scrollbars, the Tab key and a click both reached the
+last chip on both pages. The scrollbar took 10 px, and the chips ended 2 px above it.
+
 ## Acceptance criteria
 
 Write each criterion as state a reader can observe in the repository, not as a change to it.
 "The handler returns `Result.NotFound()` for a missing id" can be checked. "The old check is
 removed" and "tests cover the new API" cannot.
 
-- [ ] On both pages, the row has the same Y position before and after the categories arrive, at a
+- [x] On both pages, the row has the same Y position before and after the categories arrive, at a
       window width where the default categories do not fit on one line.
-- [ ] A browser test in `tests/AHKFlowApp.E2E.Tests` holds back the categories and checks that
+- [x] A browser test in `tests/AHKFlowApp.E2E.Tests` holds back the categories and checks that
       position on both pages. It fails without the fix.
-- [ ] The strip has the same height while the categories load, with no categories, and with 20.
-- [ ] Every chip in the strip can be reached with the mouse and with the keyboard, and the scrollbar
+- [x] The strip has the same height while the categories load, with no categories, and with 20.
+- [x] Every chip in the strip can be reached with the mouse and with the keyboard, and the scrollbar
       does not cover a chip.
 
 ## Out of scope
