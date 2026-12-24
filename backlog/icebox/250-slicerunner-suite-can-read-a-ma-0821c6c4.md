@@ -6,7 +6,11 @@
 - **Type**: Bug
 - **Interfaces**: none (PowerShell Suite)
 - **Difficulty**: moderate
-- **Stage**: 1-pickup
+- **Stage**: 0-intake
+
+> **Iceboxed.** The failure is real but rare: one red CI job in 385 CI runs. Running that job again costs
+> less than this change with its own Gate, pull request and review. It becomes worth doing when somebody
+> changes `tests/SliceRunner.Tests.ps1` for another reason, or when this failure turns a second CI job red.
 
 ## Summary
 
@@ -29,12 +33,23 @@ Measured on 2026-12-24. A new process wrote each marker, and a reader looked for
 
 `Wait-ForPath` looks every 100 ms, and five waits in the Suite read a marker directly after it. So about
 1 in 70 runs on Windows and 1 in 100 on Linux can fail in this way. That is an estimate from the table.
-Nobody has looked for this failure in the old CI logs.
+The CI history shows fewer failures, see **Seen in CI**.
 
 ## User story
 
 As a developer, I want a red `SliceRunner` Suite to mean that something is wrong, so that I do not have to
 run it again to find out.
+
+## Seen in CI
+
+Once. On 2026-12-18 the first attempt of
+[run 50401465265](https://github.com/s205109/AHKFlowApp/actions/runs/50401465265) failed in the case
+`On Windows every process of a Slice is in its job` with this message, where `...` stands for the folder:
+
+`Exception calling "ReadAllText" with "1" argument(s): "The process cannot access the file '...\grandchild-A.txt' because it is being used by another process."`
+
+A search on 2026-12-24 covered all 385 CI runs since 2026-11-16, the day the Suite was added. It read the
+logs of the 55 runs that failed or ran again. Local Gate runs keep no such history, so they are not counted.
 
 ## Acceptance criteria
 
@@ -55,8 +70,8 @@ run it again to find out.
 
 ## Notes / dependencies
 
-- Start this after pull requests 523 (backlog 238) and 524 (backlog 240) are merged. Both change the same
-  lines. This branch started before those merges, so merge `main` into it first.
+- Pull requests 523 (backlog 238) and 524 (backlog 240) changed the same lines. Both were merged on
+  2026-12-24. The measurements in this item are older than those merges.
 - Found in round 3 of the review of pull request 523, which had two Outside reviews. The item takes optional
   findings 1, 2 and 5 of one review, and optional finding 1 of the other.
 - Suggested fix: in `Write-Marker`, write to `"$path.new"`, then call `[System.IO.File]::Move("$path.new", $path)`.
