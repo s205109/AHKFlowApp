@@ -9,7 +9,7 @@
 
 <MudDialog Class="hotkey-edit-dialog">
     <TitleContent>
-        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
+        <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
             <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Filled.ArrowBack" OnClick="Cancel"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close without saving" })" />
             <MudText Typo="Typo.h6">@(Item.Id is null ? "New hotkey" : "Edit hotkey")</MudText>
@@ -19,7 +19,7 @@
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">
-        <MudStack Spacing="3" Class="pa-2">
+        <MudStack Spacing="4" Class="pa-2">
             @if (_brokenRules.Any)
             {
                 <BrokenRulesNotice NotShown="@_brokenRules.NotShown(IsOnScreen, Item.FieldValue)" />
