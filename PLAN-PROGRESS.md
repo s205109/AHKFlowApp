@@ -50,3 +50,4 @@ Outside review, round 2. Required 1: on Linux, Stop-MarkedProcess in tests/Slice
 - Simplify: `Get-StartTime` has one definition, which the fake program shares.
 - Verify: `SliceRunner` on Windows is green. The cleanup case passed in 3 of 3 Linux runs. Two of those runs failed in older cases that item 240 fixes. Together with item 240, 3 of 3 Linux runs passed with 31 cases each.
 - Document: the Fix section of item 238 updated.
+- Gate green at 11e10497.
