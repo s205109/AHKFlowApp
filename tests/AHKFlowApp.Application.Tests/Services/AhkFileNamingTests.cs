@@ -11,6 +11,7 @@ public sealed class AhkFileNamingTests
     [InlineData("work_2025", "work_2025")]
     [InlineData("dot.name", "dot.name")]
     [InlineData("dash-name", "dash-name")]
+    [InlineData("AZaz09", "AZaz09")]
     public void ToSafeStem_AsciiSafe_ReturnedUnchanged(string input, string expected) =>
         AhkFileNaming.ToSafeStem(input).Should().Be(expected);
 
