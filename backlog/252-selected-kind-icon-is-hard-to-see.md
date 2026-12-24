@@ -21,10 +21,10 @@ clearly as the other ones.
 
 ## Acceptance criteria
 
-- [ ] In light and in dark, the icon of the selected kind has a contrast of at least 3:1 against the
+- [x] In light and in dark, the icon of the selected kind has a contrast of at least 3:1 against the
       fill behind it. This holds for Date & time, Macro and Raw.
-- [ ] The icon of the selected kind has the same color as the text beside it.
-- [ ] In light and in dark, the icon of a kind that is not selected has a contrast of at least 3:1
+- [x] The icon of the selected kind has the same color as the text beside it.
+- [x] In light and in dark, the icon of a kind that is not selected has a contrast of at least 3:1
       against the background. It has the same color as the text beside it.
 
 ## Out of scope
