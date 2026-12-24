@@ -1,0 +1,12 @@
+- Task 1, Bootstrap out with the same look: done at a16bd1e1. Tests: E2E 103 of 103 pass. Deferrals: none.
+  - Comparison: 81 screens and states, old against new, by computed style, position and size. No difference is left. One menu link differed once in its hover color. Three repeats of old and new gave the same color, so that was timing.
+  - The comparison was checked first: two runs of the old app gave 0 differences, and a margin of 3px gave exactly that difference.
+  - Ruling: the plan said that `text-center` is the only Bootstrap class in use. MudBlazor writes `gap-3` and `gap-4` too, and Bootstrap made them 16px and 24px, not 12px and 16px. `MudStack` now has `Spacing` 4 and 6 in 23 places, so the distances stay. Cost if wrong: some distances are 4 to 8px larger than the first author meant, as they are today.
+  - Ruling: `app.css` also gets the font list for `code` and `pre`, which came from Bootstrap. Cost if wrong: none, it is the list that shows today.
+  - Ruling: the empty lists come from an empty answer to the browser, not from an empty database, so both sides have the same data. Cost if wrong: none for the look.
+  - Ruling: the dialogs and edit forms were not in the plan. Their "before" files come from the new build with the old CSS put back. On 10 files that method gave the same result as the real old app.
+  - A border that is 0px wide has another color now. Nobody can see it, so the comparison leaves it out.
+  - Not changed: the error on the Health page is 5px too wide at 375px. It was so before.
+- Simplify: nothing to simplify.
+- Verify: the comparison above, and by hand the loading circle, Reload on the error bar and the skip link. All work.
+- Document: the notes of item 248 corrected. No guide names Bootstrap, and nobody sees a change, so no changelog line.
