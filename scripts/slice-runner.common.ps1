@@ -419,6 +419,15 @@ function Start-AhkFlowOwnedProcess {
     return $process
 }
 
+# Whether a state that 'ps' prints belongs to a process that has ended. 'Z' is "defunct ("zombie")
+# process, terminated but not reaped by its parent. Also shown for a still-running multi-threaded
+# process whose main thread has exited" (man7, ps(1)). The letter 'l' tells the two apart: it means
+# that the process still has more than one thread, so it still runs (backlog 240).
+function Test-AhkFlowEndedState {
+    param([string] $State)
+    return ($State.StartsWith('Z') -and -not $State.Contains('l'))
+}
+
 function Get-AhkFlowGroupRow {
     param([Parameter(Mandatory = $true)][object] $Owner)
     $rows = New-Object System.Collections.Generic.List[object]
@@ -427,9 +436,7 @@ function Get-AhkFlowGroupRow {
         $fields = @(([string]$line).Trim() -split '\s+')
         if ($fields.Count -lt 3) { continue }
         if ($fields[1] -ne [string]$Owner.GroupId) { continue }
-        # A 'Z' process is "defunct ("zombie") process, terminated but not reaped by its parent"
-        # (man7, ps(1)). It has already exited.
-        if ($fields[2].StartsWith('Z')) { continue }
+        if (Test-AhkFlowEndedState $fields[2]) { continue }
         $rows.Add([int]$fields[0])
     }
     return $rows.ToArray()
