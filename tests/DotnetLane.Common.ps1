@@ -86,7 +86,9 @@ foreach ($iteration in 1..$(if ($p.Repeat) { 2 } else { 1 })) {
             $handles.Child = Start-LaneChildProcess @('-NoProfile', '-EncodedCommand', (ConvertTo-LaneEncodedCommand $code))
             $total = $Calls * $(if ($Repeat) { 2 } else { 1 })
             for ($call = 1; $call -le $total; $call++) {
-                $marker = (Wait-LanePath (Join-Path $Root "stub/ready-$call") 15 $handles.Child).Trim()
+                # The limit only ends a route that hangs. The first C# compile on a fresh CI machine took
+                # up to 8.5 seconds, and it comes before this signal. A route that ends fails at once.
+                $marker = (Wait-LanePath (Join-Path $Root "stub/ready-$call") 60 $handles.Child).Trim()
                 Assert-True ((Get-RunLaneCount $pool) -eq 2) "Expected exactly two of four Lanes during $ScriptName call $call."
                 $expected = if ($Nested) { 'existing-holder' } else { [string]$handles.Child.Process.Id }
                 Assert-True ($marker -ceq $expected) "Expected holder '$expected', got '$marker'."
