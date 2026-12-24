@@ -21,16 +21,16 @@ comment, so that one Raw item cannot change the settings of the whole Profile sc
 
 ## Acceptance criteria
 
-- [ ] The Raw hotkey body `MsgBox 1`, `/*`, `*/ #SingleInstance Force` fails validation on `Body` with
+- [x] The Raw hotkey body `MsgBox 1`, `/*`, `*/ #SingleInstance Force` fails validation on `Body` with
       `Action body must not contain a # directive.`
-- [ ] The Raw hotstring `::t::`, `{`, `/*`, `*/ #SingleInstance Force`, `}` fails validation with
+- [x] The Raw hotstring `::t::`, `{`, `/*`, `*/ #SingleInstance Force`, `}` fails validation with
       `Raw definition must not contain directive lines starting with '#'.`
-- [ ] The hotkey check and the hotstring check use one shared test for a directive line.
-- [ ] A line that starts with `*/ #` inside the literal `( )` text of a Raw hotstring still passes.
-- [ ] This item says what happens to a `#` line that lies fully inside a block comment, and why.
-- [ ] This item says what happens to a stored row that holds such a body in the generated script, on
+- [x] The hotkey check and the hotstring check use one shared test for a directive line.
+- [x] A line that starts with `*/ #` inside the literal `( )` text of a Raw hotstring still passes.
+- [x] This item says what happens to a `#` line that lies fully inside a block comment, and why.
+- [x] This item says what happens to a stored row that holds such a body in the generated script, on
       edit, on Restore and on Revert.
-- [ ] `CHANGELOG.md` names the fix under `Fixed`.
+- [x] `CHANGELOG.md` names the fix under `Fixed`.
 
 ## Out of scope
 
@@ -99,6 +99,8 @@ What happens to such a row after this fix, for a hotkey and for a hotstring:
 - Not fixed here: AutoHotkey also reads the text after a `{` or a `}` at the start of a line as a new
   line, see
   [lines 2455 to 2463](https://github.com/AutoHotkey/AutoHotkey/blob/43e233e771633908dd2f211678980ccc25489ab8/source/script.cpp#L2455-L2463).
-  So `} #SingleInstance Force` looks like the same kind of gap. It has nothing to do with comments.
+  So `} #SingleInstance Force` is a gap of the same kind. A throwaway test on 2026-12-24 showed that a
+  Raw hotkey and a Raw hotstring with such a line both pass validation, after a `{` and after a `}`.
+  It has nothing to do with comments, so it needs an item of its own.
 - Spec: none — moderate bug fix, the root cause is above.
 - Plan: `docs/superpowers/plans/2026-12-24-raw-directive-after-comment-closer-plan-246.md`
