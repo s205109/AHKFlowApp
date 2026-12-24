@@ -1,0 +1,11 @@
+/* 48px is one line of chips, 40px with their margin, plus 8px of space below it. Chips that do not
+   fit scroll sideways, so the strip never grows. The scrollbar takes its height from inside the
+   strip: a thin one is 10px high in Chromium on Windows, which leaves the chips free. The default
+   one is 15px high and covers their lower edge. */
+.category-filter-strip {
+    height: 48px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    white-space: nowrap;
+}
