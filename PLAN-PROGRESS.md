@@ -6,3 +6,6 @@
   - Ruling: the shadow rule of Task 1 now leaves out the kind switch (`.mud-toggle-item`). A selected item is a filled button, so it got a raised shadow. Cost if wrong: none, it is MudBlazor's own look.
   - Measured in the browser: filled and text alerts, all chips and small status text read at least 4.72:1 in both themes. The dark "Text" kind chip was not measured. The spec leaves it for a later item.
 - Task 3, one delete confirmation: done at a021832e. Tests: Fast pass, E2E 105 of 105 pass. The new browser test failed first, because the dialog had no Cancel button of its own class. Deferrals: none. Rulings: none.
+- Task 4, titles, headings and focus after navigation: done at 7b1a2459. Tests: Fast pass, E2E 105 of 105 pass. Both new checks failed first. Deferrals: none.
+  - Ruling: fields stay 16px on wide screens. MudBlazor gives a field the Subtitle1 size, so the design's 18px subtitle made every field bigger. The design's 14px field also has a height of 40px, so that comes with the page items. Cost if wrong: field text is 2px bigger than in the kit until then.
+  - Measured in the browser at 360px, 599px and 600px: every page has one h1, 26px below 600px and 31px from 600px. Home fits at 360px. The field rule came after the test run. Task 5's run covers it.
