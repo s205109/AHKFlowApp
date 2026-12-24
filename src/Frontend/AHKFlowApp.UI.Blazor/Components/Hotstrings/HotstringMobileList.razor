@@ -6,7 +6,7 @@
 <MudStack Spacing="0">
     <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Class="pa-2">
         <MudIconButton Class="toggle-select-mode"
-                       Icon="@(_selectMode ? Icons.Material.Filled.Close : Icons.Material.Filled.CheckBox)"
+                       Icon="@(_selectMode ? Icons.Material.Outlined.Close : Icons.Material.Outlined.CheckBox)"
                        OnClick="ToggleSelectMode"
                        UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _selectMode ? "Exit select mode" : "Select hotstrings" })" />
         <MudText Typo="Typo.subtitle2">@(_selectMode ? $"{_selectedIds.Count} selected" : "")</MudText>
@@ -129,10 +129,10 @@
                                     }
                                     <MudStack Row="true" Spacing="2" Class="mt-2">
                                         <MudButton Class="start-edit" Variant="Variant.Filled" Color="Color.Primary"
-                                                   StartIcon="@Icons.Material.Filled.Edit"
+                                                   StartIcon="@Icons.Material.Outlined.Edit"
                                                    OnClick="@(async () => await OnEdit.InvokeAsync(item))">Edit</MudButton>
                                         <MudButton Class="delete" Variant="Variant.Filled" Color="Color.Tertiary"
-                                                   StartIcon="@Icons.Material.Filled.Delete"
+                                                   StartIcon="@Icons.Material.Outlined.Delete"
                                                    OnClick="@(async () => await OnDelete.InvokeAsync(item))">Delete</MudButton>
                                     </MudStack>
                                 </MudStack>
@@ -149,7 +149,7 @@
         <div class="select-action-bar">
             <MudButton Variant="Variant.Text" OnClick="ToggleSelectMode">Cancel</MudButton>
             <MudButton Class="bulk-delete-hotstrings" Variant="Variant.Filled" Color="Color.Tertiary"
-                       StartIcon="@Icons.Material.Filled.DeleteSweep"
+                       StartIcon="@Icons.Material.Outlined.DeleteSweep"
                        OnClick="RaiseBulkDelete">Delete @_selectedIds.Count</MudButton>
         </div>
     }

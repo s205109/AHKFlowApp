@@ -14,7 +14,7 @@
 <MudPaper Class="pa-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
         <MudButton Class="reload-recycle-bin" Variant="Variant.Filled" Color="Color.Secondary"
-                   StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync"
+                   StartIcon="@Icons.Material.Outlined.Refresh" OnClick="LoadAsync"
                    Disabled="@(!_isAuthenticated || _loading)">
             Reload
         </MudButton>
@@ -66,11 +66,11 @@
                 </MudTd>
                 <MudTd>@context.DeletedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</MudTd>
                 <MudTd>
-                    <MudIconButton Class="restore-item" Icon="@Icons.Material.Filled.RestoreFromTrash"
+                    <MudIconButton Class="restore-item" Icon="@Icons.Material.Outlined.RestoreFromTrash"
                                    Color="Color.Success" Disabled="@IsBusy(context)"
                                    OnClick="() => RestoreAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Restore {context.Name}" })" />
-                    <MudIconButton Class="purge-item" Icon="@Icons.Material.Filled.DeleteForever"
+                    <MudIconButton Class="purge-item" Icon="@Icons.Material.Outlined.DeleteForever"
                                    Color="Color.Tertiary" Disabled="@IsBusy(context)"
                                    OnClick="() => PurgeAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {context.Name} forever" })" />

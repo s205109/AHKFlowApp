@@ -16,24 +16,24 @@
     <MudPaper Class="pa-4">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
             <MudButton Class="add-hotstring" Variant="Variant.Filled" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.Add" OnClick="StartAddAsync"
+                       StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
                        Disabled="@(!_isAuthenticated || _pendingCreate is not null || _editingItem is not null)">
                 Add
             </MudButton>
             <MudButton Class="reload-hotstrings" Variant="Variant.Filled" Color="Color.Secondary"
-                       StartIcon="@Icons.Material.Filled.Refresh" OnClick="ReloadAsync"
+                       StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
                        Disabled="@(!_isAuthenticated || _loading)">
                 Reload
             </MudButton>
             <MudButton Class="import-hotstrings" Variant="Variant.Filled" Color="Color.Tertiary"
-                       StartIcon="@Icons.Material.Filled.UploadFile" OnClick="OpenImportDialogAsync"
+                       StartIcon="@Icons.Material.Outlined.UploadFile" OnClick="OpenImportDialogAsync"
                        Disabled="@(!_isAuthenticated || _dialogOpen)">
                 Import
             </MudButton>
             @if (_selected.Count > 0)
             {
                 <MudButton Class="bulk-delete-hotstrings" Variant="Variant.Filled" Color="Color.Tertiary"
-                           StartIcon="@Icons.Material.Filled.DeleteSweep" OnClick="BulkDeleteAsync">
+                           StartIcon="@Icons.Material.Outlined.DeleteSweep" OnClick="BulkDeleteAsync">
                     Delete @_selected.Count selected
                 </MudButton>
             }
@@ -51,7 +51,7 @@
                           DebounceInterval="300"
                           Placeholder="Search For Hotstrings"
                           Adornment="Adornment.Start"
-                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          AdornmentIcon="@Icons.Material.Outlined.Search"
                           Class="search-hotstrings"
                           Style="max-width: 360px;"
                           Clearable="true" Immediate="true" />
@@ -159,7 +159,7 @@
                             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0">
                                 <MudText>Kind</MudText>
                                 <MudTooltip Text="* = expands immediately · ? = triggers inside words · C = case sensitive · O = omits ending character · window icon = only in a specific app · clipboard icon = pasted via clipboard">
-                                    <MudIconButton Icon="@Icons.Material.Filled.HelpOutline" Size="Size.Small"
+                                    <MudIconButton Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small"
                                                    Class="kind-legend-help"
                                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Glyph legend: * expands immediately, ? triggers inside words, C case sensitive, O omits ending character, window icon only in a specific app, clipboard icon pasted via clipboard" })" />
                                 </MudTooltip>
@@ -172,7 +172,7 @@
                                     <span class="option-glyphs ahk-code">@OptionGlyphs(context.Item)</span>
                                     @if (context.Item.ContextMatchType is not null)
                                     {
-                                        <MudIcon Icon="@Icons.Material.Filled.DesktopWindows" Size="Size.Small" Class="context-icon" />
+                                        <MudIcon Icon="@Icons.Material.Outlined.DesktopWindows" Size="Size.Small" Class="context-icon" />
                                     }
                                 </span>
                             </MudTooltip>
@@ -222,7 +222,7 @@
 <div class="mobile-branch">
     <MudPaper Class="pa-2 mobile-shell">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
-            <MudIconButton Class="reload-hotstrings-mobile" Icon="@Icons.Material.Filled.Refresh"
+            <MudIconButton Class="reload-hotstrings-mobile" Icon="@Icons.Material.Outlined.Refresh"
                            OnClick="ReloadAsync" Disabled="@(!_isAuthenticated || _loading)"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Reload hotstrings" })" />
             <MudSpacer />
@@ -232,7 +232,7 @@
                           DebounceInterval="300"
                           Placeholder="Search hotstrings"
                           Adornment="Adornment.Start"
-                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          AdornmentIcon="@Icons.Material.Outlined.Search"
                           Class="search-hotstrings mb-2"
                           FullWidth="true" Clearable="true" Immediate="true" />
 
@@ -277,12 +277,12 @@
             }
 
             <MudFab Class="import-hotstring-fab" Color="Color.Tertiary"
-                    StartIcon="@Icons.Material.Filled.UploadFile"
+                    StartIcon="@Icons.Material.Outlined.UploadFile"
                     OnClick="OpenImportDialogAsync"
                     Disabled="@(!_isAuthenticated || _dialogOpen)" />
 
             <MudFab Class="add-hotstring-fab" Color="Color.Primary"
-                    StartIcon="@Icons.Material.Filled.Add"
+                    StartIcon="@Icons.Material.Outlined.Add"
                     OnClick="OpenCreateDialogAsync"
                     Disabled="@(!_isAuthenticated || _dialogOpen)" />
     </MudPaper>
@@ -1033,25 +1033,25 @@
         <MudStack Row="true" Spacing="1" Wrap="Wrap.NoWrap">
             @if (IsEditing(item))
             {
-                <MudIconButton Class="commit-edit" Icon="@Icons.Material.Filled.Check"
+                <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
                                Color="Color.Success" OnClick="() => CommitEditAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(item)}" })" />
-                <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Filled.Close"
+                <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
                                Color="Color.Default" OnClick="CancelEditAsync"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Cancel editing {RowName(item)}" })" />
-                <MudIconButton Class="promote-edit" Icon="@Icons.Material.Filled.Tune"
+                <MudIconButton Class="promote-edit" Icon="@Icons.Material.Outlined.Tune"
                                OnClick="() => PromoteInlineRowAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["title"] = "More options / change kind", ["aria-label"] = "More options / change kind" })" />
             }
             else
             {
-                <MudIconButton Class="edit" Icon="@Icons.Material.Filled.Edit"
+                <MudIconButton Class="edit" Icon="@Icons.Material.Outlined.Edit"
                                OnClick="() => (item.IsInlineEditable ? StartEditAsync(item) : OpenEditDialogAsync(item))"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(item)}" })" />
-                <MudIconButton Class="show-history" Icon="@Icons.Material.Filled.History"
+                <MudIconButton Class="show-history" Icon="@Icons.Material.Outlined.History"
                                OnClick="() => ShowHistoryAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Show history for {RowName(item)}" })" />
-                <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
+                <MudIconButton Class="delete" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
                                OnClick="() => DeleteAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(item)}" })" />
             }

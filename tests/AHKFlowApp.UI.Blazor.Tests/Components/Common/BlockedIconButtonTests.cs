@@ -39,7 +39,7 @@ public sealed class BlockedIconButtonTests : BunitContext, IAsyncLifetime
 
     private IRenderedComponent<BlockedIconButton> RenderButton() =>
         Render<BlockedIconButton>(p => p
-            .Add(c => c.Icon, Icons.Material.Filled.Download)
+            .Add(c => c.Icon, Icons.Material.Outlined.Download)
             .Add(c => c.Reason, Reason)
             .Add(c => c.AriaLabel, ActionName)
             .Add(c => c.Class, "download-profile-script"));

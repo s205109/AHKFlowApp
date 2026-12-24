@@ -14,12 +14,12 @@
 <MudPaper Class="pa-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
         <MudButton Class="add-category" Variant="Variant.Filled" Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add" OnClick="StartAddAsync"
+                   StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
                    Disabled="@(!_isAuthenticated || _editing.ContainsKey(Guid.Empty))">
             Add
         </MudButton>
         <MudButton Class="reload-categories" Variant="Variant.Filled" Color="Color.Secondary"
-                   StartIcon="@Icons.Material.Filled.Refresh" OnClick="ReloadAsync"
+                   StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
                    Disabled="@(!_isAuthenticated || _loading)">
             Reload
         </MudButton>
@@ -53,10 +53,10 @@
                 <MudTd>@(context.Id == Guid.Empty ? "—" : context.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))</MudTd>
                 <MudTd>@(context.Id == Guid.Empty ? "—" : context.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))</MudTd>
                 <MudTd>
-                    <MudIconButton Class="commit-edit" Icon="@Icons.Material.Filled.Check"
+                    <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
                                    Color="Color.Success" OnClick="() => CommitEditAsync(context.Id)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(context)}" })" />
-                    <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Filled.Close"
+                    <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
                                    Color="Color.Default" OnClick="() => CancelEditAsync(context.Id)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Cancel editing {RowName(context)}" })" />
                 </MudTd>
@@ -67,10 +67,10 @@
                 <MudTd>@context.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</MudTd>
                 <MudTd>@context.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</MudTd>
                 <MudTd>
-                    <MudIconButton Class="start-edit" Icon="@Icons.Material.Filled.Edit"
+                    <MudIconButton Class="start-edit" Icon="@Icons.Material.Outlined.Edit"
                                    OnClick="() => StartEdit(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(context)}" })" />
-                    <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
+                    <MudIconButton Class="delete" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
                                    OnClick="() => DeleteAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(context)}" })" />
                 </MudTd>
