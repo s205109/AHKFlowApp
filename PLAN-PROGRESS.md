@@ -32,3 +32,14 @@ Outside review, round 1. Required 1: Stop-MarkedProcess in tests/SliceRunner.Tes
 - Document: item 238 and the line numbers in `workflow.md` updated.
 - Gate, first run at b2abc9f8: red. `MeasureTestModes.Tests.ps1` failed in `A slow head is discarded and the median is the flat tail`, with a median of 0.34 s against a limit of 0.3 s. A test run from another worktree was active on the computer. The fixture of that Suite loads no file that this branch changes. Alone, it passed in 2 of 3 runs. The other run failed in a different case that depends on time, `The warm-up ceiling caps the runs and never the wait`.
 - Gate green at b2abc9f8.
+
+## Failure edge to 4-execute (2026-12-24)
+
+**Red evidence:**
+
+```
+Outside review, round 2. Required 1: on Linux, Stop-MarkedProcess in tests/SliceRunner.Tests.ps1 still accepts a process whose start time differs from the marker by up to 1 second. With a difference of 500 ms in the test, the Suite fails in a Linux container: The cleanup ended process 942, although its marker has another start time.
+```
+
+**Recovery task:** Task R3: on Linux the marker holds the start time of the kernel, field 22 of /proc/<id>/stat, and the cleanup compares it exactly. The test uses a difference of 500 ms on Linux too. No pidfd: the human accepted that part of the suggested fix as declined.
+
