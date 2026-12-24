@@ -1,0 +1,135 @@
+/* The design system's values that MudBlazor has no slot for (backlog 247). The rest is in
+   Layout/AhkFlowTheme.cs. The values come from docs/design/DESIGN.md.
+   This file loads after MudBlazor.min.css, so a rule with the same specificity wins here. */
+
+/* MainLayout puts data-theme on this element. Its box does not exist, so it moves nothing.
+   MudThemeProvider writes its variables on :root, so a variable set here wins for the whole app. */
+.theme-root {
+    display: contents;
+}
+
+:root {
+    --ahk-font-code: Consolas, "SF Mono", Menlo, monospace;
+}
+
+[data-theme="light"] {
+    --ahk-code-surface: #EEF1EC;
+    --ahk-border: #DDE4D9;
+    --ahk-border-strong: #C6CEC2;
+    --ahk-focus-ring: #3B8FC2;
+    --ahk-chart-bar: #4C7939;
+}
+
+[data-theme="dark"] {
+    --ahk-code-surface: #0F1410;
+    --ahk-border: #474B44;
+    --ahk-border-strong: #5C6058;
+    --ahk-focus-ring: #56A6D6;
+    --ahk-chart-bar: #74B85C;
+
+    /* MudBlazor has one set of shadows for both themes. These are the dark ones, grouped as in
+       AhkFlowTheme. */
+    --ahk-shadow-1: 0 1px 2px rgba(0,0,0,0.40), 0 1px 3px rgba(0,0,0,0.30);
+    --ahk-shadow-2: 0 2px 4px rgba(0,0,0,0.42), 0 3px 6px rgba(0,0,0,0.32);
+    --ahk-shadow-4: 0 4px 10px rgba(0,0,0,0.46), 0 8px 18px rgba(0,0,0,0.34);
+    --ahk-shadow-8: 0 8px 22px rgba(0,0,0,0.52), 0 16px 38px rgba(0,0,0,0.40);
+    --mud-elevation-1: var(--ahk-shadow-1);
+    --mud-elevation-2: var(--ahk-shadow-2);
+    --mud-elevation-3: var(--ahk-shadow-2);
+    --mud-elevation-4: var(--ahk-shadow-4);
+    --mud-elevation-5: var(--ahk-shadow-4);
+    --mud-elevation-6: var(--ahk-shadow-4);
+    --mud-elevation-7: var(--ahk-shadow-4);
+    --mud-elevation-8: var(--ahk-shadow-8);
+    --mud-elevation-9: var(--ahk-shadow-8);
+    --mud-elevation-10: var(--ahk-shadow-8);
+    --mud-elevation-11: var(--ahk-shadow-8);
+    --mud-elevation-12: var(--ahk-shadow-8);
+    --mud-elevation-13: var(--ahk-shadow-8);
+    --mud-elevation-14: var(--ahk-shadow-8);
+    --mud-elevation-15: var(--ahk-shadow-8);
+    --mud-elevation-16: var(--ahk-shadow-8);
+    --mud-elevation-17: var(--ahk-shadow-8);
+    --mud-elevation-18: var(--ahk-shadow-8);
+    --mud-elevation-19: var(--ahk-shadow-8);
+    --mud-elevation-20: var(--ahk-shadow-8);
+    --mud-elevation-21: var(--ahk-shadow-8);
+    --mud-elevation-22: var(--ahk-shadow-8);
+    --mud-elevation-23: var(--ahk-shadow-8);
+    --mud-elevation-24: var(--ahk-shadow-8);
+    --mud-elevation-25: var(--ahk-shadow-8);
+}
+
+/* The line is a shadow inside the bar, not a border, so the bar stays 64px high. */
+.mud-appbar.app-bar {
+    box-shadow: inset 0 -1px 0 var(--ahk-border);
+}
+
+.mud-dialog {
+    box-shadow: var(--mud-elevation-8);
+}
+
+/* A full-screen dialog keeps its square corners. */
+.mud-dialog:not(.mud-dialog-fullscreen) {
+    border-radius: 8px;
+}
+
+/* MudBlazor writes these shadows as fixed values, so the theme's shadows do not reach them. */
+.mud-button-filled:not(:disabled) {
+    box-shadow: var(--mud-elevation-1);
+}
+
+.mud-fab:not(:disabled) {
+    box-shadow: var(--mud-elevation-4);
+}
+
+/* On MudBlazor's gray tint the green text of the active link reads 4.40:1. MudBlazor uses this
+   variable for the link at rest, on hover, on focus and when pressed. */
+[data-theme="light"] .mud-navmenu.mud-navmenu-default .mud-nav-link.active:not(.mud-nav-link-disabled) {
+    --mud-palette-action-default-hover: #EEF7E9;
+}
+
+/* Focus ring policy (backlog 168). The one place that decides how a focused control looks.
+   - Covered: nav links, and every MudBlazor button, including the buttons that hold a checkbox
+     or a switch.
+   - Colour: --ahk-focus-ring. In the app bar: the bar's own text colour.
+   - Offset: 2px outside a button. 2px inside a nav link, because the drawer cuts off anything
+     outside it.
+   - Not covered: text fields and selects keep MudBlazor's 2px underline or border. The skip
+     link's target, #main-content, is not a control.
+   - The rules use :focus-visible, so a mouse click shows no ring.
+   - MudBlazor.min.css sets outline: none on a, button and .mud-button-root. These rules win by
+     specificity and because this file loads later. */
+a.mud-nav-link:focus-visible,
+.mud-button-root:focus-visible,
+.mud-button-root:has(input:focus-visible) {
+    outline: 2px solid var(--ahk-focus-ring);
+    outline-offset: 2px;
+}
+
+a.mud-nav-link:focus-visible {
+    outline-offset: -2px;
+}
+
+.mud-appbar .mud-button-root:focus-visible {
+    outline-color: currentColor;
+}
+
+#main-content:focus {
+    outline: none;
+}
+
+/* Skip link (backlog 168). It is the first Tab stop on every page. It waits above the top of the
+   window and moves into view when it takes focus. It must stay global: MudButton renders its own
+   root <button>, which never receives MainLayout's CSS-isolation scope attribute. */
+button.skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: calc(var(--mud-zindex-appbar) + 1);
+    transform: translateY(-200%);
+}
+
+button.skip-link:focus {
+    transform: none;
+}

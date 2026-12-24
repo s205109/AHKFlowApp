@@ -24,8 +24,8 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         Task.CompletedTask;
 
     // Backlog 168. MudBlazor removes the browser outline and only tints the background by
-    // 6 percent on focus. The policy in app.css draws a 2px ring instead, in both themes.
-    // The ring colours are MudBlazor 9.3.0's text colour per theme, measured on 2026-10-16.
+    // 6 percent on focus. The policy in design-system.css draws a 2px ring instead, in both themes.
+    // The ring is the design system's blue, one value per theme (backlog 247).
     [Fact]
     public async Task FocusRing_OnKeyboardFocus_DrawsTheRingInBothThemes()
     {
@@ -36,7 +36,7 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await row.WaitForAsync();
         ILocator darkModeToggle = page.Locator("header button.dark-mode-toggle");
 
-        await AssertRingsAsync(page, row, textColour: "rgb(66, 66, 66)");
+        await AssertRingsAsync(page, row, ringColour: "rgb(59, 143, 194)", barColour: "rgb(15, 20, 16)");
 
         // A mouse click is not keyboard focus. The toggle keeps focus, so a missing ring means
         // the policy held, not that focus went somewhere else.
@@ -44,7 +44,7 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await Assertions.Expect(darkModeToggle).ToBeFocusedAsync();
         await Assertions.Expect(darkModeToggle).ToHaveCSSAsync("outline-style", "none");
 
-        await AssertRingsAsync(page, row, textColour: "rgba(255, 255, 255, 0.698)");
+        await AssertRingsAsync(page, row, ringColour: "rgb(86, 166, 214)", barColour: "rgb(230, 233, 228)");
     }
 
     // Backlog 168. Without a skip link, page content starts at the fourteenth Tab press. The app
@@ -140,23 +140,23 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await Assertions.Expect(editRow.Locator("input[data-test=\"profile-select\"]")).ToHaveAccessibleNameAsync("Profiles");
     }
 
-    private static async Task AssertRingsAsync(IPage page, ILocator row, string textColour)
+    private static async Task AssertRingsAsync(IPage page, ILocator row, string ringColour, string barColour)
     {
         // Real Tab presses prove the nav link is reachable by keyboard. They also put the
         // browser in keyboard mode, so the focus() calls below match :focus-visible.
         ILocator navLink = page.Locator("a.mud-nav-link", new() { HasTextString = "Hotkeys" });
         await TabToAsync(page, navLink);
-        await AssertRingAsync(navLink, navLink, textColour, offset: "-2px");
+        await AssertRingAsync(navLink, navLink, ringColour, offset: "-2px");
 
-        await AssertRingAsync(page.Locator(".desktop-branch button.add-hotstring"), null, textColour, offset: "2px");
-        await AssertRingAsync(row.Locator("button.edit"), null, textColour, offset: "2px");
+        await AssertRingAsync(page.Locator(".desktop-branch button.add-hotstring"), null, ringColour, offset: "2px");
+        await AssertRingAsync(row.Locator("button.edit"), null, ringColour, offset: "2px");
 
         // A checkbox hides its input inside a MudBlazor button, so the ring is on that button.
         await AssertRingAsync(row.Locator("td:first-child input[type=checkbox]"),
-            row.Locator("td:first-child .mud-button-root"), textColour, offset: "2px");
+            row.Locator("td:first-child .mud-button-root"), ringColour, offset: "2px");
 
-        // The app bar is green in both themes, so its ring takes the bar's white text colour.
-        await AssertRingAsync(page.Locator("header button.drawer-toggle"), null, "rgb(255, 255, 255)", offset: "2px");
+        // The app bar's ring takes the bar's own text colour.
+        await AssertRingAsync(page.Locator("header button.drawer-toggle"), null, barColour, offset: "2px");
     }
 
     // Focuses `focusTarget` unless it already has focus, proves it matches :focus-visible, then
