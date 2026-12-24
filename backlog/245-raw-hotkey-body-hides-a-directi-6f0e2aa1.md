@@ -72,3 +72,4 @@ What happens to such a row after this fix:
   `b2fda411` on the branch `fix/wt-admiring-shaw-67b3a5`, which is not merged. It changes the same
   test, so whichever branch merges second has a small conflict there.
 - Spec: none — moderate bug fix, the root cause is above.
+- Plan: `docs/superpowers/plans/2026-12-24-raw-hotkey-body-lone-cr-directive-plan-245.md`
