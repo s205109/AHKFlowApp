@@ -557,6 +557,17 @@ public sealed class CreateHotstringCommandValidatorTests
     }
 
     [Fact]
+    public void RawKind_DirectiveAfterCommentCloser_Fails()
+    {
+        // AutoHotkey ends the comment at a leading "*/" and reads the rest of that line as code.
+        ValidationResult result = _sut.Validate(Cmd(
+            trigger: "", kind: HotstringKind.Raw, replacement: "::t::\n{\n/*\n*/ #SingleInstance Force\n}"));
+
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should()
+            .Be("Raw definition must not contain directive lines starting with '#'.");
+    }
+
+    [Fact]
     public void RawKind_EmptyClientTrigger_PassesTriggerGate()
     {
         // The client-sent Trigger is ignored for Raw; an empty one must not raise "Trigger is required."

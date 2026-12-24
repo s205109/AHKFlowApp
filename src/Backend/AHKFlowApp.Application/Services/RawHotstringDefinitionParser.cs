@@ -101,6 +101,22 @@ internal static partial class RawHotstringDefinitionParser
     public static bool IsDefinitionLine(string line) => HotstringLine().IsMatch(line);
 
     /// <summary>
+    /// Whether AHK v2 can read <paramref name="line"/> as a <c>#</c> directive. A <c>*/</c> at the
+    /// start of a line ends a block comment, and AHK reads the rest of that line as a new line, so
+    /// the test skips it. Outside a comment a leading <c>*/</c> is an error in AHK, so the test does
+    /// not track whether a comment is open. A <c>#</c> line inside a comment counts too.
+    /// Shared with <c>HotkeyRules</c>, so both Raw kinds refuse the same lines.
+    /// </summary>
+    public static bool IsDirectiveLine(ReadOnlySpan<char> line)
+    {
+        ReadOnlySpan<char> code = line.TrimStart();
+        if (code.StartsWith("*/"))
+            code = code[2..].TrimStart();
+
+        return code.StartsWith('#');
+    }
+
+    /// <summary>
     /// Whether <paramref name="line"/> opens an AHK v2 continuation section — first non-blank
     /// character <c>(</c>, and not reinterpreted as an expression per <see cref="OpenerIsExpression"/>.
     /// Shared with <see cref="RawHotkeyBodyScanner"/>, which needs the same test standalone.
@@ -418,14 +434,14 @@ internal static partial class RawHotstringDefinitionParser
 
             if (inBody)
             {
-                if (body.Kind == RawBodyKind.Braces && lines[i].TrimStart().StartsWith('#'))
+                if (body.Kind == RawBodyKind.Braces && IsDirectiveLine(lines[i]))
                     directive = true;
                 continue;
             }
 
             if (HotstringLine().IsMatch(lines[i]))
                 definitionCount++;
-            else if (lines[i].TrimStart().StartsWith('#'))
+            else if (IsDirectiveLine(lines[i]))
                 directive = true;
         }
 
