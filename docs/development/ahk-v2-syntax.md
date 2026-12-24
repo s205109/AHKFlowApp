@@ -557,8 +557,9 @@ one-true-brace form:
 }
 ```
 
-Validation checks shape only — non-empty, balanced `{`/`}`, no line starting with a `#` directive, no
-stray control characters, and no line that opens a new top-level hotkey or hotstring definition
+Validation checks shape only — non-empty, balanced `{`/`}`, no line starting with a `#` directive
+(also not one that follows a `*/` at the start of the line), no stray control characters, and no line
+that opens a new top-level hotkey or hotstring definition
 (`RawHotkeyBodyScanner`, backlog 037). It does not check that the body is valid AutoHotkey otherwise,
 and the brace count `HotkeyRules.BracesBalanced` uses is as naive as the hotstring one (see *Known
 limitations*). `RawHotkeyBodyScanner` cannot reuse that naive count: a naive count reads a brace

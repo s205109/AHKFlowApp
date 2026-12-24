@@ -26,7 +26,9 @@ comment, so that one Raw item cannot change the settings of the whole Profile sc
 - [x] The Raw hotstring `::t::`, `{`, `/*`, `*/ #SingleInstance Force`, `}` fails validation with
       `Raw definition must not contain directive lines starting with '#'.`
 - [x] The hotkey check and the hotstring check use one shared test for a directive line.
-- [x] A line that starts with `*/ #` inside the literal `( )` text of a Raw hotstring still passes.
+- [ ] A line that starts with `*/ #` inside the literal `( )` text of a Raw hotstring still passes.
+      Not true in one case, so this box stays open. It passes when the whole body is a `( )` section. It
+      is refused when the `( )` section is inside a `{ }` body. See "A `#` line inside a comment" below.
 - [x] This item says what happens to a `#` line that lies fully inside a block comment, and why.
 - [x] This item says what happens to a stored row that holds such a body in the generated script, on
       edit, on Restore and on Revert.
@@ -60,9 +62,11 @@ not say what happens to text after a `*/` at the start. The source does, at rele
 
 So the directive is real, and it applies to the whole script.
 
-The fix does not need to know if a comment is open. A `*/` at the start of a line has only one legal
-meaning in AutoHotkey v2 code: it ends a comment. Outside a comment it is an error, see
+The fix does not need to know if a comment is open. Outside a comment and outside literal text, no
+valid line has a `*/` at the start and then a `#`. AutoHotkey v2 does not accept a `*/` that ends no
+comment, see
 [lines 2962 to 2966](https://github.com/AutoHotkey/AutoHotkey/blob/43e233e771633908dd2f211678980ccc25489ab8/source/script.cpp#L2962-L2966).
+The hotkey `*/::` is valid, but `::` follows its `*/`, not a `#`.
 
 ## A `#` line inside a comment
 
@@ -73,8 +77,10 @@ A `#` line that lies fully inside a block comment stays refused, although AutoHo
 - To accept it, the check must know exactly where each comment starts and ends. A mistake there lets a
   real directive through, which is the bug that this item closes.
 
-The same reasoning covers a hotkey body with literal `( )` text. A line in that text that starts with
-`#` is refused today. A line in that text that starts with `*/ #` is now refused too.
+The same reasoning covers literal `( )` text in two places: in a Raw hotkey body, and inside the `{ }`
+body of a Raw hotstring. A line in that text that starts with `#` was refused before this item. A line
+in that text that starts with `*/ #` is now refused too. A Raw hotstring whose whole body is a `( )`
+section is not checked, so both lines pass there.
 
 ## Stored rows
 
@@ -102,5 +108,11 @@ What happens to such a row after this fix, for a hotkey and for a hotstring:
   So `} #SingleInstance Force` is a gap of the same kind. A throwaway test on 2026-12-24 showed that a
   Raw hotkey and a Raw hotstring with such a line both pass validation, after a `{` and after a `}`.
   It has nothing to do with comments, so it needs an item of its own.
+- Not fixed here, from the Claude review of this item, finding 4: a directive after literal `( )` text of
+  a Raw hotstring. AutoHotkey ends the text at the first line that starts with `)`, see
+  [lines 3148 to 3155](https://github.com/AutoHotkey/AutoHotkey/blob/43e233e771633908dd2f211678980ccc25489ab8/source/script.cpp#L3148-L3155).
+  `ClassifyContinuation` ends it only at a line that is exactly `)`, and nothing before that line is
+  checked. So `::t::`, `(`, `hello`, `) world`, `#SingleInstance Force`, `x := (1`, `)` passes validation.
+  It is older than this item, and it can share an item with the gap above.
 - Spec: none — moderate bug fix, the root cause is above.
 - Plan: `docs/superpowers/plans/2026-12-24-raw-directive-after-comment-closer-plan-246.md`

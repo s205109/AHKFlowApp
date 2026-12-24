@@ -103,8 +103,9 @@ internal static partial class RawHotstringDefinitionParser
     /// <summary>
     /// Whether AHK v2 can read <paramref name="line"/> as a <c>#</c> directive. A <c>*/</c> at the
     /// start of a line ends a block comment, and AHK reads the rest of that line as a new line, so
-    /// the test skips it. Outside a comment a leading <c>*/</c> is an error in AHK, so the test does
-    /// not track whether a comment is open. A <c>#</c> line inside a comment counts too.
+    /// the test skips it. The test does not track whether a comment is open: outside a comment and
+    /// outside literal text, no valid AHK line has a leading <c>*/</c> and then a <c>#</c>. A
+    /// <c>#</c> line inside a comment counts too.
     /// Shared with <c>HotkeyRules</c>, so both Raw kinds refuse the same lines.
     /// </summary>
     public static bool IsDirectiveLine(ReadOnlySpan<char> line)
