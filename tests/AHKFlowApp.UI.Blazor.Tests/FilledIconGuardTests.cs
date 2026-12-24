@@ -12,10 +12,11 @@ namespace AHKFlowApp.UI.Blazor.Tests;
 /// </summary>
 public sealed class FilledIconGuardTests
 {
-    // Outlined.Warning is in the pattern because MudBlazor draws it as the same solid triangle as
-    // Filled.Warning. Outlined.WarningAmber is the open one.
+    // Two outlined names are in the pattern because MudBlazor draws them solid, like their filled form.
+    // For Outlined.Warning, Outlined.WarningAmber is the open one. For Outlined.Star, it is
+    // Outlined.StarBorder.
     private static readonly Regex FilledIcon = new(
-        @"\bIcons\.Material\.(?:(?!Outlined\b)\w+\.\w+|Outlined\.Warning\b)", RegexOptions.None, TimeSpan.FromSeconds(5));
+        @"\bIcons\.Material\.(?:(?!Outlined\b)\w+\.\w+|Outlined\.(?:Warning|Star)\b)", RegexOptions.None, TimeSpan.FromSeconds(5));
 
     [Fact]
     public void AppSources_NameAFilledIcon_OnlyWhereTheFillHasAMeaning()
