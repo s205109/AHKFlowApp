@@ -200,16 +200,16 @@ internal static class HotkeyRules
         return open == close;
     }
 
-    // Split on '\n' only, matching what the emitted script treats as a line: a lone '\r' does not
-    // start a new directive line, so neither does it here.
+    // A lone '\r' starts a new line here, because AhkScriptGenerator.Generate turns every "\r\n" and
+    // every lone '\r' into '\n'. A "\r\n" gives one extra empty line, which holds no directive.
     private static bool HasDirectiveLine(string body)
     {
         ReadOnlySpan<char> rest = body;
         while (!rest.IsEmpty)
         {
-            int nl = rest.IndexOf('\n');
+            int nl = rest.IndexOfAny('\r', '\n');
             ReadOnlySpan<char> line = nl < 0 ? rest : rest[..nl];
-            if (line.TrimStart().StartsWith('#'))
+            if (RawHotstringDefinitionParser.IsDirectiveLine(line))
                 return true;
 
             if (nl < 0)

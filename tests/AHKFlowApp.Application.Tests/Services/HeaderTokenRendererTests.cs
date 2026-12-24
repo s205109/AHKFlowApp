@@ -72,6 +72,15 @@ public sealed class HeaderTokenRendererTests
         NewSut().Render("{{ {ProfileName} }}", Ctx()).Should().Be("{ Work }");
     }
 
+    [Theory]
+    [InlineData("abc{")]
+    [InlineData("abc{ProfileName")]
+    public void UnclosedOpenBrace_TreatedAsLiteralText(string template)
+    {
+        // The template is user text. A read past its end, or a lost tail, would break the script.
+        NewSut().Render(template, Ctx()).Should().Be(template);
+    }
+
     [Fact]
     public void Empty_ReturnsEmpty()
     {
