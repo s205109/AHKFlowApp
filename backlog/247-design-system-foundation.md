@@ -1,0 +1,74 @@
+# 247 - Design system foundation
+
+## Metadata
+
+- **Epic**: Design system adoption
+- **Type**: Feature
+- **Interfaces**: UI
+- **Difficulty**: complex
+- **Stage**: 1-pickup
+
+## Summary
+
+The app uses almost nothing of its design system: three brand colors, one background and the Inter
+font. This item gives every page the design system's colors, type, icons and shared styles, in light
+and dark, and removes Bootstrap. No page layout changes.
+
+## User story
+
+As an owner, I want the app to have the look of its design system on every page, so that text and
+buttons are easy to read in light and dark, and later page work starts from one shared base.
+
+## Acceptance criteria
+
+- [ ] One hand-written `MudTheme` class holds the light palette, the dark palette, the typography,
+      the shadows, the layout properties and the z-index values of `DESIGN.md`. A comment in it
+      names the design-system commit it matches. `MainLayout.razor` holds no theme values.
+- [ ] Code blocks, inline code, keycaps, the focus ring, tabular figures and slashed zeros have the
+      look of `DESIGN.md`, in light and dark.
+- [ ] All reading text is Roboto, and `wwwroot/index.html` does not load Inter. Code uses Consolas
+      from the user's machine, with monospace fallbacks. The app serves no Consolas file.
+- [ ] Every Material icon in the app is the outlined form, except the star of the default profile
+      and any other exception that the spec names with its reason.
+- [ ] The app does not contain Bootstrap: no link in `wwwroot/index.html`, no
+      `wwwroot/lib/bootstrap/` folder, and no Bootstrap rules in `wwwroot/css/app.css`.
+- [ ] Text that Bootstrap centered is still centered, and the lists, paragraphs and code on the
+      startup error screen, Health and Profiles are still easy to read.
+- [ ] Text on a filled button, and the text of an outlined button, has a contrast of at least 4.5:1
+      in light and dark.
+- [ ] Every control that showed a focus ring before still shows one, and the ring has a contrast of
+      at least 3:1 against what is around it, the app bar included.
+- [ ] `docs/design/DESIGN.md` is an unchanged copy of the design system's file.
+      `docs/design/README.md` names the commit it came from and says when to refresh it.
+- [ ] `AGENTS.md` has a rule that an item that changes the UI names the design-system item it builds
+      on, or says why it needs none.
+- [ ] `docs/architecture/claude-design-brief.md` says at the top that `docs/design/DESIGN.md`
+      replaces it.
+
+## Out of scope
+
+- Page layouts, the app bar's layout and color plan, the navigation sections and the page widths.
+  The next app item, A2 (the shell), covers them.
+- The sign-in gate, the empty-state texts and the toast style. App item A3 covers them.
+- A MudBlazor upgrade.
+- A script that builds the theme from the design system's token file.
+
+## Notes / dependencies
+
+- Builds on design system backlog 001, which is done. This is app item A1 of the design-system
+  adoption design of 2026-12-21, in the design-system repository.
+- The theme today is in `src/Frontend/AHKFlowApp.UI.Blazor/Layout/MainLayout.razor`.
+- **One Bootstrap class is in use.** `text-center` is in `HotkeyMobileList.razor`,
+  `HotstringMobileList.razor` and `KnownShortcutMobileList.razor`. MudBlazor 9.3.0 has no such
+  class.
+- **Bootstrap also styles plain elements.** MudBlazor sets every margin and padding to 0, so lists
+  lose their indent and paragraphs lose their space when Bootstrap goes.
+- **The focus ring has its own policy**, from backlog 168, in `wwwroot/css/app.css`. The look can
+  change. What it covers must stay.
+- `KeyboardAccessFlowTests` checks the ring's exact colors, so a new ring look changes that test.
+- **The type roles do not line up.** Page titles use `Typo.h4` and dialog titles use `Typo.h6`. In
+  `DESIGN.md` those roles are 20px and 14px, so new theme values alone would shrink every title.
+  Design decides which role each title gets.
+- Design decides whether this ships as one pull request or as stacked items.
+- Spec: to be written at Design
+- Plan: to be written at Plan
