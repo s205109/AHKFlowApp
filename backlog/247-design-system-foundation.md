@@ -38,6 +38,9 @@ buttons are easy to read in light and dark, and later page work starts from one 
       in light and dark.
 - [ ] Every control that showed a focus ring before still shows one, and the ring has a contrast of
       at least 3:1 against what is around it, the app bar included.
+- [ ] The app bar has the design system's colors: white in light, and the dark surface color in dark.
+- [ ] Every Delete button is copper, also the one inside a confirmation. Red is used only for errors
+      that the system reports.
 - [ ] `docs/design/DESIGN.md` is an unchanged copy of the design system's file.
       `docs/design/README.md` names the commit it came from and says when to refresh it.
 - [ ] `AGENTS.md` has a rule that an item that changes the UI names the design-system item it builds
@@ -47,8 +50,8 @@ buttons are easy to read in light and dark, and later page work starts from one 
 
 ## Out of scope
 
-- Page layouts, the app bar's layout and color plan, the navigation sections and the page widths.
-  The next app item, A2 (the shell), covers them.
+- Page layouts, the app bar's layout, the navigation sections and the page widths. The next app
+  item, A2 (the shell), covers them.
 - The sign-in gate, the empty-state texts and the toast style. App item A3 covers them.
 - A MudBlazor upgrade.
 - A script that builds the theme from the design system's token file.
@@ -68,7 +71,9 @@ buttons are easy to read in light and dark, and later page work starts from one 
 - `KeyboardAccessFlowTests` checks the ring's exact colors, so a new ring look changes that test.
 - **The type roles do not line up.** Page titles use `Typo.h4` and dialog titles use `Typo.h6`. In
   `DESIGN.md` those roles are 20px and 14px, so new theme values alone would shrink every title.
-  Design decides which role each title gets.
-- Design decides whether this ships as one pull request or as stacked items.
-- Spec: to be written at Design
+  The spec gives each title its role.
+- **Split decided at Design on 2026-12-24.** The work ships as three stacked items: Bootstrap out,
+  then this item, then the outlined icons. Plan files the other two, and moves their acceptance
+  boxes out of this item.
+- Spec: `docs/superpowers/specs/2026-12-24-design-system-foundation-design-247.md`
 - Plan: to be written at Plan
