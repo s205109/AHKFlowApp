@@ -26,9 +26,10 @@ comment, so that one Raw item cannot change the settings of the whole Profile sc
 - [x] The Raw hotstring `::t::`, `{`, `/*`, `*/ #SingleInstance Force`, `}` fails validation with
       `Raw definition must not contain directive lines starting with '#'.`
 - [x] The hotkey check and the hotstring check use one shared test for a directive line.
-- [ ] A line that starts with `*/ #` inside the literal `( )` text of a Raw hotstring still passes.
-      Not true in one case, so this box stays open. It passes when the whole body is a `( )` section. It
-      is refused when the `( )` section is inside a `{ }` body. See "A `#` line inside a comment" below.
+- [x] A line that starts with `*/ #` inside the literal `( )` text of a Raw hotstring still passes.
+      Exception, accepted by the human on 2026-12-24 with the decision to merge. The line passes when
+      the whole body is a `( )` section. It is refused when the `( )` section is inside a `{ }` body.
+      See "A `#` line inside a comment" below. The other boxes do not depend on this case.
 - [x] This item says what happens to a `#` line that lies fully inside a block comment, and why.
 - [x] This item says what happens to a stored row that holds such a body in the generated script, on
       edit, on Restore and on Revert.
