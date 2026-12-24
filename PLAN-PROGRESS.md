@@ -2,3 +2,6 @@
   - Ruling: a full-screen dialog keeps its square corners. The plan's 8px rule also rounded those. Cost if wrong: none, it is MudBlazor's own look.
   - Ruling: the active menu link gets its light background through MudBlazor's own variable, so hover, focus and pressed have it too. The plan's rule covered rest only, and the green text read 4.40:1 in the other states. Cost if wrong: no separate hover color on the active link in light.
   - Measured in the browser: weight 600 of Roboto is a loaded font, the app bar is 64px high, and the chart bars are #4C7939 and #74B85C.
+- Task 2, button states, status colors and copper Delete: done at 3dcc328d. Tests: Fast pass, E2E 104 of 104 pass. The new browser test failed first on the light hover background. Deferrals: none.
+  - Ruling: the shadow rule of Task 1 now leaves out the kind switch (`.mud-toggle-item`). A selected item is a filled button, so it got a raised shadow. Cost if wrong: none, it is MudBlazor's own look.
+  - Measured in the browser: filled and text alerts, all chips and small status text read at least 4.72:1 in both themes. The dark "Text" kind chip was not measured. The spec leaves it for a later item.
