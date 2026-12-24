@@ -371,9 +371,10 @@ is the pull request body, checked the same way with `gh pr view`.
 Do not generalise this to other stages by reading `git status -sb`. Being ahead does not
 mean the transition is unpublished: Execute's own task commits leave the branch ahead by
 design, a worktree created with `worktree add -b`
-(`scripts/worktree-git.common.ps1:82`) has no upstream at all until the first push, and the
-remote-tracking ref is stale without a fetch. A housekeeping round has no Stage commit to
-compare — its record is the pull request body.
+(`scripts/worktree-git.common.ps1:105`, "return , @('worktree', 'add', $WorktreePath, '-b'")
+has no upstream at all until the first push, and the remote-tracking ref is stale without a
+fetch. A housekeeping round has no Stage commit to compare — its record is the pull request
+body.
 
 **The draft pull request opens before any gate has run, and that is deliberate.** The pull
 request exists from Pickup so it can point at the work through Design and Plan. It is a
@@ -719,7 +720,7 @@ Otherwise it sits in `backlog/` forever describing a blocker that cleared.
 - **Review** — reviewed
 
 **Any merge button is fine.** Both scripts decide with one rule: did this branch's own work reach
-the base (`scripts/worktree-git.common.ps1:1155`, "function Test-BranchOwnWorkWasMerged {"). A merge
+the base (`scripts/worktree-git.common.ps1:1178`, "function Test-BranchOwnWorkWasMerged {"). A merge
 commit proves that locally, because the branch tip is a non-first parent of it. A rebase merge
 proves nothing locally — it replays the commits under new SHAs and writes no merge commit — so the
 decision then asks GitHub for a merged pull request whose head SHA this branch recorded. When `gh`
@@ -728,12 +729,12 @@ and never costs work.
 
 **A branch that gained commits after it merged is preserved.** The rule refuses removal while the
 branch tip reaches work no merge proof reaches and no other ref holds
-(`scripts/worktree-git.common.ps1:1023`, "function Get-WorkAfterMergeProof {"). Push that work, or
+(`scripts/worktree-git.common.ps1:1046`, "function Get-WorkAfterMergeProof {"). Push that work, or
 let the worktree stay.
 
 **No pull is needed first.** The base both scripts decide against is the remote-tracking branch
 `origin/main`, fetched at the start of the run
-(`scripts/worktree-git.common.ps1:185`, "function Resolve-MergedBaseRef {"). `gh pr merge` merges on GitHub
+(`scripts/worktree-git.common.ps1:208`, "function Resolve-MergedBaseRef {"). `gh pr merge` merges on GitHub
 and advances no local ref, and that no longer hides the merge. The fetch updates one
 remote-tracking ref: it never touches local `main`, so a worktree session may run it under the
 guard.
