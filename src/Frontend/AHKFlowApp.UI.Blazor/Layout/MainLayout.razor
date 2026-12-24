@@ -19,12 +19,12 @@
         <MudButton Class="skip-link" Variant="Variant.Filled" Color="Color.Secondary"
                    OnClick="SkipToContentAsync">Skip to main content</MudButton>
         <MudAppBar Elevation="0" Class="app-bar">
-            <MudIconButton Class="drawer-toggle" Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit"
+            <MudIconButton Class="drawer-toggle" Icon="@Icons.Material.Outlined.Menu" Color="Color.Inherit"
                            Edge="Edge.Start" OnClick="ToggleDrawer"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _drawerOpen ? "Close navigation menu" : "Open navigation menu" })" />
             <MudText Typo="Typo.h4" HtmlTag="span" Class="ml-3" data-test="app-title">AHKFlowApp</MudText>
             <MudSpacer />
-            <MudIconButton Class="dark-mode-toggle" Icon="@(_isDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
+            <MudIconButton Class="dark-mode-toggle" Icon="@(_isDarkMode ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
                            Color="Color.Inherit" OnClick="ToggleDarkMode"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _isDarkMode ? "Switch to light mode" : "Switch to dark mode" })" />
             <LoginDisplay />

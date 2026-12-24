@@ -10,11 +10,11 @@
 <span class="kind-chip-host">
     <MudChip T="string" Size="Size.Small" Variant="Variant.Text"
              Class="@HotstringKindDisplay.ChipClass(Kind)"
-             Icon="@(Kind == HotstringKind.Raw ? Icons.Material.Filled.Warning : null)"
+             Icon="@(Kind == HotstringKind.Raw ? Icons.Material.Outlined.WarningAmber : null)"
              UserAttributes="@ChipAttributes()">@HotstringKindDisplay.Label(Kind)</MudChip>
     @if (Kind == HotstringKind.Text && DeliveryDisplay.IsClipboard(EffectiveDelivery))
     {
-        <MudIcon Icon="@Icons.Material.Filled.ContentPaste" Size="Size.Small" Class="delivery-icon"
+        <MudIcon Icon="@Icons.Material.Outlined.ContentPaste" Size="Size.Small" Class="delivery-icon"
                  UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = DeliveryDisplay.ClipboardDataTest })" />
     }
 </span>

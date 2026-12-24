@@ -10,7 +10,7 @@
 <MudDialog Class="hotkey-edit-dialog">
     <TitleContent>
         <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
-            <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Filled.ArrowBack" OnClick="Cancel"
+            <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Cancel"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close without saving" })" />
             <MudText Typo="Typo.h4" HtmlTag="h2">@(Item.Id is null ? "New hotkey" : "Edit hotkey")</MudText>
             <MudButton Class="commit-edit" Color="Color.Primary" Variant="Variant.Filled"

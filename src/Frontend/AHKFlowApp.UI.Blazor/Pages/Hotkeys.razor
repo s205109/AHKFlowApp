@@ -16,19 +16,19 @@
 <MudPaper Class="pa-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
         <MudButton Class="add-hotkey" Variant="Variant.Filled" Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add" OnClick="StartAddAsync"
+                   StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
                    Disabled="@(!_isAuthenticated || _editingItem is not null)">
             Add
         </MudButton>
         <MudButton Class="reload-hotkeys" Variant="Variant.Filled" Color="Color.Secondary"
-                   StartIcon="@Icons.Material.Filled.Refresh" OnClick="ReloadAsync"
+                   StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
                    Disabled="@(!_isAuthenticated || _loading)">
             Reload
         </MudButton>
         @if (_selected.Count > 0)
         {
             <MudButton Class="bulk-delete-hotkeys" Variant="Variant.Filled" Color="Color.Tertiary"
-                       StartIcon="@Icons.Material.Filled.DeleteSweep" OnClick="BulkDeleteAsync">
+                       StartIcon="@Icons.Material.Outlined.DeleteSweep" OnClick="BulkDeleteAsync">
                 Delete @_selected.Count selected
             </MudButton>
         }
@@ -49,7 +49,7 @@
                       DebounceInterval="300"
                       Placeholder="Search Hotkeys"
                       Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      AdornmentIcon="@Icons.Material.Outlined.Search"
                       Class="search-hotkeys"
                       Style="max-width: 360px;"
                       Clearable="true" Immediate="true" />
@@ -139,7 +139,7 @@
                                                 ["role"] = "img",
                                                 ["aria-label"] = notice,
                                                 ["tabindex"] = "0" })">
-                                    <MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Warning" Size="Size.Small" />
+                                    <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Color="Color.Warning" Size="Size.Small" />
                                 </MudTooltip>
                             }
                         </MudStack>
@@ -164,7 +164,7 @@
                             @if (context.Item.ContextMatchType is not null)
                             {
                                 <MudTooltip Text="@($"Only in {context.Item.ContextSummary}")">
-                                    <MudIcon Icon="@Icons.Material.Filled.DesktopWindows" Size="Size.Small" Class="context-icon" />
+                                    <MudIcon Icon="@Icons.Material.Outlined.DesktopWindows" Size="Size.Small" Class="context-icon" />
                                 </MudTooltip>
                             }
                         }
@@ -233,7 +233,7 @@
 <div class="mobile-branch">
     <MudPaper Class="pa-2 mobile-shell">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
-            <MudIconButton Class="reload-hotkeys-mobile" Icon="@Icons.Material.Filled.Refresh"
+            <MudIconButton Class="reload-hotkeys-mobile" Icon="@Icons.Material.Outlined.Refresh"
                            OnClick="ReloadAsync" Disabled="@(!_isAuthenticated || _loading)"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Reload hotkeys" })" />
             <MudSpacer />
@@ -243,7 +243,7 @@
                       DebounceInterval="300"
                       Placeholder="Search hotkeys"
                       Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      AdornmentIcon="@Icons.Material.Outlined.Search"
                       Class="search-hotkeys mb-2"
                       FullWidth="true" Clearable="true" Immediate="true" />
 
@@ -287,7 +287,7 @@
         }
 
         <MudFab Class="add-hotkey-fab" Color="Color.Primary"
-                StartIcon="@Icons.Material.Filled.Add"
+                StartIcon="@Icons.Material.Outlined.Add"
                 OnClick="OpenCreateDialogAsync"
                 UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Add hotkey" })" />
     </MudPaper>
@@ -954,27 +954,27 @@
         <MudStack Row="true" Spacing="1" Wrap="Wrap.NoWrap">
             @if (IsEditing(item))
             {
-                <MudIconButton Class="commit-edit" Icon="@Icons.Material.Filled.Check"
+                <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
                                Color="Color.Success" OnClick="() => CommitEditAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {item.Description}" })" />
-                <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Filled.Close"
+                <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
                                Color="Color.Default" OnClick="CancelEditAsync"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Cancel edit" })" />
             }
             else
             {
-                <MudIconButton Class="show-history" Icon="@Icons.Material.Filled.History"
+                <MudIconButton Class="show-history" Icon="@Icons.Material.Outlined.History"
                                OnClick="() => ShowHistoryAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Show history for {item.Description}" })" />
-                <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
+                <MudIconButton Class="delete" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
                                OnClick="() => DeleteAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {item.Description}" })" />
-                <MudIconButton Class="start-edit" Icon="@Icons.Material.Filled.Edit"
+                <MudIconButton Class="start-edit" Icon="@Icons.Material.Outlined.Edit"
                                OnClick="() => StartEditAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {item.Description}" })" />
                 @* Inline edit covers the two single-field kinds, and it cannot change the action kind.
                    This is how those rows reach the full editor, which can. *@
-                <MudIconButton Class="open-full-editor" Icon="@Icons.Material.Filled.OpenInFull"
+                <MudIconButton Class="open-full-editor" Icon="@Icons.Material.Outlined.OpenInFull"
                                OnClick="() => OpenEditDialogAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Open the full editor for {item.Description}", ["title"] = "Open the full editor" })" />
             }

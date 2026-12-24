@@ -10,7 +10,7 @@
 <MudDialog Class="hotstring-edit-dialog">
     <TitleContent>
         <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
-            <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Filled.ArrowBack" OnClick="Cancel"
+            <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Cancel"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close without saving" })" />
             <MudText Typo="Typo.h4" HtmlTag="h2">@(Item.Id is null ? "New hotstring" : "Edit hotstring")</MudText>
             <MudButton Class="commit-edit" Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="@_saving">Save</MudButton>
@@ -28,19 +28,19 @@
                 <MudToggleItem Value="HotstringKind.Text" Text="Text" />
                 <MudToggleItem Value="HotstringKind.DateTime">
                     <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-                        <MudIcon Icon="@Icons.Material.Filled.Schedule" Color="Color.Info" Size="Size.Small" />
+                        <MudIcon Icon="@Icons.Material.Outlined.Schedule" Color="Color.Info" Size="Size.Small" />
                         <MudText>Date & time</MudText>
                     </MudStack>
                 </MudToggleItem>
                 <MudToggleItem Value="HotstringKind.Macro">
                     <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-                        <MudIcon Icon="@Icons.Material.Filled.Bolt" Color="Color.Success" Size="Size.Small" />
+                        <MudIcon Icon="@Icons.Material.Outlined.Bolt" Color="Color.Success" Size="Size.Small" />
                         <MudText>Macro</MudText>
                     </MudStack>
                 </MudToggleItem>
                 <MudToggleItem Value="HotstringKind.Raw">
                     <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-                        <MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Warning" Size="Size.Small"
+                        <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Color="Color.Warning" Size="Size.Small"
                                  title="Verbatim AutoHotkey definition" />
                         <MudText>Raw</MudText>
                     </MudStack>
@@ -122,7 +122,7 @@
                                             <MudText Typo="Typo.body2" Style="min-width: 130px"><b>@label</b></MudText>
                                             <MudText Typo="Typo.caption" Class="ahk-code">@preview</MudText>
                                         </MudStack>
-                                        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small"
+                                        <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small"
                                                        OnClick="@(() => CopyTemplateAsync(template))"
                                                        UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Copy {label} example", ["data-test"] = dataTest })" />
                                     </MudStack>
@@ -161,7 +161,7 @@
                         <MudText Typo="Typo.body2">This replacement looks like it contains macro tokens.</MudText>
                         <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
                             <MudButton Size="Size.Small" OnClick="SwitchToMacroFromSuggestion">Switch to Macro</MudButton>
-                            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
+                            <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small"
                                            OnClick="@(() => _macroSuggestionDismissed = true)"
                                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Dismiss macro suggestion" })" />
                         </MudStack>
@@ -176,7 +176,7 @@
                         <MudText Typo="Typo.body2">This looks like AutoHotkey code — switch to Raw?</MudText>
                         <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
                             <MudButton Size="Size.Small" OnClick="SwitchToRawFromSuggestion">Switch to Raw</MudButton>
-                            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
+                            <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small"
                                            OnClick="@(() => _scriptSuggestionDismissed = true)"
                                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Dismiss raw suggestion" })" />
                         </MudStack>

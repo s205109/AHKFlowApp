@@ -9,6 +9,10 @@ namespace AHKFlowApp.Application.Tests.Validation;
 
 public sealed class HotkeyRulesTests
 {
+    private const string UnknownKeyMessage =
+        "Key must be a known key name (for example a, F5, Escape, Numpad0) "
+      + "or a vkNN / scNNN code. Combined vkNNscNNN is not valid in a hotkey.";
+
     private static ValidationResult ValidateKey(string key)
     {
         CreateHotkeyDto dto = new(
@@ -40,16 +44,16 @@ public sealed class HotkeyRulesTests
     }
 
     [Theory]
-    [InlineData("NotAKey")]
-    [InlineData("vk1Bsc001")]
-    [InlineData("Joy1")]
-    [InlineData("")]
-    public void ValidKey_UnknownKey_IsRejected(string key)
+    [InlineData("NotAKey", UnknownKeyMessage)]
+    [InlineData("vk1Bsc001", UnknownKeyMessage)]
+    [InlineData("Joy1", UnknownKeyMessage)]
+    [InlineData("", "Key is required.")]
+    public void ValidKey_UnknownKey_IsRejected(string key, string message)
     {
         ValidationResult result = ValidateKey(key);
 
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName.EndsWith("Key"));
+        result.Errors.Should().Contain(e => e.PropertyName == "Input.Key" && e.ErrorMessage == message);
     }
 
     [Theory]

@@ -16,12 +16,12 @@
 <MudPaper Class="pa-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
         <MudButton Class="add-profile" Variant="Variant.Filled" Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add" OnClick="StartAddAsync"
+                   StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
                    Disabled="@(!_isAuthenticated || _editing.ContainsKey(Guid.Empty))">
             Add
         </MudButton>
         <MudButton Class="reload-profiles" Variant="Variant.Filled" Color="Color.Secondary"
-                   StartIcon="@Icons.Material.Filled.Refresh" OnClick="ReloadAsync"
+                   StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
                    Disabled="@(!_isAuthenticated || _loading)">
             Reload
         </MudButton>
@@ -65,10 +65,10 @@
                 <MudTd>@(context.Id == Guid.Empty ? "—" : context.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))</MudTd>
                 <MudTd>
                     @DownloadButton(context)
-                    <MudIconButton Class="commit-edit" Icon="@Icons.Material.Filled.Check"
+                    <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
                                    Color="Color.Success" OnClick="() => CommitEditAsync(context.Id)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(context)}" })" />
-                    <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Filled.Close"
+                    <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
                                    Color="Color.Default" OnClick="() => CancelEditAsync(context.Id)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Cancel editing {RowName(context)}" })" />
                 </MudTd>
@@ -80,14 +80,14 @@
                 <MudTd>@context.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</MudTd>
                 <MudTd>@context.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</MudTd>
                 <MudTd>
-                    <MudIconButton Class="toggle-expand" Icon="@(IsExpanded(context.Id) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                    <MudIconButton Class="toggle-expand" Icon="@(IsExpanded(context.Id) ? Icons.Material.Outlined.ExpandLess : Icons.Material.Outlined.ExpandMore)"
                                    OnClick="() => ToggleExpand(context.Id)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"{(IsExpanded(context.Id) ? "Hide" : "Show")} the header template for {RowName(context)}" })" />
                     @DownloadButton(context)
-                    <MudIconButton Class="start-edit" Icon="@Icons.Material.Filled.Edit"
+                    <MudIconButton Class="start-edit" Icon="@Icons.Material.Outlined.Edit"
                                    OnClick="() => StartEdit(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(context)}" })" />
-                    <MudIconButton Class="delete" Icon="@Icons.Material.Filled.Delete" Color="Color.Tertiary"
+                    <MudIconButton Class="delete" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
                                    OnClick="() => DeleteAsync(context)"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(context)}" })" />
                 </MudTd>
@@ -103,7 +103,7 @@
                         @if (edit is not null)
                         {
                             <MudButton Class="header-preset-open mb-2" Variant="Variant.Outlined"
-                                       Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                                       Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add"
                                        OnClick="() => OpenPresetPickerAsync(context.Id)">
                                 Insert preset
                             </MudButton>
@@ -137,13 +137,13 @@
                                 <MudExpansionPanel Class="profile-preview-pane" Text="Script preview">
                                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-2">
                                         <MudButton Class="profile-preview-refresh" Variant="Variant.Filled" Color="Color.Primary"
-                                                   StartIcon="@Icons.Material.Filled.Refresh"
+                                                   StartIcon="@Icons.Material.Outlined.Refresh"
                                                    OnClick="() => RefreshPreviewAsync(context.Id)"
                                                    Disabled="@preview.Loading">
                                             Refresh
                                         </MudButton>
                                         <MudButton Class="profile-preview-copy" Variant="Variant.Outlined" Color="Color.Secondary"
-                                                   StartIcon="@Icons.Material.Filled.ContentCopy"
+                                                   StartIcon="@Icons.Material.Outlined.ContentCopy"
                                                    OnClick="() => CopyPreviewAsync(context.Id)"
                                                    Disabled="@(preview.Preview is null)">
                                             Copy
@@ -320,14 +320,14 @@
         }
         else if (IsDownloadBlocked(profile))
         {
-            <BlockedIconButton Icon="@Icons.Material.Filled.Download"
+            <BlockedIconButton Icon="@Icons.Material.Outlined.Download"
                                Class="download-profile-script"
                                Reason="@DownloadBlockedReason"
                                AriaLabel="@DownloadName(profile)" />
         }
         else
         {
-            <MudIconButton Class="download-profile-script" Icon="@Icons.Material.Filled.Download"
+            <MudIconButton Class="download-profile-script" Icon="@Icons.Material.Outlined.Download"
                            Disabled="@(_downloadingProfileId is not null)"
                            OnClick="() => DownloadScriptAsync(profile)"
                            UserAttributes="@DownloadAttributes(profile)" />

@@ -63,14 +63,14 @@ internal static class HotkeyActionDisplay
 
     public static string Icon(HotkeyActionKind kind) => kind switch
     {
-        HotkeyActionKind.SendText => Icons.Material.Filled.TextFields,
-        HotkeyActionKind.SendKeys => Icons.Material.Filled.Keyboard,
-        HotkeyActionKind.Run => Icons.Material.Filled.PlayArrow,
-        HotkeyActionKind.Window => Icons.Material.Filled.Window,
-        HotkeyActionKind.Remap => Icons.Material.Filled.SwapHoriz,
-        HotkeyActionKind.Disable => Icons.Material.Filled.Block,
-        HotkeyActionKind.Raw => Icons.Material.Filled.Warning,
-        _ => Icons.Material.Filled.TextFields,
+        HotkeyActionKind.SendText => Icons.Material.Outlined.TextFields,
+        HotkeyActionKind.SendKeys => Icons.Material.Outlined.Keyboard,
+        HotkeyActionKind.Run => Icons.Material.Outlined.PlayArrow,
+        HotkeyActionKind.Window => Icons.Material.Outlined.Window,
+        HotkeyActionKind.Remap => Icons.Material.Outlined.SwapHoriz,
+        HotkeyActionKind.Disable => Icons.Material.Outlined.Block,
+        HotkeyActionKind.Raw => Icons.Material.Outlined.WarningAmber,
+        _ => Icons.Material.Outlined.TextFields,
     };
 
     public static string WindowOpLabel(WindowOp op) => op switch
