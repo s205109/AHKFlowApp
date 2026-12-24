@@ -23,7 +23,7 @@
     <DialogContent>
         <MudStack Spacing="4" Class="pa-2">
             <MudTextField T="string" @bind-Value="_script" @bind-Value:after="OnScriptChanged"
-                          Label="Paste your .ahk script" Lines="8"
+                          Label="Paste your .ahk script" Lines="8" Class="ahk-mono"
                           Variant="Variant.Outlined" Immediate="true"
                           MaxLength="PasteBoxMaxLength"
                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "import-script" })" />

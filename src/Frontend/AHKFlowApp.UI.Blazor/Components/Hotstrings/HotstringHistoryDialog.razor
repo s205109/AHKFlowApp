@@ -44,7 +44,7 @@
                 {
                     <MudPaper Class="pa-3" Style="min-width: 280px;">
                         <MudText Typo="Typo.subtitle2">Trigger</MudText>
-                        <MudText Class="mb-2">@_preview.Snapshot.Trigger</MudText>
+                        <MudText Class="mb-2 ahk-code">@_preview.Snapshot.Trigger</MudText>
                         @if (_preview.Snapshot.Kind == HotstringKind.DateTime)
                         {
                             <MudText Typo="Typo.subtitle2">Format</MudText>
@@ -53,7 +53,8 @@
                         else
                         {
                             <MudText Typo="Typo.subtitle2">Replacement</MudText>
-                            <MudText Class="mb-2" Style="white-space: pre-wrap">@_preview.Snapshot.Replacement</MudText>
+                            <MudText Class="@(_preview.Snapshot.Kind == HotstringKind.Raw ? "mb-2 ahk-code" : "mb-2")"
+                                     Style="white-space: pre-wrap">@_preview.Snapshot.Replacement</MudText>
                         }
                         @if (_preview.Snapshot.Description is { Length: > 0 } description)
                         {

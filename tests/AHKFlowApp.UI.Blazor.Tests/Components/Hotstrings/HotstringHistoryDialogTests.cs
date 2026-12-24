@@ -122,6 +122,29 @@ public sealed class HotstringHistoryDialogTests : BunitContext, IAsyncLifetime
             _api.Received(1).RevertAsync(_id, 1, Arg.Any<CancellationToken>()));
     }
 
+    // Backlog 247. A Raw definition is code. The other tests here use kinds whose replacement is text.
+    [Theory]
+    [InlineData(HotstringKind.Raw, true)]
+    [InlineData(HotstringKind.Text, false)]
+    public async Task Dialog_SelectVersion_ShowsOnlyCodeInTheCodeFont(HotstringKind kind, bool replacementIsCode)
+    {
+        HotstringSnapshot snapshot = new(
+            "btw", "the replacement", null, true, true, true, [], [], DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, kind);
+        _api.GetHistoryAsync(_id, Arg.Any<CancellationToken>())
+            .Returns(ApiResult<HistoryEntryDto[]>.Ok([new(1, HistoryChangeType.Edit, DateTimeOffset.UtcNow)]));
+        _api.GetHistoryVersionAsync(_id, 1, Arg.Any<CancellationToken>())
+            .Returns(ApiResult<HotstringHistoryVersionDto>.Ok(
+                new HotstringHistoryVersionDto(1, HistoryChangeType.Edit, DateTimeOffset.UtcNow, snapshot)));
+
+        IRenderedComponent<MudDialogProvider> provider = await OpenDialogAsync();
+        provider.WaitForAssertion(() => provider.Markup.Should().Contain("v1"));
+        await provider.InvokeAsync(() => provider.Find("button.history-version").Click());
+        provider.WaitForAssertion(() => provider.Markup.Should().Contain("the replacement"));
+
+        string[] code = [.. provider.FindAll(".ahk-code").Select(element => element.TextContent)];
+        code.Should().Equal(replacementIsCode ? ["btw", "the replacement"] : ["btw"]);
+    }
+
     [Fact]
     public async Task Dialog_SelectDateTimeVersion_RendersFormatSummaryNotBlankReplacement()
     {
