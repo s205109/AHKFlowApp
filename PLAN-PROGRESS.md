@@ -10,3 +10,5 @@
 - Simplify: nothing to simplify.
 - Verify: the comparison above, and by hand the loading circle, Reload on the error bar and the skip link. All work.
 - Document: the notes of item 248 corrected. No guide names Bootstrap, and nobody sees a change, so no changelog line.
+- Gate: the system stopped the first run in its last step, Coverage, because another worktree ran its Gate at the same time and memory ran low. The four steps before it were green. Coverage ran again on the same commit.
+- Gate green at 02a5bfa7.
