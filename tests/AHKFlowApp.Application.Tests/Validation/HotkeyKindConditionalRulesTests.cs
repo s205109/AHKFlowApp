@@ -287,10 +287,19 @@ public sealed class HotkeyKindConditionalRulesTests
 
     // A directive that is not shaped like a hotkey definition (no "::") still gets the directive
     // message — the scanner's regex cannot match it, so it falls through regardless of order.
-    [Fact]
-    public void Raw_HashDirective_ReportsDirectiveMessage_NotInjectedDefinitionMessage() =>
-        Validate(Base(HotkeyActionKind.Raw) with { Body = "#SingleInstance Force" })
-            .Errors.Should().ContainSingle().Which.ErrorMessage.Should().Contain("directive");
+    [Theory]
+    [InlineData("#SingleInstance Force")]
+    [InlineData("MsgBox 1\n#SingleInstance Force")]
+    [InlineData("MsgBox 1\r\n#SingleInstance Force")]
+    [InlineData("MsgBox 1\r#SingleInstance Force")] // the script generator turns a lone CR into LF
+    public void Raw_HashDirective_ReportsDirectiveMessage_NotInjectedDefinitionMessage(string body)
+    {
+        ValidationFailure error = Validate(Base(HotkeyActionKind.Raw) with { Body = body })
+            .Errors.Should().ContainSingle().Subject;
+
+        error.PropertyName.Should().Be("Body");
+        error.ErrorMessage.Should().Be("Action body must not contain a # directive.");
+    }
 
     // "#" is both the directive prefix and the Win modifier symbol, so "#a::Run(...)" is a
     // genuine injected hotkey definition, not merely a directive-shaped string. The scanner runs
