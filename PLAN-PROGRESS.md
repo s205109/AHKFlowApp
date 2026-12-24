@@ -20,3 +20,27 @@
   - The visual check covered 11 pages, two themes and seven widths, next to the kit. No page is wider than its window. It found one fault, a stretched code box on Known shortcuts, and that is fixed.
   - Differences from the kit that no plan covers: column headers and field labels are not uppercase, the active menu link is gray in dark, the default star is black instead of amber, and `.ahk` in Home's first text is a chip instead of code. They stay for the page items.
   - Simplify: read the whole change. Nothing to simplify.
+
+## Failure edge to 4-execute (2026-12-24)
+
+**Red evidence:**
+
+```
+Review round 1 on a612c0d0: the Claude review has 3 required findings and 1 optional. The Outside
+review has 1 required finding, the same as recovery task 1.
+Dark theme, touch, after a tap: Save 1.43:1, Reload 1.49:1, Delete 1.51:1. The minimum is 4.5:1.
+Focus ring on a toast's Close button: 1.08:1 to 2.64:1. The minimum is 3:1.
+Font of "Paste your .ahk script": Roboto, Helvetica, Arial, sans-serif. The design says the code font.
+```
+
+**Recovery task:** the four tasks below, in one pass.
+
+- Recovery 1, required, both reviews, CONFIRMED: a filled button, floating button and clickable
+  filled chip keep a readable fill in dark after a tap on a touch screen.
+- Recovery 2, required, Claude review, CONFIRMED: the focus ring on a toast's Close button reads at
+  least 3:1 in both themes.
+- Recovery 3, required, Claude review, CONFIRMED: the import field shows code in the code font. So
+  does the version history, for a Raw definition, a trigger and a key.
+- Recovery 4, optional, Claude review, CONFIRMED: menus and select lists have 8px corners. A tooltip
+  keeps 4px.
+
