@@ -1,0 +1,4 @@
+- Task 1, the theme class and the CSS file: done at 7b83282f. Tests: Fast pass, E2E 103 of 103 pass. Deferrals: none.
+  - Ruling: a full-screen dialog keeps its square corners. The plan's 8px rule also rounded those. Cost if wrong: none, it is MudBlazor's own look.
+  - Ruling: the active menu link gets its light background through MudBlazor's own variable, so hover, focus and pressed have it too. The plan's rule covered rest only, and the green text read 4.40:1 in the other states. Cost if wrong: no separate hover color on the active link in light.
+  - Measured in the browser: weight 600 of Roboto is a loaded font, the app bar is 64px high, and the chart bars are #4C7939 and #74B85C.
