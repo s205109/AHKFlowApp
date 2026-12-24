@@ -67,9 +67,10 @@ and both layouts follow the same rule.
   (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor.css:14`, ".chip-strip {"). <!-- citation-check:ignore: the line before this item's fix -->
   The price: on a desktop window, an owner with many categories scrolls to reach the last chips.
   Before, all chips were in view on several lines.
-- **No categories.** The strip stays, as 48 px of empty space. That is acceptable for two reasons.
-  Only an owner who deleted all 8 default categories sees it. And to remove the strip after the load
-  would move the grid up by 48 px under the pointer, which is the same fault.
+- **No categories.** The strip stays, as 48 px of empty space. That is acceptable, because to remove
+  the strip after the load would move the grid up by 48 px under the pointer. That is the same
+  fault. Three groups see the empty strip: an owner who deleted all 8 default categories, an owner
+  whose categories request failed, and a visitor who is not signed in.
 
 Rejected:
 
