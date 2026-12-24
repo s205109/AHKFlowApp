@@ -85,6 +85,23 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await Assertions.Expect(darkModeToggle).ToHaveAccessibleNameAsync("Switch to dark mode");
         await darkModeToggle.ClickAsync();
         await Assertions.Expect(darkModeToggle).ToHaveAccessibleNameAsync("Switch to light mode");
+
+        // Backlog 247. After a page change the focus is on the new title, so a screen reader reads
+        // it. The checks above prove that the first page load does not do this.
+        await drawerToggle.ClickAsync();
+        ILocator title = page.Locator("h1");
+        await page.Locator("a.mud-nav-link", new() { HasTextString = "Profiles" }).ClickAsync();
+        await Assertions.Expect(title).ToHaveTextAsync("Profiles");
+        await Assertions.Expect(title).ToBeFocusedAsync();
+        await Assertions.Expect(title).ToHaveCSSAsync("outline-style", "none");
+
+        await page.GoBackAsync();
+        await Assertions.Expect(title).ToHaveTextAsync("Hotstrings");
+        await Assertions.Expect(title).ToBeFocusedAsync();
+
+        await page.GoForwardAsync();
+        await Assertions.Expect(title).ToHaveTextAsync("Profiles");
+        await Assertions.Expect(title).ToBeFocusedAsync();
     }
 
     // Backlog 186. bUnit proves the aria-label is on the field. Only a browser proves it becomes

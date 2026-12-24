@@ -10,7 +10,7 @@
 <PageTitle>Changelog</PageTitle>
 
 <MudStack Spacing="6">
-    <MudText Typo="Typo.h4" GutterBottom="true">Changelog</MudText>
+    <MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Changelog</MudText>
 
     @if (_loading)
     {
@@ -33,7 +33,7 @@
             <MudPaper Class="pa-4">
                 <MudStack Spacing="4">
                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-                        <MudText Typo="Typo.h5">@entry.Version</MudText>
+                        <MudText Typo="Typo.h3" HtmlTag="h2">@entry.Version</MudText>
                         @if (entry.IsUnreleased)
                         {
                             <MudChip T="string" Size="Size.Small" Color="Color.Info">Unreleased</MudChip>
@@ -47,7 +47,7 @@
                     @foreach (ChangelogSectionDto section in entry.Sections)
                     {
                         <MudStack Spacing="1">
-                            <MudText Typo="Typo.h6">@section.Name</MudText>
+                            <MudText Typo="Typo.h4" HtmlTag="h3">@section.Name</MudText>
                             <MudList T="string" Dense="true" Gutters="false">
                                 @foreach (string item in section.Items)
                                 {

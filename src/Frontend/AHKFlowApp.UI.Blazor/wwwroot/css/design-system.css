@@ -83,10 +83,39 @@
     letter-spacing: var(--mud-typography-h4-letterspacing);
 }
 
-/* Titles are smaller on a phone. */
+/* A total on Home. MudBlazor has no type slot for it. */
+.ahk-metric {
+    font-size: 48px;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+/* MudBlazor gives a field the subtitle1 size, and that is 18px in the design. The design does not mean
+   fields with it, so they stay 16px, the size of their labels. */
+.mud-input {
+    font-size: 1rem;
+}
+
+/* Titles are smaller on a phone. The title on Home holds one long word, and that does not fit at the
+   normal size (backlog 170). A field needs 16px, or a phone zooms in when the field takes the focus. */
 @media (max-width: 599.98px) {
     [data-theme] {
+        --mud-typography-h1-size: 30px;
+        --mud-typography-h2-size: 26px;
+        --mud-typography-h3-size: 21px;
         --mud-typography-h4-size: 18px;
+        --mud-typography-subtitle1-size: 16px;
+    }
+
+    .ahk-metric {
+        font-size: 38px;
+    }
+
+    .mud-input > input.mud-input-root,
+    .mud-input > textarea.mud-input-root {
+        font-size: 16px;
     }
 }
 

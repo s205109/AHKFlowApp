@@ -1,3 +1,6 @@
+@implements IDisposable
+@inject NavigationManager Navigation
+
 <CascadingAuthenticationState>
     <ErrorBoundary>
         <ChildContent>
@@ -9,7 +12,12 @@
                                 <RedirectToLogin />
                             </NotAuthorized>
                         </AuthorizeRouteView>
-                        <FocusOnNavigate RouteData="@routeData" Selector="h3" />
+                        @* Not after a page load or a sign-in. The first Tab must then reach the skip link,
+                           and with the focus on the title it would not. *@
+                        @if (_focusTitle)
+                        {
+                            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+                        }
                     </Found>
                 </Router>
             </RequireApiConnectivity>
@@ -19,3 +27,40 @@
         </ErrorContent>
     </ErrorBoundary>
 </CascadingAuthenticationState>
+
+@code {
+    private bool _focusTitle;
+    private string _path = "";
+
+    protected override void OnInitialized()
+    {
+        _path = PathOf(Navigation.Uri);
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    // This component subscribes before the Router does, so the field has its new value when the
+    // Router shows the next page.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        string newPath = PathOf(args.Location);
+        _focusTitle = FocusTitle(_focusTitle, _path, newPath);
+        _path = newPath;
+    }
+
+    private string PathOf(string uri) => Navigation.ToBaseRelativePath(uri).Split('?', '#')[0];
+
+    /// <summary>
+    /// Says whether the title takes the focus after a navigation. Both paths are relative to the
+    /// base address, without the query string and the fragment.
+    /// </summary>
+    internal static bool FocusTitle(bool current, string fromPath, string toPath)
+    {
+        // The first page after a sign-in is like a page load.
+        if (fromPath.StartsWith("authentication/", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return current || !string.Equals(fromPath, toPath, StringComparison.OrdinalIgnoreCase);
+    }
+}
