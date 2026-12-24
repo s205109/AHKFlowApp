@@ -44,3 +44,13 @@ Font of "Paste your .ahk script": Roboto, Helvetica, Arial, sans-serif. The desi
 - Recovery 4, optional, Claude review, CONFIRMED: menus and select lists have 8px corners. A tooltip
   keeps 4px.
 
+
+- Recovery 1, fills after a tap: done at d09d743b. The new browser test failed first, with `rgb(160, 209, 142)` after a tap. Deferrals: none.
+  - Ruling: the fill goes through MudBlazor's own color variable, not through a second rule for touch screens as both reviews proposed. MudBlazor then picks every state itself, and three long selectors go away. Cost if wrong: a new MudBlazor version that names the variable differently, and the browser test sees that.
+  - Measured on a touch screen in dark: 4.72:1 primary, 6.46:1 secondary, 6.18:1 tertiary. The chosen kind in the editor reads 4.72:1.
+- Recovery 2, the ring on a toast: done at d09d743b. The new browser test failed first. Measured on the four kinds of toast: at least 4.72:1 in dark and 5.42:1 in light. Deferrals: none.
+- Recovery 3, the code font: done at bc6e8b21. Four checks failed first. Deferrals: none.
+  - Ruling: a trigger and a key in the version history are in the code font too, because the kit shows them so. Cost if wrong: two class names.
+  - Ruling: the trigger in the desktop Hotstrings grid stays normal text, as before this item. The kit shows it in a code box, and that column is too narrow for one. It belongs to the Hotstrings page item. Cost if wrong: one more difference from the kit until then.
+- Recovery 4, corners of menus and select lists: done at d09d743b. Measured in the browser: 8px, and 4px on a tooltip. No test, because it is a look only.
+- Closing steps after the recovery: Simplify: nothing to simplify. Verify: the browser tests above, and a look at every changed part in both themes. Document: nothing to document, and the boxes stay ticked.
