@@ -5,10 +5,10 @@
 
 <PageTitle>Settings</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Settings</MudText>
+<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Settings</MudText>
 
 <MudPaper Class="pa-4" MaxWidth="500px">
-    <MudStack Spacing="4">
+    <MudStack Spacing="6">
         <MudSelect T="int" Label="Rows per page" @bind-Value="_rowsPerPage" Variant="Variant.Outlined">
             @foreach (int option in RowsPerPageOptions)
             {

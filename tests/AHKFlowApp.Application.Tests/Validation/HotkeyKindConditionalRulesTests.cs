@@ -298,6 +298,11 @@ public sealed class HotkeyKindConditionalRulesTests
     // message — the scanner's regex cannot match it, so it falls through regardless of order.
     [Theory]
     [InlineData("#SingleInstance Force")]
+    [InlineData("MsgBox 1\n#SingleInstance Force")]
+    [InlineData("MsgBox 1\r\n#SingleInstance Force")]
+    [InlineData("MsgBox 1\r#SingleInstance Force")] // the script generator turns a lone CR into LF
+    [InlineData("MsgBox 1\n/*\n*/ #SingleInstance Force")] // AutoHotkey runs the text after a leading "*/"
+    [InlineData("MsgBox 1\n/*\n\t*/#SingleInstance Force")]
     [InlineData("MsgBox 1\n\n#SingleInstance Force")] // a blank line must not end the line scan early
     public void Raw_HashDirective_ReportsDirectiveMessage_NotInjectedDefinitionMessage(string body)
     {

@@ -100,6 +100,14 @@ _Avoid_: source, provider, origin, owner
 The notice shown when a Hotkey matches a Known shortcut. It describes what else uses those keys. It never blocks saving, and it never promises what will happen when the keys are pressed.
 _Avoid_: error, conflict, alert
 
+**User folder path**:
+A path through one person's Windows user folder, such as `C:\Users\jane\Documents`. That folder can have a different name on another computer, so the path may not work there. `C:\Users\Public` is not one, because every Windows computer has it.
+_Avoid_: hard-coded path, absolute path, home folder
+
+**Path warning**:
+The notice shown when a Run target, a Raw hotstring or hotkey, or a Header/Footer template holds a User folder path. It never blocks saving.
+_Avoid_: error, conflict, alert
+
 ### Organizing
 
 **Profile**:
@@ -178,6 +186,12 @@ _Avoid_: hard delete, destroy, wipe
 **Recycle Bin**:
 Where deleted hotstrings and hotkeys wait to be Restored or Purged.
 _Avoid_: trash, bin, archive
+
+### Look
+
+**Design system**:
+The separate record of how the app looks: its colors, type, layout and interaction patterns. It decides how a feature is presented. This repository decides which features exist, how they flow, and what they say. When a design rule would prevent a feature the app has, the feature stays and the rule changes.
+_Avoid_: style guide, theme, mockup, brand guide
 
 ### Process
 

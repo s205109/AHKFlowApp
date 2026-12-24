@@ -1352,6 +1352,41 @@ public sealed class HotstringEditDialogTests : BunitContext, IAsyncLifetime
             Arg.Any<CancellationToken>()));
     }
 
+    [Theory] // backlog 239
+    [InlineData(HotstringKind.Raw, true)]
+    [InlineData(HotstringKind.Text, false)]
+    [InlineData(HotstringKind.Macro, false)]
+    public async Task PathWarning_ShowsForRawOnly(HotstringKind kind, bool warns)
+    {
+        const string definition = @":*:;docs::C:\Users\jane\Documents";
+        HotstringDto created = new(Guid.NewGuid(), [], true, ";docs", definition, null, true, true,
+            DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, [], HotstringKind.Raw);
+        _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<HotstringDto>.Ok(created));
+
+        HotstringEditModel item = new() { Kind = kind, Replacement = definition };
+        IRenderedComponent<MudDialogProvider> provider = await RenderDialogAsync(item);
+        provider.WaitForAssertion(() => provider.Find("button.commit-edit"));
+
+        provider.FindAll("[data-test=\"path-warning\"]").Should().HaveCount(warns ? 1 : 0);
+
+        if (!warns)
+            return;
+
+        provider.Find("[data-test=\"path-warning\"]").TextContent.Should().Contain(
+            "This code uses the user folder \"jane\". On another computer that folder can have a different name, "
+            + "and then the code may not work. Use EnvGet(\"USERPROFILE\") for that folder, for example: "
+            + "Run(EnvGet(\"USERPROFILE\") \"\\Documents\")");
+        provider.FindAll("[data-test=\"use-userprofile\"]").Should().BeEmpty();
+
+        // The warning does not block the save.
+        await provider.InvokeAsync(() => provider.Find("button.commit-edit").Click());
+
+        provider.WaitForAssertion(() => _api.Received(1).CreateAsync(
+            Arg.Is<CreateHotstringDto>(d => d.Replacement == definition),
+            Arg.Any<CancellationToken>()));
+    }
+
     [Fact]
     public async Task PreviewError_RawBraceImbalance_ShownInlineOnRawDefinitionField()
     {

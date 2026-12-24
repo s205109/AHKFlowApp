@@ -1,0 +1,37 @@
+@using AHKFlowApp.UI.Blazor.Helpers
+@using MudBlazor
+
+@* Advisory only — this never gates a save. A Run target can be corrected with one click. In code
+   the owner changes the path by hand, so it only shows what to write instead. *@
+@if (Folder is { } folder)
+{
+    @* A grid cell does not wrap text, so the box sets its own wrapping. *@
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" Style="white-space: normal; overflow-wrap: anywhere;"
+              UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "path-warning" })">
+        @if (IsCode)
+        {
+            <div>This code uses the user folder "@folder". On another computer that folder can have a different name, and then the code may not work. Use EnvGet("USERPROFILE") for that folder, for example: Run(EnvGet("USERPROFILE") "\Documents")</div>
+        }
+        else
+        {
+            <div>This target uses the user folder "@folder". On another computer that folder can have a different name, and then this hotkey does not work.</div>
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="mt-1" OnClick="UseUserProfileAsync"
+                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "use-userprofile" })">
+                Use %USERPROFILE%
+            </MudButton>
+        }
+    </MudAlert>
+}
+
+@code {
+    [Parameter] public string? Value { get; set; }
+
+    /// <summary>True for Raw code and for a template. False for a Run target, which has the button.</summary>
+    [Parameter] public bool IsCode { get; set; }
+
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private string? Folder => IsCode ? UserFolderPath.FirstInCode(Value) : UserFolderPath.FirstInTarget(Value);
+
+    private Task UseUserProfileAsync() => ValueChanged.InvokeAsync(UserFolderPath.UseUserProfile(Value ?? ""));
+}

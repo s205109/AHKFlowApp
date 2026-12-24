@@ -6,22 +6,38 @@ h1:focus {
     outline: none;
 }
 
-a, .btn-link {
-    color: #0071c1;
+/* MudBlazor's `*` rule removes every margin and padding. It has no rules for lists or tables.
+   These rules give plain elements back what they need to stay easy to read. The rules for code are in
+   design-system.css. */
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
-.btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+::before, ::after {
+    box-sizing: border-box;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+h1 {
+    font-weight: 500;
+    line-height: 1.2;
 }
 
-.content {
-    padding-top: 1.1rem;
+ul {
+    margin-bottom: 1rem;
+    padding-left: 2rem;
+}
+
+svg {
+    vertical-align: middle;
+}
+
+table {
+    border-collapse: collapse;
+}
+
+th {
+    text-align: inherit;
 }
 
 .valid.modified:not([type=checkbox]) {
@@ -101,19 +117,6 @@ a, .btn-link {
         content: var(--blazor-load-percentage-text, "Loading");
     }
 
-code {
-    color: #c02d76;
-}
-
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-    color: var(--bs-secondary-color);
-    text-align: end;
-}
-
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-    text-align: start;
-}
-
 /* Mobile floating action buttons.
    These MUST stay global (unscoped): MudFab renders its own root <button>, which never
    receives a page's Blazor CSS-isolation scope attribute, so the equivalent rules in a
@@ -136,52 +139,6 @@ button.import-hotstring-fab {
     z-index: 100;
 }
 
-/* Script-kind monospace editor (HotstringEditDialog's Replacement field). MUST stay global
-   (unscoped): the class is applied via MudTextField's Class parameter, which lands on a
-   wrapper <div> rendered entirely inside MudTextField's own component tree — never an
-   element written directly in HotstringEditDialog.razor — so it never receives that
-   component's Blazor CSS-isolation scope attribute and a scoped .razor.css rule never
-   matches. Same root cause as the MudFab case above (backlog 032). !important is required
-   too: MudBlazor.min.css sets the textarea's font-family directly and loads after this file
-   in index.html, so an equal-or-higher-specificity rule here still loses on source order. */
-.ahk-mono textarea {
-    font-family: ui-monospace, "Cascadia Code", "Consolas", monospace !important;
-    font-size: 0.85rem;
-    max-width: 100%;
-    overflow-wrap: break-word;
-}
-
-/* Home page — CLI quickstart code block */
-.cli-block {
-    background: #1e1e1e;
-    color: #f5f5f5;
-    border-radius: 6px;
-    padding: 12px 16px;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.875rem;
-    line-height: 1.6;
-}
-.cli-line {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 2px 0;
-}
-.cli-line + .cli-line {
-    margin-top: 2px;
-}
-.cli-prompt {
-    color: #6AA84F;
-    user-select: none;
-}
-.cli-text {
-    flex: 1;
-    white-space: pre-wrap;
-    word-break: break-all;
-}
-.cli-copy-btn {
-    color: #cccccc !important;
-}
 /* A blocked action keeps aria-disabled instead of the disabled attribute, so it stays focusable
    and clickable. MudBlazor's own disabled rules only match :disabled, so repeat the look here.
    The pointer-events: none rule from MudBlazor is left out on purpose — it is what made a
@@ -193,57 +150,4 @@ button.import-hotstring-fab {
 
 .mud-button-root.blocked-action[aria-disabled="true"]:hover {
     background-color: transparent;
-}
-
-/* The hero word is one long word, and the h2 size cannot fit it on a phone (backlog 170). */
-@media (max-width: 599.98px) {
-    h2.hero-heading {
-        font-size: 2.5rem;
-    }
-}
-
-/* Focus ring policy (backlog 168). The one place that decides how a focused control looks.
-   - Covered: nav links, and every MudBlazor button, including the buttons that hold a checkbox
-     or a switch.
-   - Colour: the theme's text colour. In the app bar: the bar's own text colour.
-   - Offset: 2px outside a button. 2px inside a nav link, because the drawer cuts off anything
-     outside it.
-   - Not covered: text fields and selects keep MudBlazor's 2px underline or border. The skip
-     link's target, #main-content, is not a control.
-   - The rules use :focus-visible, so a mouse click shows no ring.
-   - The rules win by specificity. MudBlazor.min.css loads after this file and sets outline: none
-     on a, button and .mud-button-root. */
-a.mud-nav-link:focus-visible,
-.mud-button-root:focus-visible,
-.mud-button-root:has(input:focus-visible) {
-    outline: 2px solid var(--mud-palette-text-primary);
-    outline-offset: 2px;
-}
-
-a.mud-nav-link:focus-visible {
-    outline-offset: -2px;
-}
-
-.mud-appbar .mud-button-root:focus-visible {
-    outline-color: currentColor;
-}
-
-#main-content:focus {
-    outline: none;
-}
-
-/* Skip link (backlog 168). It is the first Tab stop on every page. It waits above the top of the
-   window and moves into view when it takes focus. It must stay global: MudButton renders its own
-   root <button>, which never receives MainLayout's CSS-isolation scope attribute. The button.
-   prefix beats the position rule on .mud-button-root, which MudBlazor.min.css sets later. */
-button.skip-link {
-    position: fixed;
-    top: 8px;
-    left: 8px;
-    z-index: calc(var(--mud-zindex-appbar) + 1);
-    transform: translateY(-200%);
-}
-
-button.skip-link:focus {
-    transform: none;
 }

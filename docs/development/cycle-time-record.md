@@ -2030,7 +2030,7 @@ Result for the after window:
 | Run | Failed attempt | Date | Later success | Job and step | Suite | Failing case | Cause |
 |---|---|---|---|---|---|---|---|
 | 40477106001 | 1 | 2026-10-27 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `WorktreeMergedCleanupSweep.Tests.ps1` | not named in the log | `unknown`. An array reached a boolean parameter: "Cannot convert value System.Object[] to type System.Boolean". The log does not show which call made the array. Backlog 217 fixed a read in this Suite, `Get-Content -Raw`, that can return an array while another process appends to the log. That could explain the error, but backlog 217 does not tie that read to this run. Icebox item 158 records this run. |
-| 42232877462 | 1 | 2026-11-06 | attempt 2 | `build-test`, `E2E tests with coverage` | none, a .NET E2E test | `HotstringsCrudFlowTests.RowButtons_OnDesktopViewport_SitInsideTheActionsCellOnOneLine` | `unknown`. The row buttons sat 48 px lower than the first one, so they were not on one line. |
+| 42232877462 | 1 | 2026-11-06 | attempt 2 | `build-test`, `E2E tests with coverage` | none, a .NET E2E test | `HotstringsCrudFlowTests.RowButtons_OnDesktopViewport_SitInsideTheActionsCellOnOneLine` | The test measured each row button in its own browser call. The category chips appeared above the grid between two calls and moved the row down by 48 px. Backlog 243 found this, and fixed the test. |
 | 42247854240 | 1 | 2026-11-06 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `LaneFileLockPrimitive.Tests.ps1` | Windows PowerShell 5.1 repeats native cases | `unknown`. The holder process did not acknowledge the lock, and its stderr was empty. |
 | 43973543752 | 1 | 2026-11-16 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `WorktreeRemoveHook.Tests.ps1` | the `Watcher spawned` check of the locked-helper case, "Expected the hook to reach the spawn" | `Get-Content -Raw` returned an array while the watcher appended to the log. Backlog 216 found this, and fixed the read. |
 | 44584436752 | 1 | 2026-11-19 | attempt 2 | `powershell-suites`, `Run PowerShell suites` | `LaneFileLockPrimitive.Tests.ps1` | Windows PowerShell 5.1 repeats native cases | `unknown`. The holder process did not acknowledge the lock, and its stderr was empty. |
@@ -2038,8 +2038,8 @@ Result for the after window:
 **Flaky count: 5 in 47.1570 days. Per 30 days: 3.18** (unrounded 3.1808629857995085).
 
 - One flaky failure is not in a PowerShell Suite: run 42232877462 failed in a .NET E2E test, a
-  layout check of a Blazor page. Its cause is unknown, so this record cannot say whether the test,
-  the page or the runner was at fault.
+  layout check of a Blazor page. Backlog 243 found the cause later: the test was at fault, because
+  it did not measure all buttons at the same moment.
 - Backlog 216 found the cause of one failure, run 43973543752, and fixed it. Backlog 217 fixed a
   similar read in the Suite of run 40477106001, but its cause stays `unknown`. The count stays
   literal, so both are in it.

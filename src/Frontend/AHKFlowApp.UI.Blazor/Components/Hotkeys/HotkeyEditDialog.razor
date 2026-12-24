@@ -9,17 +9,17 @@
 
 <MudDialog Class="hotkey-edit-dialog">
     <TitleContent>
-        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
+        <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
             <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Filled.ArrowBack" OnClick="Cancel"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close without saving" })" />
-            <MudText Typo="Typo.h6">@(Item.Id is null ? "New hotkey" : "Edit hotkey")</MudText>
+            <MudText Typo="Typo.h4" HtmlTag="h2">@(Item.Id is null ? "New hotkey" : "Edit hotkey")</MudText>
             <MudButton Class="commit-edit" Color="Color.Primary" Variant="Variant.Filled"
                        OnClick="SaveAsync" Disabled="@_saving">Save</MudButton>
         </MudStack>
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">
-        <MudStack Spacing="3" Class="pa-2">
+        <MudStack Spacing="4" Class="pa-2">
             @if (_brokenRules.Any)
             {
                 <BrokenRulesNotice NotShown="@_brokenRules.NotShown(IsOnScreen, Item.FieldValue)" />
@@ -146,6 +146,7 @@
                                       ErrorText="@FieldError(nameof(HotkeyEditModel.RunTarget))"
                                       HelperText="A command line — arguments are allowed, e.g. rundll32.exe user32.dll,LockWorkStation"
                                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "run-target-input" })" />
+                        <PathWarning Value="@Item.RunTarget" ValueChanged="OnRunTargetCorrected" />
                     </div>
                     break;
 
@@ -184,7 +185,7 @@
                             @HotkeyActionDisplay.RawWarningText
                         </MudAlert>
                         <div class="raw-body-wrap">
-                            <MudTextField T="string" Label="Action body" @bind-Value="Item.Body"
+                            <MudTextField T="string" Label="Action body" Class="ahk-mono" @bind-Value="Item.Body"
                                           Lines="6" MaxLength="@HotkeyEditModel.BodyMaxLength" Immediate="true"
                                           OnDebounceIntervalElapsed="@(() => OnFieldDebounced(nameof(HotkeyEditModel.Body)))"
                                           DebounceInterval="300"
@@ -194,6 +195,7 @@
                                           HelperText="Emitted verbatim after ::. Include your own { } for a block body. Braces must balance; # directives and lines that define another hotkey or hotstring are rejected."
                                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "raw-body-input" })" />
                         </div>
+                        <PathWarning IsCode="true" Value="@Item.Body" />
                     </div>
                     break;
             }
@@ -433,10 +435,17 @@
         RefreshPreview();
     }
 
+    // The Path warning button changed the target, so treat it like an edit the owner typed.
+    private void OnRunTargetCorrected(string target)
+    {
+        Item.RunTarget = target;
+        OnFieldDebounced(nameof(HotkeyEditModel.RunTarget));
+    }
+
     private string RunTargetPlaceholder() => Item.RunTargetKind switch
     {
         DTOs.RunTargetKind.Url => "https://github.com",
-        DTOs.RunTargetKind.Folder => @"C:\Users\me\Documents",
+        DTOs.RunTargetKind.Folder => @"%USERPROFILE%\Documents",
         _ => "notepad.exe",
     };
 

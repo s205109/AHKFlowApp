@@ -20,15 +20,23 @@ This changelog starts forward-only. Existing releases before this file was intro
 - Window context for hotstrings: restrict a hotstring to a specific app, window class, or window title so the same trigger can expand differently (or not at all) elsewhere. Shown in the edit dialog, live preview, grid, mobile list, history, and `ahkflow hotstring list`.
 - Script hotstring kind: write a raw AutoHotkey v2 body for power users, emitted verbatim inside a brace block. Guarded by brace-balance and no-directive-line validation, and a persistent warning in the edit dialog, grid, and mobile list — AHKFlow never runs generated scripts, so review them before running: invalid syntax breaks the profile script, and valid code runs with the user's AutoHotkey privileges. Supported in the edit dialog (monospace editor, "Use Script?" suggestion for Text replacements that look like code), grid, mobile list, and `ahkflow hotstring list`.
 - Clipboard delivery for Text hotstrings, with Auto, Hotstring, and Clipboard choices in the web UI and `--delivery auto|hotstring|clipboard` (`type` accepted as an alias for `hotstring`) plus UTF-8 `--replacement-file` support in the CLI.
+- A warning for a path that only works on this computer, such as `C:\Users\jane\Documents`. It shows while you edit a Run target, a Raw hotstring or hotkey, or a header or footer template. For a Run target, one click replaces the user folder with `%USERPROFILE%`.
+- A Run target can use `%USERPROFILE%`, `%APPDATA%` and `%LOCALAPPDATA%`.
 
 ### Changed
 
 - Generated scripts always emit the `T` (literal text) option for text hotstrings, so replacements are inserted exactly as typed.
 - Existing Text hotstrings with replacements of 200 characters or more now paste through the clipboard by default; shorter replacements continue to be typed. Choose Hotstring delivery to retain the previous behavior for a long replacement.
 - New hotstrings no longer trigger inside words by default, matching AutoHotkey. Turn on **Trigger inside words** in the web UI, or pass `--inside-word` to `ahkflow hotstring new`, to get the old behavior. Hotstrings you already saved keep their setting.
+- The app has new colors, text sizes and fonts in the light and the dark theme. Text and buttons are easier to read. Delete buttons are copper. Red now shows only errors.
+- Pressing Enter right after a delete confirmation opens now cancels. It used to delete.
 
 ### Fixed
 
+- The list on the Hotstrings page and the Hotkeys page stays in place while the page loads. The category filters above it used to appear late and push the list down, so a click could land on the wrong row. The filters now stay on one line. Scroll sideways to reach the ones that do not fit.
+- A Raw hotkey or Raw hotstring with a `#` directive after the end of a block comment, such as `*/ #SingleInstance Force`, is refused. It used to be saved, and the directive then changed the whole script.
+- A Raw hotkey with a `#` directive line is refused, whichever line break comes before that line. A body sent through the API with a lone carriage return before the line used to be saved, and the directive then changed the whole script.
+- The Hotkeys page shows the whole shortcut warning while you edit a hotkey in the grid row. The column used to cut the warning off, so only the first few letters showed.
 - Ticking Default on a profile makes it the default and clears the old default. It used to fail with a message that said a profile with that name already existed.
 - The changelog page shows commands and names as code, and bold text as bold. It no longer shows the backtick and asterisk characters around them.
 - The CLI quickstart card shows `ahkflow hotstring new` and `ahkflow hotstring list`. It used to show `ahkflow new` and `ahkflow list`, which the CLI does not have. It also says to replace `work` with an existing profile name.

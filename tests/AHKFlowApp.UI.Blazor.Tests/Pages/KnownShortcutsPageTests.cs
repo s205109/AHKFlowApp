@@ -2,6 +2,7 @@
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
+using AHKFlowApp.UI.Blazor.Tests.Components.Common;
 using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
@@ -89,11 +90,7 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
     // page resolves IDialogService once.
     private void StubDeleteConfirmation(bool confirmed)
     {
-        IDialogService dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>())
-            .Returns(Task.FromResult<bool?>(confirmed ? true : null));
+        IDialogService dialogService = DeleteConfirmationStub.Answering(confirmed);
         Services.AddSingleton(dialogService);
     }
 

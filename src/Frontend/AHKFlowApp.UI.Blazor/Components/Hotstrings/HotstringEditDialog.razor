@@ -9,16 +9,16 @@
 
 <MudDialog Class="hotstring-edit-dialog">
     <TitleContent>
-        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
+        <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
             <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Filled.ArrowBack" OnClick="Cancel"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close without saving" })" />
-            <MudText Typo="Typo.h6">@(Item.Id is null ? "New hotstring" : "Edit hotstring")</MudText>
+            <MudText Typo="Typo.h4" HtmlTag="h2">@(Item.Id is null ? "New hotstring" : "Edit hotstring")</MudText>
             <MudButton Class="commit-edit" Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="@_saving">Save</MudButton>
         </MudStack>
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form" Model="@Item">
-        <MudStack Spacing="3" Class="pa-2">
+        <MudStack Spacing="4" Class="pa-2">
             @if (_brokenRules.Any)
             {
                 <BrokenRulesNotice NotShown="@_brokenRules.NotShown(IsOnScreen, Item.FieldValue)" />
@@ -107,6 +107,7 @@
             }
             @if (Item.Kind == HotstringKind.Raw)
             {
+                <PathWarning IsCode="true" Value="@Item.Replacement" />
                 <MudExpansionPanels Elevation="0" Class="raw-templates"
                                     UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "raw-templates" })">
                     <MudExpansionPanel Text="Examples" Dense="true" Expanded="_rawExamplesExpanded"
@@ -115,11 +116,11 @@
                             @foreach ((string label, string template, string preview, string dataTest) in RawExampleTemplates)
                             {
                                 <MudListItem T="string" Ripple="false" Gutters="true">
-                                    <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center"
+                                    <MudStack Row="true" Spacing="4" AlignItems="AlignItems.Center"
                                               Justify="Justify.SpaceBetween">
-                                        <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Baseline" Wrap="Wrap.Wrap">
+                                        <MudStack Row="true" Spacing="4" AlignItems="AlignItems.Baseline" Wrap="Wrap.Wrap">
                                             <MudText Typo="Typo.body2" Style="min-width: 130px"><b>@label</b></MudText>
-                                            <MudText Typo="Typo.caption" Class="ahk-mono">@preview</MudText>
+                                            <MudText Typo="Typo.caption" Class="ahk-code">@preview</MudText>
                                         </MudStack>
                                         <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small"
                                                        OnClick="@(() => CopyTemplateAsync(template))"
@@ -133,7 +134,7 @@
             }
             @if (Item.Kind == HotstringKind.Raw && _rawSummary is not null)
             {
-                <MudStack Row="true" Spacing="4" Class="raw-summary" Wrap="Wrap.Wrap"
+                <MudStack Row="true" Spacing="6" Class="raw-summary" Wrap="Wrap.Wrap"
                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "raw-summary" })">
                     <MudText Typo="Typo.caption"><b>Trigger:</b> @(_rawSummary.Trigger)</MudText>
                     @if (_rawSummary.OptionTokens.Length > 0)
@@ -156,7 +157,7 @@
             @if (Item.Kind == HotstringKind.Text && !_macroSuggestionDismissed && MacroTokens.ContainsKnownToken(Item.Replacement))
             {
                 <MudAlert Severity="Severity.Info" UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "macro-suggestion" })">
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
+                    <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
                         <MudText Typo="Typo.body2">This replacement looks like it contains macro tokens.</MudText>
                         <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
                             <MudButton Size="Size.Small" OnClick="SwitchToMacroFromSuggestion">Switch to Macro</MudButton>
@@ -171,7 +172,7 @@
                  && !MacroTokens.ContainsKnownToken(Item.Replacement) && LooksLikeAhkCode(Item.Replacement))
             {
                 <MudAlert Severity="Severity.Info" UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "script-suggestion" })">
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
+                    <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
                         <MudText Typo="Typo.body2">This looks like AutoHotkey code — switch to Raw?</MudText>
                         <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
                             <MudButton Size="Size.Small" OnClick="SwitchToRawFromSuggestion">Switch to Raw</MudButton>

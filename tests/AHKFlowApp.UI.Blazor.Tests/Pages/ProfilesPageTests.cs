@@ -3,6 +3,7 @@ using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Helpers;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
+using AHKFlowApp.UI.Blazor.Tests.Components.Common;
 using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
@@ -69,11 +70,7 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
 
     private IDialogService StubDialog(bool answer)
     {
-        IDialogService dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>())
-            .Returns(Task.FromResult<bool?>(answer));
+        IDialogService dialogService = DeleteConfirmationStub.Answering(answer);
         Services.AddSingleton(dialogService);
         return dialogService;
     }
@@ -179,9 +176,7 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         cut.Find("button.delete").Click();
 
         // The answered confirmation is the signal that the cancel path ran.
-        cut.WaitForAssertion(() => dialogService.Received(1).ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>()));
+        cut.WaitForAssertion(() => dialogService.ReceivedDeleteConfirmation());
 
         _ = _api.DidNotReceive().DeleteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         return Task.CompletedTask;
@@ -200,10 +195,9 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() => cut.Find("button.delete"));
         cut.Find("button.delete").Click();
 
-        cut.WaitForAssertion(() => dialogService.Received(1).ShowMessageBoxAsync(
+        cut.WaitForAssertion(() => dialogService.ReceivedDeleteConfirmation(
             "Delete profile?",
-            ProfileDeleteWording.Confirmation("Work", 3, 1),
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DialogOptions>()));
+            ProfileDeleteWording.Confirmation("Work", 3, 1)));
     }
 
     // Backlog 210 (Review Focus 3): a failed usage call must not open the confirmation.
@@ -223,9 +217,7 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() => _snackbar.Received(1).Add(
             ApiErrorMessageFactory.Build(ApiResultStatus.NotFound, null), Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>()));
-        _ = dialogService.DidNotReceive().ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>());
+        dialogService.DidNotReceiveDeleteConfirmation();
         _ = _api.DidNotReceive().DeleteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
@@ -632,9 +624,7 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         cut.Find("textarea[data-test=\"profile-header-input\"]").TextContent
             .Should().Contain("#Requires AutoHotkey v2.0");
 
-        // Change, not Input. The header field is not Immediate, so MudBlazor updates the bound
-        // value only on the change event.
-        cut.Find("textarea[data-test=\"profile-header-input\"]").Change("");
+        cut.Find("textarea[data-test=\"profile-header-input\"]").Input("");
 
         cut.Find("button.commit-edit").Click();
 
@@ -666,6 +656,38 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
             Arg.Is<UpdateProfileDto>(d => d.HeaderTemplate == "; my own header"),
             Arg.Any<CancellationToken>()));
         return Task.CompletedTask;
+    }
+
+    [Theory] // backlog 239
+    [InlineData("profile-header-input")]
+    [InlineData("profile-footer-input")]
+    public void Page_TypingAUserFolderPathInATemplate_WarnsAndStillSaves(string field)
+    {
+        const string typed = "Run(\"C:\\Users\\jane\\x\")";
+        ProfileDto saved = new(
+            Guid.NewGuid(), "Work", false, "; my own header", "; my own footer",
+            DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        StubList(saved);
+        _api.UpdateAsync(Arg.Any<Guid>(), Arg.Any<UpdateProfileDto>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<ProfileDto>.Ok(saved));
+
+        IRenderedComponent<Profiles> cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("button.start-edit"));
+        cut.Find("button.start-edit").Click();
+        cut.WaitForAssertion(() => cut.Find($"textarea[data-test=\"{field}\"]"));
+
+        cut.Find($"textarea[data-test=\"{field}\"]").Input(typed);
+
+        cut.WaitForAssertion(() => cut.FindAll("[data-test=\"path-warning\"]").Should().HaveCount(1));
+        cut.FindAll("[data-test=\"use-userprofile\"]").Should().BeEmpty();
+
+        cut.Find("button.commit-edit").Click();
+
+        bool header = field == "profile-header-input";
+        cut.WaitForAssertion(() => _api.Received(1).UpdateAsync(
+            saved.Id,
+            Arg.Is<UpdateProfileDto>(d => (header ? d.HeaderTemplate : d.FooterTemplate) == typed),
+            Arg.Any<CancellationToken>()));
     }
 
     // Backlog 168. Each icon button names the profile it acts on.

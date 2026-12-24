@@ -3,6 +3,7 @@ using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Helpers;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
+using AHKFlowApp.UI.Blazor.Tests.Components.Common;
 using Bunit;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -53,13 +54,9 @@ public sealed class CategoriesPageTests : BunitContext, IAsyncLifetime
         _api.GetUsageAsync(id, Arg.Any<CancellationToken>())
             .Returns(ApiResult<CategoryUsageDto>.Ok(new CategoryUsageDto(hotstrings, hotkeys)));
 
-    private IDialogService StubDialogAnswering(bool? answer)
+    private IDialogService StubDialogAnswering(bool answer)
     {
-        IDialogService dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>())
-            .Returns(Task.FromResult(answer));
+        IDialogService dialogService = DeleteConfirmationStub.Answering(answer);
         Services.AddSingleton(dialogService);
         return dialogService;
     }
@@ -140,11 +137,7 @@ public sealed class CategoriesPageTests : BunitContext, IAsyncLifetime
 
         // The stub answers the confirmation with "cancel". Without it the message box never
         // resolves in bUnit, and the delete handler would stay suspended, proving nothing.
-        IDialogService dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>())
-            .Returns(Task.FromResult<bool?>(false));
+        IDialogService dialogService = DeleteConfirmationStub.Answering(false);
         Services.AddSingleton(dialogService);
 
         IRenderedComponent<Categories> cut = RenderPage();
@@ -152,9 +145,7 @@ public sealed class CategoriesPageTests : BunitContext, IAsyncLifetime
         cut.Find("button.delete").Click();
 
         // The answered confirmation is the signal that the cancel path ran.
-        cut.WaitForAssertion(() => dialogService.Received(1).ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>()));
+        cut.WaitForAssertion(() => dialogService.ReceivedDeleteConfirmation());
 
         _ = _api.DidNotReceive().DeleteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
@@ -172,10 +163,9 @@ public sealed class CategoriesPageTests : BunitContext, IAsyncLifetime
         cut.WaitForState(() => cut.Markup.Contains("Code"));
         cut.Find("button.delete").Click();
 
-        cut.WaitForAssertion(() => dialogService.Received(1).ShowMessageBoxAsync(
+        cut.WaitForAssertion(() => dialogService.ReceivedDeleteConfirmation(
             "Delete category?",
-            CategoryDeleteWording.Message("Code", 5, 2),
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DialogOptions>()));
+            CategoryDeleteWording.Message("Code", 5, 2)));
     }
 
     // Backlog 205: when the usage call fails, the owner sees the error and nothing is deleted.
@@ -198,9 +188,7 @@ public sealed class CategoriesPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() => snackbar.Received(1).Add(
             ApiErrorMessageFactory.Build(ApiResultStatus.NotFound, null), Severity.Error,
             Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>()));
-        _ = dialogService.DidNotReceive().ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>());
+        dialogService.DidNotReceiveDeleteConfirmation();
         _ = _api.DidNotReceive().DeleteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 

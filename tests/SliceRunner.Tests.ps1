@@ -257,26 +257,28 @@ function Start-Hidden([string] $Arguments) {
     $info.RedirectStandardError = $true
     return [System.Diagnostics.Process]::Start($info)
 }
+#Get-StartTime#
 function Start-Grandchild {
     $p = Start-Hidden '-NoProfile -NonInteractive -Command Start-Sleep 300'
-    Write-Marker "grandchild-$Name.txt" ([string]$p.Id)
+    Write-Marker "grandchild-$Name.txt" "$($p.Id) $(Get-StartTime $p)"
 }
+$self = [System.Diagnostics.Process]::GetCurrentProcess()
 if ($StartGrandchildOnly) {
     Start-Grandchild
-    Write-Marker "intermediate-$Name.txt" ([string]$PID)
+    Write-Marker "intermediate-$Name.txt" "$PID $(Get-StartTime $self)"
     exit 0
 }
 $start = "$PID $([DateTime]::UtcNow.Ticks)"
 if ([System.IO.Path]::DirectorySeparatorChar -ne '\') {
     $start += ' ' + ((& ps -o ppid=,pgid= -p $PID) -join ' ').Trim()
 }
-Write-Marker "start-$Name.txt" $start
+Write-Marker "start-$Name.txt" "$start $(Get-StartTime $self)"
 [Console]::Out.WriteLine("out-$Name")
 [Console]::Error.WriteLine("err-$Name")
 if ($Grandchild) { Start-Grandchild }
 if ($Intermediate) {
-    $self = $MyInvocation.MyCommand.Path
-    $middle = Start-Hidden ("-NoProfile -NonInteractive -File `"$self`" -Name $Name -Marker `"$Marker`" -StartGrandchildOnly")
+    $script = $MyInvocation.MyCommand.Path
+    $middle = Start-Hidden ("-NoProfile -NonInteractive -File `"$script`" -Name $Name -Marker `"$Marker`" -StartGrandchildOnly")
     $middle.WaitForExit()
 }
 if ($WaitFor) {
@@ -287,6 +289,20 @@ if ($SleepMs -gt 0) { Start-Sleep -Milliseconds $SleepMs }
 Write-Marker "end-$Name.txt" ([string][DateTime]::UtcNow.Ticks)
 exit $ExitCode
 '@
+
+# The start time of a process, as a number that is the same for every reader. It is the last field of
+# every marker that names a process, and the cleanup compares it.
+#
+# On Linux .NET computes the start time from the boot time, so two readers get values that differ by a
+# few milliseconds. There this returns the kernel's own number: field 22 of /proc/<id>/stat, in 1/100 s.
+function Get-StartTime {
+    param([System.Diagnostics.Process] $Process)
+    if ([System.IO.Path]::DirectorySeparatorChar -eq '\') { return $Process.StartTime.ToUniversalTime().Ticks }
+    # Field 2 is the program name in parentheses, and it can hold spaces.
+    $text = [System.IO.File]::ReadAllText("/proc/$($Process.Id)/stat")
+    return [long]($text.Substring($text.LastIndexOf(')') + 2) -split ' ')[19]
+}
+$script:FakeBody = $script:FakeBody.Replace('#Get-StartTime#', "function Get-StartTime {${function:Get-StartTime}}")
 
 $script:FakeFolder = New-TempFolder
 $script:FakePath = Join-Path $script:FakeFolder 'fake.ps1'
@@ -336,10 +352,19 @@ function Get-MarkerId {
 function Get-StartTick { param([string] $Folder, [string] $Name) return [long]((Read-Marker $Folder "start-$Name.txt") -split '\s+')[1] }
 function Get-EndTick { param([string] $Folder, [string] $Name) return [long](Read-Marker $Folder "end-$Name.txt") }
 
+# Whether a process still runs. On Linux, Get-Process also returns an ended process that its parent
+# has not waited for yet. So there the runner's own rule decides (backlog 240).
+function Test-ProcessRunning {
+    param([int] $Id)
+    if ($IsWindows) { return ($null -ne (Get-Process -Id $Id -ErrorAction SilentlyContinue)) }
+    $state = ((& ps -o stat= -p $Id) -join '').Trim()
+    return ($state -ne '' -and -not (Test-AhkFlowEndedState $state))
+}
+
 function Test-ProcessGone {
     param([int] $Id, [int] $Seconds = 2)
     $deadline = [DateTime]::UtcNow.AddSeconds($Seconds)
-    while ($null -ne (Get-Process -Id $Id -ErrorAction SilentlyContinue)) {
+    while (Test-ProcessRunning $Id) {
         if ([DateTime]::UtcNow -gt $deadline) { return $false }
         Start-Sleep -Milliseconds 100
     }
@@ -356,12 +381,23 @@ function Wait-ForPath {
 }
 
 # Ends every process a case's markers name, so no case leaves a 300 s sleep behind.
+#
+# The last field of a marker is the start time of its process. A process with another start time is
+# another program that got the same number, so it is left alone.
 function Stop-MarkedProcess {
     param([string] $Folder)
     foreach ($file in @(Get-ChildItem -LiteralPath $Folder -Filter '*.txt' -File -ErrorAction SilentlyContinue)) {
         if ($file.Name -notmatch '^(start|grandchild|intermediate)-') { continue }
         $id = Get-MarkerId -Folder $Folder -File $file.Name
-        if ($id) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
+        if (-not $id) { continue }
+        $started = [long]((Read-Marker -Folder $Folder -File $file.Name) -split '\s+')[-1]
+        try {
+            $process = Get-Process -Id $id -ErrorAction Stop
+            # On Windows .NET keeps this handle for StartTime and Kill, so both reach the same process.
+            [void]$process.Handle
+            if ((Get-StartTime $process) -eq $started) { $process.Kill() }
+        }
+        catch { } # The process is gone, or it ended between two of these lines.
     }
 }
 
@@ -534,12 +570,14 @@ function Start-StopRunspace {
     param([object[]] $Slice, [int] $SlicesAtOnce, [string] $Folder, [int] $RoundSeconds = 30, [string] $Wrapper = '')
     $worker = [PowerShell]::Create()
     [void]$worker.AddScript({
-        param($Repo, $Slice, $SlicesAtOnce, $Folder, $RoundSeconds, $Wrapper)
+        param($Repo, $Slice, $SlicesAtOnce, $Folder, $RoundSeconds, $Wrapper, $TestRunning)
         $ErrorActionPreference = 'Stop'
         . (Join-Path $Repo 'scripts/test-lanes.common.ps1')
         . (Join-Path $Repo 'scripts/progress.common.ps1')
         . (Join-Path $Repo 'scripts/progress.parallel.ps1')
         . (Join-Path $Repo 'scripts/slice-runner.common.ps1')
+        # The Suite's functions do not exist in this runspace, so this one comes in as text.
+        ${function:Test-ProcessRunning} = $TestRunning
         $global:SliceTestRealKill = ${function:Invoke-AhkFlowOwnerKill}
         $global:SliceTestFolder = $Folder
         if ($Wrapper -eq 'record') {
@@ -567,11 +605,11 @@ function Start-StopRunspace {
             foreach ($file in @(Get-ChildItem -LiteralPath $Folder -Filter '*.txt' -File)) {
                 if ($file.Name -notmatch '^(start|grandchild|intermediate)-') { continue }
                 $id = [int](([System.IO.File]::ReadAllText($file.FullName).Trim() -split '\s+')[0])
-                if ($null -ne (Get-Process -Id $id -ErrorAction SilentlyContinue)) { $running.Add([string]$id) }
+                if (Test-ProcessRunning $id) { $running.Add([string]$id) }
             }
             [System.IO.File]::WriteAllText((Join-Path $Folder 'released.txt'), ($running -join ' '))
         }
-    }).AddArgument($repoRoot).AddArgument($Slice).AddArgument($SlicesAtOnce).AddArgument($Folder).AddArgument($RoundSeconds).AddArgument($Wrapper)
+    }).AddArgument($repoRoot).AddArgument($Slice).AddArgument($SlicesAtOnce).AddArgument($Folder).AddArgument($RoundSeconds).AddArgument($Wrapper).AddArgument([string]${function:Test-ProcessRunning})
     $invocation = $worker.BeginInvoke()
     return [pscustomobject]@{ Worker = $worker; Invocation = $invocation }
 }
@@ -612,6 +650,37 @@ Invoke-TestCase 'A process whose parent already exited is ended by the stop' {
     }
 }
 
+if (-not $script:OnWindows) {
+    # The shell starts a child and then becomes 'sleep', which never waits for a child. So the ended
+    # child stays in the process list until the 'sleep' ends.
+    Invoke-TestCase 'On Linux an ended process that nobody has waited for counts as gone' {
+        $folder = New-TempFolder
+        $parent = $null
+        try {
+            # A temporary folder can have a space or a quote in its name.
+            $odd = Join-Path $folder "it's a folder"
+            [void][System.IO.Directory]::CreateDirectory($odd)
+            $childFile = Join-Path $odd 'child.txt'
+            $info = [System.Diagnostics.ProcessStartInfo]::new('sh')
+            foreach ($argument in @('-c', 'sleep 0.2 & echo $! > "$1"; exec sleep 60', 'sh', $childFile)) { $info.ArgumentList.Add($argument) }
+            $parent = [System.Diagnostics.Process]::Start($info)
+            Wait-ForPath @($childFile)
+            Start-Sleep -Seconds 1
+            $child = Get-MarkerId $odd 'child.txt'
+            $state = ((& ps -o stat= -p $child) -join '').Trim()
+            Assert-True ($state.StartsWith('Z')) "The child is not a zombie. State: '$state'"
+            Assert-True (Test-ProcessGone $child) "The ended child ($child) counts as running."
+        }
+        finally {
+            if ($null -ne $parent -and -not $parent.HasExited) { $parent.Kill() }
+            Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+else {
+    Write-Host '  SKIP  On Linux an ended process that nobody has waited for counts as gone (this is not Linux)' -ForegroundColor Yellow
+}
+
 $script:StopCase = $null
 
 Invoke-TestCase 'Stopping the run ends every Slice it started before the caller releases anything' {
@@ -634,7 +703,7 @@ Invoke-TestCase 'Stopping the run ends every Slice it started before the caller 
         Assert-True ((Read-Marker $folder 'released.txt') -eq '') "released.txt: '$(Read-Marker $folder 'released.txt')'"
         foreach ($id in $marked) { Assert-True (Test-ProcessGone $id) "Marked process $id still runs." }
         $script:StopCase = [pscustomobject]@{
-            UnrelatedAlive = ($null -ne (Get-Process -Id $unrelated.Id -ErrorAction SilentlyContinue))
+            UnrelatedAlive = (Test-ProcessRunning $unrelated.Id)
             Calls = @(Get-Content -LiteralPath (Join-Path $folder 'kill-calls.txt') -ErrorAction SilentlyContinue)
         }
     }
@@ -654,6 +723,44 @@ Invoke-TestCase 'The stop never ends a process that the run did not start' {
     }
 }
 
+# Windows gives the number of an ended process to a new one within seconds, so a marker can name a
+# program that has nothing to do with this Suite. Its start time then differs from the marker's.
+Invoke-TestCase 'The cleanup ends a process only when it has the start time in its marker' {
+    $folder = New-TempFolder
+    $fake = $null
+    try {
+        $info = [System.Diagnostics.ProcessStartInfo]::new($hostExe)
+        foreach ($argument in (New-FakeArgument -Name 'S' -Folder $folder -SleepMs 60000 -Grandchild)) { $info.ArgumentList.Add($argument) }
+        $info.CreateNoWindow = $true
+        $info.RedirectStandardOutput = $true
+        $info.RedirectStandardError = $true
+        $fake = [System.Diagnostics.Process]::Start($info)
+        Wait-ForPath @(Join-Path $folder 'grandchild-S.txt')
+        $files = @('start-S.txt', 'grandchild-S.txt')
+        $ids = @($files | ForEach-Object { Get-MarkerId $folder $_ })
+        $texts = @($files | ForEach-Object { Read-Marker $folder $_ })
+
+        # Half a second, in the unit of the marker.
+        $difference = if ($script:OnWindows) { 5000000 } else { 50 }
+        for ($n = 0; $n -lt $files.Count; $n++) {
+            $fields = $texts[$n] -split '\s+'
+            $fields[-1] = [string]([long]$fields[-1] - $difference)
+            [System.IO.File]::WriteAllText((Join-Path $folder $files[$n]), ($fields -join ' '))
+        }
+        Stop-MarkedProcess $folder
+        Start-Sleep -Seconds 1
+        foreach ($id in $ids) { Assert-True (Test-ProcessRunning $id) "The cleanup ended process $id, although its marker has another start time." }
+
+        for ($n = 0; $n -lt $files.Count; $n++) { [System.IO.File]::WriteAllText((Join-Path $folder $files[$n]), $texts[$n]) }
+        Stop-MarkedProcess $folder
+        foreach ($id in $ids) { Assert-True (Test-ProcessGone $id 10) "The cleanup did not end process $id, which its marker names." }
+    }
+    finally {
+        if ($null -ne $fake -and -not $fake.HasExited) { $fake.Kill($true) }
+        Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 Invoke-TestCase 'A process that outlives the first kill keeps the run from returning' {
     $folder = New-TempFolder
     $run = $null
@@ -666,7 +773,7 @@ Invoke-TestCase 'A process that outlives the first kill keeps the run from retur
         $until = [DateTime]::UtcNow.AddSeconds(2)
         while ([DateTime]::UtcNow -lt $until) {
             Assert-True (-not (Test-Path -LiteralPath (Join-Path $folder 'released.txt'))) 'released.txt appeared while a process still ran.'
-            Assert-True ($null -ne (Get-Process -Id $grandchild -ErrorAction SilentlyContinue)) 'The grandchild ended before the second kill.'
+            Assert-True (Test-ProcessRunning $grandchild) 'The grandchild ended before the second kill.'
             Start-Sleep -Milliseconds 200
         }
         Assert-True ($stopping.AsyncWaitHandle.WaitOne(30000)) 'The runspace did not stop within 30 s.'
@@ -684,6 +791,30 @@ Invoke-TestCase 'A process that outlives the first kill keeps the run from retur
 }
 
 if ($script:OnWindows) {
+    # Asks Windows whether a process is in a job, and throws when Windows gives no answer.
+    #
+    # .NET closes the handle when it collects a Process object that nothing holds. The question then
+    # fails, and a caller that ignores that reads it as "not in the job". That happened once on CI
+    # (backlog 238). The forced collection makes a lost handle fail on every run instead. It needs a
+    # function of its own: called straight from Test-ProcessInJob, it does not collect an object that
+    # the same function made a line earlier.
+    function Invoke-FullCollection {
+        [GC]::Collect()
+        [GC]::WaitForPendingFinalizers()
+    }
+
+    function Test-ProcessInJob {
+        param([System.Diagnostics.Process] $Process, [IntPtr] $Job)
+        $inJob = $false
+        $handle = $Process.Handle
+        Invoke-FullCollection
+        $answered = [AhkFlow.SliceJob]::IsProcessInJob($handle, $Job, [ref]$inJob)
+        $code = [System.Runtime.InteropServices.Marshal]::GetLastWin32Error()
+        [GC]::KeepAlive($Process)
+        Assert-True $answered "IsProcessInJob gave no answer: $(Get-AhkFlowWin32Message $code)"
+        return $inJob
+    }
+
     Invoke-TestCase 'On Windows every process of a Slice is in its job' {
         $folder = New-TempFolder
         $owner = $null
@@ -693,13 +824,10 @@ if ($script:OnWindows) {
             [void](Start-AhkFlowOwnedProcess -Start $start -Owner $owner -WorkingDirectory $folder)
             Wait-ForPath @(Join-Path $folder 'grandchild-A.txt')
             foreach ($id in @((Get-MarkerId $folder 'grandchild-A.txt'), (Get-MarkerId $folder 'start-A.txt'))) {
-                $inJob = $false
-                [void][AhkFlow.SliceJob]::IsProcessInJob((Get-Process -Id $id).Handle, $owner.Job, [ref]$inJob)
-                Assert-True $inJob "Process $id is not in the job."
+                Assert-True (Test-ProcessInJob -Process (Get-Process -Id $id) -Job $owner.Job) "Process $id is not in the job."
             }
-            $self = $false
-            [void][AhkFlow.SliceJob]::IsProcessInJob([System.Diagnostics.Process]::GetCurrentProcess().Handle, $owner.Job, [ref]$self)
-            Assert-True (-not $self) "The test's own process is in the job."
+            $self = [System.Diagnostics.Process]::GetCurrentProcess()
+            Assert-True (-not (Test-ProcessInJob -Process $self -Job $owner.Job)) "The test's own process is in the job."
             Invoke-AhkFlowOwnerKill -Owner $owner
             $deadline = [DateTime]::UtcNow.AddSeconds(10)
             while ((Test-AhkFlowOwnerActive -Owner $owner) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
@@ -806,6 +934,16 @@ foreach ($path in @((Join-Path $Folder 'A\A.log'), (Join-Path $Folder 'A\A.log.s
 }
 else {
     Write-Host '  SKIP  Windows PowerShell 5.1 runs the Slice runner (no powershell.exe on this machine)' -ForegroundColor Yellow
+}
+
+# CI runs this Suite only on Windows, where nothing reads 'ps'. A stand-in for it lets CI check the
+# Linux rule too.
+Invoke-TestCase 'A process whose main thread ended still counts while another thread runs' {
+    # An alias, not a function: on Windows 'ps' already is an alias, and an alias wins over a function.
+    function Get-FakePsRow { '  100 42 Ss'; '  101 42 Z'; '  102 42 Zs'; '  103 42 Zl'; '  104 42 Zsl+'; '  105 43 S' }
+    Set-Alias -Name ps -Value Get-FakePsRow -Scope Local -Force
+    $rows = @(Get-AhkFlowGroupRow -Owner ([pscustomobject]@{ Kind = 'group'; GroupId = 42 })) -join ','
+    Assert-True ($rows -eq '100,103,104') "Got: $rows"
 }
 
 Invoke-TestCase 'A typographic single quote survives the quoting' {
