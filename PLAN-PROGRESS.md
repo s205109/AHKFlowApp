@@ -32,3 +32,5 @@ Outside review, round 1. Required 1: the Linux case for an ended process in test
 - Document: the Fix section of item 240 updated.
 - Gate, first run at 0fa4b673: red in Coverage. The browser test `RowButtons_OnDesktopViewport_SitInsideTheActionsCellOnOneLine` found the second and third row button 48 px below the first one. `docs/development/cycle-time-record.md` records the same failure in CI on 2026-11-06, with an unknown cause. No file of this branch reaches the page or the browser tests.
 - Gate green at 0fa4b673.
+- Merged `main` at eb32bf96 after item 238 was merged, in e4e877b5. The only conflict was this file. `SliceRunner` after the merge: 3 of 3 full runs on Linux passed with 31 cases each, and 1 run on Windows with 34.
+- Gate green at e4e877b5. All 9 CI checks passed on the same commit, the first CI run of this item.
