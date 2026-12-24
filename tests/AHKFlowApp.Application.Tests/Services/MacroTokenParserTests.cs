@@ -112,13 +112,23 @@ public sealed class MacroTokenParserTests
         result.Errors.Should().Equal(UnknownToken("{{key:\nEnter}}"));
     }
 
-    [Fact]
-    public void UnmatchedOpenBraces_NoClosingPair_TreatedAsLiteralText()
+    [Theory]
+    [InlineData("a{{b no closer here")]
+    [InlineData("{{{")]
+    public void UnmatchedOpenBraces_NoClosingPair_TreatedAsLiteralText(string input)
     {
-        MacroParseResult result = MacroTokenParser.Parse("a{{b no closer here");
+        MacroParseResult result = MacroTokenParser.Parse(input);
 
-        result.Tokens.Should().Equal(Text("a{{b no closer here"));
+        result.Tokens.Should().Equal(Text(input));
         result.Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Null_ThrowsArgumentNullException()
+    {
+        Action act = () => MacroTokenParser.Parse(null!);
+
+        act.Should().Throw<ArgumentNullException>();
     }
 
     [Fact]
@@ -200,6 +210,17 @@ public sealed class MacroTokenParserTests
 
         result.Tokens.Should().Equal(Text("{{"));
         result.Errors.Should().Equal(UnknownToken("{{oops}}"));
+    }
+
+    [Fact]
+    public void UnclosedEscape_SixOpenBraces_EachLeadingPairIsLiteral_InnerTokenStillParsed()
+    {
+        // After the first literal "{{", the rest still starts with "{{{{". The scan must check for
+        // an escape again, or it reads "{{cursor" as an unknown token.
+        MacroParseResult result = MacroTokenParser.Parse("{{{{{{cursor}}");
+
+        result.Tokens.Should().Equal(Text("{{{{"), Cursor());
+        result.Errors.Should().BeEmpty();
     }
 
     [Fact]

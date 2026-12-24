@@ -257,10 +257,7 @@ function Start-Hidden([string] $Arguments) {
     $info.RedirectStandardError = $true
     return [System.Diagnostics.Process]::Start($info)
 }
-# The last field of every marker that names a process. The cleanup compares it.
-function Get-StartTime([System.Diagnostics.Process] $Process) {
-    return $Process.StartTime.ToUniversalTime().Ticks
-}
+#Get-StartTime#
 function Start-Grandchild {
     $p = Start-Hidden '-NoProfile -NonInteractive -Command Start-Sleep 300'
     Write-Marker "grandchild-$Name.txt" "$($p.Id) $(Get-StartTime $p)"
@@ -292,6 +289,20 @@ if ($SleepMs -gt 0) { Start-Sleep -Milliseconds $SleepMs }
 Write-Marker "end-$Name.txt" ([string][DateTime]::UtcNow.Ticks)
 exit $ExitCode
 '@
+
+# The start time of a process, as a number that is the same for every reader. It is the last field of
+# every marker that names a process, and the cleanup compares it.
+#
+# On Linux .NET computes the start time from the boot time, so two readers get values that differ by a
+# few milliseconds. There this returns the kernel's own number: field 22 of /proc/<id>/stat, in 1/100 s.
+function Get-StartTime {
+    param([System.Diagnostics.Process] $Process)
+    if ([System.IO.Path]::DirectorySeparatorChar -eq '\') { return $Process.StartTime.ToUniversalTime().Ticks }
+    # Field 2 is the program name in parentheses, and it can hold spaces.
+    $text = [System.IO.File]::ReadAllText("/proc/$($Process.Id)/stat")
+    return [long]($text.Substring($text.LastIndexOf(')') + 2) -split ' ')[19]
+}
+$script:FakeBody = $script:FakeBody.Replace('#Get-StartTime#', "function Get-StartTime {${function:Get-StartTime}}")
 
 $script:FakeFolder = New-TempFolder
 $script:FakePath = Join-Path $script:FakeFolder 'fake.ps1'
@@ -380,14 +391,11 @@ function Stop-MarkedProcess {
         $id = Get-MarkerId -Folder $Folder -File $file.Name
         if (-not $id) { continue }
         $started = [long]((Read-Marker -Folder $Folder -File $file.Name) -split '\s+')[-1]
-        # On Linux .NET computes the start time from the boot time, so two readers get values that
-        # differ by a few milliseconds. On Windows they get the same value.
-        $allowed = if ($script:OnWindows) { 0 } else { [TimeSpan]::TicksPerSecond }
         try {
             $process = Get-Process -Id $id -ErrorAction Stop
-            # .NET keeps this handle for StartTime and Kill, so both reach the same process.
+            # On Windows .NET keeps this handle for StartTime and Kill, so both reach the same process.
             [void]$process.Handle
-            if ([math]::Abs($process.StartTime.ToUniversalTime().Ticks - $started) -le $allowed) { $process.Kill() }
+            if ((Get-StartTime $process) -eq $started) { $process.Kill() }
         }
         catch { } # The process is gone, or it ended between two of these lines.
     }
@@ -732,11 +740,11 @@ Invoke-TestCase 'The cleanup ends a process only when it has the start time in i
         $ids = @($files | ForEach-Object { Get-MarkerId $folder $_ })
         $texts = @($files | ForEach-Object { Read-Marker $folder $_ })
 
-        # The cleanup allows one second on Linux, so the difference is larger there.
-        $milliseconds = if ($script:OnWindows) { 500 } else { 60000 }
+        # Half a second, in the unit of the marker.
+        $difference = if ($script:OnWindows) { 5000000 } else { 50 }
         for ($n = 0; $n -lt $files.Count; $n++) {
             $fields = $texts[$n] -split '\s+'
-            $fields[-1] = [string]([long]$fields[-1] - $milliseconds * [TimeSpan]::TicksPerMillisecond)
+            $fields[-1] = [string]([long]$fields[-1] - $difference)
             [System.IO.File]::WriteAllText((Join-Path $folder $files[$n]), ($fields -join ' '))
         }
         Stop-MarkedProcess $folder

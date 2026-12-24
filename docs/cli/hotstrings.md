@@ -81,6 +81,8 @@ deliberately **restricted subset** of AHK v2:
 - Every option flag must be a known AHK v2 flag; `X0` and other undocumented off-forms are rejected.
 - No line may start with `#` **outside a continuation section** (directive lines corrupt the
   generated `#HotIf` grouping). A `#` line *inside* a `(` … `)` body is literal text and is kept.
+  The rule also covers a `#` that follows a `*/` at the start of a line, because AutoHotkey reads the
+  text after the `*/` as code. In a `{` body every line is checked, also a line of literal text.
 - A bare `::` first line must be followed by a body on its own line below the trigger — either a
   `{` brace **code** body (balanced braces, no content after the closing `}`) or a `(` … `)`
   **continuation section** holding verbatim multi-line **text** (closed by `)` on its own line).

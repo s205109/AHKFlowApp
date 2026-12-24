@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using AHKFlowApp.Domain.Entities;
 using AHKFlowApp.Domain.Enums;
 
@@ -16,8 +17,10 @@ namespace AHKFlowApp.Application.Services;
 /// Remap emits a bare validated key name — no literal, nothing to escape. Raw emits <c>Body</c>
 /// verbatim — the sole unchecked path; a block body carries its own braces (2026-07-22 decision,
 /// see spec Raw emission note — preserves byte-identity for converted legacy <c>Send</c> rows).
+/// A <c>Run</c> target is a quoted literal, except for <c>%USERPROFILE%</c>, <c>%APPDATA%</c> and
+/// <c>%LOCALAPPDATA%</c>, which become <c>EnvGet</c> calls.
 /// </remarks>
-internal static class HotkeyEmitter
+internal static partial class HotkeyEmitter
 {
     private const string ActiveWindow = "\"A\"";
 
@@ -27,7 +30,7 @@ internal static class HotkeyEmitter
         {
             HotkeyActionKind.SendText => $"SendText(\"{AhkEscaping.EscapeStringLiteral(hk.Text ?? "")}\")",
             HotkeyActionKind.SendKeys => $"Send(\"{AhkEscaping.EscapeStringLiteral(hk.SendKeysContent ?? "")}\")",
-            HotkeyActionKind.Run => $"Run(\"{AhkEscaping.EscapeStringLiteral(hk.RunTarget ?? "")}\")",
+            HotkeyActionKind.Run => $"Run({RunArgument(hk.RunTarget ?? "")})",
             HotkeyActionKind.Window => WindowCall(hk.WindowOp),
             HotkeyActionKind.Remap => RemapRhs(hk.RemapDest),
             HotkeyActionKind.Disable => "return",
@@ -36,6 +39,26 @@ internal static class HotkeyEmitter
         };
 
         return $"{Prefix(hk)}{BuildModifiers(hk)}{hk.Key}::{rhs}";
+    }
+
+    // Run does not replace %NAME% itself, so the three user folder names become EnvGet calls. The list
+    // is fixed: https://example.com/a%20b%20c holds %20b%, which looks like a name.
+    [GeneratedRegex("%(USERPROFILE|APPDATA|LOCALAPPDATA)%", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex UserFolderName();
+
+    private static string RunArgument(string target)
+    {
+        if (target.Length == 0)
+            return "\"\"";
+
+        // Split keeps each captured name, so the parts alternate: text, name, text.
+        IEnumerable<string?> arguments = UserFolderName().Split(target).Select((part, i) =>
+            i % 2 == 1 ? $"EnvGet(\"{part.ToUpperInvariant()}\")"
+            : part.Length > 0 ? $"\"{AhkEscaping.EscapeStringLiteral(part)}\""
+            : null);
+
+        // AHK joins two values that have a space between them.
+        return string.Join(' ', arguments.OfType<string>());
     }
 
     private static string WindowCall(WindowOp? op) => op switch

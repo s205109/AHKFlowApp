@@ -632,9 +632,7 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         cut.Find("textarea[data-test=\"profile-header-input\"]").TextContent
             .Should().Contain("#Requires AutoHotkey v2.0");
 
-        // Change, not Input. The header field is not Immediate, so MudBlazor updates the bound
-        // value only on the change event.
-        cut.Find("textarea[data-test=\"profile-header-input\"]").Change("");
+        cut.Find("textarea[data-test=\"profile-header-input\"]").Input("");
 
         cut.Find("button.commit-edit").Click();
 
@@ -666,6 +664,38 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
             Arg.Is<UpdateProfileDto>(d => d.HeaderTemplate == "; my own header"),
             Arg.Any<CancellationToken>()));
         return Task.CompletedTask;
+    }
+
+    [Theory] // backlog 239
+    [InlineData("profile-header-input")]
+    [InlineData("profile-footer-input")]
+    public void Page_TypingAUserFolderPathInATemplate_WarnsAndStillSaves(string field)
+    {
+        const string typed = "Run(\"C:\\Users\\jane\\x\")";
+        ProfileDto saved = new(
+            Guid.NewGuid(), "Work", false, "; my own header", "; my own footer",
+            DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        StubList(saved);
+        _api.UpdateAsync(Arg.Any<Guid>(), Arg.Any<UpdateProfileDto>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<ProfileDto>.Ok(saved));
+
+        IRenderedComponent<Profiles> cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("button.start-edit"));
+        cut.Find("button.start-edit").Click();
+        cut.WaitForAssertion(() => cut.Find($"textarea[data-test=\"{field}\"]"));
+
+        cut.Find($"textarea[data-test=\"{field}\"]").Input(typed);
+
+        cut.WaitForAssertion(() => cut.FindAll("[data-test=\"path-warning\"]").Should().HaveCount(1));
+        cut.FindAll("[data-test=\"use-userprofile\"]").Should().BeEmpty();
+
+        cut.Find("button.commit-edit").Click();
+
+        bool header = field == "profile-header-input";
+        cut.WaitForAssertion(() => _api.Received(1).UpdateAsync(
+            saved.Id,
+            Arg.Is<UpdateProfileDto>(d => (header ? d.HeaderTemplate : d.FooterTemplate) == typed),
+            Arg.Any<CancellationToken>()));
     }
 
     // Backlog 168. Each icon button names the profile it acts on.
