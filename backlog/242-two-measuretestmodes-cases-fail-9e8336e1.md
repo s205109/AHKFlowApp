@@ -75,8 +75,10 @@ Four broken copies of the harness each fail the right case, and only that one:
 | The harness ignores the ceiling | 2 | `Expected 4 warm-up plus 1 counted run, got 18.` |
 | The ceiling also ends the wait | 2 | `Reaching the ceiling must say so` |
 
-One thing is lost. Case 2 was the only case that ran the settle clock on real time. `Use-TestClock` fails
-when one of the real calls changes, but it does not run them.
+One thing is lost. Case 2 was the only case that ran the settle clock on real time. `Use-TestClock` replaces
+the real calls, so no case runs them. It fails with a message about the test clock when the harness no longer
+holds one of the four texts it replaces. Two of those texts occur more than once in the harness. When only one
+place that these cases use changes, the case itself fails, and its message does not name the clock.
 
 ## User story
 

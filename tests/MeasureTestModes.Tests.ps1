@@ -10,8 +10,8 @@
 # two-function fake that logs instead of calling Docker, so it costs seconds and needs no Docker.
 #
 # One case is not orchestration: it calls Get-AhkFlowMedian with fixed values. The median is the
-# number every performance claim in backlog 128 rests on, and driving it through the harness can
-# only check it against wall-clock timings.
+# number every performance claim in backlog 128 rests on, and fixed values test its arithmetic
+# directly, with no harness run in between.
 #
 # It deliberately covers no timing. The numbers the harness reports are evidence gathered by
 # running it for real against the repository, and no stub can stand in for that.
@@ -31,7 +31,7 @@ $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $hostExe = [System.Diagnostics.Process]::GetCurrentProcess().Path
 
 # The real file, not the fixture copy. The median case calls Get-AhkFlowMedian with fixed values,
-# which is the only way to test the arithmetic with no wall clock in the assertion. It defines
+# which tests the arithmetic directly, with no wall clock in the assertion. The file defines
 # functions and nothing else, so dot-sourcing it here has no side effect.
 . (Join-Path $repoRoot 'scripts\test-results.common.ps1')
 . (Join-Path $repoRoot 'scripts\test-lanes.common.ps1')
