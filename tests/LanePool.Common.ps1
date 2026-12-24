@@ -90,7 +90,7 @@ function Wait-LanePath {
         if ($null -ne $Child -and $Child.Process.HasExited) { throw "Lane child exited before publishing '$Path'." }
         Start-Sleep -Milliseconds 50
     }
-    throw "Timed out waiting for completed Lane signal '$Path'."
+    throw "No completed Lane signal '$Path' after $TimeoutSeconds seconds."
 }
 
 function Start-LaneHolder {
