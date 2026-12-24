@@ -62,4 +62,4 @@ clearly as the other ones.
 - Found in the Claude review of #534, as finding 2:
   <https://github.com/s205109/AHKFlowApp/pull/534#discussion_r5049618443>
 - Spec: none — the item is `moderate`
-- Plan: to be written at Plan
+- Plan: `docs/superpowers/plans/2026-12-24-selected-kind-icon-is-hard-to-see-plan-252.md`
