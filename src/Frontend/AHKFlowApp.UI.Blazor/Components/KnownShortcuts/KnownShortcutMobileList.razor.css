@@ -13,8 +13,9 @@
     gap: 8px;
 }
 
+/* A grid item fills its column. The code box must be as wide as its text. */
 .mobile-row .row-head code {
-    font-size: 0.9rem;
+    justify-self: start;
     min-width: 0;
     overflow-wrap: anywhere;
 }
