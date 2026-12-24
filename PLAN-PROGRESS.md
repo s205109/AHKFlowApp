@@ -15,3 +15,8 @@
   - Ruling: the code box in the Hotkeys grid is smaller than other code, with less cell padding. The normal box cut off "Ctrl+Alt+M" at 1280px. Cost if wrong: that text is 2px smaller than other code.
   - Ruling: the light code colors are also on `:root`, because the startup error screen has no theme element around it. Cost if wrong: none.
   - Measured in the browser at 960px, 1280px, 1440px and 1920px: every hotkey fits from 1280px. At 960px the longer ones are cut off, as before this item.
+- Task 6, documents and the visual check: done at 7cd0f6b0. Tests: the Gate follows. Deferrals: none.
+  - Ruling: the rule about UI items also has a paragraph in Stage 0 of `workflow.md`. The process checker refuses a rule in `AGENTS.md` that links to no stage. Cost if wrong: one paragraph.
+  - The visual check covered 11 pages, two themes and seven widths, next to the kit. No page is wider than its window. It found one fault, a stretched code box on Known shortcuts, and that is fixed.
+  - Differences from the kit that no plan covers: column headers and field labels are not uppercase, the active menu link is gray in dark, the default star is black instead of amber, and `.ahk` in Home's first text is a chip instead of code. They stay for the page items.
+  - Simplify: read the whole change. Nothing to simplify.
