@@ -29,6 +29,8 @@ something, such as the default profile.
 
 - Other icons, new icons and icon sizes.
 - Colors and text sizes. Backlog 247 covers them.
+- Icons that MudBlazor draws itself, such as the checkbox and the column filter in the grids. Their
+  fill shows a state.
 
 ## Notes / dependencies
 
@@ -36,6 +38,10 @@ something, such as the default profile.
   both change many of the same Razor files.
 - All 51 filled icon names in the app and its tests have an outlined form in MudBlazor 9.3.0. That was
   checked against the package on 2026-12-24.
+- **Two outlined forms still look solid.** `Outlined.Warning` is a solid triangle, so the app uses
+  `Outlined.WarningAmber`, the open one. `Outlined.Bolt` is a thin solid shape and stays, because
+  the closest other icons are solid too. Decided on 2026-12-24.
+- One new test fails on a filled icon name that is not on its short list. Decided on 2026-12-24.
 - Three bUnit lines name a filled icon: one in `BlockedIconButtonTests.cs` and two in
   `KnownShortcutsPageTests.cs`.
 - Spec: `docs/superpowers/specs/2026-12-24-design-system-foundation-design-247.md`, section "Icons"
