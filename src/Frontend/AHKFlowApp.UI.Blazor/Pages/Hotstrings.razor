@@ -120,7 +120,7 @@
                             }
                             else if (context.Item.Kind == HotstringKind.Raw)
                             {
-                                <span class="script-summary">@context.Item.RawSummary</span>
+                                <span class="script-summary ahk-code">@context.Item.RawSummary</span>
                             }
                             else
                             {
@@ -169,7 +169,7 @@
                             <MudTooltip Text="@OptionsTooltip(context.Item)">
                                 <span class="kind-badge">
                                     @RenderKindChip(context.Item)
-                                    <span class="option-glyphs">@OptionGlyphs(context.Item)</span>
+                                    <span class="option-glyphs ahk-code">@OptionGlyphs(context.Item)</span>
                                     @if (context.Item.ContextMatchType is not null)
                                     {
                                         <MudIcon Icon="@Icons.Material.Filled.DesktopWindows" Size="Size.Small" Class="context-icon" />

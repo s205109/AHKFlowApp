@@ -92,7 +92,7 @@
                                                   UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "script-warning-expanded" })">
                                             Runs arbitrary AutoHotkey code in the generated script. A syntax error here can break the whole profile script.
                                         </MudAlert>
-                                        <MudText Typo="Typo.body2" Class="script-body" Style="white-space: pre-wrap">@item.Replacement</MudText>
+                                        <MudText Typo="Typo.body2" Class="script-body ahk-code" Style="white-space: pre-wrap">@item.Replacement</MudText>
                                     }
                                     else
                                     {

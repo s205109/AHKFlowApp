@@ -5,7 +5,7 @@
             <MudText Typo="Typo.overline">@Title</MudText>
         </MudStack>
         <div class="ahk-metric" data-test="stat-card-total">@Total</div>
-        <MudText Typo="Typo.caption" Color="Color.Default" data-test="stat-card-footer">@FooterText</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Default" Class="ahk-tabular" data-test="stat-card-footer">@FooterText</MudText>
         <MudChart ChartType="ChartType.Bar"
                   ChartSeries="@_series"
                   ChartLabels="@_emptyLabels"

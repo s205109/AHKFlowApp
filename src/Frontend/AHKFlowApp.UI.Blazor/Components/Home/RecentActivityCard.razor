@@ -20,7 +20,7 @@
                                  Size="Size.Small"
                                  Color="@IconColorFor(item)" />
                         <MudText Typo="Typo.body2" Class="flex-grow-1">@DescribeItem(item)</MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Default">
+                        <MudText Typo="Typo.caption" Color="Color.Default" Class="ahk-tabular">
                             @HomeTimeFormat.Relative(UtcNow, item.OccurredAt)
                         </MudText>
                     </MudStack>

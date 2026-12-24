@@ -185,7 +185,7 @@
                             @HotkeyActionDisplay.RawWarningText
                         </MudAlert>
                         <div class="raw-body-wrap">
-                            <MudTextField T="string" Label="Action body" @bind-Value="Item.Body"
+                            <MudTextField T="string" Label="Action body" Class="ahk-mono" @bind-Value="Item.Body"
                                           Lines="6" MaxLength="@HotkeyEditModel.BodyMaxLength" Immediate="true"
                                           OnDebounceIntervalElapsed="@(() => OnFieldDebounced(nameof(HotkeyEditModel.Body)))"
                                           DebounceInterval="300"

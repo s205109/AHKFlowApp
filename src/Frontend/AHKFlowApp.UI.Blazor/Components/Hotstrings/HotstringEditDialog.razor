@@ -120,7 +120,7 @@
                                               Justify="Justify.SpaceBetween">
                                         <MudStack Row="true" Spacing="4" AlignItems="AlignItems.Baseline" Wrap="Wrap.Wrap">
                                             <MudText Typo="Typo.body2" Style="min-width: 130px"><b>@label</b></MudText>
-                                            <MudText Typo="Typo.caption" Class="ahk-mono">@preview</MudText>
+                                            <MudText Typo="Typo.caption" Class="ahk-code">@preview</MudText>
                                         </MudStack>
                                         <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small"
                                                        OnClick="@(() => CopyTemplateAsync(template))"

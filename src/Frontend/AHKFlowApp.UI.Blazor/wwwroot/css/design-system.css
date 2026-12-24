@@ -12,12 +12,17 @@
     --ahk-font-code: Consolas, "SF Mono", Menlo, monospace;
 }
 
+/* Also on :root, for the startup error screen. It shows without MainLayout, and is light only. */
+:root,
 [data-theme="light"] {
     --ahk-code-surface: #EEF1EC;
     --ahk-border: #DDE4D9;
     --ahk-border-strong: #C6CEC2;
     --ahk-focus-ring: #3B8FC2;
     --ahk-chart-bar: #4C7939;
+}
+
+[data-theme="light"] {
     --mud-palette-primary-hover: rgba(106, 168, 79, 0.06);
 }
 
@@ -83,6 +88,105 @@
     letter-spacing: var(--mud-typography-h4-letterspacing);
 }
 
+/* Code. One font everywhere, with a slashed zero. */
+code,
+pre,
+kbd,
+.ahk-code {
+    font-family: var(--ahk-font-code);
+    font-feature-settings: "zero" 1;
+}
+
+pre {
+    margin-bottom: 1rem;
+    padding: 16px 18px;
+    overflow: auto;
+    border: 1px solid var(--ahk-border);
+    border-radius: 4px;
+    background: var(--ahk-code-surface);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+:not(pre) > code {
+    padding: 0.05em 0.4em;
+    border: 1px solid var(--ahk-border);
+    border-radius: 3px;
+    background: var(--ahk-code-surface);
+    color: var(--mud-palette-text-primary);
+    font-size: 14px;
+    overflow-wrap: break-word;
+}
+
+/* A key on the keyboard. No page uses it yet (backlog 247). */
+kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 1px 7px;
+    border: 1px solid var(--ahk-border-strong);
+    border-radius: 4px;
+    background: var(--mud-palette-surface);
+    box-shadow: 0 1px 0 var(--ahk-border-strong);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* A field that holds code (backlog 032). The class is global, because MudTextField puts it on its own
+   wrapper, and a .razor.css rule does not reach that. The long selector beats MudBlazor's
+   `font: inherit` on the text area. */
+.ahk-mono .mud-input > textarea.mud-input-root {
+    font-family: var(--ahk-font-code);
+    font-feature-settings: "zero" 1;
+    font-size: 14px;
+    overflow-wrap: break-word;
+}
+
+/* The command block on Home. It stays dark in both themes. DESIGN.md puts command blocks on the code
+   surface, but the kit draws this one dark, and the owner chose that on 2026-12-24. */
+.cli-block {
+    padding: 12px 16px;
+    border-radius: 4px;
+    background: #0F1410;
+    color: #E6E9E4;
+    font-family: var(--ahk-font-code);
+    font-feature-settings: "zero" 1;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.cli-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+}
+
+.cli-line + .cli-line {
+    margin-top: 2px;
+}
+
+.cli-prompt {
+    color: #6AA84F;
+    user-select: none;
+}
+
+[data-theme="dark"] .cli-prompt {
+    color: #74B85C;
+}
+
+.cli-text {
+    flex: 1;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+/* Every digit has the same width, so numbers in rows line up. */
+.mud-table,
+.mobile-list,
+.ahk-tabular {
+    font-variant-numeric: tabular-nums;
+}
+
 /* A total on Home. MudBlazor has no type slot for it. */
 .ahk-metric {
     font-size: 48px;
@@ -114,7 +218,8 @@
     }
 
     .mud-input > input.mud-input-root,
-    .mud-input > textarea.mud-input-root {
+    .mud-input > textarea.mud-input-root,
+    .ahk-mono .mud-input > textarea.mud-input-root {
         font-size: 16px;
     }
 }

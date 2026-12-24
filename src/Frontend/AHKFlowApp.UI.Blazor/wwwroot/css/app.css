@@ -6,8 +6,9 @@ h1:focus {
     outline: none;
 }
 
-/* MudBlazor's `*` rule removes every margin and padding. It has no rules for code, lists or tables.
-   These rules give plain elements back what they need to stay easy to read. */
+/* MudBlazor's `*` rule removes every margin and padding. It has no rules for lists or tables.
+   These rules give plain elements back what they need to stay easy to read. The rules for code are in
+   design-system.css. */
 html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -25,16 +26,6 @@ h1 {
 ul {
     margin-bottom: 1rem;
     padding-left: 2rem;
-}
-
-code, pre {
-    font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-}
-
-pre {
-    margin-bottom: 1rem;
-    overflow: auto;
-    font-size: 0.875em;
 }
 
 svg {
@@ -126,12 +117,6 @@ th {
         content: var(--blazor-load-percentage-text, "Loading");
     }
 
-code {
-    color: #c02d76;
-    font-size: 0.875em;
-    overflow-wrap: break-word;
-}
-
 /* Mobile floating action buttons.
    These MUST stay global (unscoped): MudFab renders its own root <button>, which never
    receives a page's Blazor CSS-isolation scope attribute, so the equivalent rules in a
@@ -154,52 +139,6 @@ button.import-hotstring-fab {
     z-index: 100;
 }
 
-/* Script-kind monospace editor (HotstringEditDialog's Replacement field). MUST stay global
-   (unscoped): the class is applied via MudTextField's Class parameter, which lands on a
-   wrapper <div> rendered entirely inside MudTextField's own component tree — never an
-   element written directly in HotstringEditDialog.razor — so it never receives that
-   component's Blazor CSS-isolation scope attribute and a scoped .razor.css rule never
-   matches. Same root cause as the MudFab case above (backlog 032). !important is required
-   too: MudBlazor.min.css sets the textarea's font-family directly and loads after this file
-   in index.html, so an equal-or-higher-specificity rule here still loses on source order. */
-.ahk-mono textarea {
-    font-family: ui-monospace, "Cascadia Code", "Consolas", monospace !important;
-    font-size: 0.85rem;
-    max-width: 100%;
-    overflow-wrap: break-word;
-}
-
-/* Home page — CLI quickstart code block */
-.cli-block {
-    background: #1e1e1e;
-    color: #f5f5f5;
-    border-radius: 6px;
-    padding: 12px 16px;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.875rem;
-    line-height: 1.6;
-}
-.cli-line {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 2px 0;
-}
-.cli-line + .cli-line {
-    margin-top: 2px;
-}
-.cli-prompt {
-    color: #6AA84F;
-    user-select: none;
-}
-.cli-text {
-    flex: 1;
-    white-space: pre-wrap;
-    word-break: break-all;
-}
-.cli-copy-btn {
-    color: #cccccc !important;
-}
 /* A blocked action keeps aria-disabled instead of the disabled attribute, so it stays focusable
    and clickable. MudBlazor's own disabled rules only match :disabled, so repeat the look here.
    The pointer-events: none rule from MudBlazor is left out on purpose — it is what made a
