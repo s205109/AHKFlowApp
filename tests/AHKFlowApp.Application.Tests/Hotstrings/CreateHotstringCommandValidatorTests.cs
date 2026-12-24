@@ -388,8 +388,8 @@ public sealed class CreateHotstringCommandValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
-    // The Raw rules run in order and stop at the first broken one. A definition that breaks two rules
-    // must show one message, so the Raw rule tests below assert a single error.
+    // The validator stops at the first Raw rule that fails, so a definition that breaks two rules
+    // gives one error. The RawKind_Rule tests check this.
     [Theory]
     [InlineData("just some text")]
     [InlineData(null)] // a missing definition gets this message too, not an exception
@@ -412,8 +412,8 @@ public sealed class CreateHotstringCommandValidatorTests
             "Multiple hotstrings detected — paste one definition at a time.");
     }
 
-    // Regression: a pasted definition with nothing between the colons is saved with an empty trigger.
-    // The client Trigger field is ignored for Raw, so no other rule catches it.
+    // Prevents saving a pasted definition with an empty trigger, such as "::::x". The client
+    // Trigger field is ignored for Raw, so no other rule catches it.
     [Theory]
     [InlineData("::::x")]
     [InlineData(":X0:::x")] // also has an unknown option
