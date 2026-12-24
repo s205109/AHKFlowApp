@@ -54,9 +54,12 @@ So a slow first compile leaves only 4 to 5 seconds of the limit. No probe round 
 three red CI runs carry no step times. That the compile was the slow step in those runs too is a conclusion
 from these facts:
 
-- Only the first case ever failed. Only that case can meet a compiler that nothing used before.
-- Until 2026-12-22, `CoverageRunnerProgress.Tests.ps1` started about 40 seconds earlier in the same CI job. It
-  runs the same script, so it used the compiler first. In `powershell-suites-3`, no earlier Suite does that.
+- In CI, only the first case failed with this message. Only that case can meet a compiler that nothing used
+  before. The two local failures were in other cases, while other test runs kept the computer busy.
+- Before 2026-12-23, `CoverageRunnerProgress.Tests.ps1` started about 40 seconds earlier in the same CI job, in
+  each of three runs that were read. It runs the same script, so it used the compiler first. In
+  `powershell-suites-3`, no earlier Suite does that.
+- A compile that takes 20 seconds longer gives exactly the message from CI, on the unchanged code.
 
 ## User story
 
@@ -85,4 +88,4 @@ have to run the job again to find out.
 - Four of the 48 probe rounds ended with `Lane child output did not settle.` The probe kept six extra output
   reads open, so the probe itself may be the reason. No CI run of this Suite shows that message.
 - Spec: none — the item is `moderate`
-- Plan: to be written at Plan
+- Plan: `docs/superpowers/plans/2026-12-24-coveragerunnerlanes-first-signal-times-out-in-ci-plan-251.md`.
