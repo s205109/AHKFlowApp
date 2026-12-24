@@ -1,7 +1,7 @@
 - Task 1, Bootstrap out with the same look: done at a16bd1e1. Tests: E2E 103 of 103 pass. Deferrals: none.
   - Comparison: 81 screens and states, old against new, by computed style, position and size. No difference is left. One menu link differed once in its hover color. Three repeats of old and new gave the same color, so that was timing.
   - The comparison was checked first: two runs of the old app gave 0 differences, and a margin of 3px gave exactly that difference.
-  - Ruling: the plan said that `text-center` is the only Bootstrap class in use. MudBlazor writes `gap-3` and `gap-4` too, and Bootstrap made them 16px and 24px, not 12px and 16px. `MudStack` now has `Spacing` 4 and 6 in 23 places, so the distances stay. Cost if wrong: some distances are 4 to 8px larger than the first author meant, as they are today.
+  - Ruling: the plan said that `text-center` is the only Bootstrap class in use. MudBlazor writes `gap-3` and `gap-4` too, and Bootstrap made them 16px and 24px, not 12px and 16px. `MudStack` now has `Spacing` 4 and 6 in 23 places, so the distances stay. Cost if wrong: some distances are 4 to 8px larger than the first author meant, as they are today. This is exact at the standard browser font size of 16px. Bootstrap's distances grew with a larger font size, and MudBlazor's stay 16px and 24px.
   - Ruling: `app.css` also gets the font list for `code` and `pre`, which came from Bootstrap. Cost if wrong: none, it is the list that shows today.
   - Ruling: the empty lists come from an empty answer to the browser, not from an empty database, so both sides have the same data. Cost if wrong: none for the look.
   - Ruling: the dialogs and edit forms were not in the plan. Their "before" files come from the new build with the old CSS put back. On 10 files that method gave the same result as the real old app.
@@ -12,3 +12,8 @@
 - Document: the notes of item 248 corrected. No guide names Bootstrap, and nobody sees a change, so no changelog line.
 - Gate: the system stopped the first run in its last step, Coverage, because another worktree ran its Gate at the same time and memory ran low. The four steps before it were green. Coverage ran again on the same commit.
 - Gate green at 02a5bfa7.
+- Review round 1 closed: 4 findings, 0 required, 4 optional. No code changed, so the Gate evidence holds.
+  - Outside 1, distances and the browser font size: CONFIRMED, editorial. The spacing ruling above now says it.
+  - Outside 2, the error bar: PUSHBACK. MudBlazor's own rules make it red with white text and an underlined Reload link. Before MudBlazor sets its colors, the bar has no background and black text, the same as with Bootstrap.
+  - Claude 1, the line under "Select all": CONFIRMED, declined. Bootstrap showed it at 25% opacity. It now has MudBlazor's own look. Backlog 247 sets a light divider color, and 25% of that would be almost invisible. No saved screen had an open picker, so the comparison missed it.
+  - Claude 2, scroll to the top: CONFIRMED, declined. Blazor scrolls to the top after a menu click, so the plan's reason was wrong. The page now jumps to the top, and does not glide.
