@@ -320,12 +320,9 @@
 
         // Asked first, like every other delete in the app. There is no recycle bin for these, so
         // a mis-click would mean typing the record again.
-        bool? confirmed = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: "Delete this record?",
-            message: $"Stop recording that {row.Use.UsedBy} uses {row.ComboLabel}? This cannot be undone.",
-            yesText: "Delete", cancelText: "Cancel");
-
-        if (confirmed != true)
+            message: $"Stop recording that {row.Use.UsedBy} uses {row.ComboLabel}? This cannot be undone."))
             return;
 
         await RunMutationAsync(() => Api.DeleteAsync(recordId, _cts.Token), "Record deleted.");

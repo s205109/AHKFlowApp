@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Net.Http.Json;
 using System.Text.RegularExpressions;
+using AHKFlowApp.Application.DTOs;
 using AHKFlowApp.E2E.Tests.Fixtures;
 using FluentAssertions;
 using Microsoft.Playwright;
@@ -115,6 +117,58 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         await AssertEveryStateAsync(darkPage, copy, dark: false);
         await SwitchThemeAsync(darkPage, dark: true);
         await AssertEveryStateAsync(darkPage, copy, dark: true);
+    }
+
+    // Stops Enter from deleting a record right after the confirmation opens. MudBlazor's own message
+    // box did that. The other browser tests only click Delete, so they cannot see it.
+    [Fact]
+    public async Task DeleteConfirmation_StartsOnCancel_AndKeepsTheRecord()
+    {
+        // The longest name the app allows, in its widest letter, so an overflow shows too.
+        string name = new('W', 100);
+        using HttpClient client = fixture.Api.CreateClient();
+        (await client.PostAsJsonAsync("/api/v1/profiles", new CreateProfileDto(name))).EnsureSuccessStatusCode();
+
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/profiles");
+        ILocator delete = page.Locator($"button[aria-label=\"Delete {name}\"]");
+        await delete.WaitForAsync();
+        await SwitchThemeAsync(page, dark: true);
+
+        ILocator dialog = page.Locator(".mud-dialog");
+        ILocator title = dialog.Locator(".mud-dialog-title h2");
+
+        await delete.ClickAsync();
+        await Assertions.Expect(dialog.Locator("button.cancel-delete")).ToBeFocusedAsync();
+        await Assertions.Expect(dialog.Locator("button.confirm-delete"))
+            .ToHaveCSSAsync("background-color", "rgb(131, 64, 64)");
+        await Assertions.Expect(title).ToHaveTextAsync("Delete profile?");
+        await Assertions.Expect(title).ToHaveCSSAsync("font-size", "20px");
+
+        await page.SetViewportSizeAsync(599, 800);
+        await Assertions.Expect(title).ToHaveCSSAsync("font-size", "18px");
+        (await dialog.EvaluateAsync<int>("element => element.scrollWidth - element.clientWidth"))
+            .Should().BeLessThanOrEqualTo(0, "a long name must wrap inside the dialog");
+
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
+        await Assertions.Expect(delete).ToHaveCountAsync(1);
+
+        await page.SetViewportSizeAsync(1280, 800);
+        await delete.ClickAsync();
+        await Assertions.Expect(dialog.Locator("button.cancel-delete")).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
+        await Assertions.Expect(delete).ToHaveCountAsync(1);
+
+        // MudBlazor writes the title of the other dialogs itself, in an h6.
+        await page.Locator("button.start-edit").First.ClickAsync();
+        await page.Locator("button.header-preset-open").ClickAsync();
+        await Assertions.Expect(dialog.Locator(".mud-dialog-title > *")).ToHaveCSSAsync("font-size", "20px");
+
+        // The row could still show a record that is gone. The API cannot.
+        ProfileDto[] profiles = (await client.GetFromJsonAsync<ProfileDto[]>("/api/v1/profiles"))!;
+        profiles.Should().Contain(profile => profile.Name == name);
     }
 
     private static async Task<IReadOnlyList<(ILocator Button, Look Look)>> ShowHotstringsButtonsAsync(IPage page)

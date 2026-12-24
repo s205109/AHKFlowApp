@@ -3,6 +3,7 @@ using AHKFlowApp.UI.Blazor.Components.Common;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
+using AHKFlowApp.UI.Blazor.Tests.Components.Common;
 using AHKFlowApp.UI.Blazor.Validation;
 using AngleSharp.Dom;
 using Bunit;
@@ -344,11 +345,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         _api.BulkDeleteAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(ApiResult<BulkDeleteResultDto>.Ok(new BulkDeleteResultDto(2, [])));
 
-        IDialogService dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>())
-            .Returns(Task.FromResult<bool?>(true));
+        IDialogService dialogService = DeleteConfirmationStub.Answering(true);
         Services.AddSingleton(dialogService);
 
         IRenderedComponent<Hotkeys> cut = RenderPage();
@@ -392,11 +389,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         _api.BulkDeleteAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(ApiResult<BulkDeleteResultDto>.Ok(new BulkDeleteResultDto(1, [])));
 
-        IDialogService dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>())
-            .Returns(Task.FromResult<bool?>(true));
+        IDialogService dialogService = DeleteConfirmationStub.Answering(true);
         Services.AddSingleton(dialogService);
         // Registered after the constructor's AddMudServices, so it wins over MudBlazor's snackbar.
         ISnackbar snackbar = Substitute.For<ISnackbar>();
@@ -410,10 +403,9 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() => cut.Find("button.bulk-delete-hotkeys"));
         cut.Find("button.bulk-delete-hotkeys").Click();
 
-        cut.WaitForAssertion(() => dialogService.Received(1).ShowMessageBoxAsync(
-            Arg.Is<string>(t => t == "Delete hotkey?"),
-            Arg.Is<string>(m => m == "Delete 1 hotkey? You can restore it from the Recycle Bin."),
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DialogOptions>()));
+        cut.WaitForAssertion(() => dialogService.ReceivedDeleteConfirmation(
+            "Delete hotkey?",
+            "Delete 1 hotkey? You can restore it from the Recycle Bin."));
         cut.WaitForAssertion(() => snackbar.Received(1).Add(
             "Deleted 1 hotkey.", Severity.Success,
             Arg.Any<Action<SnackbarOptions>>(), Arg.Any<string>()));
@@ -630,11 +622,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
 
         // The stub answers the confirmation with "cancel". Without it the message box stays open
         // and the delete handler stays suspended, so the test would prove nothing.
-        IDialogService dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>())
-            .Returns(Task.FromResult<bool?>(false));
+        IDialogService dialogService = DeleteConfirmationStub.Answering(false);
         Services.AddSingleton(dialogService);
 
         IRenderedComponent<Hotkeys> cut = RenderPage();
@@ -642,9 +630,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         cut.Find("button.delete").Click();
 
         // The answered confirmation is the signal that the cancel path ran.
-        cut.WaitForAssertion(() => dialogService.Received(1).ShowMessageBoxAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<DialogOptions>()));
+        cut.WaitForAssertion(() => dialogService.ReceivedDeleteConfirmation());
 
         _ = _api.DidNotReceive().DeleteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         return Task.CompletedTask;

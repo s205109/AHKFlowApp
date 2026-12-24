@@ -469,11 +469,10 @@
         }
 
         ProfileUsageDto usage = usageResult.Value!;
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: "Delete profile?",
-            message: ProfileDeleteWording.Confirmation(dto.Name, usage.HotstringsLeftWithNoProfile, usage.HotkeysLeftWithNoProfile),
-            yesText: "Delete", cancelText: "Cancel");
-        if (confirm != true) return;
+            message: ProfileDeleteWording.Confirmation(dto.Name, usage.HotstringsLeftWithNoProfile, usage.HotkeysLeftWithNoProfile)))
+            return;
 
         ApiResult result = await Api.DeleteAsync(dto.Id, _cts.Token);
         if (result.IsSuccess)

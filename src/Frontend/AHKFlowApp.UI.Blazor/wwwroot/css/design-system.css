@@ -75,6 +75,21 @@
     border-radius: 8px;
 }
 
+/* MudBlazor writes a dialog's title in h6, which this app uses for something smaller. */
+.mud-dialog-title > .mud-typography-h6 {
+    font-size: var(--mud-typography-h4-size);
+    font-weight: var(--mud-typography-h4-weight);
+    line-height: var(--mud-typography-h4-lineheight);
+    letter-spacing: var(--mud-typography-h4-letterspacing);
+}
+
+/* Titles are smaller on a phone. */
+@media (max-width: 599.98px) {
+    [data-theme] {
+        --mud-typography-h4-size: 18px;
+    }
+}
+
 /* MudBlazor writes these shadows as fixed values, so the theme's shadows do not reach them. */
 .mud-button-filled:not(:disabled, .mud-toggle-item) {
     box-shadow: var(--mud-elevation-1);

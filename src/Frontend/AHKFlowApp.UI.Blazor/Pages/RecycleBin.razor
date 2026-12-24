@@ -208,12 +208,10 @@
 
     private async Task PurgeAsync(RecycleBinRow row)
     {
-        bool? confirm = await DialogService.ShowMessageBoxAsync(
+        if (!await DialogService.ConfirmDeleteAsync(
             title: "Delete forever?",
             message: $"Delete \"{row.Name}\" forever? This cannot be undone.",
-            yesText: "Delete forever",
-            cancelText: "Cancel");
-        if (confirm != true)
+            confirmLabel: "Delete forever"))
             return;
 
         string key = BusyKey(row);
