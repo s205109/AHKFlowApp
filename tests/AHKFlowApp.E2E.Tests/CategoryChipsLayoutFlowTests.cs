@@ -58,6 +58,25 @@ public sealed class CategoryChipsLayoutFlowTests(StackFixtureB fixture) : IAsync
         after.Should().Be(before, "the grid must not move when the category chips appear above it");
     }
 
+    // The strip never grows, so the chips that do not fit must scroll. The test turns the wheel
+    // sideways, because a Playwright click or ScrollIntoViewIfNeededAsync scrolls by script. That
+    // also works with overflow-x: hidden, where an owner with a mouse cannot reach the last chips.
+    [Fact]
+    public async Task CategoryChips_WhenTheyDoNotFit_ScrollSidewaysWithTheWheel()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(NarrowDesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings", "/api/v1/categories");
+        ILocator strip = page.Locator(".desktop-branch .category-filter-strip");
+        ILocator lastChip = strip.Locator(".mud-chip").Last;
+        await lastChip.WaitForAsync();
+        await Assertions.Expect(lastChip).Not.ToBeInViewportAsync();
+
+        await strip.HoverAsync();
+        await page.Mouse.WheelAsync(2000, 0);
+
+        await Assertions.Expect(lastChip).ToBeInViewportAsync(new() { Ratio = 0.9f });
+    }
+
     private static async Task<float> ReadTopAsync(ILocator row)
     {
         LocatorBoundingBoxResult box = await row.BoundingBoxAsync()

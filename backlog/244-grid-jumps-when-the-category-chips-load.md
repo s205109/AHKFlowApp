@@ -88,6 +88,11 @@ At 375 px, a search during the load made the rows appear before the categories d
 With 20 categories, at 960 px and with visible scrollbars, the Tab key and a click both reached the
 last chip on both pages. The scrollbar took 10 px, and the chips ended 2 px above it.
 
+That click came from Playwright, which scrolls by script. So it did not prove that an owner can
+scroll the strip with a mouse. The browser test
+`CategoryChips_WhenTheyDoNotFit_ScrollSidewaysWithTheWheel` proves it: it turns the wheel sideways
+over the strip. It fails when the strip has `overflow-x: hidden`.
+
 ## Acceptance criteria
 
 Write each criterion as state a reader can observe in the repository, not as a change to it.
