@@ -302,24 +302,28 @@ public sealed class CreateHotstringCommandValidatorTests
             e.ErrorMessage == "Profiles must be empty when Apply to all profiles is on.");
     }
 
-    [Fact]
-    public void Validate_NotAppliesToAllWithNoProfileIds_Fails()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // an empty list is no profile either, not only a missing one
+    public void Validate_NotAppliesToAllWithNoProfileIds_Fails(bool sendEmptyList)
     {
         ValidationResult result = _sut.Validate(Cmd(
             appliesToAllProfiles: false,
-            profileIds: null));
+            profileIds: sendEmptyList ? [] : null));
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e =>
             e.ErrorMessage == "Choose at least one profile in Profiles, or turn on Apply to all profiles.");
     }
 
-    [Fact]
-    public void Validate_ProfileIdsContainsEmptyGuid_Fails()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // a valid id in the list must not hide the empty one
+    public void Validate_ProfileIdsContainsEmptyGuid_Fails(bool withValidId)
     {
         ValidationResult result = _sut.Validate(Cmd(
             appliesToAllProfiles: false,
-            profileIds: [Guid.Empty]));
+            profileIds: withValidId ? [Guid.NewGuid(), Guid.Empty] : [Guid.Empty]));
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e =>
@@ -360,13 +364,15 @@ public sealed class CreateHotstringCommandValidatorTests
         result.Errors.Should().NotContain(e => e.PropertyName == "Input.Replacement");
     }
 
-    [Fact]
-    public void RawKind_InlineDefinition_Accepted()
+    [Theory]
+    [InlineData(":K1000 SE*:ftw::for the win")]
+    [InlineData("::1234567890123456789012345678901234567890::x")] // trigger of exactly 40 characters
+    public void RawKind_InlineDefinition_Accepted(string definition)
     {
         ValidationResult result = _sut.Validate(Cmd(
             trigger: "",
             kind: HotstringKind.Raw,
-            replacement: ":K1000 SE*:ftw::for the win"));
+            replacement: definition));
 
         result.IsValid.Should().BeTrue();
     }
@@ -382,14 +388,18 @@ public sealed class CreateHotstringCommandValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
-    [Fact]
-    public void RawKind_Rule1_NotAHotstring_Fails()
+    // The validator stops at the first Raw rule that fails, so a definition that breaks two rules
+    // gives one error. The RawKind_Rule tests check this.
+    [Theory]
+    [InlineData("just some text")]
+    [InlineData(null)] // a missing definition gets this message too, not an exception
+    public void RawKind_Rule1_NotAHotstring_Fails(string? definition)
     {
         ValidationResult result = _sut.Validate(Cmd(
-            kind: HotstringKind.Raw, replacement: "just some text"));
+            kind: HotstringKind.Raw, replacement: definition!));
 
-        result.Errors.Should().Contain(e =>
-            e.ErrorMessage == "Not a valid hotstring definition — expected `:options:trigger::replacement`.");
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(
+            "Not a valid hotstring definition — expected `:options:trigger::replacement`.");
     }
 
     [Fact]
@@ -398,54 +408,83 @@ public sealed class CreateHotstringCommandValidatorTests
         ValidationResult result = _sut.Validate(Cmd(
             kind: HotstringKind.Raw, replacement: "::a::1\n::b::2"));
 
-        result.Errors.Should().Contain(e =>
-            e.ErrorMessage == "Multiple hotstrings detected — paste one definition at a time.");
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(
+            "Multiple hotstrings detected — paste one definition at a time.");
     }
 
-    [Fact]
-    public void RawKind_Rule3_TriggerOver40Chars_Fails()
+    // Prevents saving a pasted definition with an empty trigger, such as "::::x". The client
+    // Trigger field is ignored for Raw, so no other rule catches it.
+    [Theory]
+    [InlineData("::::x")]
+    [InlineData(":X0:::x")] // also has an unknown option
+    public void RawKind_Rule3_EmptyTrigger_Fails(string definition)
     {
         ValidationResult result = _sut.Validate(Cmd(
-            kind: HotstringKind.Raw, replacement: $"::{new string('a', 41)}::x"));
+            kind: HotstringKind.Raw, replacement: definition));
 
-        result.Errors.Should().Contain(e => e.ErrorMessage == "Trigger must be 40 characters or fewer.");
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be("Trigger is required.");
     }
 
-    [Fact]
-    public void RawKind_Rule3_EscapedNewlineTrigger_Fails()
+    [Theory]
+    [InlineData("::")]
+    [InlineData(":X0:")] // also has an unknown option
+    public void RawKind_Rule3_TriggerOver40Chars_Fails(string options)
     {
         ValidationResult result = _sut.Validate(Cmd(
-            kind: HotstringKind.Raw, replacement: "::a`nb::x"));
+            kind: HotstringKind.Raw, replacement: $"{options}{new string('a', 41)}::x"));
 
-        result.Errors.Should().Contain(e => e.ErrorMessage == "Trigger must not contain line breaks or tabs.");
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(
+            "Trigger must be 40 characters or fewer.");
     }
 
-    [Fact]
-    public void RawKind_Rule4_UnknownOption_X0_Fails()
+    [Theory]
+    [InlineData("::a`nb::x")]
+    [InlineData("::`nb::x")] // the line break is the first character
+    [InlineData(":X0:a`nb::x")] // also has an unknown option
+    public void RawKind_Rule3_EscapedNewlineTrigger_Fails(string definition)
     {
         ValidationResult result = _sut.Validate(Cmd(
-            kind: HotstringKind.Raw, replacement: ":X0:t::x"));
+            kind: HotstringKind.Raw, replacement: definition));
 
-        result.Errors.Should().Contain(e => e.ErrorMessage == "Unknown hotstring option 'X0'.");
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(
+            "Trigger must not contain line breaks or tabs.");
     }
 
-    [Fact]
-    public void RawKind_Rule5_DirectiveLine_Fails()
+    [Theory]
+    [InlineData(":X0:t::x")]
+    [InlineData(":X0:t::")] // also has no body
+    public void RawKind_Rule4_UnknownOption_X0_Fails(string definition)
     {
         ValidationResult result = _sut.Validate(Cmd(
-            kind: HotstringKind.Raw, replacement: ":*:t::\n{\n#Requires AutoHotkey v2.0\n}"));
+            kind: HotstringKind.Raw, replacement: definition));
 
-        result.Errors.Should().Contain(e =>
-            e.ErrorMessage == "Raw definition must not contain directive lines starting with '#'.");
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be("Unknown hotstring option 'X0'.");
     }
 
-    [Fact]
-    public void RawKind_Rule6_UnbalancedBraces_Fails()
+    [Theory]
+    [InlineData(":*:t::\n{\n#Requires AutoHotkey v2.0\n}")]
+    [InlineData(":*:t::\n{\n#Requires AutoHotkey v2.0")] // also has an unclosed brace
+    public void RawKind_Rule5_DirectiveLine_Fails(string definition)
     {
         ValidationResult result = _sut.Validate(Cmd(
-            kind: HotstringKind.Raw, replacement: ":*:t::\n{\nSend foo\n"));
+            kind: HotstringKind.Raw, replacement: definition));
 
-        result.Errors.Should().Contain(e => e.ErrorMessage == "Raw definition must have balanced braces.");
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(
+            "Raw definition must not contain directive lines starting with '#'.");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("; note\n")] // also has a comment that does not fit in the full Description
+    public void RawKind_Rule6_UnbalancedBraces_Fails(string comment)
+    {
+        ValidationResult result = _sut.Validate(Cmd(
+            kind: HotstringKind.Raw,
+            description: new string('d', 200),
+            replacement: comment + ":*:t::\n{\nSend foo\n"));
+
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(
+            "Raw definition must have balanced braces.");
     }
 
     [Fact]
@@ -466,11 +505,15 @@ public sealed class CreateHotstringCommandValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
-    [Fact]
-    public void RawKind_LeadingComment_Passes()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(193)] // 193 + a line break + "a note" fills Description to exactly 200
+    public void RawKind_LeadingComment_Passes(int descriptionLength)
     {
         ValidationResult result = _sut.Validate(Cmd(
-            kind: HotstringKind.Raw, replacement: "; a note\n::btw::by the way"));
+            kind: HotstringKind.Raw,
+            description: new string('d', descriptionLength),
+            replacement: "; a note\n::btw::by the way"));
 
         result.IsValid.Should().BeTrue();
     }
@@ -501,13 +544,16 @@ public sealed class CreateHotstringCommandValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
-    [Fact]
-    public void RawKind_Rule8_OverMaxLength_Fails()
+    [Theory]
+    [InlineData(":*:t::")]
+    [InlineData(":X0:t::")] // also has an unknown option
+    public void RawKind_Rule8_OverMaxLength_Fails(string firstLine)
     {
         ValidationResult result = _sut.Validate(Cmd(
-            kind: HotstringKind.Raw, replacement: ":*:t::" + new string('x', 4201)));
+            kind: HotstringKind.Raw, replacement: firstLine + new string('x', 4201)));
 
-        result.Errors.Should().Contain(e => e.ErrorMessage == "Raw definition must be 4200 characters or fewer.");
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(
+            "Raw definition must be 4200 characters or fewer.");
     }
 
     [Fact]
@@ -578,39 +624,43 @@ public sealed class CreateHotstringCommandValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
-    [Fact]
-    public void Kind_Macro_Passes()
+    [Theory]
+    [InlineData("Dear {{cursor}},")]
+    [InlineData("{{key:Enter}}{{cursor}}")] // a key press is only forbidden after the cursor
+    public void Kind_Macro_Passes(string replacement)
     {
         ValidationResult result = _sut.Validate(Cmd(
             kind: HotstringKind.Macro,
-            replacement: "Dear {{cursor}},"));
+            replacement: replacement));
 
         result.Errors.Should().NotContain(e => e.PropertyName == "Input.Kind");
         result.Errors.Should().NotContain(e => e.PropertyName == "Input.Replacement");
     }
 
-    [Fact]
-    public void MacroKind_MalformedToken_Fails()
+    [Theory]
+    [InlineData("{{key:Escape}}")]
+    [InlineData("{{cursor}}{{cursor}}{{key:Escape}}")] // a malformed token stops the cursor checks
+    public void MacroKind_MalformedToken_Fails(string replacement)
     {
         ValidationResult result = _sut.Validate(Cmd(
             kind: HotstringKind.Macro,
-            replacement: "{{key:Escape}}"));
+            replacement: replacement));
 
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e =>
+        result.Errors.Should().ContainSingle().Which.Should().Match<ValidationFailure>(e =>
             e.PropertyName == "Input.Replacement" &&
             e.ErrorMessage == "Unknown token '{{key:Escape}}'. Allowed: {{cursor}}, {{key:Enter}}, {{key:Tab}}.");
     }
 
-    [Fact]
-    public void MacroKind_TwoCursors_Fails()
+    [Theory]
+    [InlineData("{{cursor}}{{cursor}}")]
+    [InlineData("{{cursor}}{{cursor}}{{key:Enter}}")] // one message, not a second one about the key
+    public void MacroKind_TwoCursors_Fails(string replacement)
     {
         ValidationResult result = _sut.Validate(Cmd(
             kind: HotstringKind.Macro,
-            replacement: "{{cursor}}{{cursor}}"));
+            replacement: replacement));
 
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e =>
+        result.Errors.Should().ContainSingle().Which.Should().Match<ValidationFailure>(e =>
             e.PropertyName == "Input.Replacement" &&
             e.ErrorMessage == "Macro replacement must contain at most one {{cursor}} token.");
     }
@@ -712,17 +762,20 @@ public sealed class CreateHotstringCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "Input.DateTimeFormat");
     }
 
-    [Fact]
-    public void TextKind_WithNonNullDateOffsetAmountOrUnit_Fails()
+    [Theory]
+    [InlineData(1, DateOffsetUnit.Days)]
+    [InlineData(3651, (DateOffsetUnit)99)] // the range and unit checks belong to Date & time only
+    public void TextKind_WithNonNullDateOffsetAmountOrUnit_Fails(int amount, DateOffsetUnit unit)
     {
         ValidationResult result = _sut.Validate(Cmd(
             kind: HotstringKind.Text,
-            dateOffsetAmount: 1,
-            dateOffsetUnit: DateOffsetUnit.Days));
+            dateOffsetAmount: amount,
+            dateOffsetUnit: unit));
 
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == "Input.DateOffsetAmount");
-        result.Errors.Should().Contain(e => e.PropertyName == "Input.DateOffsetUnit");
+        result.Errors.Should().ContainSingle(e => e.PropertyName == "Input.DateOffsetAmount")
+            .Which.ErrorMessage.Should().Be("Amount under Adjust date must be empty unless Kind is Date & time.");
+        result.Errors.Should().ContainSingle(e => e.PropertyName == "Input.DateOffsetUnit")
+            .Which.ErrorMessage.Should().Be("Unit under Adjust date must be empty unless Kind is Date & time.");
     }
 
     [Fact]
@@ -739,18 +792,19 @@ public sealed class CreateHotstringCommandValidatorTests
             e.PropertyName == "Input.DateOffsetAmount" || e.PropertyName == "Input.DateOffsetUnit");
     }
 
-    [Fact]
-    public void DateTimeKind_OffsetAmountWithoutUnit_Fails()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3651)] // the range check waits until both fields are set
+    public void DateTimeKind_OffsetAmountWithoutUnit_Fails(int amount)
     {
         ValidationResult result = _sut.Validate(Cmd(
             kind: HotstringKind.DateTime,
             replacement: "",
             dateTimeFormat: "yyyy-MM-dd",
-            dateOffsetAmount: 1,
+            dateOffsetAmount: amount,
             dateOffsetUnit: null));
 
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e =>
+        result.Errors.Should().ContainSingle().Which.Should().Match<ValidationFailure>(e =>
             e.PropertyName == "Input.DateOffsetAmount" &&
             e.ErrorMessage == "Adjust date needs both an Amount and a Unit, or neither.");
     }

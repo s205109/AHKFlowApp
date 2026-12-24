@@ -245,8 +245,14 @@ public sealed class HotkeyKindConditionalRulesTests
         Validate(Base(HotkeyActionKind.Raw) with { Body = "#SingleInstance Force" }).IsValid.Should().BeFalse();
 
     [Fact]
-    public void Raw_UnbalancedBraces_IsInvalid() =>
-        Validate(Base(HotkeyActionKind.Raw) with { Body = "MsgBox 1 }" }).IsValid.Should().BeFalse();
+    public void Raw_UnbalancedBraces_IsInvalid()
+    {
+        ValidationFailure error = Validate(Base(HotkeyActionKind.Raw) with { Body = "MsgBox 1 }" })
+            .Errors.Should().ContainSingle().Subject;
+
+        error.PropertyName.Should().Be("Body");
+        error.ErrorMessage.Should().Be("The braces in Action body do not balance.");
+    }
 
     // The emitter writes Body verbatim (2026-07-22 decision), so a block body supplies its own outer
     // braces. Counting braces — rather than assuming an emitter-added wrapper — accepts that form.
@@ -283,7 +289,10 @@ public sealed class HotkeyKindConditionalRulesTests
     [Fact]
     public void Raw_BodyInjectsAnotherDefinition_ErrorNamesTheLine() =>
         Validate(Base(HotkeyActionKind.Raw) with { Body = "return\n^a::Run(\"calc\")" })
-            .Errors.Should().ContainSingle().Which.ErrorMessage.Should().Contain("Line 2");
+            .Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(
+                "The action body must not define another hotkey or hotstring. "
+              + "Line 2 starts a new definition. "
+              + "Create that definition as a separate hotkey or hotstring.");
 
     // A directive that is not shaped like a hotkey definition (no "::") still gets the directive
     // message — the scanner's regex cannot match it, so it falls through regardless of order.
@@ -294,6 +303,7 @@ public sealed class HotkeyKindConditionalRulesTests
     [InlineData("MsgBox 1\r#SingleInstance Force")] // the script generator turns a lone CR into LF
     [InlineData("MsgBox 1\n/*\n*/ #SingleInstance Force")] // AutoHotkey runs the text after a leading "*/"
     [InlineData("MsgBox 1\n/*\n\t*/#SingleInstance Force")]
+    [InlineData("MsgBox 1\n\n#SingleInstance Force")] // a blank line must not end the line scan early
     public void Raw_HashDirective_ReportsDirectiveMessage_NotInjectedDefinitionMessage(string body)
     {
         ValidationFailure error = Validate(Base(HotkeyActionKind.Raw) with { Body = body })
