@@ -292,6 +292,8 @@ public sealed class HotkeyKindConditionalRulesTests
     [InlineData("MsgBox 1\n#SingleInstance Force")]
     [InlineData("MsgBox 1\r\n#SingleInstance Force")]
     [InlineData("MsgBox 1\r#SingleInstance Force")] // the script generator turns a lone CR into LF
+    [InlineData("MsgBox 1\n/*\n*/ #SingleInstance Force")] // AutoHotkey runs the text after a leading "*/"
+    [InlineData("MsgBox 1\n/*\n\t*/#SingleInstance Force")]
     public void Raw_HashDirective_ReportsDirectiveMessage_NotInjectedDefinitionMessage(string body)
     {
         ValidationFailure error = Validate(Base(HotkeyActionKind.Raw) with { Body = body })

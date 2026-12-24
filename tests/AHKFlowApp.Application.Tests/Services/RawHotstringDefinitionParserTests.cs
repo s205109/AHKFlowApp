@@ -284,10 +284,12 @@ public sealed class RawHotstringDefinitionParserTests
         r.DefinitionCount.Should().Be(1);
     }
 
-    [Fact]
-    public void ContinuationSection_LiteralDirectiveLine_NotADirective()
+    [Theory]
+    [InlineData(":*:x::\n(\n# Heading\nbody\n)")]
+    [InlineData(":*:x::\n(\n*/ # Heading\nbody\n)")]
+    public void ContinuationSection_LiteralDirectiveLine_NotADirective(string input)
     {
-        RawParseResult r = RawHotstringDefinitionParser.Parse(":*:x::\n(\n# Heading\nbody\n)");
+        RawParseResult r = RawHotstringDefinitionParser.Parse(input);
 
         r.IsValid.Should().BeTrue();
         r.HasDirectiveOutsideLiteralBody.Should().BeFalse();

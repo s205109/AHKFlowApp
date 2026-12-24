@@ -209,7 +209,7 @@ internal static class HotkeyRules
         {
             int nl = rest.IndexOfAny('\r', '\n');
             ReadOnlySpan<char> line = nl < 0 ? rest : rest[..nl];
-            if (line.TrimStart().StartsWith('#'))
+            if (RawHotstringDefinitionParser.IsDirectiveLine(line))
                 return true;
 
             if (nl < 0)
