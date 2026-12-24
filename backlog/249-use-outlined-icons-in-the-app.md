@@ -39,4 +39,4 @@ something, such as the default profile.
 - Three bUnit lines name a filled icon: one in `BlockedIconButtonTests.cs` and two in
   `KnownShortcutsPageTests.cs`.
 - Spec: `docs/superpowers/specs/2026-12-24-design-system-foundation-design-247.md`, section "Icons"
-- Plan: to be written at Plan
+- Plan: `docs/superpowers/plans/2026-12-24-use-outlined-icons-in-the-app-plan-249.md`
