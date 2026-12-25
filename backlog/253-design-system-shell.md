@@ -25,15 +25,18 @@ that I find a page quickly and the text has room, also on a phone.
       a 1px line under it. Nothing in the bar is cut off or wraps at 375, 768 and 1440px.
 - [ ] The left corner of the bar shows the logo mark and "AHKFlowApp" as text, above the menu and as
       wide as the menu.
-- [ ] A signed-in user has an account menu behind a round button with initials. A signed-out user has
-      an outlined button to log in instead.
-- [ ] A local install says in plain text that there is no sign-out. It shows no disabled button.
+- [ ] A signed-in user has an account menu behind a round button with initials. It shows the name,
+      "Settings" and "Log out". A signed-out user has an outlined "Log in" button instead.
+- [ ] On a local install the account menu shows "Local install: you are always signed in." and no "Log
+      out", also not a disabled one.
+- [ ] In a window wider than 900px the bar shows the name of the environment, except when that is
+      `Production`.
 - [ ] The menu has the sections Editor, Scripts and System, with Home above them. It lists the same
       eleven pages as before.
-- [ ] From 601px wide, the menu button folds the menu to a 72px column of icons. Each icon keeps its
-      page name for a screen reader and in a tooltip.
-- [ ] At 600px and below, the menu opens over the page, under the bar, and closes after a click on a
-      link.
+- [ ] From 600px wide the menu is open at the start, and the menu button folds it to a 72px column of
+      icons. Each icon keeps its page name for a screen reader and in a tooltip.
+- [ ] Below 600px the menu is closed at the start. It opens over the page, under the bar, and closes
+      after a click on a link.
 - [ ] The active menu link is green on a green tint, in light and dark, with a contrast of at least
       4.5:1.
 - [ ] Data pages, Home, Downloads and Profiles are at most 1600px wide, Health and Changelog 760px, and
@@ -63,5 +66,8 @@ that I find a page quickly and the text has room, also on a phone.
 - The app's own base for this work is backlog 247, 248, 249 and 252.
 - Backlog 168 owns the skip link, the focus ring and the button names. Backlog 170 owns the product
   name. Their acceptance criteria stay true.
-- Spec: to be written at Design.
+- **This item becomes three.** The owner decided that on 2026-12-25. The hover colors with the new copy
+  of `DESIGN.md` go first, in an item of their own. The page widths go last, in another one. Their
+  criteria leave this item when those two are filed.
+- Spec: `docs/superpowers/specs/2026-12-25-design-system-shell-design-253.md`
 - Plan: to be written at Plan.
