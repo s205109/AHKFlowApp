@@ -46,4 +46,4 @@ I see which button I am about to use and can still read its text.
 - This item goes first. Backlog 253 builds on the newer `DESIGN.md`.
 - The spec is shared with 253 and 255. Its section "Button hover colors" is about this item.
 - Spec: `docs/superpowers/specs/2026-12-25-design-system-shell-design-253.md`
-- Plan: to be written at Plan.
+- Plan: `docs/superpowers/plans/2026-12-25-button-hover-colors-from-the-design-system-plan-254.md`
