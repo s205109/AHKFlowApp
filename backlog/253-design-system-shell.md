@@ -75,4 +75,4 @@ quickly, also on a phone.
   colors with the newer copy of `DESIGN.md`, ships first. Then this item. Backlog 255, the page widths,
   is based on this one and ships last. The three share one spec.
 - Spec: `docs/superpowers/specs/2026-12-25-design-system-shell-design-253.md`
-- Plan: to be written at Plan.
+- Plan: `docs/superpowers/plans/2026-12-26-design-system-shell-plan-253.md`
