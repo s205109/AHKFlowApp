@@ -262,6 +262,23 @@ public sealed class HotstringEditDialogTests : BunitContext, IAsyncLifetime
         provider.WaitForAssertion(() => provider.Find("[data-test=\"kind-selector\"]").Should().NotBeNull());
     }
 
+    // A fixed color stays the same on the green fill of the selected kind, and is hard to see there.
+    [Fact]
+    public async Task KindSelector_Icons_HaveNoColorOfTheirOwn()
+    {
+        IRenderedComponent<MudDialogProvider> provider = await RenderDialogAsync();
+
+        provider.WaitForAssertion(() =>
+        {
+            string[] iconClasses = [.. provider.FindAll("[data-test=\"kind-selector\"] svg.mud-icon-root")
+                .Select(icon => icon.GetAttribute("class") ?? "")];
+
+            iconClasses.Should().HaveCount(3);
+            iconClasses.Should().AllSatisfy(c => c.Should().NotMatchRegex(
+                @"\bmud-(primary|secondary|tertiary|info|success|warning|error|dark)-text\b"));
+        });
+    }
+
     [Fact]
     public async Task SwitchToDateTime_WithEmptyReplacement_HidesReplacementAndShowsDateTimePanel()
     {
