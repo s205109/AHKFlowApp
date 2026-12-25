@@ -22,11 +22,14 @@ that I find a page quickly and the text has room, also on a phone.
 ## Acceptance criteria
 
 - [ ] The app bar is 56px high at every window width, over the full window, in the surface color, with
-      a 1px line under it. Nothing in the bar is cut off or wraps at 375, 768 and 1440px.
+      a 1px line under it. Nothing in the bar is cut off or wraps at 375, 768 and 1440px. Only the name
+      in the greeting may end in "…" when it is long.
 - [ ] The left corner of the bar shows the logo mark and "AHKFlowApp" as text, above the menu and as
       wide as the menu.
 - [ ] A signed-in user has an account menu behind a round button with initials. It shows the name,
       "Settings" and "Log out". A signed-out user has an outlined "Log in" button instead.
+- [ ] The account button has the name "Account" and tells a screen reader whether its menu is open. Enter
+      and Space open the menu. Escape closes it, and the focus goes back to the button.
 - [ ] On a local install the account menu shows "Local install: you are always signed in." and no "Log
       out", also not a disabled one.
 - [ ] In a window wider than 900px the bar shows the name of the environment, except when that is
@@ -34,9 +37,14 @@ that I find a page quickly and the text has room, also on a phone.
 - [ ] The menu has the sections Editor, Scripts and System, with Home above them. It lists the same
       eleven pages as before.
 - [ ] From 600px wide the menu is open at the start, and the menu button folds it to a 72px column of
-      icons. Each icon keeps its page name for a screen reader and in a tooltip.
+      icons. Each icon keeps its page name for a screen reader and in a tooltip. A folded menu is still
+      folded after the window was below 600px.
 - [ ] Below 600px the menu is closed at the start. It opens over the page, under the bar, and closes
-      after a click on a link.
+      after a click on a link and with Escape. After Escape the focus goes back to the menu button.
+- [ ] Below 600px, Tab does not reach the page behind an open menu, and does not reach the links of a
+      closed one.
+- [ ] On a touch screen every control in the bar, the menu and the account menu reacts in an area of at
+      least 44 by 44px, at every window width. The areas do not overlap.
 - [ ] The active menu link is green on a green tint, in light and dark, with a contrast of at least
       4.5:1.
 - [ ] Data pages, Home, Downloads and Profiles are at most 1600px wide, Health and Changelog 760px, and
