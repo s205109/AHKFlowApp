@@ -80,9 +80,30 @@
     --mud-elevation-25: var(--ahk-shadow-8);
 }
 
-/* The line is a shadow inside the bar, not a border, so the bar stays 64px high. */
+/* The line is a shadow inside the bar, not a border, so the bar stays 56px high. */
 .mud-appbar.app-bar {
     box-shadow: inset 0 -1px 0 var(--ahk-border);
+}
+
+/* MudBlazor makes the bar lower on a phone, and the design does not. These are MudBlazor's own three
+   places for the height, with its own selectors. This file loads later, so they win at every width.
+   The dark layer behind the phone menu starts under the bar, so the buttons of the bar keep working. */
+.mud-appbar .mud-toolbar-appbar {
+    height: var(--mud-appbar-height);
+}
+
+.mud-main-content {
+    padding-top: var(--mud-appbar-height);
+}
+
+.mud-drawer-fixed.mud-drawer-mini.mud-drawer-clipped-always,
+.mud-drawer-fixed.mud-drawer-temporary.mud-drawer-clipped-always {
+    top: var(--mud-appbar-height);
+    height: calc(100% - var(--mud-appbar-height));
+}
+
+.mud-overlay.mud-overlay-drawer {
+    top: var(--mud-appbar-height);
 }
 
 .mud-dialog {

@@ -1,59 +1,123 @@
 @inherits LayoutComponentBase
 @using AHKFlowApp.UI.Blazor.Services
-@implements IDisposable
+@using MudBlazor.Services
+@implements IAsyncDisposable
 
 @* design-system.css reads data-theme. The providers are inside, so dialogs, menus and toasts have the
-   theme's values too. *@
-<div class="theme-root" data-theme="@(_isDarkMode ? "dark" : "light")">
+   theme's values too.
+
+   Escape closes the phone menu. The handler exists only while that menu is open. Otherwise each key
+   press in the app would render the layout. *@
+<div class="theme-root" data-theme="@(_isDarkMode ? "dark" : "light")"
+     @onkeydown="@(_phoneMenuOpen ? EventCallback.Factory.Create<KeyboardEventArgs>(this, OnKeyDownAsync) : default)">
     <MudThemeProvider Theme="AhkFlowTheme.Theme" @bind-IsDarkMode="_isDarkMode" />
     <MudPopoverProvider />
     <MudDialogProvider />
     <MudSnackbarProvider />
 
-    @* The E2E first page load diagnosis waits for this marker. Its presence is the proof that the app
-       started: Blazor is running, a route matched, and the layout rendered. It says nothing about
-       whether the page's own data has arrived. *@
-    <MudLayout data-test="app-shell">
-        @* The first Tab stop on every page. A #main-content link would go to the home page, because
-           the app sets <base href="/" />, so the button moves focus in code instead. *@
-        <MudButton Class="skip-link" Variant="Variant.Filled" Color="Color.Secondary"
-                   OnClick="SkipToContentAsync">Skip to main content</MudButton>
-        <MudAppBar Elevation="0" Class="app-bar">
-            <MudIconButton Class="drawer-toggle" Icon="@Icons.Material.Outlined.Menu" Color="Color.Inherit"
-                           Edge="Edge.Start" OnClick="ToggleDrawer"
-                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _drawerOpen ? "Close navigation menu" : "Open navigation menu" })" />
-            <MudText Typo="Typo.h4" HtmlTag="span" Class="ml-3" data-test="app-title">AHKFlowApp</MudText>
-            <MudSpacer />
-            <MudIconButton Class="dark-mode-toggle" Icon="@(_isDarkMode ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
-                           Color="Color.Inherit" OnClick="ToggleDarkMode"
-                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _isDarkMode ? "Switch to light mode" : "Switch to dark mode" })" />
-            <LoginDisplay />
-        </MudAppBar>
-        <MudDrawer @bind-Open="_drawerOpen" Elevation="2">
-            <NavMenu />
-        </MudDrawer>
-        <MudMainContent>
-            <MudContainer MaxWidth="MaxWidth.False" Class="mt-6">
-                <div id="main-content" tabindex="-1" @ref="_mainContent">
-                    @Body
-                </div>
-            </MudContainer>
-        </MudMainContent>
-    </MudLayout>
+    @* The layout waits until it knows the width of the window. Otherwise a phone shows the wide form
+       for a moment, and the menu appears after the page. The wait is one call to the browser.
+
+       The E2E first page load diagnosis waits for the app-shell marker. Its presence is the proof that
+       the app started: Blazor is running, a route matched, and the layout rendered. It says nothing
+       about whether the page's own data has arrived.
+
+       While the phone menu is open, tabindex keeps the focus inside the layout after a click on an
+       empty place, so Escape still arrives. *@
+    @if (_isPhone is not null)
+    {
+        <MudLayout data-test="app-shell" tabindex="@(_phoneMenuOpen ? "-1" : null)">
+            @* The first Tab stop on every page. A #main-content link would go to the home page, because
+               the app sets <base href="/" />, so the button moves focus in code instead. *@
+            <MudButton Class="skip-link" Variant="Variant.Filled" Color="Color.Secondary"
+                       OnClick="SkipToContentAsync">Skip to main content</MudButton>
+            <MudAppBar Elevation="0" Class="app-bar">
+                <MudIconButton @ref="_menuButton" Class="drawer-toggle" Icon="@Icons.Material.Outlined.Menu"
+                               Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleMenu"
+                               UserAttributes="@(new Dictionary<string, object?>
+                                               {
+                                                   ["aria-label"] = MenuIsOpen ? "Close navigation menu" : "Open navigation menu",
+                                                   ["aria-expanded"] = MenuIsOpen ? "true" : "false",
+                                               })" />
+                <MudText Typo="Typo.h4" HtmlTag="span" Class="ml-3" data-test="app-title">AHKFlowApp</MudText>
+                <MudSpacer />
+                <MudIconButton Class="dark-mode-toggle" Icon="@(_isDarkMode ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
+                               Color="Color.Inherit" OnClick="ToggleDarkMode"
+                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _isDarkMode ? "Switch to light mode" : "Switch to dark mode" })" />
+                <LoginDisplay />
+            </MudAppBar>
+            @* One drawer at a time. MudBlazor takes the page margin from the first drawer it finds, and a
+               screen reader would find two menus. *@
+            @if (_isPhone == true)
+            {
+                @* Opens over the page. inert keeps Tab away from the links of a closed menu. *@
+                <MudDrawer Variant="DrawerVariant.Temporary" @bind-Open="_phoneMenuOpen" Width="200px"
+                           ClipMode="DrawerClipMode.Always" Elevation="0"
+                           UserAttributes="@(new Dictionary<string, object?> { ["inert"] = !_phoneMenuOpen })">
+                    <NavMenu />
+                </MudDrawer>
+            }
+            else
+            {
+                @* Folds to icons. Mini closes itself below 600px, so the layout does not listen to it. A
+                   folded menu would otherwise open again. *@
+                <MudDrawer Variant="DrawerVariant.Mini" Open="_menuOpen" Breakpoint="Breakpoint.Sm" Overlay="false"
+                           ClipMode="DrawerClipMode.Always" Elevation="0">
+                    <NavMenu />
+                </MudDrawer>
+            }
+            <MudMainContent>
+                <MudContainer MaxWidth="MaxWidth.False" Class="mt-6">
+                    <div id="main-content" tabindex="-1" @ref="_mainContent" inert="@_phoneMenuOpen">
+                        @Body
+                    </div>
+                </MudContainer>
+            </MudMainContent>
+        </MudLayout>
+    }
 </div>
 
 @code {
     [Inject] private IUserPreferencesService Preferences { get; set; } = default!;
+    [Inject] private IBrowserViewportService BrowserViewport { get; set; } = default!;
 
-    private bool _drawerOpen = true;
+    private readonly Guid _viewportId = Guid.NewGuid();
+
+    // Null until the browser has said how wide the window is. A phone is below 600px.
+    private bool? _isPhone;
+    private bool _menuOpen = true;
+    private bool _phoneMenuOpen;
     private bool _isDarkMode;
     private ElementReference _mainContent;
+    private MudIconButton? _menuButton;
+
+    private bool MenuIsOpen => _isPhone == true ? _phoneMenuOpen : _menuOpen;
 
     protected override async Task OnInitializedAsync()
     {
+        // First, so the layout does not wait for the preferences.
+        await BrowserViewport.SubscribeAsync(
+            _viewportId, OnViewportChangedAsync, new ResizeOptions { ReportRate = 50 }, fireImmediately: true);
+
         Preferences.OnChange += OnPreferencesChanged;
         UserPreferences prefs = await Preferences.GetAsync();
         _isDarkMode = prefs.DarkMode;
+    }
+
+    // The router renders the new page before it says that the location changed. The page must be free
+    // in the same render, or its title cannot take the focus. The layout gets new parameters with each
+    // new page.
+    protected override void OnParametersSet() => ClosePhoneMenu();
+
+    private async Task OnViewportChangedAsync(BrowserViewportEventArgs args)
+    {
+        bool isPhone = args.Breakpoint == Breakpoint.Xs;
+        if (isPhone == _isPhone)
+            return;
+
+        _isPhone = isPhone;
+        ClosePhoneMenu();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async void OnPreferencesChanged(UserPreferences prefs)
@@ -62,11 +126,40 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    public void Dispose() => Preferences.OnChange -= OnPreferencesChanged;
+    public async ValueTask DisposeAsync()
+    {
+        Preferences.OnChange -= OnPreferencesChanged;
+        await BrowserViewport.UnsubscribeAsync(_viewportId);
+    }
 
-    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+    private void ToggleMenu()
+    {
+        if (_isPhone == true)
+            _phoneMenuOpen = !_phoneMenuOpen;
+        else
+            _menuOpen = !_menuOpen;
+    }
 
-    private async Task SkipToContentAsync() => await _mainContent.FocusAsync();
+    private void ClosePhoneMenu() => _phoneMenuOpen = false;
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape")
+            return;
+
+        ClosePhoneMenu();
+        await _menuButton!.FocusAsync();
+    }
+
+    private async Task SkipToContentAsync()
+    {
+        // The page takes the focus only after it is rendered without inert. Inside a click handler the
+        // renderer waits until the handler pauses, so this method pauses once.
+        ClosePhoneMenu();
+        StateHasChanged();
+        await Task.Yield();
+        await _mainContent.FocusAsync();
+    }
 
     private async Task ToggleDarkMode()
     {

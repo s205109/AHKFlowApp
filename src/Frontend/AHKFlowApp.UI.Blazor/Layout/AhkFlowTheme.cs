@@ -160,10 +160,10 @@ internal static class AhkFlowTheme
         LayoutProperties = new LayoutProperties
         {
             DefaultBorderRadius = "4px",
-            DrawerWidthLeft = "240px",
+            DrawerWidthLeft = "189px",
+            DrawerMiniWidthLeft = "72px",
             DrawerWidthRight = "240px",
-            // The design says 56px. That is a layout change, so it comes with the new app bar (A2).
-            AppbarHeight = "64px",
+            AppbarHeight = "56px",
         },
         ZIndex = new ZIndex
         {
