@@ -151,14 +151,6 @@
 }
 
 /* The folded corner shows only the mark. The name stays for a screen reader. */
-.brand-corner-folded .brand-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-}
-
 .app-bar .drawer-toggle {
     flex: none;
     width: 42px;
@@ -552,7 +544,8 @@ kbd {
    :hover after a tap. */
 [data-theme="dark"] .mud-button-filled-primary,
 [data-theme="dark"] .mud-fab-primary,
-[data-theme="dark"] .mud-chip-filled.mud-chip-color-primary {
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-primary,
+[data-theme="dark"] .app-bar .account .mud-button-label {
     --mud-palette-primary: #467034;
 }
 
@@ -661,16 +654,11 @@ kbd {
     height: 32px;
     border: 1.5px solid var(--ahk-border);
     border-radius: 50%;
-    background-color: #4C7939;
-    color: #FFFFFF;
+    background-color: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
     font-size: 12.5px;
     font-weight: 700;
     letter-spacing: 0;
-}
-
-[data-theme="dark"] .app-bar .account .mud-button-label {
-    background-color: #467034;
-    color: #E6E9E4;
 }
 
 .mud-popover.account-menu {
@@ -678,7 +666,6 @@ kbd {
     max-width: min(320px, 100vw - 32px);
     margin-top: 8px;
     border: 1px solid var(--ahk-border);
-    border-radius: 8px;
     overflow: hidden;
 }
 
@@ -772,10 +759,7 @@ kbd {
         inset: calc(50% - 22px);
     }
 
-    .app-menu .mud-nav-link {
-        min-height: 44px;
-    }
-
+    .app-menu .mud-nav-link,
     .account-menu .mud-menu-item {
         min-height: 44px;
     }

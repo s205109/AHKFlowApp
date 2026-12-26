@@ -41,6 +41,9 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         (568, 320), (844, 390),
     ];
 
+    private const string BoxScript =
+        "el => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }";
+
     private static readonly string[] PageNames =
     [
         "Home", "Hotstrings", "Hotkeys", "Categories", "Known shortcuts", "Profiles", "Downloads",
@@ -118,7 +121,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         await using IBrowserContext ctx = await NewContextAsync(768, 1024);
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/");
         ILocator main = page.Locator(".mud-main-content");
-        ILocator toggle = page.Locator("header button.drawer-toggle");
+        ILocator toggle = MenuToggle(page);
 
         await AssertPageMarginAsync(page, main, "189px");
 
@@ -170,7 +173,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
     {
         await using IBrowserContext ctx = await NewContextAsync(375, 812);
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
-        ILocator toggle = page.Locator("header button.drawer-toggle");
+        ILocator toggle = MenuToggle(page);
         ILocator menu = page.Locator(".mud-drawer");
         ILocator title = page.Locator("h1");
         ILocator mainContent = page.Locator("#main-content");
@@ -233,7 +236,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
     {
         ILocator corner = page.Locator(".brand-corner");
         ILocator menu = page.Locator(".mud-drawer");
-        ILocator toggle = page.Locator("header button.drawer-toggle");
+        ILocator toggle = MenuToggle(page);
         ILocator title = page.Locator("[data-test=\"app-title\"]");
 
         foreach ((int width, int height) in new[] { (768, 1024), (1440, 900) })
@@ -271,7 +274,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         await using IBrowserContext ctx = await NewContextAsync(1440, 900);
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/categories");
         ILocator button = AccountButton(page);
-        ILocator openMenu = page.Locator(".mud-popover-open:not(.mud-tooltip)");
+        ILocator openMenu = OpenAccountMenu(page);
         ILocator settings = openMenu.GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true });
         ILocator title = page.Locator("h1");
         await Assertions.Expect(title).ToHaveTextAsync("Categories");
@@ -279,10 +282,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
         // The ring takes the bar's own text color, as for the other buttons of the bar.
         await page.Keyboard.PressAsync("Tab");
-        await button.FocusAsync();
-        await Assertions.Expect(button).ToHaveCSSAsync("outline-style", "solid");
-        await Assertions.Expect(button).ToHaveCSSAsync("outline-width", "2px");
-        await Assertions.Expect(button).ToHaveCSSAsync("outline-color", "rgb(15, 20, 16)");
+        await KeyboardAccessFlowTests.AssertRingAsync(button, null, "rgb(15, 20, 16)", offset: "2px");
 
         foreach (string key in new[] { "Enter", "Space" })
         {
@@ -292,8 +292,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
             // An entry shows a ring too. It is inside the entry, because the menu cuts off the outside.
             await MoveFocusToAsync(page, settings);
-            await Assertions.Expect(settings).ToHaveCSSAsync("outline-style", "solid");
-            await Assertions.Expect(settings).ToHaveCSSAsync("outline-offset", "-2px");
+            await KeyboardAccessFlowTests.AssertRingAsync(settings, null, "rgb(59, 143, 194)", offset: "-2px");
 
             await page.Keyboard.PressAsync("Escape");
             await AssertAccountMenuClosedAsync(openMenu, button);
@@ -344,7 +343,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
         // With the phone menu open, the account button first closes it.
         await page.SetViewportSizeAsync(375, 812);
-        ILocator toggle = page.Locator("header button.drawer-toggle");
+        ILocator toggle = MenuToggle(page);
         await page.Locator(".mud-drawer.mud-drawer-temporary").WaitForAsync(new() { State = WaitForSelectorState.Attached });
         await toggle.ClickAsync();
         await Assertions.Expect(toggle).ToHaveAttributeAsync("aria-expanded", "true");
@@ -370,7 +369,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         await using IBrowserContext ctx = await NewContextAsync(1440, 900);
         await SignInStandIn.UseAsync(ctx, fixture.Spa.BaseUrl, ("Anna Vries", "anna@example.com"));
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/");
-        ILocator openMenu = page.Locator(".mud-popover-open:not(.mud-tooltip)");
+        ILocator openMenu = OpenAccountMenu(page);
 
         await AccountButton(page).ClickAsync();
         await Assertions.Expect(openMenu).ToContainTextAsync("Anna Vries");
@@ -386,6 +385,10 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
     private static ILocator AccountButton(IPage page) =>
         page.Locator("header").GetByRole(AriaRole.Button, new() { Name = "Account", Exact = true });
+
+    private static ILocator OpenAccountMenu(IPage page) => page.Locator(".mud-popover-open:not(.mud-tooltip)");
+
+    private static ILocator MenuToggle(IPage page) => page.Locator("header button.drawer-toggle");
 
     private static async Task AssertAccountMenuClosedAsync(ILocator openMenu, ILocator button)
     {
@@ -412,13 +415,8 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
     // Each control of the bar is fully in the window, and no two of them overlap.
     private static async Task AssertControlsInTheWindowAsync(IPage page, int width, int height)
     {
-        Box[] controls = await page.Locator("header button:visible").EvaluateAllAsync<Box[]>(
-            """
-            elements => elements.map(el => {
-                const r = el.getBoundingClientRect();
-                return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-            })
-            """);
+        Box[] controls = await page.Locator("header button:visible")
+            .EvaluateAllAsync<Box[]>($"elements => elements.map({BoxScript})");
         controls.Should().HaveCountGreaterThanOrEqualTo(3, $"the bar at {width}x{height} has its buttons");
 
         for (int index = 0; index < controls.Length; index++)
@@ -461,7 +459,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
             await AssertEachTouchAreaAsync(page.Locator("header button:visible"), $"the bar at {width}px", 3);
 
-            ILocator toggle = page.Locator("header button.drawer-toggle");
+            ILocator toggle = MenuToggle(page);
             if (width < 600)
             {
                 await toggle.TapAsync();
@@ -477,7 +475,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
             }
 
             await AccountButton(page).TapAsync();
-            ILocator openMenu = page.Locator(".mud-popover-open:not(.mud-tooltip)");
+            ILocator openMenu = OpenAccountMenu(page);
             await Assertions.Expect(openMenu.GetByRole(AriaRole.Button, new() { Name = "Log out" })).ToBeVisibleAsync();
             await AssertEachTouchAreaAsync(openMenu.Locator(".mud-menu-item"), $"the account menu at {width}px", 2);
         }
@@ -570,7 +568,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         ILocator menu = page.Locator(width < 600 ? ".mud-drawer.mud-drawer-temporary" : ".mud-drawer.mud-drawer-mini");
         await menu.WaitForAsync(new() { State = WaitForSelectorState.Attached });
 
-        ILocator toggle = page.Locator("header button.drawer-toggle");
+        ILocator toggle = MenuToggle(page);
         if (await toggle.GetAttributeAsync("aria-expanded") == "false")
         {
             await toggle.ClickAsync();
@@ -602,14 +600,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
             await page.Keyboard.PressAsync("Tab");
     }
 
-    private static async Task<Box> BoxOfAsync(ILocator element) =>
-        await element.EvaluateAsync<Box>(
-            """
-            el => {
-                const r = el.getBoundingClientRect();
-                return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
-            }
-            """);
+    private static Task<Box> BoxOfAsync(ILocator element) => element.EvaluateAsync<Box>(BoxScript);
 
     // The box as soon as it is as expected, or the last one after five seconds.
     private static async Task<Box> BoxWhenAsync(ILocator element, Func<Box, bool> expected)
@@ -630,7 +621,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         public double Top { get; init; }
         public double Right { get; init; }
         public double Bottom { get; init; }
-        public double Width { get; init; }
-        public double Height { get; init; }
+        public double Width => Right - Left;
+        public double Height => Bottom - Top;
     }
 }

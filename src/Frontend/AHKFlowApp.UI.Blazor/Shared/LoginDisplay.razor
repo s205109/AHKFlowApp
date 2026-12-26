@@ -6,13 +6,13 @@
 <AuthorizeView>
     <Authorized>
         @{
-            string? name = context.User.Identity!.Name;
+            string? name = string.IsNullOrWhiteSpace(context.User.Identity!.Name) ? null : context.User.Identity.Name;
         }
-        @if (!string.IsNullOrWhiteSpace(name))
+        @if (name is not null)
         {
             <span class="greeting">@Greeting.Words(Clock), <strong>@name</strong></span>
         }
-        <AccountMenu Name="@(string.IsNullOrWhiteSpace(name) ? null : name)"
+        <AccountMenu Name="@name"
                      Address="@(_useTestAuth ? null : context.User.FindFirst("preferred_username")?.Value)"
                      IsLocalInstall="_useTestAuth" OnOpening="OnAccountMenuOpening" />
     </Authorized>

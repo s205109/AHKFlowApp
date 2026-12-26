@@ -43,7 +43,7 @@
                                                })" />
                 <div class="brand-corner @(CornerIsFolded ? "brand-corner-folded" : null)">
                     <img class="brand-logo" src="@(_isDarkMode ? "brand/logo-dark.svg" : "brand/logo-light.svg")" alt="" />
-                    <span class="brand-name" data-test="app-title">AHKFlowApp</span>
+                    <span class="brand-name @(CornerIsFolded ? "mud-sr-only" : null)" data-test="app-title">AHKFlowApp</span>
                 </div>
                 <MudSpacer />
                 <div class="bar-end">

@@ -196,11 +196,13 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
     private static async Task AssertActiveLinkAsync(
         IPage page, ILocator link, string theme, string background, string text)
     {
-        foreach (string state in new[] { "at rest", "under the mouse" })
-        {
-            if (state == "at rest") await MoveAwayAsync(page);
-            else await link.HoverAsync();
+        await MoveAwayAsync(page);
+        await AssertColorsAsync("at rest");
+        await link.HoverAsync();
+        await AssertColorsAsync("under the mouse");
 
+        async Task AssertColorsAsync(string state)
+        {
             string what = $"the active {theme} link {state}";
             await ExpectColorsAsync(link, what, background, text);
             await Assertions.Expect(link.Locator(".mud-nav-link-icon")).ToHaveCSSAsync("color", text);

@@ -1,5 +1,4 @@
 @using AHKFlowApp.UI.Blazor.Helpers
-@implements IDisposable
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
@@ -62,13 +61,6 @@
     private bool OnSettingsPage =>
         Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/')
             .Equals("settings", StringComparison.OrdinalIgnoreCase);
-
-    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
-
-    // The entry "Settings" depends on the page, so a new page renders the menu again.
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs args) => InvokeAsync(StateHasChanged);
-
-    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
 
     // MudBlazor does not say on its button whether the menu is open, so a script does.
     protected override async Task OnAfterRenderAsync(bool firstRender)
