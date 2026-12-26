@@ -26,3 +26,8 @@ Claude review round 1 of bf74a491 (pullrequestreview-6515278554).
 
 **Recovery task:** Review round 1: keep the open account menu at most 320px wide, add the two rows to the table of differences, and give a touch laptop the 44px areas. Each behaviour change gets a browser check that fails first.
 
+- Simplify: nothing to simplify. The review fixes are two style rules, two table rows and two browser checks.
+- Review round 1 fixes: done at 00d368ca. The account menu stays 320px wide at most. A touch laptop gets the 44px areas. The table of differences names the corners and the section titles. Each behaviour change had a browser check that failed first.
+- Verify: browser flow tests and UI unit tests. Verdict: passed. All 1272 UI unit tests and 112 browser tests pass.
+- Document: `docs/design/README.md` has the two new rows. The ticked boxes now also hold on a touch laptop.
+- Gate: green at 00d368ca. The whitespace check ran again after this file lost its last blank line.
