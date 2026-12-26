@@ -31,3 +31,16 @@ Claude review round 1 of bf74a491 (pullrequestreview-6515278554).
 - Verify: browser flow tests and UI unit tests. Verdict: passed. All 1272 UI unit tests and 112 browser tests pass.
 - Document: `docs/design/README.md` has the two new rows. The ticked boxes now also hold on a touch laptop.
 - Gate: green at 00d368ca. The whitespace check ran again after this file lost its last blank line.
+
+## Failure edge to 4-execute (2026-12-26)
+
+**Red evidence:**
+
+```
+Outside review of 1eee3c98, checked with a temporary browser probe.
+The account menu has no height limit and overflow: hidden (design-system.css).
+320x256, 80-character name: Log out cannot be reached. 568x320 and 683x300, 250-character name: Log out cannot be reached. 320x256, 250-character name: Settings and Log out cannot be reached.
+```
+
+**Recovery task:** Outside review: limit the account menu to the height of the window and let it scroll, with a browser check at 320x256 that fails first.
+
