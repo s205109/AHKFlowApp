@@ -133,6 +133,10 @@ _Avoid_: tag, group, folder
 The signed-in user a hotstring, hotkey, profile, or category belongs to. Every one of them has exactly one, and nothing is shared between owners.
 _Avoid_: user, account, tenant
 
+**Local install**:
+The app without a Microsoft sign-in, for one person on their own computer. That person is always signed in as the same Owner, so there is nothing to log in to or log out of.
+_Avoid_: no-auth mode, test mode, demo mode, offline mode
+
 **Profile script**:
 The complete AutoHotkey file generated for one Profile — header, footer, and every definition that applies — which the user downloads and runs themselves.
 _Avoid_: script (unqualified), file, output, ahk

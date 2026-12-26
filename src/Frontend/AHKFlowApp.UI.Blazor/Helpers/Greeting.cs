@@ -1,26 +1,17 @@
 namespace AHKFlowApp.UI.Blazor.Helpers;
 
 /// <summary>
-/// Builds a time-of-day greeting for the app bar, e.g. "Good morning, Test User".
+/// The time-of-day words of the greeting in the app bar, e.g. "Good morning". The bar adds the name,
+/// in bold.
 /// </summary>
 public static class Greeting
 {
-    public static string? Build(TimeProvider clock, string? name) => Build(clock.GetLocalNow(), name);
+    public static string Words(TimeProvider clock) => Words(clock.GetLocalNow());
 
-    public static string? Build(DateTimeOffset localNow, string? name)
+    public static string Words(DateTimeOffset localNow) => localNow.Hour switch
     {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return null;
-        }
-
-        string timeOfDay = localNow.Hour switch
-        {
-            < 12 => "morning",
-            < 18 => "afternoon",
-            _ => "evening",
-        };
-
-        return $"Good {timeOfDay}, {name}";
-    }
+        < 12 => "Good morning",
+        < 18 => "Good afternoon",
+        _ => "Good evening",
+    };
 }

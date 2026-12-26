@@ -179,6 +179,37 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         }
     }
 
+    // Stops a rule of MudBlazor, or the app's own rule for a link under the mouse, from winning over
+    // the rule for the active link. The bUnit tests cannot see that: they read no CSS.
+    [Fact]
+    public async Task ActiveMenuLink_StaysReadable_InBothThemes()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+        ILocator link = page.Locator("a.mud-nav-link.active");
+
+        await AssertActiveLinkAsync(page, link, "light", "rgb(238, 247, 233)", "rgb(45, 87, 32)");
+        await SwitchThemeAsync(page, dark: true);
+        await AssertActiveLinkAsync(page, link, "dark", "rgba(116, 184, 92, 0.14)", "rgb(143, 203, 120)");
+    }
+
+    private static async Task AssertActiveLinkAsync(
+        IPage page, ILocator link, string theme, string background, string text)
+    {
+        await MoveAwayAsync(page);
+        await AssertColorsAsync("at rest");
+        await link.HoverAsync();
+        await AssertColorsAsync("under the mouse");
+
+        async Task AssertColorsAsync(string state)
+        {
+            string what = $"the active {theme} link {state}";
+            await ExpectColorsAsync(link, what, background, text);
+            await Assertions.Expect(link.Locator(".mud-nav-link-icon")).ToHaveCSSAsync("color", text);
+            (await RenderedContrast.OfAsync(link)).Should().BeGreaterThanOrEqualTo(4.5, what);
+        }
+    }
+
     // Stops Enter from deleting a record right after the confirmation opens. MudBlazor's own message
     // box did that. The other browser tests only click Delete, so they cannot see it.
     [Fact]

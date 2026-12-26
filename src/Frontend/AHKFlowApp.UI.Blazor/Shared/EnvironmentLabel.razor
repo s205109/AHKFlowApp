@@ -1,0 +1,11 @@
+@using AHKFlowApp.UI.Blazor.Helpers
+@using Microsoft.AspNetCore.Components.WebAssembly.Hosting
+@inject IWebAssemblyHostEnvironment HostEnvironment
+
+@* The name of the environment that the app was built for. design-system.css shows it above 900px only. *@
+@if (AppBarText.EnvironmentTone(HostEnvironment.Environment) is { } tone)
+{
+    <span class="environment-label environment-label-@tone">
+        <span class="environment-dot" aria-hidden="true"></span>@HostEnvironment.Environment
+    </span>
+}

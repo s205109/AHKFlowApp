@@ -20,6 +20,13 @@
     --ahk-border-strong: #C6CEC2;
     --ahk-focus-ring: #3B8FC2;
     --ahk-chart-bar: #4C7939;
+    --ahk-brand-text: #2D5720;
+    --ahk-brand-wash: #EEF7E9;
+    --ahk-menu-hover: rgba(106, 168, 79, 0.06);
+    --ahk-toggle-border: #DEEAD6;
+    --ahk-brand-icon: #4C7939;
+    --ahk-env-blue-dot: #3B8FC2;
+    --ahk-env-blue-wash: rgba(59, 143, 194, 0.10);
 }
 
 /* The tint of an outlined or text button on hover, on keyboard focus and when pressed, and the label
@@ -40,6 +47,13 @@
     --ahk-border-strong: #5C6058;
     --ahk-focus-ring: #56A6D6;
     --ahk-chart-bar: #74B85C;
+    --ahk-brand-text: #8FCB78;
+    --ahk-brand-wash: rgba(116, 184, 92, 0.14);
+    --ahk-menu-hover: rgba(116, 184, 92, 0.08);
+    --ahk-toggle-border: rgba(116, 184, 92, 0.28);
+    --ahk-brand-icon: #6AA84F;
+    --ahk-env-blue-dot: #56A6D6;
+    --ahk-env-blue-wash: rgba(86, 166, 214, 0.14);
     --mud-palette-primary-hover: rgba(116, 184, 92, 0.14);
     --mud-palette-secondary-hover: rgba(86, 166, 214, 0.14);
     --mud-palette-tertiary-hover: rgba(194, 107, 107, 0.16);
@@ -80,9 +94,191 @@
     --mud-elevation-25: var(--ahk-shadow-8);
 }
 
-/* The line is a shadow inside the bar, not a border, so the bar stays 64px high. */
+/* The line is a shadow inside the bar, not a border, so the bar stays 56px high. */
 .mud-appbar.app-bar {
     box-shadow: inset 0 -1px 0 var(--ahk-border);
+}
+
+/* MudBlazor makes the bar lower on a phone, and the design does not. These are MudBlazor's own three
+   places for the height, with its own selectors. This file loads later, so they win at every width.
+   The dark layer behind the phone menu starts under the bar, so the buttons of the bar keep working. */
+.mud-appbar .mud-toolbar-appbar {
+    height: var(--mud-appbar-height);
+}
+
+.mud-main-content {
+    padding-top: var(--mud-appbar-height);
+}
+
+.mud-drawer-fixed.mud-drawer-mini.mud-drawer-clipped-always,
+.mud-drawer-fixed.mud-drawer-temporary.mud-drawer-clipped-always {
+    top: var(--mud-appbar-height);
+    height: calc(100% - var(--mud-appbar-height));
+}
+
+.mud-overlay.mud-overlay-drawer {
+    top: var(--mud-appbar-height);
+}
+
+/* The bar (backlog 253). Its left corner stands above the menu, and is as wide as the menu. */
+.brand-corner {
+    display: flex;
+    flex: none;
+    order: -1;
+    align-items: center;
+    gap: 10px;
+    width: var(--mud-drawer-width-left);
+    height: 100%;
+    padding: 0 18px;
+    border-right: 1px solid var(--ahk-border);
+    white-space: nowrap;
+}
+
+.brand-corner-folded {
+    width: var(--mud-drawer-width-mini-left);
+}
+
+.brand-logo {
+    flex: none;
+    width: 36px;
+    height: 36px;
+}
+
+.brand-name {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.app-bar .drawer-toggle {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    margin-left: 14px;
+    border-radius: 8px;
+}
+
+.app-bar .drawer-toggle .mud-icon-root {
+    font-size: 22px;
+}
+
+/* min-width: 0 lets the greeting get smaller than its text, so it never pushes a button away. */
+.bar-end {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding-right: 16px;
+}
+
+/* The icon has the color, not the button, so the focus ring keeps the bar's text color. */
+.app-bar .dark-mode-toggle {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--ahk-toggle-border);
+    border-radius: 8px;
+}
+
+/* The same condition as MudBlazor's own hover rule, because a touch screen keeps :hover after a tap. */
+@media (hover: hover) and (pointer: fine) {
+    .app-bar .dark-mode-toggle:hover {
+        background-color: var(--ahk-brand-wash);
+    }
+}
+
+.app-bar .dark-mode-toggle .mud-icon-root {
+    color: var(--ahk-brand-icon);
+    font-size: 20px;
+}
+
+.bar-line {
+    flex: none;
+    width: 1px;
+    height: 28px;
+    background: var(--ahk-border);
+}
+
+.greeting {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--mud-palette-text-secondary);
+    font-size: 14px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.greeting strong {
+    color: var(--mud-palette-text-primary);
+    font-weight: 600;
+}
+
+.environment-label {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 13px 5px 10px;
+    border: 1px solid;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* The ring is the dot's own color at 18%. */
+.environment-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ahk-env-dot);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ahk-env-dot) 18%, transparent);
+}
+
+.environment-label-green {
+    --ahk-env-dot: var(--ahk-brand-icon);
+    border-color: rgba(106, 168, 79, 0.35);
+    background: var(--ahk-brand-wash);
+    color: var(--ahk-brand-text);
+}
+
+.environment-label-blue {
+    --ahk-env-dot: var(--ahk-env-blue-dot);
+    border-color: rgba(59, 143, 194, 0.35);
+    background: var(--ahk-env-blue-wash);
+    color: var(--mud-palette-secondary);
+}
+
+@media (max-width: 900px) {
+    .bar-line,
+    .greeting,
+    .environment-label {
+        display: none;
+    }
+}
+
+/* On a phone the menu button comes first. The corner is as wide as its content. */
+@media (max-width: 599.98px) {
+    .brand-corner {
+        order: 0;
+        width: auto;
+        margin-left: 1px;
+        padding: 0;
+        border-right: 0;
+    }
+
+    .app-bar .drawer-toggle {
+        width: 44px;
+        height: 44px;
+        margin-left: 4px;
+    }
+}
+
+@media (max-width: 359.98px) {
+    .bar-end {
+        gap: 8px;
+        padding-right: 8px;
+    }
 }
 
 .mud-dialog {
@@ -251,10 +447,93 @@ kbd {
     box-shadow: var(--mud-elevation-4);
 }
 
-/* On MudBlazor's gray tint the green text of the active link reads 4.40:1. MudBlazor uses this
-   variable for the link at rest, on hover, on focus and when pressed. */
-[data-theme="light"] .mud-navmenu.mud-navmenu-default .mud-nav-link.active:not(.mud-nav-link-disabled) {
-    --mud-palette-action-default-hover: #EEF7E9;
+/* The menu (backlog 253). */
+.app-menu.mud-drawer {
+    border-right: 1px solid var(--ahk-border);
+}
+
+.app-menu .mud-navmenu {
+    padding: 10px 12px 16px;
+}
+
+/* 2px between all rows, also inside a section. */
+.app-menu .mud-navmenu,
+.app-menu .mud-navmenu [role="group"] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* MudBlazor uses this variable for a link under the mouse, on keyboard focus and when pressed. */
+.app-menu .mud-nav-link {
+    --mud-palette-action-default-hover: var(--ahk-menu-hover);
+    height: 42px;
+    padding: 0 12px;
+    align-items: center;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+/* MudBlazor colors the active link with these two variables, in every state of the link. */
+.app-menu .mud-nav-link.active:not(.mud-nav-link-disabled) {
+    --mud-palette-primary: var(--ahk-brand-text);
+    --mud-palette-action-default-hover: var(--ahk-brand-wash);
+}
+
+.app-menu .mud-nav-link .mud-nav-link-icon {
+    font-size: 21px;
+}
+
+.app-menu .mud-nav-link.active:not(.mud-nav-link-disabled) .mud-nav-link-icon.mud-nav-link-icon-default {
+    color: inherit;
+}
+
+.app-menu .mud-nav-link .mud-nav-link-text {
+    margin-inline-start: 13px;
+}
+
+.app-menu .nav-section {
+    padding: 16px 12px 7px;
+    color: var(--mud-palette-drawer-icon);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+/* Folded to icons. A section title becomes a short line. */
+.app-menu.mud-drawer-mini.mud-drawer--closed .mud-navmenu {
+    padding: 10px 0 16px;
+}
+
+.app-menu.mud-drawer-mini.mud-drawer--closed .nav-section {
+    width: 28px;
+    height: 1px;
+    margin: 13px auto 7px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--mud-palette-divider);
+    color: transparent;
+}
+
+.app-menu.mud-drawer-mini.mud-drawer--closed .mud-nav-link {
+    width: 48px;
+    margin-inline: auto;
+    padding: 0;
+    justify-content: center;
+}
+
+/* MudBlazor removes the text of a folded link, so a screen reader loses the page name. This is its own
+   selector, so this file wins: the text stays, and only the eye does not see it. */
+.mud-drawer--closed.mud-drawer-mini>.mud-drawer-content>.mud-navmenu .mud-nav-link .mud-icon-root:first-child+.mud-nav-link-text {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
 }
 
 /* In dark, the palette's primary, secondary and tertiary are pale colors for text. Off-white text on
@@ -264,7 +543,8 @@ kbd {
    :hover after a tap. */
 [data-theme="dark"] .mud-button-filled-primary,
 [data-theme="dark"] .mud-fab-primary,
-[data-theme="dark"] .mud-chip-filled.mud-chip-color-primary {
+[data-theme="dark"] .mud-chip-filled.mud-chip-color-primary,
+[data-theme="dark"] .app-bar .account .mud-button-label {
     --mud-palette-primary: #467034;
 }
 
@@ -357,26 +637,161 @@ kbd {
     color: var(--mud-palette-text-primary);
 }
 
+/* The account menu and "Log in" (backlog 253). */
+.app-bar .account .mud-button-root {
+    width: 40px;
+    height: 40px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 50%;
+    background-color: transparent;
+}
+
+.app-bar .account .mud-button-label {
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid var(--ahk-border);
+    border-radius: 50%;
+    background-color: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.mud-popover.account-menu {
+    min-width: 224px;
+    /* MudBlazor's script writes "max-width: none" on each popover, and only !important wins over that. */
+    max-width: min(320px, 100vw - 32px) !important;
+    margin-top: 8px;
+    border: 1px solid var(--ahk-border);
+    /* In a window that is lower than the menu, as at high zoom, the menu scrolls. 72px is the bar of
+       56px, the space of 8px above the menu and the same space below it. */
+    max-height: calc(100vh - 72px) !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.account-menu .mud-list {
+    padding: 0;
+}
+
+.account-head {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--mud-palette-divider);
+}
+
+/* A long name or address continues on the next line, also inside a word. */
+.account-name,
+.account-address,
+.account-note {
+    overflow-wrap: anywhere;
+}
+
+.account-name {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.account-address,
+.account-note {
+    color: var(--mud-palette-drawer-icon);
+    font-size: 12.5px;
+}
+
+.account-address {
+    margin-top: 1px;
+}
+
+.account-note {
+    padding: 11px 14px;
+}
+
+.account-menu .mud-menu-item {
+    min-height: 40px;
+    padding: 0 14px;
+}
+
+.account-menu .mud-menu-item .mud-menu-item-icon {
+    margin-inline-end: 11px;
+}
+
+.account-menu .mud-menu-item .mud-icon-root {
+    color: var(--mud-palette-drawer-icon);
+    font-size: 19px;
+}
+
+.account-menu .mud-menu-item-text,
+.account-menu .mud-menu-item-text .mud-typography {
+    font-size: 13.5px;
+}
+
+.app-bar .login-button {
+    height: 36px;
+    border: 1px solid var(--ahk-border);
+    border-radius: 8px;
+}
+
+@media (max-width: 599.98px) {
+    .app-bar .account .mud-button-root,
+    .app-bar .login-button {
+        width: 44px;
+        height: 44px;
+    }
+
+    .app-bar .login-button {
+        min-width: 0;
+        padding: 0;
+    }
+
+    .app-bar .login-button .mud-icon-root {
+        font-size: 20px;
+    }
+}
+
+/* On a touch screen each control of the bar reacts in at least 44 by 44px, also where it looks
+   smaller. A link of the menu and an entry of the account menu are 44px high. */
+/* "any-pointer", so a laptop with a touch screen and a touchpad gets these areas too. */
+@media (any-pointer: coarse) {
+    .app-bar .mud-button-root {
+        position: relative;
+    }
+
+    .app-bar .mud-button-root::before {
+        content: "";
+        position: absolute;
+        inset: calc(50% - 22px);
+    }
+
+    .app-menu .mud-nav-link,
+    .account-menu .mud-menu-item {
+        min-height: 44px;
+    }
+}
+
 /* Focus ring policy (backlog 168). The one place that decides how a focused control looks.
-   - Covered: nav links, and every MudBlazor button, including the buttons that hold a checkbox
-     or a switch.
+   - Covered: nav links, the entries of the account menu, and every MudBlazor button, including the
+     buttons that hold a checkbox or a switch.
    - Colour: --ahk-focus-ring. In the app bar and in a toast: their own text colour, because the
      blue reads as low as 1.08:1 on a toast.
-   - Offset: 2px outside a button. 2px inside a nav link, because the drawer cuts off anything
-     outside it.
+   - Offset: 2px outside a button. 2px inside a nav link and a menu entry, because the drawer and
+     the menu cut off anything outside them.
    - Not covered: text fields and selects keep MudBlazor's 2px underline or border. The skip
      link's target, #main-content, is not a control.
    - The rules use :focus-visible, so a mouse click shows no ring.
    - MudBlazor.min.css sets outline: none on a, button and .mud-button-root. These rules win by
      specificity and because this file loads later. */
 a.mud-nav-link:focus-visible,
+.account-menu .mud-menu-item:focus-visible,
 .mud-button-root:focus-visible,
 .mud-button-root:has(input:focus-visible) {
     outline: 2px solid var(--ahk-focus-ring);
     outline-offset: 2px;
 }
 
-a.mud-nav-link:focus-visible {
+a.mud-nav-link:focus-visible,
+.account-menu .mud-menu-item:focus-visible {
     outline-offset: -2px;
 }
 
