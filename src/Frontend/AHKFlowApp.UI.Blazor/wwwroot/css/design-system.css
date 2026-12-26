@@ -159,8 +159,7 @@ kbd {
     overflow-wrap: break-word;
 }
 
-/* The command block on Home. It stays dark in both themes. DESIGN.md puts command blocks on the code
-   surface, but the kit draws this one dark, and the owner chose that on 2026-12-24. */
+/* The command block on Home. It is dark in both themes, as DESIGN.md says. */
 .cli-block {
     padding: 12px 16px;
     border-radius: 4px;

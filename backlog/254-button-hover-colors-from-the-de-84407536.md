@@ -21,15 +21,15 @@ I see which button I am about to use and can still read its text.
 
 ## Acceptance criteria
 
-- [ ] Every outlined and text button in primary, secondary and tertiary has the tint and the label
+- [x] Every outlined and text button in primary, secondary and tertiary has the tint and the label
       color of `DESIGN.md` on hover, on keyboard focus and while pressed, in light and dark. The label at
       rest keeps its color.
-- [ ] The label in those states has a contrast of at least 4.5:1 on the page, a card, a gray panel and a
+- [x] The label in those states has a contrast of at least 4.5:1 on the page, a card, a gray panel and a
       colored table row, in light and dark.
-- [ ] `docs/design/DESIGN.md` is an unchanged copy of the design system's file at the commit that
+- [x] `docs/design/DESIGN.md` is an unchanged copy of the design system's file at the commit that
       `docs/design/README.md` names. The README's table of differences holds only differences that still
       exist.
-- [ ] `CHANGELOG.md` has a line about the hover colors, and `wwwroot/changelog.json` agrees with it.
+- [x] `CHANGELOG.md` has a line about the hover colors, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 

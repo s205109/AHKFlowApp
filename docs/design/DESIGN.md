@@ -32,6 +32,26 @@ colors:
   tertiary-action-bg-dark: "#834040"
   tertiary-outline-text: "#8C3A3A"
   tertiary-outline-text-dark: "#D58A8A"
+  # Hover. A filled button gets a darker fill and keeps its label. An outlined or text button gets
+  # a tint, and a label with 30% ink.
+  primary-action-hover: "#3C5F2E"
+  primary-action-hover-dark: "#3E632E"
+  secondary-action-hover: "#255B7B"
+  secondary-action-hover-dark: "#1F4C66"
+  tertiary-action-hover: "#652A2A"
+  tertiary-action-hover-dark: "#733838"
+  error-action-hover: "#782621"
+  error-action-hover-dark: "#8B2D27"
+  primary-text-hover: "#3A5B2D"
+  primary-text-hover-dark: "#B5D8A8"
+  secondary-text-hover: "#224E67"
+  secondary-text-hover-dark: "#ABD1E3"
+  tertiary-text-hover: "#672F2D"
+  tertiary-text-hover-dark: "#DFC4C1"
+  # The text of a field, a button and an icon button in dark theme (see Colors).
+  primary-text-dark: "#A0D18E"
+  secondary-text-dark: "#91C7E3"
+  tertiary-text-dark: "#DDB5B2"
   slate: "#5B6470"
   # On-fill inks. Action fills are deep in BOTH themes, so on-accent is white
   # in light and the off-white ink in dark (never #15201A on a deep fill).
@@ -67,6 +87,7 @@ colors:
   border-green: "#DEEAD6"
   # Interaction tints
   hover-tint: "color-mix(in srgb, #6AA84F 10%, transparent)"
+  table-hover: "color-mix(in srgb, #6AA84F 7%, transparent)"
   row-draft: "color-mix(in srgb, #6AA84F 10%, transparent)"
   row-edit: "color-mix(in srgb, #3B8FC2 9%, transparent)"
   focus-ring: "#3B8FC2"
@@ -82,8 +103,11 @@ colors:
   secondary-dark: "#56A6D6"
   tertiary-dark: "#C26B6B"
   error-dark: "#D9706A"
+  on-primary-surface-dark: "#8FCB78"
   on-accent-dark: "#E6E9E4"
   on-status-dark: "#15201A"
+  hover-tint-dark: "color-mix(in srgb, #74B85C 14%, transparent)"
+  table-hover-dark: "color-mix(in srgb, #74B85C 10%, transparent)"
   success-text-dark: "#5FB84A"
   warning-text-dark: "#DDA02E"
   error-text-dark: "#E59B96"
@@ -224,7 +248,7 @@ components:
     padding: 6px 16px
     height: 36px
   button-primary-hover:
-    backgroundColor: "#3C5F2E"
+    backgroundColor: "{colors.primary-action-hover}"
   button-outlined:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.primary-outline-text}"
@@ -234,6 +258,7 @@ components:
     height: 36px
   button-outlined-hover:
     backgroundColor: "{colors.hover-tint}"
+    textColor: "{colors.primary-text-hover}"
   button-destructive:
     backgroundColor: "{colors.tertiary-action-bg}"
     textColor: "{colors.on-accent}"
@@ -242,7 +267,7 @@ components:
     padding: 6px 16px
     height: 36px
   button-destructive-hover:
-    backgroundColor: "{colors.tertiary-darken}"
+    backgroundColor: "{colors.tertiary-action-hover}"
   icon-button:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface-muted}"
@@ -285,7 +310,7 @@ components:
     typography: "{typography.body-small}"
     height: "{spacing.row-dense}"
   table-row-hover:
-    backgroundColor: "{colors.hover-tint}"
+    backgroundColor: "{colors.table-hover}"
   app-bar:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
@@ -329,14 +354,14 @@ Voice is **calm, utilitarian, concise**: sentence case everywhere (buttons inclu
 
 The palette is nature-derived, low-saturation, and calm. Light theme is canonical; the tokens above carry `-dark` suffixed counterparts for the dark theme (applied via `[data-theme="dark"]`).
 
-- **Primary — brand green (#6AA84F):** main CTAs, links, success accents, the "AHK" wordmark. Hover/pressed darken to #4C7939. A pale green wash (`primary-surface`, #EEF7E9) is the brand tint of the active nav pill.
+- **Primary — brand green (#6AA84F):** main CTAs, links, success accents, the "AHK" wordmark. Under text it is always the darker action tone #4C7939, which darkens to #3C5F2E on hover. A pale green wash (`primary-surface`, #EEF7E9) is the brand tint of the active nav pill.
 - **Secondary — flow blue (#3B8FC2):** secondary actions, the "flow" wordmark, row-edit tint, and the **focus ring** color.
 - **Tertiary — copper red (#8C3A3A):** destructive *component* actions the user chooses — Delete buttons, delete icon buttons, error-state chips, validation borders. Warm and intentional, not alarming.
 - **Error — bright red (#C1423A):** reserved for real *error messages* the system reports — error alerts, error toasts, RFC 9457 ProblemDetails banners. Never used for user-chosen destructive buttons.
 - **Semantic status:** info #2B6CB0, success #3D8B2E, warning #C98B0D — each its own slot, never remapped from brand hues.
 - **Filled-button-safe tones:** the raw brand anchors (#6AA84F, #3B8FC2) don't clear WCAG AA against white text at button sizes, and dark theme's lifted ramp makes it worse. Filled buttons and outlined/text-button labels use dedicated darker "action" tones instead (#4C7939 primary / #2A678C secondary in light; #467034 / #235674 for filled backgrounds in dark). The same rule covers every green-filled element — count badges, checkmark fills, FABs, power toggles — never raw #6AA84F under light text.
 - **On-fill inks:** text on filled *action* fills is `on-accent` — white in light, off-white ink #E6E9E4 in dark (the dark action fills stay deep, so light text is what clears AA). Filled *status-hue* chips (info/warning/slate) lift to mid tones in dark and flip to near-black `on-status` #15201A instead. Status hues used as small text on surfaces take the dedicated text-safe colors: `success-text`/`warning-text` are the -darken stop in light and the lifted base in dark; `error-text` is the base in light and the -lighten stop in dark.
-- **Text on a tinted row:** the text of a field, a button and an icon button uses `primary-text`, `secondary-text`, `tertiary-text` and `label-text` (`tokens/colors.css`). In light these are the `*-outline-text` colors and the faint ink. In dark they are the -lighten stop mixed with ink (80% for green and blue, 55% for copper) and the muted ink, because a new row and a row in edit have a tint, on which the outline colors read only 3.3 to 4.0:1.
+- **Text on a tinted row:** the text of a field, a button and an icon button uses `primary-text`, `secondary-text`, `tertiary-text` and `label-text`. In light these are the `*-outline-text` colors and the faint ink. In dark they are the -lighten stop mixed with ink (80% for green and blue, 55% for copper) and the muted ink, because a new row and a row in edit have a tint, on which the outline colors read only 3.3 to 4.0:1. The three mixes come out at `primary-text-dark` #A0D18E, `secondary-text-dark` #91C7E3 and `tertiary-text-dark` #DDB5B2. They are in `tokens/colors.css`, because `tokens.json` holds no mix; `label-text` and `error-text` are in `tokens.json`.
 - **Neutrals:** a green-grey neutral ramp underpins everything. Light canvas is river-pale #F6F8F5 with pure-white surfaces; ink is near-black #0F1410 (≈17.3:1 on canvas). Dark theme uses MudBlazor's neutral dark grays (#32333D canvas / #37373F surface) with **off-white ink #E6E9E4 — never pure white** (it haloes). Brand accents lift slightly in dark (green → #74B85C, blue → #56A6D6, copper → #C26B6B).
 - **Slate (#5B6470):** the sixth hue of the chip palette, beside green, blue, copper, info-blue and warning-amber. No page uses it now: a category has no color.
 
@@ -359,7 +384,7 @@ Desktop-first app shell: a **56px app bar** (z-index 1300) with the brand corner
 
 The brand corner shows the logo mark (`assets/brand/logo-light.svg` / `logo-dark.svg`) with "AHKFlowApp" set as text. A collapsed rail shows the mark alone.
 
-In light theme the app bar is white; dark theme always uses the dark chrome. The mist, sage, fern and green plates are options of the kit's Tweaks panel only.
+The app bar and the drawer have the surface color: white in light theme, and `surface-dark` #37373F in dark theme. The mist, sage, fern and green plates are options of the kit's Tweaks panel only.
 
 - **Rhythm:** a strict **4px base unit** governs padding, gaps, and row heights.
 - **Density:** grids use **Comfortable 44px** rows. **Cozy 38px** and **Compact 32px** are Tweaks options only; the app has no density setting. Header text never drops below the 12px floor at any tier. Minimum mobile hit target is 44px; sub-44px icon controls expand their touch area to 44px on coarse pointers without changing visual size. Cell padding is 16px horizontal, 6px vertical at the default tier. (The generic Table primitive keeps a single 36px `dense` mode.)
@@ -392,6 +417,8 @@ Iconography is **Material Symbols (Outlined)** — `FILL 0, wght 400`, tracking 
 ### Buttons
 
 Filled primary (green, white text, darkens on hover/press), outlined (neutral border via `currentColor`, green-dark text, brand-soft hover tint), and text variants. Filled and outlined labels use the AA-safe action tone (#4C7939), not the raw brand swatch (#6AA84F) — see Colors. Four color slots: primary, secondary, **tertiary (copper) — the destructive color for user-chosen actions** (Delete, Remove), and error (bright red, reserved for system-reported failures — never a plain delete button). Sizes: small 30px, medium 36px (default), large 42px. Sentence case, 14px medium.
+
+**Hover.** A filled button keeps its label and gets a darker fill (`*-action-hover`). An outlined or text button gets a tint of its color (10%; in dark theme 14%, and 16% for copper and error) and a label with 30% ink (`*-text-hover`), because on the tint the label at rest reads as low as 4.2:1. A filled label in each of the four colors, and an outlined or text label in green, blue and copper, reads at least 4.5:1, at rest and on hover, also in a new row, in a row in edit and in a notice. An outlined or text button in the error color does not reach that on a tint, and no page uses one. Green text in a notice, such as the label of a button, is `on-primary-surface` #2D5720, and `on-primary-surface-dark` #8FCB78 in dark theme.
 
 **Blocked icon button (`BlockedIconButton`).** An icon action that cannot run right now, such as a download of a profile that is being edited, shows this button in place of its `IconButton` for as long as it is blocked. It looks disabled: the icon at 40%, the default cursor, no hover tint. It is not disabled: it has `aria-disabled`, takes focus and keeps its focus ring. Its reason is one short sentence that says what to do first ("Save your changes first"). Hover and focus show the reason in a tooltip, a click or a key press shows it in an info toast, and a screen reader reads it as the button's description.
 
@@ -511,7 +538,7 @@ White surface, 1px #C6CEC2 rest border, 4px radius, 40px height, 14px text. Focu
 
 ### Data grids & tables
 
-The heart of the product. 40px UPPERCASE label header row, 44px (Comfortable) body rows, hairline row lines (`rgba(15,20,16,0.09)`), a 7% green hover tint, near-invisible stripe. Row states: draft rows tint green 10%, rows being edited tint blue 9%. Tabular figures throughout. In a narrow column the filter button moves under the label, and only then is the label cut with an ellipsis. On Hotstrings the Description column can be hidden with "Hide" in its filter box, and a "Columns" switch in a filter box shows it again.
+The heart of the product. 40px UPPERCASE label header row, 44px (Comfortable) body rows, hairline row lines (`rgba(15,20,16,0.09)`), a 7% green hover tint (10% in dark theme), near-invisible stripe. Row states: draft rows tint green 10%, rows being edited tint blue 9%. Tabular figures throughout. In a narrow column the filter button moves under the label, and only then is the label cut with an ellipsis. On Hotstrings the Description column can be hidden with "Hide" in its filter box, and a "Columns" switch in a filter box shows it again.
 
 A name too long for its cell ends in an ellipsis, also inside a chip; a cell never cuts text hard at its edge. A sortable header names its column in a button, and a column filter opens from a `filter_list` button beside it as a small box with one "Contains" field. Escape closes the box. A message about an edited row that needs more room than its cell gets a **full-width row of its own under the edited row**, on the same blue tint.
 
@@ -533,12 +560,12 @@ Being signed out is a **fact, not a failure** — it is always **info** severity
 - **Data pages gate.** Hotstrings, Hotkeys, Known shortcuts, Downloads, Profiles, Categories, and Recycle Bin replace their page body with the **SignInGate**: icon ring + "You are not signed in." + one sentence of what signing in unlocks + a filled Log in button. Never render disabled toolbars or fake-empty grids — "No hotstrings yet." is a lie when the truth is "we don't know". Match the gate's `minHeight` roughly to the body it replaces to limit layout shift on login.
 - **Settings, Home, Health and Changelog never gate.** Settings works signed out: it keeps preferences in local storage, and once signed in it uses the preferences saved to the account.
 - **Home never gates.** The hero and CLI quickstart are the product pitch; signed-out adds an info alert with an inline Log in action, and stat values render the "—" data placeholder — never a false 0.
-- **App bar auth chrome:** the theme toggle is a segmented light/dark control. Signed out shows an outlined Log in button; signed in shows the greeting plus an initials avatar opening the account menu (name/email header, Settings, Sign out).
+- **App bar auth chrome:** the theme toggle is one button with the icon of the theme it switches to: a moon in light theme, a sun in dark theme. The segmented light/dark control is on Settings. Signed out shows an outlined Log in button; signed in shows the greeting plus an initials avatar opening the account menu (name/email header, Settings, Sign out).
 - **Feedback moments:** signing in shows a full-canvas centered indeterminate progress with "Signing you in…"; sign-in and sign-out each confirm with a success toast ("Signed in as …." / "Signed out.").
 
 ### Code & keycaps
 
-Inline code and CLI blocks use the code stack on the code surface with a load-bearing 1px border (the fill can match a panel background, so the border provides the contrast — never fake it by swapping the background). Key combos render as bordered keycaps with a 1px drop edge.
+Inline code and CLI blocks use the code stack on the code surface with a load-bearing 1px border (the fill can match a panel background, so the border provides the contrast — never fake it by swapping the background). The one exception is the CLI quickstart on Home: it is dark in both themes, #0F1410 with #E6E9E4 text, and has no border. Key combos render as bordered keycaps with a 1px drop edge.
 
 The edit dialogs' **Generated AutoHotkey code** panel (`AhkCodePreviewPanel`) is an outlined panel whose full-width header button opens and closes it (`aria-expanded`). The code sits on surface-2 with the same 1px border, and a `content_copy` icon button at its top right copies it ("Generated code copied."). While a preview runs, a small spinner and "Updating preview…" show, the old code dims to half, and copy is disabled. A panel error, or the reason the panel is empty, replaces the code.
 
