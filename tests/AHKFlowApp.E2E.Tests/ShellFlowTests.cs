@@ -89,7 +89,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
         await AssertCornerAndBarTextAsync(page);
         await AssertLongNameStaysInTheBarAsync(page);
-        await AssertAccountMenuKeepsItsWidthAsync();
+        await AssertAccountMenuFitsTheWindowAsync();
         await AssertTouchAreasAsync();
         await AssertTouchLaptopHasTouchAreasAsync();
 
@@ -487,8 +487,8 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
     }
 
     // A long name and address from the sign-in, known before the menu opens. MudBlazor writes its own
-    // "max-width" on each popover, so only a long text that is there at the opening shows the real width.
-    private async Task AssertAccountMenuKeepsItsWidthAsync()
+    // "max-width" on each popover, so only a long text that is there at the opening shows the real size.
+    private async Task AssertAccountMenuFitsTheWindowAsync()
     {
         await using IBrowserContext ctx = await NewContextAsync(1440, 900);
         await SignInStandIn.UseAsync(ctx, fixture.Spa.BaseUrl,
@@ -504,6 +504,21 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         double cut = await OpenAccountMenu(page).Locator(".account-head").EvaluateAsync<double>(
             "el => el.scrollWidth - el.clientWidth");
         cut.Should().Be(0, "the name and the address continue on the next line");
+
+        // A window that is lower than the menu, as at high zoom. The menu scrolls, so both actions stay.
+        await page.SetViewportSizeAsync(320, 256);
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(OpenAccountMenu(page)).ToHaveCountAsync(0);
+        await AccountButton(page).ClickAsync();
+        await OpenAccountMenu(page).HoverAsync(new() { Position = new() { X = 100, Y = 20 } });
+        await page.Mouse.WheelAsync(0, 2000);
+
+        ILocator logOut = OpenAccountMenu(page).GetByRole(AriaRole.Button, new() { Name = "Log out", Exact = true });
+        Box lowest = await BoxWhenAsync(logOut, b => b.Bottom <= 256);
+        lowest.Bottom.Should().BeLessThanOrEqualTo(256, "\"Log out\" after a scroll to the end of the menu");
+        await logOut.ClickAsync(new() { Trial = true, Timeout = 2000 });
+        await OpenAccountMenu(page).GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true })
+            .ClickAsync(new() { Trial = true, Timeout = 2000 });
     }
 
     // A laptop with a touch screen: the mouse or touchpad is the first pointer, and a finger is one

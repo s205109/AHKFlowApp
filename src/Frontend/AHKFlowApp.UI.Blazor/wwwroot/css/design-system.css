@@ -666,7 +666,11 @@ kbd {
     max-width: min(320px, 100vw - 32px) !important;
     margin-top: 8px;
     border: 1px solid var(--ahk-border);
-    overflow: hidden;
+    /* In a window that is lower than the menu, as at high zoom, the menu scrolls. 72px is the bar of
+       56px, the space of 8px above the menu and the same space below it. */
+    max-height: calc(100vh - 72px) !important;
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 .account-menu .mud-list {
