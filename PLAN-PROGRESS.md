@@ -12,3 +12,17 @@ Plan: `docs/superpowers/plans/2026-12-26-design-system-shell-plan-253.md`
 - Verify: browser flow tests and UI unit tests, the artifacts AGENTS.md names. Verdict: passed. All 1272 UI unit tests and 112 browser tests pass.
 - Document: every acceptance box is ticked. The documents, the changelog and the kit pictures are in ee72b823. The review fixes need no document change.
 - Gate: green at 600b071a.
+
+## Failure edge to 4-execute (2026-12-26)
+
+**Red evidence:**
+
+```
+Claude review round 1 of bf74a491 (pullrequestreview-6515278554).
+1. Account menu computed max-width: none. Width 576px at 1366px and 618px at 768px, limit 320px.
+2. docs/design/README.md has no row for the 8px corners or for the section title type.
+3. design-system.css uses (pointer: coarse), so a laptop with a touch screen and a touchpad gets no 44px areas.
+```
+
+**Recovery task:** Review round 1: keep the open account menu at most 320px wide, add the two rows to the table of differences, and give a touch laptop the 44px areas. Each behaviour change gets a browser check that fails first.
+
