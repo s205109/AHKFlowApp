@@ -23,7 +23,8 @@
 }
 
 /* The tint of an outlined or text button on hover, on keyboard focus and when pressed, and the label
-   on that tint. MudBlazor would tint with the label color. The design tints with the brand color. */
+   on that tint. MudBlazor would tint with the label color. The design tints with the brand color.
+   MudBlazor tints a colored icon button with the same variables. */
 [data-theme="light"] {
     --mud-palette-primary-hover: rgba(106, 168, 79, 0.10);
     --mud-palette-secondary-hover: rgba(59, 143, 194, 0.10);

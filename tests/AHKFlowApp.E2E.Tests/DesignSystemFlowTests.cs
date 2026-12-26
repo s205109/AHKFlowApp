@@ -173,7 +173,7 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
             (await button.EvaluateAsync<bool>("element => element.matches(':active')"))
                 .Should().BeTrue($"the {look.Name} button must be pressed");
             await AssertStateAsync(button, $"dark {look.Name}", "pressed on a touch screen",
-                look.Dark.Hover, look.Dark.HoverText ?? look.Dark.Text);
+                look.Dark.Hover, look.Dark.LabelOnHover);
             await MoveAwayAsync(page);
             await page.Mouse.UpAsync();
         }
@@ -268,13 +268,12 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
             await MoveAwayAsync(page);
             await AssertStateAsync(button, name, "rest", colors.Rest, colors.Text);
 
-            string hoverText = colors.HoverText ?? colors.Text;
             await button.HoverAsync();
-            await AssertStateAsync(button, name, "hover", colors.Hover, hoverText);
+            await AssertStateAsync(button, name, "hover", colors.Hover, colors.LabelOnHover);
 
             // The button goes down but never up on the button itself, so nothing is clicked.
             await page.Mouse.DownAsync();
-            await AssertStateAsync(button, name, "pressed", colors.Hover, hoverText);
+            await AssertStateAsync(button, name, "pressed", colors.Hover, colors.LabelOnHover);
             await MoveAwayAsync(page);
             await page.Mouse.UpAsync();
 
@@ -283,7 +282,7 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
             await button.FocusAsync();
             (await button.EvaluateAsync<bool>("element => element.matches(':focus-visible')"))
                 .Should().BeTrue($"{name} must have keyboard focus");
-            await AssertStateAsync(button, name, "keyboard focus", colors.Hover, hoverText);
+            await AssertStateAsync(button, name, "keyboard focus", colors.Hover, colors.LabelOnHover);
             await button.BlurAsync();
         }
     }
@@ -338,7 +337,10 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
 
     // Hover and HoverText are the background and the label on hover, on keyboard focus and when
     // pressed. A filled button keeps its label, so it has no HoverText.
-    private sealed record Colors(string Rest, string Hover, string Text, string? HoverText = null);
+    private sealed record Colors(string Rest, string Hover, string Text, string? HoverText = null)
+    {
+        public string LabelOnHover => HoverText ?? Text;
+    }
 
     private sealed record Look(string Name, Colors Light, Colors Dark);
 }
