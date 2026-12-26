@@ -31,6 +31,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 - The app has new colors, text sizes and fonts in the light and the dark theme. Text and buttons are easier to read. Delete buttons are copper. Red now shows only errors.
 - Pressing Enter right after a delete confirmation opens now cancels. It used to delete.
 - Icons are outlined. A filled star marks the default profile.
+- Outlined and text buttons in green, blue or copper change more clearly when you point at them or reach them with the keyboard.
 
 ### Fixed
 

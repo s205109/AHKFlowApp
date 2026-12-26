@@ -7,7 +7,7 @@ namespace AHKFlowApp.UI.Blazor.Layout;
 /// </summary>
 /// <remarks>
 /// The values come from <c>docs/design/DESIGN.md</c>, commit
-/// 3c7d2e18e1b0893f30647a6c375b412cf84a047a of the design-system repository. Values that MudBlazor
+/// 228a7feedf2957eafbf69fc30edb6fd48caff810 of the design-system repository. Values that MudBlazor
 /// has no slot for are in <c>wwwroot/css/design-system.css</c>. One of them is the dark theme's
 /// shadows, because MudBlazor has one set of shadows for both themes.
 /// </remarks>
