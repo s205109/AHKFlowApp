@@ -44,3 +44,8 @@ The account menu has no height limit and overflow: hidden (design-system.css).
 
 **Recovery task:** Outside review: limit the account menu to the height of the window and let it scroll, with a browser check at 320x256 that fails first.
 
+- Simplify: nothing to simplify. The fix is three style lines and one more step in a browser check.
+- Outside review fix: done at 15b0a308. The account menu is no higher than the window, and scrolls. The browser check at 320x256 failed first.
+- Verify: browser flow tests and UI unit tests. Verdict: passed. All 1272 UI unit tests and 112 browser tests pass.
+- Document: nothing to document.
+- Gate: green at 15b0a308. The whitespace check ran again after this file lost its last blank line.
