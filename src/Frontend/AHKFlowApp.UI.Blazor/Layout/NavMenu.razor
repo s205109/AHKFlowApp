@@ -1,46 +1,56 @@
-<MudNavMenu>
-    <MudNavLink Href="" Match="NavLinkMatch.All"
-                Icon="@Icons.Material.Outlined.Home">
-        Home
-    </MudNavLink>
-    <MudNavLink Href="hotstrings"
-                Icon="@Icons.Material.Outlined.Abc">
-        Hotstrings
-    </MudNavLink>
-    <MudNavLink Href="hotkeys"
-                Icon="@Icons.Material.Outlined.Keyboard">
-        Hotkeys
-    </MudNavLink>
-    <MudNavLink Href="downloads"
-                Icon="@Icons.Material.Outlined.Download">
-        Downloads
-    </MudNavLink>
-    <MudNavLink Href="profiles"
-                Icon="@Icons.Material.Outlined.PeopleAlt">
-        Profiles
-    </MudNavLink>
-    <MudNavLink Href="categories"
-                Icon="@Icons.Material.Outlined.Label">
-        Categories
-    </MudNavLink>
-    <MudNavLink Href="known-shortcuts"
-                Icon="@Icons.Material.Outlined.KeyboardAlt">
-        Known shortcuts
-    </MudNavLink>
-    <MudNavLink Href="recycle-bin"
-                Icon="@Icons.Material.Outlined.RestoreFromTrash">
-        Recycle Bin
-    </MudNavLink>
-    <MudNavLink Href="health"
-                Icon="@Icons.Material.Outlined.MonitorHeart">
-        Health
-    </MudNavLink>
-    <MudNavLink Href="settings"
-                Icon="@Icons.Material.Outlined.Settings">
-        Settings
-    </MudNavLink>
-    <MudNavLink Href="changelog"
-                Icon="@Icons.Material.Outlined.History">
-        Changelog
-    </MudNavLink>
+@* The one list of pages. Both forms of the menu show it. *@
+<MudNavMenu aria-label="Main">
+    @foreach (MenuSection section in Sections)
+    {
+        if (section.Title is null)
+        {
+            @Links(section)
+        }
+        else
+        {
+            @* The title is not a heading. A screen reader gets the name from the group. *@
+            <div role="group" aria-label="@section.Title">
+                <div class="nav-section" aria-hidden="true">@section.Title</div>
+                @Links(section)
+            </div>
+        }
+    }
 </MudNavMenu>
+
+@code {
+    private sealed record MenuLink(string Name, string Href, string Icon);
+
+    private sealed record MenuSection(string? Title, params MenuLink[] Links);
+
+    private static readonly MenuSection[] Sections =
+    [
+        new(null, new MenuLink("Home", "", Icons.Material.Outlined.Home)),
+        new("Editor",
+            new("Hotstrings", "hotstrings", Icons.Material.Outlined.Abc),
+            new("Hotkeys", "hotkeys", Icons.Material.Outlined.Keyboard),
+            new("Categories", "categories", Icons.Material.Outlined.Label),
+            new("Known shortcuts", "known-shortcuts", Icons.Material.Outlined.KeyboardAlt)),
+        new("Scripts",
+            new("Profiles", "profiles", Icons.Material.Outlined.Group),
+            new("Downloads", "downloads", Icons.Material.Outlined.Download)),
+        new("System",
+            new("Health", "health", Icons.Material.Outlined.MonitorHeart),
+            new("Recycle Bin", "recycle-bin", Icons.Material.Outlined.RestoreFromTrash),
+            new("Settings", "settings", Icons.Material.Outlined.Settings),
+            new("Changelog", "changelog", Icons.Material.Outlined.History)),
+    ];
+
+    /// <summary>True while the menu shows only its icons. Each link then has its name in a tooltip.</summary>
+    [Parameter] public bool Folded { get; set; }
+
+    private RenderFragment Links(MenuSection section) =>
+        @<text>
+            @foreach (MenuLink link in section.Links)
+            {
+                <MudTooltip Text="@link.Name" Placement="Placement.Right" Inline="false" Disabled="@(!Folded)">
+                    <MudNavLink Href="@link.Href" Icon="@link.Icon"
+                                Match="@(link.Href.Length == 0 ? NavLinkMatch.All : NavLinkMatch.Prefix)">@link.Name</MudNavLink>
+                </MudTooltip>
+            }
+        </text>;
+}

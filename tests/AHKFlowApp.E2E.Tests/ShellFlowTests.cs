@@ -41,6 +41,12 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         (568, 320), (844, 390),
     ];
 
+    private static readonly string[] PageNames =
+    [
+        "Home", "Hotstrings", "Hotkeys", "Categories", "Known shortcuts", "Profiles", "Downloads",
+        "Health", "Recycle Bin", "Settings", "Changelog",
+    ];
+
     public Task InitializeAsync() => fixture.ResetDataAsync();
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -102,8 +108,25 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
         await AssertPageMarginAsync(page, main, "189px");
 
+        // The open menu shows the names, so it has no tooltip.
+        ILocator hotkeys = page.Locator("nav").GetByRole(AriaRole.Link, new() { Name = "Hotkeys", Exact = true });
+        ILocator tooltip = page.Locator(".mud-popover-open.mud-tooltip");
+        await hotkeys.HoverAsync();
+        await page.WaitForTimeoutAsync(500);
+        await Assertions.Expect(tooltip).ToHaveCountAsync(0);
+
         await toggle.ClickAsync();
         await AssertPageMarginAsync(page, main, "72px");
+
+        // A folded link shows only its icon. A screen reader still gets its page name.
+        foreach (string name in PageNames)
+        {
+            await Assertions.Expect(page.Locator("nav").GetByRole(AriaRole.Link, new() { Name = name, Exact = true }))
+                .ToHaveCountAsync(1);
+        }
+
+        await hotkeys.HoverAsync();
+        await Assertions.Expect(tooltip).ToHaveTextAsync("Hotkeys");
 
         // A folded menu stays folded after the window was a phone.
         await page.SetViewportSizeAsync(599, 1024);

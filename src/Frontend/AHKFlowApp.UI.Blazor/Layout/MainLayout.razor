@@ -51,7 +51,7 @@
             @if (_isPhone == true)
             {
                 @* Opens over the page. inert keeps Tab away from the links of a closed menu. *@
-                <MudDrawer Variant="DrawerVariant.Temporary" @bind-Open="_phoneMenuOpen" Width="200px"
+                <MudDrawer Class="app-menu" Variant="DrawerVariant.Temporary" @bind-Open="_phoneMenuOpen" Width="200px"
                            ClipMode="DrawerClipMode.Always" Elevation="0"
                            UserAttributes="@(new Dictionary<string, object?> { ["inert"] = !_phoneMenuOpen })">
                     <NavMenu />
@@ -61,9 +61,9 @@
             {
                 @* Folds to icons. Mini closes itself below 600px, so the layout does not listen to it. A
                    folded menu would otherwise open again. *@
-                <MudDrawer Variant="DrawerVariant.Mini" Open="_menuOpen" Breakpoint="Breakpoint.Sm" Overlay="false"
-                           ClipMode="DrawerClipMode.Always" Elevation="0">
-                    <NavMenu />
+                <MudDrawer Class="app-menu" Variant="DrawerVariant.Mini" Open="_menuOpen" Breakpoint="Breakpoint.Sm"
+                           Overlay="false" ClipMode="DrawerClipMode.Always" Elevation="0">
+                    <NavMenu Folded="!_menuOpen" />
                 </MudDrawer>
             }
             <MudMainContent>

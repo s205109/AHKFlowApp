@@ -20,6 +20,9 @@
     --ahk-border-strong: #C6CEC2;
     --ahk-focus-ring: #3B8FC2;
     --ahk-chart-bar: #4C7939;
+    --ahk-brand-text: #2D5720;
+    --ahk-brand-wash: #EEF7E9;
+    --ahk-menu-hover: rgba(106, 168, 79, 0.06);
 }
 
 /* The tint of an outlined or text button on hover, on keyboard focus and when pressed, and the label
@@ -40,6 +43,9 @@
     --ahk-border-strong: #5C6058;
     --ahk-focus-ring: #56A6D6;
     --ahk-chart-bar: #74B85C;
+    --ahk-brand-text: #8FCB78;
+    --ahk-brand-wash: rgba(116, 184, 92, 0.14);
+    --ahk-menu-hover: rgba(116, 184, 92, 0.08);
     --mud-palette-primary-hover: rgba(116, 184, 92, 0.14);
     --mud-palette-secondary-hover: rgba(86, 166, 214, 0.14);
     --mud-palette-tertiary-hover: rgba(194, 107, 107, 0.16);
@@ -272,10 +278,85 @@ kbd {
     box-shadow: var(--mud-elevation-4);
 }
 
-/* On MudBlazor's gray tint the green text of the active link reads 4.40:1. MudBlazor uses this
-   variable for the link at rest, on hover, on focus and when pressed. */
-[data-theme="light"] .mud-navmenu.mud-navmenu-default .mud-nav-link.active:not(.mud-nav-link-disabled) {
-    --mud-palette-action-default-hover: #EEF7E9;
+/* The menu (backlog 253). */
+.app-menu.mud-drawer {
+    border-right: 1px solid var(--ahk-border);
+}
+
+.app-menu .mud-navmenu {
+    padding: 10px 12px 16px;
+}
+
+/* MudBlazor uses this variable for a link under the mouse, on keyboard focus and when pressed. */
+.app-menu .mud-nav-link {
+    --mud-palette-action-default-hover: var(--ahk-menu-hover);
+    height: 42px;
+    padding: 0 12px;
+    align-items: center;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+/* MudBlazor colors the active link with these two variables, in every state of the link. */
+.app-menu .mud-nav-link.active:not(.mud-nav-link-disabled) {
+    --mud-palette-primary: var(--ahk-brand-text);
+    --mud-palette-action-default-hover: var(--ahk-brand-wash);
+}
+
+.app-menu .mud-nav-link .mud-nav-link-icon {
+    font-size: 21px;
+}
+
+.app-menu .mud-nav-link.active:not(.mud-nav-link-disabled) .mud-nav-link-icon.mud-nav-link-icon-default {
+    color: inherit;
+}
+
+.app-menu .mud-nav-link .mud-nav-link-text {
+    margin-inline-start: 13px;
+}
+
+.app-menu .nav-section {
+    padding: 16px 12px 7px;
+    color: var(--mud-palette-drawer-icon);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+/* Folded to icons. A section title becomes a short line. */
+.app-menu.mud-drawer-mini.mud-drawer--closed .mud-navmenu {
+    padding: 10px 0 16px;
+}
+
+.app-menu.mud-drawer-mini.mud-drawer--closed .nav-section {
+    width: 28px;
+    height: 1px;
+    margin: 13px auto 7px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--mud-palette-divider);
+    color: transparent;
+}
+
+.app-menu.mud-drawer-mini.mud-drawer--closed .mud-nav-link {
+    width: 48px;
+    margin-inline: auto;
+    padding: 0;
+    justify-content: center;
+}
+
+/* MudBlazor removes the text of a folded link, so a screen reader loses the page name. This is its own
+   selector, so this file wins: the text stays, and only the eye does not see it. */
+.mud-drawer--closed.mud-drawer-mini>.mud-drawer-content>.mud-navmenu .mud-nav-link .mud-icon-root:first-child+.mud-nav-link-text {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
 }
 
 /* In dark, the palette's primary, secondary and tertiary are pale colors for text. Off-white text on
