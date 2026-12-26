@@ -22,8 +22,15 @@
     --ahk-chart-bar: #4C7939;
 }
 
+/* The tint of an outlined or text button on hover, on keyboard focus and when pressed, and the label
+   on that tint. MudBlazor would tint with the label color. The design tints with the brand color. */
 [data-theme="light"] {
-    --mud-palette-primary-hover: rgba(106, 168, 79, 0.06);
+    --mud-palette-primary-hover: rgba(106, 168, 79, 0.10);
+    --mud-palette-secondary-hover: rgba(59, 143, 194, 0.10);
+    --mud-palette-tertiary-hover: rgba(140, 58, 58, 0.10);
+    --ahk-primary-text-hover: #3A5B2D;
+    --ahk-secondary-text-hover: #224E67;
+    --ahk-tertiary-text-hover: #672F2D;
 }
 
 [data-theme="dark"] {
@@ -32,6 +39,12 @@
     --ahk-border-strong: #5C6058;
     --ahk-focus-ring: #56A6D6;
     --ahk-chart-bar: #74B85C;
+    --mud-palette-primary-hover: rgba(116, 184, 92, 0.14);
+    --mud-palette-secondary-hover: rgba(86, 166, 214, 0.14);
+    --mud-palette-tertiary-hover: rgba(194, 107, 107, 0.16);
+    --ahk-primary-text-hover: #B5D8A8;
+    --ahk-secondary-text-hover: #ABD1E3;
+    --ahk-tertiary-text-hover: #DFC4C1;
 
     /* MudBlazor has one set of shadows for both themes. These are the dark ones, grouped as in
        AhkFlowTheme. */
@@ -265,6 +278,35 @@ kbd {
 [data-theme="dark"] .mud-fab-tertiary,
 [data-theme="dark"] .mud-chip-filled.mud-chip-color-tertiary {
     --mud-palette-tertiary: #834040;
+}
+
+/* The label of an outlined or text button gets darker on its tint, and paler in dark. MudBlazor has no
+   variable for that. The hover rule has the same condition as MudBlazor's own, because a touch screen
+   keeps :hover after a tap. */
+@media (hover: hover) and (pointer: fine) {
+    .mud-button-root:is(.mud-button-text-primary, .mud-button-outlined-primary):hover {
+        color: var(--ahk-primary-text-hover);
+    }
+
+    .mud-button-root:is(.mud-button-text-secondary, .mud-button-outlined-secondary):hover {
+        color: var(--ahk-secondary-text-hover);
+    }
+
+    .mud-button-root:is(.mud-button-text-tertiary, .mud-button-outlined-tertiary):hover {
+        color: var(--ahk-tertiary-text-hover);
+    }
+}
+
+.mud-button-root:is(.mud-button-text-primary, .mud-button-outlined-primary):is(:focus-visible, :active) {
+    color: var(--ahk-primary-text-hover);
+}
+
+.mud-button-root:is(.mud-button-text-secondary, .mud-button-outlined-secondary):is(:focus-visible, :active) {
+    color: var(--ahk-secondary-text-hover);
+}
+
+.mud-button-root:is(.mud-button-text-tertiary, .mud-button-outlined-tertiary):is(:focus-visible, :active) {
+    color: var(--ahk-tertiary-text-hover);
 }
 
 /* White on these three palette colors reads less than 4.5:1 in light. Error has its own fill in dark

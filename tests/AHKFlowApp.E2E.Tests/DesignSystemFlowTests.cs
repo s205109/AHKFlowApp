@@ -57,16 +57,16 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
 
     // Outlined and text buttons have the same colors.
     private static readonly Look PlainPrimary = new("outlined or text primary",
-        Light: new("rgba(0, 0, 0, 0)", "rgba(106, 168, 79, 0.06)", "rgb(76, 121, 57)"),
-        Dark: new("rgba(0, 0, 0, 0)", "rgba(160, 209, 142, 0.1)", "rgb(160, 209, 142)"));
+        Light: new("rgba(0, 0, 0, 0)", "rgba(106, 168, 79, 0.1)", "rgb(76, 121, 57)", "rgb(58, 91, 45)"),
+        Dark: new("rgba(0, 0, 0, 0)", "rgba(116, 184, 92, 0.14)", "rgb(160, 209, 142)", "rgb(181, 216, 168)"));
 
     private static readonly Look PlainSecondary = new("outlined or text secondary",
-        Light: new("rgba(0, 0, 0, 0)", "rgba(42, 103, 140, 0.1)", "rgb(42, 103, 140)"),
-        Dark: new("rgba(0, 0, 0, 0)", "rgba(145, 199, 227, 0.1)", "rgb(145, 199, 227)"));
+        Light: new("rgba(0, 0, 0, 0)", "rgba(59, 143, 194, 0.1)", "rgb(42, 103, 140)", "rgb(34, 78, 103)"),
+        Dark: new("rgba(0, 0, 0, 0)", "rgba(86, 166, 214, 0.14)", "rgb(145, 199, 227)", "rgb(171, 209, 227)"));
 
     private static readonly Look PlainTertiary = new("outlined or text tertiary",
-        Light: new("rgba(0, 0, 0, 0)", "rgba(140, 58, 58, 0.1)", "rgb(140, 58, 58)"),
-        Dark: new("rgba(0, 0, 0, 0)", "rgba(221, 181, 178, 0.1)", "rgb(221, 181, 178)"));
+        Light: new("rgba(0, 0, 0, 0)", "rgba(140, 58, 58, 0.1)", "rgb(140, 58, 58)", "rgb(103, 47, 45)"),
+        Dark: new("rgba(0, 0, 0, 0)", "rgba(194, 107, 107, 0.16)", "rgb(221, 181, 178)", "rgb(223, 196, 193)"));
 
     // The app has no button of these three kinds, so the test adds them to the page. They prove
     // the CSS rules only. They do not prove that MudBlazor still writes these class names. Add a
@@ -124,13 +124,22 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         await AssertEveryStateAsync(darkPage, copy, dark: false);
         await SwitchThemeAsync(darkPage, dark: true);
         await AssertEveryStateAsync(darkPage, copy, dark: true);
+
+        // The one plain button in a table row. The mouse on it also tints the row under it.
+        await darkPage.Locator("a.mud-nav-link", new() { HasTextString = "Downloads" }).ClickAsync();
+        IReadOnlyList<(ILocator Button, Look Look)> download =
+            [(darkPage.Locator("button.download-profile").First, PlainPrimary)];
+        await AssertEveryStateAsync(darkPage, download, dark: true);
+        await SwitchThemeAsync(darkPage, dark: false);
+        await AssertEveryStateAsync(darkPage, download, dark: false);
     }
 
-    // Stops a dark filled button from turning pale after a tap. A touch screen keeps :hover on the
-    // button, but MudBlazor writes its hover colors only for a mouse. The test above uses a mouse, so
-    // it cannot see this.
+    // A touch screen keeps :hover on a button after a tap, but MudBlazor writes its hover colors only
+    // for a mouse. The test above uses a mouse, so it cannot see three things that this one stops: a
+    // dark filled button that turns pale after a tap, an outlined or text button that keeps its hover
+    // label after a tap, and a missing rule for :active.
     [Fact]
-    public async Task FilledButtons_KeepTheirColors_AfterATap()
+    public async Task Buttons_OnATouchScreen_ChangeColorOnlyWhilePressed()
     {
         await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(TouchScreen);
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
@@ -145,7 +154,7 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         // A tap still changes the button's state, but it opens no dialog on top of the button.
         await page.EvaluateAsync("() => window.addEventListener('click', event => event.stopImmediatePropagation(), true)");
 
-        foreach ((ILocator button, Look look) in buttons.Where(item => item.Look.Name.StartsWith("filled", StringComparison.Ordinal)))
+        foreach ((ILocator button, Look look) in buttons)
         {
             await button.TapAsync();
             await button.EvaluateAsync(
@@ -153,6 +162,20 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
             (await button.EvaluateAsync<bool>("element => element.matches(':hover')"))
                 .Should().BeTrue($"a tap leaves the pointer on the {look.Name} button");
             await AssertStateAsync(button, $"dark {look.Name}", "after a tap", look.Dark.Rest, look.Dark.Text);
+        }
+
+        // Last, because a mouse pointer takes the hover of a tap away. The page sees no mouse, so only
+        // the rule for :active can give a pressed button its color.
+        foreach ((ILocator button, Look look) in buttons)
+        {
+            await button.HoverAsync();
+            await page.Mouse.DownAsync();
+            (await button.EvaluateAsync<bool>("element => element.matches(':active')"))
+                .Should().BeTrue($"the {look.Name} button must be pressed");
+            await AssertStateAsync(button, $"dark {look.Name}", "pressed on a touch screen",
+                look.Dark.Hover, look.Dark.HoverText ?? look.Dark.Text);
+            await MoveAwayAsync(page);
+            await page.Mouse.UpAsync();
         }
     }
 
@@ -245,12 +268,13 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
             await MoveAwayAsync(page);
             await AssertStateAsync(button, name, "rest", colors.Rest, colors.Text);
 
+            string hoverText = colors.HoverText ?? colors.Text;
             await button.HoverAsync();
-            await AssertStateAsync(button, name, "hover", colors.Hover, colors.Text);
+            await AssertStateAsync(button, name, "hover", colors.Hover, hoverText);
 
             // The button goes down but never up on the button itself, so nothing is clicked.
             await page.Mouse.DownAsync();
-            await AssertStateAsync(button, name, "pressed", colors.Hover, colors.Text);
+            await AssertStateAsync(button, name, "pressed", colors.Hover, hoverText);
             await MoveAwayAsync(page);
             await page.Mouse.UpAsync();
 
@@ -259,7 +283,7 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
             await button.FocusAsync();
             (await button.EvaluateAsync<bool>("element => element.matches(':focus-visible')"))
                 .Should().BeTrue($"{name} must have keyboard focus");
-            await AssertStateAsync(button, name, "keyboard focus", colors.Hover, colors.Text);
+            await AssertStateAsync(button, name, "keyboard focus", colors.Hover, hoverText);
             await button.BlurAsync();
         }
     }
@@ -312,8 +336,9 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
     [GeneratedRegex(@"\d+(\.\d+)?")]
     private static partial Regex NumberPattern();
 
-    // Hover is the background on hover, on keyboard focus and when pressed.
-    private sealed record Colors(string Rest, string Hover, string Text);
+    // Hover and HoverText are the background and the label on hover, on keyboard focus and when
+    // pressed. A filled button keeps its label, so it has no HoverText.
+    private sealed record Colors(string Rest, string Hover, string Text, string? HoverText = null);
 
     private sealed record Look(string Name, Colors Light, Colors Dark);
 }
