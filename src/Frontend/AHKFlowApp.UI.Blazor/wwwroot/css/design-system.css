@@ -637,6 +637,142 @@ kbd {
     color: var(--mud-palette-text-primary);
 }
 
+/* The account menu and "Log in" (backlog 253). */
+.app-bar .account .mud-button-root {
+    width: 40px;
+    height: 40px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 50%;
+    background-color: transparent;
+}
+
+.app-bar .account .mud-button-label {
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid var(--ahk-border);
+    border-radius: 50%;
+    background-color: #4C7939;
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+[data-theme="dark"] .app-bar .account .mud-button-label {
+    background-color: #467034;
+    color: #E6E9E4;
+}
+
+.mud-popover.account-menu {
+    min-width: 224px;
+    max-width: min(320px, 100vw - 32px);
+    margin-top: 8px;
+    border: 1px solid var(--ahk-border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.account-menu .mud-list {
+    padding: 0;
+}
+
+.account-head {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--mud-palette-divider);
+}
+
+/* A long name or address continues on the next line, also inside a word. */
+.account-name,
+.account-address,
+.account-note {
+    overflow-wrap: anywhere;
+}
+
+.account-name {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.account-address,
+.account-note {
+    color: var(--mud-palette-drawer-icon);
+    font-size: 12.5px;
+}
+
+.account-address {
+    margin-top: 1px;
+}
+
+.account-note {
+    padding: 11px 14px;
+}
+
+.account-menu .mud-menu-item {
+    min-height: 40px;
+    padding: 0 14px;
+}
+
+.account-menu .mud-menu-item .mud-menu-item-icon {
+    margin-inline-end: 11px;
+}
+
+.account-menu .mud-menu-item .mud-icon-root {
+    color: var(--mud-palette-drawer-icon);
+    font-size: 19px;
+}
+
+.account-menu .mud-menu-item-text,
+.account-menu .mud-menu-item-text .mud-typography {
+    font-size: 13.5px;
+}
+
+.app-bar .login-button {
+    height: 36px;
+    border: 1px solid var(--ahk-border);
+    border-radius: 8px;
+}
+
+@media (max-width: 599.98px) {
+    .app-bar .account .mud-button-root,
+    .app-bar .login-button {
+        width: 44px;
+        height: 44px;
+    }
+
+    .app-bar .login-button {
+        min-width: 0;
+        padding: 0;
+    }
+
+    .app-bar .login-button .mud-icon-root {
+        font-size: 20px;
+    }
+}
+
+/* On a touch screen each control of the bar reacts in at least 44 by 44px, also where it looks
+   smaller. A link of the menu and an entry of the account menu are 44px high. */
+@media (pointer: coarse) {
+    .app-bar .mud-button-root {
+        position: relative;
+    }
+
+    .app-bar .mud-button-root::before {
+        content: "";
+        position: absolute;
+        inset: calc(50% - 22px);
+    }
+
+    .app-menu .mud-nav-link {
+        min-height: 44px;
+    }
+
+    .account-menu .mud-menu-item {
+        min-height: 44px;
+    }
+}
+
 /* Focus ring policy (backlog 168). The one place that decides how a focused control looks.
    - Covered: nav links, and every MudBlazor button, including the buttons that hold a checkbox
      or a switch.

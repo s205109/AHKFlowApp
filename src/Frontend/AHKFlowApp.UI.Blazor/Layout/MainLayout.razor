@@ -52,7 +52,7 @@
                                    Color="Color.Inherit" Ripple="false" OnClick="ToggleDarkMode"
                                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _isDarkMode ? "Switch to light mode" : "Switch to dark mode" })" />
                     <span class="bar-line" aria-hidden="true"></span>
-                    <LoginDisplay />
+                    <LoginDisplay IsPhone="@(_isPhone == true)" OnAccountMenuOpening="ClosePhoneMenu" />
                 </div>
             </MudAppBar>
             @* One drawer at a time. MudBlazor takes the page margin from the first drawer it finds, and a

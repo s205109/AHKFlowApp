@@ -1,0 +1,107 @@
+@using AHKFlowApp.UI.Blazor.Helpers
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* The span catches Escape on the button. MudBlazor handles the keys inside the open menu. The tooltip
+   is off while the menu is open, so it does not cover the entries. *@
+<span class="account" @ref="_root" @onkeydown="OnKeyDown">
+    <MudTooltip Text="Account" Disabled="@_open">
+        <MudMenu Label="@AppBarText.Initials(Name)" AriaLabel="Account" Ripple="false"
+                 AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
+                 PopoverClass="account-menu" Open="_open" OpenChanged="OnOpenChanged">
+            @if (Name is not null || Address is not null)
+            {
+                <div class="account-head">
+                    @if (Name is not null)
+                    {
+                        <div class="account-name">@Name</div>
+                    }
+                    @if (Address is not null)
+                    {
+                        <div class="account-address">@Address</div>
+                    }
+                </div>
+            }
+            @* A real link, so a click opens it as each link does. On another page the menu must not
+               close by itself: MudBlazor would then pull the focus back to the button after the new
+               title has it. On the Settings page no title changes, so MudBlazor closes the menu and
+               focuses the button. *@
+            <MudMenuItem Href="settings" Icon="@Icons.Material.Outlined.Settings"
+                         AutoClose="OnSettingsPage" OnClick="OnSettingsClick">Settings</MudMenuItem>
+            @if (IsLocalInstall)
+            {
+                <div class="account-note" data-test="local-install-note">Local install: you are always signed in.</div>
+            }
+            else
+            {
+                <MudMenuItem role="button" Icon="@Icons.Material.Outlined.Logout"
+                             OnClick="@(() => Navigation.NavigateToLogout("authentication/logout"))">Log out</MudMenuItem>
+            }
+        </MudMenu>
+    </MudTooltip>
+</span>
+
+@code {
+    /// <summary>The name of the user, or null when the sign-in gave none.</summary>
+    [Parameter] public string? Name { get; set; }
+
+    /// <summary>The address of the user, or null when there is none to show.</summary>
+    [Parameter] public string? Address { get; set; }
+
+    /// <summary>A local install is always signed in, so it has no "Log out".</summary>
+    [Parameter] public bool IsLocalInstall { get; set; }
+
+    /// <summary>Called when the menu opens.</summary>
+    [Parameter] public EventCallback OnOpening { get; set; }
+
+    private ElementReference _root;
+    private bool _open;
+    private bool? _expandedOnPage;
+
+    private bool OnSettingsPage =>
+        Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/')
+            .Equals("settings", StringComparison.OrdinalIgnoreCase);
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    // The entry "Settings" depends on the page, so a new page renders the menu again.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    // MudBlazor does not say on its button whether the menu is open, so a script does.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_expandedOnPage == _open)
+            return;
+
+        _expandedOnPage = _open;
+        await JS.InvokeVoidAsync("ahkFlowAccountMenu.setExpanded", _root, _open);
+    }
+
+    private async Task OnOpenChanged(bool open)
+    {
+        _open = open;
+        if (open)
+            await OnOpening.InvokeAsync();
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+            _open = false;
+    }
+
+    // A click follows the link by itself. Enter, Space and the right arrow have no event type, and
+    // follow no link, so they need the navigation here.
+    private void OnSettingsClick(MouseEventArgs? args)
+    {
+        if (OnSettingsPage)
+            return;
+
+        _open = false;
+        if (args?.Type is null)
+            Navigation.NavigateTo("settings");
+    }
+}

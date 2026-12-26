@@ -72,9 +72,21 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
             double pageStart = await page.Locator(".mud-main-content").EvaluateAsync<double>(
                 "el => el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).paddingTop)");
             pageStart.Should().Be(56, $"the start of the page {size}");
+
+            await AssertControlsInTheWindowAsync(page, width, height);
+        }
+
+        foreach ((int width, int side) in new[] { (768, 40), (375, 44) })
+        {
+            await page.SetViewportSizeAsync(width, 812);
+            Box account = await BoxWhenAsync(AccountButton(page), b => b.Width == side && b.Height == side);
+            account.Width.Should().Be(side, $"the width of the account button at {width}px");
+            account.Height.Should().Be(side, $"the height of the account button at {width}px");
         }
 
         await AssertCornerAndBarTextAsync(page);
+        await AssertLongNameStaysInTheBarAsync(page);
+        await AssertTouchAreasAsync();
 
         foreach ((int width, int height) in WindowSizes)
         {
@@ -251,6 +263,269 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         await Assertions.Expect(environment).ToBeHiddenAsync();
     }
 
+    // The keys and the focus of the account menu. MudBlazor covers only a part of them, and only a
+    // browser shows which part.
+    [Fact]
+    public async Task AccountMenu_ByKeyboard_OpensClosesAndReturnsTheFocus()
+    {
+        await using IBrowserContext ctx = await NewContextAsync(1440, 900);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/categories");
+        ILocator button = AccountButton(page);
+        ILocator openMenu = page.Locator(".mud-popover-open:not(.mud-tooltip)");
+        ILocator settings = openMenu.GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true });
+        ILocator title = page.Locator("h1");
+        await Assertions.Expect(title).ToHaveTextAsync("Categories");
+        await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
+
+        // The ring takes the bar's own text color, as for the other buttons of the bar.
+        await page.Keyboard.PressAsync("Tab");
+        await button.FocusAsync();
+        await Assertions.Expect(button).ToHaveCSSAsync("outline-style", "solid");
+        await Assertions.Expect(button).ToHaveCSSAsync("outline-width", "2px");
+        await Assertions.Expect(button).ToHaveCSSAsync("outline-color", "rgb(15, 20, 16)");
+
+        foreach (string key in new[] { "Enter", "Space" })
+        {
+            await page.Keyboard.PressAsync(key);
+            await Assertions.Expect(settings).ToBeVisibleAsync();
+            await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
+            await page.Keyboard.PressAsync("Escape");
+            await AssertAccountMenuClosedAsync(openMenu, button);
+            await Assertions.Expect(button).ToBeFocusedAsync();
+        }
+
+        await button.ClickAsync();
+        await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
+        await page.Keyboard.PressAsync("Escape");
+        await AssertAccountMenuClosedAsync(openMenu, button);
+        await Assertions.Expect(button).ToBeFocusedAsync();
+
+        // "Settings" opens its page once, whatever the way, and the new title gets the focus.
+        foreach (string way in new[] { "Enter", "Space", "ArrowRight", "click" })
+        {
+            await button.ClickAsync();
+            if (way == "click")
+            {
+                await settings.ClickAsync();
+            }
+            else
+            {
+                await MoveFocusToAsync(page, settings);
+                await page.Keyboard.PressAsync(way);
+            }
+
+            await Assertions.Expect(title).ToHaveTextAsync("Settings");
+            await Assertions.Expect(title).ToBeFocusedAsync();
+            await AssertAccountMenuClosedAsync(openMenu, button);
+
+            // One step back is enough, so the page was opened once.
+            await page.GoBackAsync();
+            await Assertions.Expect(title).ToHaveTextAsync("Categories");
+        }
+
+        // On the Settings page itself there is no new title, so the focus goes back to the button.
+        await button.ClickAsync();
+        await settings.ClickAsync();
+        await Assertions.Expect(title).ToHaveTextAsync("Settings");
+        await button.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await MoveFocusToAsync(page, settings);
+        await page.Keyboard.PressAsync("Enter");
+        await AssertAccountMenuClosedAsync(openMenu, button);
+        await Assertions.Expect(button).ToBeFocusedAsync();
+
+        await AssertSignedInMenuAndLogOutAsync();
+
+        // With the phone menu open, the account button first closes it.
+        await page.SetViewportSizeAsync(375, 812);
+        ILocator toggle = page.Locator("header button.drawer-toggle");
+        await page.Locator(".mud-drawer.mud-drawer-temporary").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await toggle.ClickAsync();
+        await Assertions.Expect(toggle).ToHaveAttributeAsync("aria-expanded", "true");
+        await button.ClickAsync();
+        await AssertMenuClosedAsync(toggle, page.Locator(".mud-drawer"));
+        await Assertions.Expect(settings).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await AssertAccountMenuClosedAsync(openMenu, button);
+
+        // A very long name continues on the next line, so the menu stays in the window.
+        await page.SetViewportSizeAsync(320, 640);
+        await button.ClickAsync();
+        ILocator name = openMenu.Locator(".account-name");
+        await name.EvaluateAsync("el => el.textContent = 'W'.repeat(80)");
+        Box menu = await BoxWhenAsync(openMenu, b => b.Left >= 0 && b.Right <= 320);
+        menu.Left.Should().BeGreaterThanOrEqualTo(0, "the account menu at 320px");
+        menu.Right.Should().BeLessThanOrEqualTo(320, "the account menu at 320px");
+    }
+
+    // A user who is not on a local install. The host of these tests always signs in a local install.
+    private async Task AssertSignedInMenuAndLogOutAsync()
+    {
+        await using IBrowserContext ctx = await NewContextAsync(1440, 900);
+        await SignInStandIn.UseAsync(ctx, fixture.Spa.BaseUrl, ("Anna Vries", "anna@example.com"));
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/");
+        ILocator openMenu = page.Locator(".mud-popover-open:not(.mud-tooltip)");
+
+        await AccountButton(page).ClickAsync();
+        await Assertions.Expect(openMenu).ToContainTextAsync("Anna Vries");
+        await Assertions.Expect(openMenu).ToContainTextAsync("anna@example.com");
+        await Assertions.Expect(openMenu.GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(openMenu.Locator("[data-test=\"local-install-note\"]")).ToHaveCountAsync(0);
+
+        await MoveFocusToAsync(page, openMenu.GetByRole(AriaRole.Button, new() { Name = "Log out", Exact = true }));
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}/authentication/logout");
+        await page.WaitForFunctionAsync("window.signOutCalls === 1");
+    }
+
+    private static ILocator AccountButton(IPage page) =>
+        page.Locator("header").GetByRole(AriaRole.Button, new() { Name = "Account", Exact = true });
+
+    private static async Task AssertAccountMenuClosedAsync(ILocator openMenu, ILocator button)
+    {
+        await Assertions.Expect(openMenu).ToHaveCountAsync(0);
+        await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
+    }
+
+    // With the arrow keys, as a keyboard user does it. MudBlazor follows these keys, and may not
+    // follow a focus that a script sets.
+    private static async Task MoveFocusToAsync(IPage page, ILocator entry)
+    {
+        await Assertions.Expect(entry).ToBeVisibleAsync();
+        for (int press = 0; press < 4; press++)
+        {
+            if (await entry.EvaluateAsync<bool>("el => el === document.activeElement"))
+                return;
+
+            await page.Keyboard.PressAsync("ArrowDown");
+        }
+
+        await Assertions.Expect(entry).ToBeFocusedAsync();
+    }
+
+    // Each control of the bar is fully in the window, and no two of them overlap.
+    private static async Task AssertControlsInTheWindowAsync(IPage page, int width, int height)
+    {
+        Box[] controls = await page.Locator("header button:visible").EvaluateAllAsync<Box[]>(
+            """
+            elements => elements.map(el => {
+                const r = el.getBoundingClientRect();
+                return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+            })
+            """);
+        controls.Should().HaveCountGreaterThanOrEqualTo(3, $"the bar at {width}x{height} has its buttons");
+
+        for (int index = 0; index < controls.Length; index++)
+        {
+            Box control = controls[index];
+            string what = $"control {index + 1} of the bar at {width}x{height}";
+            control.Left.Should().BeGreaterThanOrEqualTo(0, what);
+            control.Top.Should().BeGreaterThanOrEqualTo(0, what);
+            control.Right.Should().BeLessThanOrEqualTo(width, what);
+            control.Bottom.Should().BeLessThanOrEqualTo(56, what);
+            foreach (Box other in controls.Skip(index + 1))
+            {
+                bool overlaps = control.Left < other.Right && other.Left < control.Right
+                    && control.Top < other.Bottom && other.Top < control.Bottom;
+                overlaps.Should().BeFalse($"{what} must not overlap another one");
+            }
+        }
+    }
+
+    // The greeting ends in "…", and never pushes a button out of the bar.
+    private static async Task AssertLongNameStaysInTheBarAsync(IPage page)
+    {
+        await page.SetViewportSizeAsync(901, 900);
+        ILocator name = page.Locator("header .greeting strong");
+        await Assertions.Expect(name).ToBeVisibleAsync();
+        await name.EvaluateAsync("el => el.textContent = 'W'.repeat(80)");
+
+        Box account = await BoxWhenAsync(AccountButton(page), b => b.Right <= 901);
+        account.Right.Should().BeLessThanOrEqualTo(901, "the account button with a very long name");
+    }
+
+    // On a touch screen each control reacts 21px from its center, also where it looks smaller.
+    private async Task AssertTouchAreasAsync()
+    {
+        foreach (int width in new[] { 375, 768 })
+        {
+            await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(TouchScreen(width));
+            await SignInStandIn.UseAsync(ctx, fixture.Spa.BaseUrl, ("Anna Vries", "anna@example.com"));
+            IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/");
+
+            await AssertEachTouchAreaAsync(page.Locator("header button:visible"), $"the bar at {width}px", 3);
+
+            ILocator toggle = page.Locator("header button.drawer-toggle");
+            if (width < 600)
+            {
+                await toggle.TapAsync();
+                await Assertions.Expect(toggle).ToHaveAttributeAsync("aria-expanded", "true");
+            }
+
+            await AssertEachTouchAreaAsync(page.Locator("nav a"), $"the menu at {width}px", PageNames.Length);
+
+            if (width < 600)
+            {
+                await toggle.TapAsync();
+                await Assertions.Expect(toggle).ToHaveAttributeAsync("aria-expanded", "false");
+            }
+
+            await AccountButton(page).TapAsync();
+            ILocator openMenu = page.Locator(".mud-popover-open:not(.mud-tooltip)");
+            await Assertions.Expect(openMenu.GetByRole(AriaRole.Button, new() { Name = "Log out" })).ToBeVisibleAsync();
+            await AssertEachTouchAreaAsync(openMenu.Locator(".mud-menu-item"), $"the account menu at {width}px", 2);
+        }
+
+        await using IBrowserContext signedOut = await fixture.Browser.NewContextAsync(TouchScreen(375));
+        await SignInStandIn.UseAsync(signedOut, fixture.Spa.BaseUrl, user: null);
+        IPage signedOutPage = await FirstPageLoad.OpenAsync(signedOut, $"{fixture.Spa.BaseUrl}/");
+        ILocator logIn = signedOutPage.Locator("header").GetByRole(AriaRole.Button, new() { Name = "Log in", Exact = true });
+        Box box = await BoxWhenAsync(logIn, b => b.Width == 44 && b.Height == 44);
+        box.Width.Should().Be(44, "the width of \"Log in\" at 375px");
+        box.Height.Should().Be(44, "the height of \"Log in\" at 375px");
+        await AssertEachTouchAreaAsync(signedOutPage.Locator("header button:visible"), "the signed-out bar at 375px", 3);
+    }
+
+    private static BrowserNewContextOptions TouchScreen(int width) => new()
+    {
+        ViewportSize = new() { Width = width, Height = 812 },
+        HasTouch = true,
+        IsMobile = true,
+    };
+
+    // Nine points of each control: the center, and the four sides and four corners of a square that is
+    // 21px from it. A neighbour that overlaps fails on a side. A round button without a larger area
+    // fails on its corners.
+    private static async Task AssertEachTouchAreaAsync(ILocator controls, string where, int atLeast)
+    {
+        await Assertions.Expect(controls.First).ToBeVisibleAsync();
+        string[] misses = await controls.EvaluateAllAsync<string[]>(
+            """
+            async elements => {
+                await Promise.allSettled(document.getAnimations().map(animation => animation.finished));
+                const misses = [`${elements.length}`];
+                for (const el of elements) {
+                    const r = el.getBoundingClientRect();
+                    const x = r.left + r.width / 2;
+                    const y = r.top + r.height / 2;
+                    for (const dx of [-21, 0, 21]) {
+                        for (const dy of [-21, 0, 21]) {
+                            const hit = document.elementFromPoint(x + dx, y + dy);
+                            if (!hit || !el.contains(hit)) {
+                                misses.push(`${el.textContent.trim() || el.getAttribute('aria-label')}: ${dx},${dy}`);
+                            }
+                        }
+                    }
+                }
+                return misses;
+            }
+            """);
+
+        int.Parse(misses[0], System.Globalization.CultureInfo.InvariantCulture)
+            .Should().BeGreaterThanOrEqualTo(atLeast, $"{where} has its controls");
+        misses.Skip(1).Should().BeEmpty($"each control of {where} reacts 21px from its center");
+    }
+
     private Task<IBrowserContext> NewContextAsync(int width, int height) =>
         fixture.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } });
 
@@ -314,11 +589,21 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
                 "area => document.activeElement?.closest(area) != null", area);
             inside.Should().BeFalse($"Tab press {press} must not reach {what}");
         }
+
+        // The focused skip link covers the menu button, and the walk can end on it. One more Tab
+        // moves past it. The number of controls on the page decides where the walk ends.
+        if (await page.EvaluateAsync<bool>("() => document.activeElement?.classList.contains('skip-link') === true"))
+            await page.Keyboard.PressAsync("Tab");
     }
 
     private static async Task<Box> BoxOfAsync(ILocator element) =>
         await element.EvaluateAsync<Box>(
-            "el => { const r = el.getBoundingClientRect(); return { top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; }");
+            """
+            el => {
+                const r = el.getBoundingClientRect();
+                return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+            }
+            """);
 
     // The box as soon as it is as expected, or the last one after five seconds.
     private static async Task<Box> BoxWhenAsync(ILocator element, Func<Box, bool> expected)
@@ -335,6 +620,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
     private sealed class Box
     {
+        public double Left { get; init; }
         public double Top { get; init; }
         public double Right { get; init; }
         public double Bottom { get; init; }
