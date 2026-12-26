@@ -1,4 +1,5 @@
 @using AHKFlowApp.UI.Blazor.Helpers
+@implements IDisposable
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
@@ -6,7 +7,7 @@
    is off while the menu is open, so it does not cover the entries. *@
 <span class="account" @ref="_root" @onkeydown="OnKeyDown">
     <MudTooltip Text="Account" Disabled="@_open">
-        <MudMenu Label="@AppBarText.Initials(Name)" AriaLabel="Account" Ripple="false"
+        <MudMenu @ref="_menu" Label="@AppBarText.Initials(Name)" AriaLabel="Account" Ripple="false"
                  AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
                  PopoverClass="account-menu" Open="_open" OpenChanged="OnOpenChanged">
             @if (Name is not null || Address is not null)
@@ -55,12 +56,24 @@
     [Parameter] public EventCallback OnOpening { get; set; }
 
     private ElementReference _root;
+    private MudMenu? _menu;
     private bool _open;
     private bool? _expandedOnPage;
 
     private bool OnSettingsPage =>
         Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/')
             .Equals("settings", StringComparison.OrdinalIgnoreCase);
+
+    // Browser Back changes the page under an open menu, and MudBlazor leaves the menu open.
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        if (_open)
+            _ = InvokeAsync(CloseAsync);
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
 
     // MudBlazor does not say on its button whether the menu is open, so a script does.
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -79,21 +92,22 @@
             await OnOpening.InvokeAsync();
     }
 
-    private void OnKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key == "Escape")
-            _open = false;
-    }
+    private Task OnKeyDown(KeyboardEventArgs args) => args.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
 
-    // A click follows the link by itself. Enter, Space and the right arrow have no event type, and
-    // follow no link, so they need the navigation here.
-    private void OnSettingsClick(MouseEventArgs? args)
+    // The menu closes through MudBlazor. When only _open changes, MudBlazor keeps its hold on the keys
+    // of the closed menu. The arrow keys of the next menu then also scroll the page.
+    private Task CloseAsync() => _menu!.CloseMenuAsync();
+
+    // A click follows the link by itself. A key has no event type here. Enter also follows the link, but
+    // Space and the right arrow do not. So wait until the menu is closed, and then navigate only when
+    // nothing else did.
+    private async Task OnSettingsClick(MouseEventArgs? args)
     {
         if (OnSettingsPage)
             return;
 
-        _open = false;
-        if (args?.Type is null)
+        await CloseAsync();
+        if (args?.Type is null && !OnSettingsPage)
             Navigation.NavigateTo("settings");
     }
 }

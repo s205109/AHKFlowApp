@@ -150,7 +150,6 @@
     line-height: 1;
 }
 
-/* The folded corner shows only the mark. The name stays for a screen reader. */
 .app-bar .drawer-toggle {
     flex: none;
     width: 42px;

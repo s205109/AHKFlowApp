@@ -305,6 +305,9 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         await AssertAccountMenuClosedAsync(openMenu, button);
         await Assertions.Expect(button).ToBeFocusedAsync();
 
+        // The app closed that menu itself, and not MudBlazor. The arrow keys must still work as before.
+        await AssertArrowKeysDoNotScrollThePageAsync(page, button, settings, "after Escape on the button");
+
         // "Settings" opens its page once, whatever the way, and the new title gets the focus.
         foreach (string way in new[] { "Enter", "Space", "ArrowRight", "click" })
         {
@@ -328,6 +331,8 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
             await Assertions.Expect(title).ToHaveTextAsync("Categories");
         }
 
+        await AssertArrowKeysDoNotScrollThePageAsync(page, button, settings, "after the \"Settings\" entry");
+
         // On the Settings page itself there is no new title, so the focus goes back to the button.
         await button.ClickAsync();
         await settings.ClickAsync();
@@ -338,6 +343,16 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         await page.Keyboard.PressAsync("Enter");
         await AssertAccountMenuClosedAsync(openMenu, button);
         await Assertions.Expect(button).ToBeFocusedAsync();
+
+        // Back changes the page under an open menu. The menu closes, and the new title keeps the focus.
+        await page.Locator("nav").GetByRole(AriaRole.Link, new() { Name = "Profiles", Exact = true }).ClickAsync();
+        await Assertions.Expect(title).ToHaveTextAsync("Profiles");
+        await button.ClickAsync();
+        await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
+        await page.GoBackAsync();
+        await Assertions.Expect(title).ToHaveTextAsync("Settings");
+        await AssertAccountMenuClosedAsync(openMenu, button);
+        await Assertions.Expect(title).ToBeFocusedAsync();
 
         await AssertSignedInMenuAndLogOutAsync();
 
@@ -410,6 +425,27 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         }
 
         await Assertions.Expect(entry).ToBeFocusedAsync();
+    }
+
+    // In the menu an arrow key moves the focus. It must not also move the page behind the menu.
+    private static async Task AssertArrowKeysDoNotScrollThePageAsync(
+        IPage page, ILocator button, ILocator entry, string when)
+    {
+        // A page that is high enough to scroll.
+        await page.AddStyleTagAsync(new() { Content = ".mud-main-content { min-height: 3000px; }" });
+        await button.ClickAsync();
+        await MoveFocusToAsync(page, entry);
+        // The first key can still reach the page, before the focus is in the list. Let that end.
+        await page.WaitForTimeoutAsync(300);
+        double before = await page.EvaluateAsync<double>("window.scrollY");
+
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.WaitForTimeoutAsync(300);
+
+        (await page.EvaluateAsync<double>("window.scrollY")).Should().Be(before, $"the page {when}");
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
     }
 
     // Each control of the bar is fully in the window, and no two of them overlap.
