@@ -89,7 +89,9 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
         await AssertCornerAndBarTextAsync(page);
         await AssertLongNameStaysInTheBarAsync(page);
+        await AssertAccountMenuKeepsItsWidthAsync();
         await AssertTouchAreasAsync();
+        await AssertTouchLaptopHasTouchAreasAsync();
 
         foreach ((int width, int height) in WindowSizes)
         {
@@ -482,6 +484,47 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
         Box account = await BoxWhenAsync(AccountButton(page), b => b.Right <= 901);
         account.Right.Should().BeLessThanOrEqualTo(901, "the account button with a very long name");
+    }
+
+    // A long name and address from the sign-in, known before the menu opens. MudBlazor writes its own
+    // "max-width" on each popover, so only a long text that is there at the opening shows the real width.
+    private async Task AssertAccountMenuKeepsItsWidthAsync()
+    {
+        await using IBrowserContext ctx = await NewContextAsync(1440, 900);
+        await SignInStandIn.UseAsync(ctx, fixture.Spa.BaseUrl,
+            ("Maximiliana Alexandra van der Heijden-Oosterhout (External Consultant, Contoso)",
+             "maximiliana.alexandra.van.der.heijden-oosterhout@external-consultants.contoso.example"));
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/");
+
+        await AccountButton(page).ClickAsync();
+        await Assertions.Expect(OpenAccountMenu(page)).ToContainTextAsync("Maximiliana");
+
+        Box menu = await BoxWhenAsync(OpenAccountMenu(page), b => b.Width <= 320);
+        menu.Width.Should().BeLessThanOrEqualTo(320, "the account menu with a long name and address");
+        double cut = await OpenAccountMenu(page).Locator(".account-head").EvaluateAsync<double>(
+            "el => el.scrollWidth - el.clientWidth");
+        cut.Should().Be(0, "the name and the address continue on the next line");
+    }
+
+    // A laptop with a touch screen: the mouse or touchpad is the first pointer, and a finger is one
+    // more. Playwright cannot say this for a context, so the browser starts with these settings.
+    private async Task AssertTouchLaptopHasTouchAreasAsync()
+    {
+        await using IBrowser laptop = await fixture.Playwright.Chromium.LaunchAsync(new()
+        {
+            Headless = true,
+            Args = ["--blink-settings=primaryPointerType=4,availablePointerTypes=6,primaryHoverType=2,availableHoverTypes=2"],
+        });
+        await using IBrowserContext ctx = await laptop.NewContextAsync(new()
+        {
+            ViewportSize = new() { Width = 1440, Height = 900 },
+        });
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/");
+
+        (await page.EvaluateAsync<bool>("matchMedia('(pointer: fine) and (any-pointer: coarse)').matches"))
+            .Should().BeTrue("the browser must act as a touch laptop, or this check proves nothing");
+        await AssertEachTouchAreaAsync(page.Locator("header button:visible"), "the bar of a touch laptop", 3);
+        await AssertEachTouchAreaAsync(page.Locator("nav a"), "the menu of a touch laptop", PageNames.Length);
     }
 
     // On a touch screen each control reacts 21px from its center, also where it looks smaller.

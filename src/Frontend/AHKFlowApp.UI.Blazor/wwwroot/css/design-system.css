@@ -662,7 +662,8 @@ kbd {
 
 .mud-popover.account-menu {
     min-width: 224px;
-    max-width: min(320px, 100vw - 32px);
+    /* MudBlazor's script writes "max-width: none" on each popover, and only !important wins over that. */
+    max-width: min(320px, 100vw - 32px) !important;
     margin-top: 8px;
     border: 1px solid var(--ahk-border);
     overflow: hidden;
@@ -747,7 +748,8 @@ kbd {
 
 /* On a touch screen each control of the bar reacts in at least 44 by 44px, also where it looks
    smaller. A link of the menu and an entry of the account menu are 44px high. */
-@media (pointer: coarse) {
+/* "any-pointer", so a laptop with a touch screen and a touchpad gets these areas too. */
+@media (any-pointer: coarse) {
     .app-bar .mud-button-root {
         position: relative;
     }

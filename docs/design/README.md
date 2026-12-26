@@ -38,3 +38,5 @@ Do not put the design's value back without the reason in the last column. The co
 | Width of the open menu | About 240px, measured to its widest item | Fixed 189px | The kit measures 189px for the same content. A fixed width needs no measuring. |
 | Focus ring in the app bar | Blue everywhere | The bar's text color | Backlog 168 chose it and 247 kept it. A test checks it. This work does not change it. |
 | Blue environment label, dark | The kit uses `#3B8FC2` as text | `#91C7E3` | The kit's color reads 2.67:1. |
+| Corners of a menu link, the menu button, the theme button and "Log in" | 4px, and a circle for an icon button | 8px | The kit uses 8px for these (`AppShell.jsx`, `ThemeToggle.jsx`). The spec takes the look of the kit. |
+| Section titles in the menu | Label type: weight 600, letter spacing 0.07em | 700 and 0.12em | The kit uses these values (`AppShell.jsx`). |
