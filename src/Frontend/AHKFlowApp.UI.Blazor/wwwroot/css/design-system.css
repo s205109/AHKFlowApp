@@ -465,6 +465,14 @@ kbd {
     padding: 10px 12px 16px;
 }
 
+/* 2px between all rows, also inside a section. */
+.app-menu .mud-navmenu,
+.app-menu .mud-navmenu [role="group"] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
 /* MudBlazor uses this variable for a link under the mouse, on keyboard focus and when pressed. */
 .app-menu .mud-nav-link {
     --mud-palette-action-default-hover: var(--ahk-menu-hover);
@@ -774,25 +782,27 @@ kbd {
 }
 
 /* Focus ring policy (backlog 168). The one place that decides how a focused control looks.
-   - Covered: nav links, and every MudBlazor button, including the buttons that hold a checkbox
-     or a switch.
+   - Covered: nav links, the entries of the account menu, and every MudBlazor button, including the
+     buttons that hold a checkbox or a switch.
    - Colour: --ahk-focus-ring. In the app bar and in a toast: their own text colour, because the
      blue reads as low as 1.08:1 on a toast.
-   - Offset: 2px outside a button. 2px inside a nav link, because the drawer cuts off anything
-     outside it.
+   - Offset: 2px outside a button. 2px inside a nav link and a menu entry, because the drawer and
+     the menu cut off anything outside them.
    - Not covered: text fields and selects keep MudBlazor's 2px underline or border. The skip
      link's target, #main-content, is not a control.
    - The rules use :focus-visible, so a mouse click shows no ring.
    - MudBlazor.min.css sets outline: none on a, button and .mud-button-root. These rules win by
      specificity and because this file loads later. */
 a.mud-nav-link:focus-visible,
+.account-menu .mud-menu-item:focus-visible,
 .mud-button-root:focus-visible,
 .mud-button-root:has(input:focus-visible) {
     outline: 2px solid var(--ahk-focus-ring);
     outline-offset: 2px;
 }
 
-a.mud-nav-link:focus-visible {
+a.mud-nav-link:focus-visible,
+.account-menu .mud-menu-item:focus-visible {
     outline-offset: -2px;
 }
 

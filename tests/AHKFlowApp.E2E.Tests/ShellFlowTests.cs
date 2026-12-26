@@ -289,6 +289,12 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
             await page.Keyboard.PressAsync(key);
             await Assertions.Expect(settings).ToBeVisibleAsync();
             await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
+
+            // An entry shows a ring too. It is inside the entry, because the menu cuts off the outside.
+            await MoveFocusToAsync(page, settings);
+            await Assertions.Expect(settings).ToHaveCSSAsync("outline-style", "solid");
+            await Assertions.Expect(settings).ToHaveCSSAsync("outline-offset", "-2px");
+
             await page.Keyboard.PressAsync("Escape");
             await AssertAccountMenuClosedAsync(openMenu, button);
             await Assertions.Expect(button).ToBeFocusedAsync();
