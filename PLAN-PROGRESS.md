@@ -4,3 +4,4 @@ Plan: `docs/superpowers/plans/2026-12-26-design-system-shell-plan-253.md`
 
 - Task 1 (two menu forms, bar of 56px): done at 53c07092. Tests: `ShellFlowTests` 3 and `KeyboardAccessFlowTests` 5 pass; three mutations each failed a named test. Deferrals: none.
 - Task 2 (menu in sections): done at 2effb1c0. Tests: `NavMenuTests` 1, `ShellFlowTests` 3, `ActiveMenuLink` 1 and `KeyboardAccessFlowTests` 5 pass. Deferrals: none.
+- Task 3 (the bar): done at 3def4bbe. Tests: all 1267 UI unit tests and 17 related browser tests pass; the published offline list names both logo files. Deferrals: the bar's fit checks come with Task 4.
