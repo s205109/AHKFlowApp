@@ -31,20 +31,29 @@
                the app sets <base href="/" />, so the button moves focus in code instead. *@
             <MudButton Class="skip-link" Variant="Variant.Filled" Color="Color.Secondary"
                        OnClick="SkipToContentAsync">Skip to main content</MudButton>
-            <MudAppBar Elevation="0" Class="app-bar">
+            <MudAppBar Elevation="0" Class="app-bar" Gutters="false">
+                @* The menu button comes first, so it is also first for Tab. From 600px, CSS shows the
+                   corner with the logo before it. The corner takes no focus. *@
                 <MudIconButton @ref="_menuButton" Class="drawer-toggle" Icon="@Icons.Material.Outlined.Menu"
-                               Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleMenu"
+                               Color="Color.Inherit" Ripple="false" OnClick="ToggleMenu"
                                UserAttributes="@(new Dictionary<string, object?>
                                                {
                                                    ["aria-label"] = MenuIsOpen ? "Close navigation menu" : "Open navigation menu",
                                                    ["aria-expanded"] = MenuIsOpen ? "true" : "false",
                                                })" />
-                <MudText Typo="Typo.h4" HtmlTag="span" Class="ml-3" data-test="app-title">AHKFlowApp</MudText>
+                <div class="brand-corner @(CornerIsFolded ? "brand-corner-folded" : null)">
+                    <img class="brand-logo" src="@(_isDarkMode ? "brand/logo-dark.svg" : "brand/logo-light.svg")" alt="" />
+                    <span class="brand-name" data-test="app-title">AHKFlowApp</span>
+                </div>
                 <MudSpacer />
-                <MudIconButton Class="dark-mode-toggle" Icon="@(_isDarkMode ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
-                               Color="Color.Inherit" OnClick="ToggleDarkMode"
-                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _isDarkMode ? "Switch to light mode" : "Switch to dark mode" })" />
-                <LoginDisplay />
+                <div class="bar-end">
+                    <EnvironmentLabel />
+                    <MudIconButton Class="dark-mode-toggle" Icon="@(_isDarkMode ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
+                                   Color="Color.Inherit" Ripple="false" OnClick="ToggleDarkMode"
+                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _isDarkMode ? "Switch to light mode" : "Switch to dark mode" })" />
+                    <span class="bar-line" aria-hidden="true"></span>
+                    <LoginDisplay />
+                </div>
             </MudAppBar>
             @* One drawer at a time. MudBlazor takes the page margin from the first drawer it finds, and a
                screen reader would find two menus. *@
@@ -92,6 +101,9 @@
     private MudIconButton? _menuButton;
 
     private bool MenuIsOpen => _isPhone == true ? _phoneMenuOpen : _menuOpen;
+
+    // A phone has no menu beside the page, so its corner is never folded.
+    private bool CornerIsFolded => _isPhone == false && !_menuOpen;
 
     protected override async Task OnInitializedAsync()
     {

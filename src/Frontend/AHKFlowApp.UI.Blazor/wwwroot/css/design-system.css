@@ -23,6 +23,10 @@
     --ahk-brand-text: #2D5720;
     --ahk-brand-wash: #EEF7E9;
     --ahk-menu-hover: rgba(106, 168, 79, 0.06);
+    --ahk-toggle-border: #DEEAD6;
+    --ahk-brand-icon: #4C7939;
+    --ahk-env-blue-dot: #3B8FC2;
+    --ahk-env-blue-wash: rgba(59, 143, 194, 0.10);
 }
 
 /* The tint of an outlined or text button on hover, on keyboard focus and when pressed, and the label
@@ -46,6 +50,10 @@
     --ahk-brand-text: #8FCB78;
     --ahk-brand-wash: rgba(116, 184, 92, 0.14);
     --ahk-menu-hover: rgba(116, 184, 92, 0.08);
+    --ahk-toggle-border: rgba(116, 184, 92, 0.28);
+    --ahk-brand-icon: #6AA84F;
+    --ahk-env-blue-dot: #56A6D6;
+    --ahk-env-blue-wash: rgba(86, 166, 214, 0.14);
     --mud-palette-primary-hover: rgba(116, 184, 92, 0.14);
     --mud-palette-secondary-hover: rgba(86, 166, 214, 0.14);
     --mud-palette-tertiary-hover: rgba(194, 107, 107, 0.16);
@@ -110,6 +118,176 @@
 
 .mud-overlay.mud-overlay-drawer {
     top: var(--mud-appbar-height);
+}
+
+/* The bar (backlog 253). Its left corner stands above the menu, and is as wide as the menu. */
+.brand-corner {
+    display: flex;
+    flex: none;
+    order: -1;
+    align-items: center;
+    gap: 10px;
+    width: var(--mud-drawer-width-left);
+    height: 100%;
+    padding: 0 18px;
+    border-right: 1px solid var(--ahk-border);
+    white-space: nowrap;
+}
+
+.brand-corner-folded {
+    width: var(--mud-drawer-width-mini-left);
+}
+
+.brand-logo {
+    flex: none;
+    width: 36px;
+    height: 36px;
+}
+
+.brand-name {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+/* The folded corner shows only the mark. The name stays for a screen reader. */
+.brand-corner-folded .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.app-bar .drawer-toggle {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    margin-left: 14px;
+    border-radius: 8px;
+}
+
+.app-bar .drawer-toggle .mud-icon-root {
+    font-size: 22px;
+}
+
+/* min-width: 0 lets the greeting get smaller than its text, so it never pushes a button away. */
+.bar-end {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding-right: 16px;
+}
+
+/* The icon has the color, not the button, so the focus ring keeps the bar's text color. */
+.app-bar .dark-mode-toggle {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--ahk-toggle-border);
+    border-radius: 8px;
+}
+
+/* The same condition as MudBlazor's own hover rule, because a touch screen keeps :hover after a tap. */
+@media (hover: hover) and (pointer: fine) {
+    .app-bar .dark-mode-toggle:hover {
+        background-color: var(--ahk-brand-wash);
+    }
+}
+
+.app-bar .dark-mode-toggle .mud-icon-root {
+    color: var(--ahk-brand-icon);
+    font-size: 20px;
+}
+
+.bar-line {
+    flex: none;
+    width: 1px;
+    height: 28px;
+    background: var(--ahk-border);
+}
+
+.greeting {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--mud-palette-text-secondary);
+    font-size: 14px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.greeting strong {
+    color: var(--mud-palette-text-primary);
+    font-weight: 600;
+}
+
+.environment-label {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 13px 5px 10px;
+    border: 1px solid;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* The ring is the dot's own color at 18%. */
+.environment-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ahk-env-dot);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ahk-env-dot) 18%, transparent);
+}
+
+.environment-label-green {
+    --ahk-env-dot: var(--ahk-brand-icon);
+    border-color: rgba(106, 168, 79, 0.35);
+    background: var(--ahk-brand-wash);
+    color: var(--ahk-brand-text);
+}
+
+.environment-label-blue {
+    --ahk-env-dot: var(--ahk-env-blue-dot);
+    border-color: rgba(59, 143, 194, 0.35);
+    background: var(--ahk-env-blue-wash);
+    color: var(--mud-palette-secondary);
+}
+
+@media (max-width: 900px) {
+    .bar-line,
+    .greeting,
+    .environment-label {
+        display: none;
+    }
+}
+
+/* On a phone the menu button comes first. The corner is as wide as its content. */
+@media (max-width: 599.98px) {
+    .brand-corner {
+        order: 0;
+        width: auto;
+        margin-left: 1px;
+        padding: 0;
+        border-right: 0;
+    }
+
+    .app-bar .drawer-toggle {
+        width: 44px;
+        height: 44px;
+        margin-left: 4px;
+    }
+}
+
+@media (max-width: 359.98px) {
+    .bar-end {
+        gap: 8px;
+        padding-right: 8px;
+    }
 }
 
 .mud-dialog {

@@ -74,6 +74,8 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
             pageStart.Should().Be(56, $"the start of the page {size}");
         }
 
+        await AssertCornerAndBarTextAsync(page);
+
         foreach ((int width, int height) in WindowSizes)
         {
             await page.SetViewportSizeAsync(width, height);
@@ -213,6 +215,42 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         await Assertions.Expect(mainContent).ToBeFocusedAsync();
     }
 
+    // From 768px the corner of the bar is as wide as the menu under it, open and folded. The greeting
+    // and the name of the environment show above 900px only.
+    private static async Task AssertCornerAndBarTextAsync(IPage page)
+    {
+        ILocator corner = page.Locator(".brand-corner");
+        ILocator menu = page.Locator(".mud-drawer");
+        ILocator toggle = page.Locator("header button.drawer-toggle");
+        ILocator title = page.Locator("[data-test=\"app-title\"]");
+
+        foreach ((int width, int height) in new[] { (768, 1024), (1440, 900) })
+        {
+            await page.SetViewportSizeAsync(width, height);
+            await page.Locator(".mud-drawer.mud-drawer-mini").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+
+            // Open, then folded, then open again for the next size.
+            foreach (int menuRight in new[] { 189, 72 })
+            {
+                string size = $"at {width}px with a menu of {menuRight}px";
+                (await BoxWhenAsync(menu, b => b.Right == menuRight)).Right.Should().Be(menuRight, $"the menu {size}");
+                (await BoxWhenAsync(corner, b => b.Right == menuRight)).Right.Should().Be(menuRight, $"the corner {size}");
+                await Assertions.Expect(title).ToHaveTextAsync("AHKFlowApp");
+                await toggle.ClickAsync();
+            }
+        }
+
+        ILocator greeting = page.Locator("header .greeting");
+        ILocator environment = page.Locator("header .environment-label");
+        await page.SetViewportSizeAsync(901, 900);
+        await Assertions.Expect(greeting).ToBeVisibleAsync();
+        await Assertions.Expect(environment).ToBeVisibleAsync();
+        await Assertions.Expect(environment).ToHaveTextAsync("E2E");
+        await page.SetViewportSizeAsync(900, 900);
+        await Assertions.Expect(greeting).ToBeHiddenAsync();
+        await Assertions.Expect(environment).ToBeHiddenAsync();
+    }
+
     private Task<IBrowserContext> NewContextAsync(int width, int height) =>
         fixture.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } });
 
@@ -280,7 +318,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
     private static async Task<Box> BoxOfAsync(ILocator element) =>
         await element.EvaluateAsync<Box>(
-            "el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width, height: r.height }; }");
+            "el => { const r = el.getBoundingClientRect(); return { top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; }");
 
     // The box as soon as it is as expected, or the last one after five seconds.
     private static async Task<Box> BoxWhenAsync(ILocator element, Func<Box, bool> expected)
@@ -298,6 +336,7 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
     private sealed class Box
     {
         public double Top { get; init; }
+        public double Right { get; init; }
         public double Bottom { get; init; }
         public double Width { get; init; }
         public double Height { get; init; }

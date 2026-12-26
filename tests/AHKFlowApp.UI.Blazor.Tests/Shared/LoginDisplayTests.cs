@@ -106,17 +106,19 @@ public sealed class LoginDisplayTests : BunitContext, IAsyncLifetime
         IRenderedComponent<CascadingAuthenticationState> cut = Render<CascadingAuthenticationState>(parameters =>
             parameters.AddChildContent<LoginDisplay>());
 
-        // Assert
-        cut.Markup.Should().Contain("Good morning, Test User");
+        // Assert — the name is its own bold element, so the text is read and not the markup
+        cut.Find(".greeting").TextContent.Should().Be("Good morning, Test User");
     }
 
-    [Fact]
-    public void LoginDisplay_WhenUserIsAuthenticatedWithNoName_RendersNoGreeting()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void LoginDisplay_WhenUserIsAuthenticatedWithNoName_RendersNoGreeting(string? name)
     {
-        // Arrange — identity is authenticated but carries no name claim
+        // Arrange — identity is authenticated but carries no name
         Services.AddSingleton<IConfiguration>(BuildConfiguration(useTestAuth: true));
         Services.AddScoped<AuthenticationStateProvider>(
-            _ => new StubAuthenticationStateProvider(isAuthenticated: true, name: null));
+            _ => new StubAuthenticationStateProvider(isAuthenticated: true, name: name));
 
         // Act — MudTooltip requires MudPopoverProvider in the render tree
         Render<MudPopoverProvider>();

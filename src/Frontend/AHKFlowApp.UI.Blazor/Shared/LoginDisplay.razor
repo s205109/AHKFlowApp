@@ -6,11 +6,11 @@
 <AuthorizeView>
     <Authorized>
         @{
-            string? greeting = Greeting.Build(Clock, context.User.Identity!.Name);
+            string? name = context.User.Identity!.Name;
         }
-        @if (greeting is not null)
+        @if (!string.IsNullOrWhiteSpace(name))
         {
-            <MudText Typo="Typo.body2" Class="mr-2">@greeting</MudText>
+            <span class="greeting">@Greeting.Words(Clock), <strong>@name</strong></span>
         }
         @* Local-install mode has no real sign-in, so there is nothing to sign out of. This used to
            be a permanently disabled button with the reason in a tooltip. A tooltip on a disabled
