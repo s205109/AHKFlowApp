@@ -58,7 +58,7 @@ cd AHKFlowApp
 docker compose up --build
 ```
 
-Open http://localhost:5601 in a browser. The app loads as `Local User` with no sign-in prompt. The "Log out" button is disabled (real sign-out requires Entra ID).
+Open http://localhost:5601 in a browser. The app loads as `Test User` with no sign-in prompt. The account menu says that you are always signed in, and has no "Log out".
 
 | Service | URL |
 |---|---|

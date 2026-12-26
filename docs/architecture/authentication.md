@@ -39,7 +39,8 @@ Handler / Controller returns response
 |---|---|---|
 | `AddMsalAuthentication` | `UI.Blazor/Program.cs` | MSAL browser auth, token cache, scopes |
 | `BaseAddressAuthorizationMessageHandler` | `UI.Blazor/Program.cs` | Auto-attaches Bearer token |
-| `LoginDisplay.razor` | `UI.Blazor/Shared/` | Login/logout buttons in app bar |
+| `LoginDisplay.razor` | `UI.Blazor/Shared/` | Greeting, and the account menu or "Log in", in the app bar |
+| `AccountMenu.razor` | `UI.Blazor/Shared/` | Initials button with name, address, "Settings" and "Log out" |
 | `Authentication.razor` | `UI.Blazor/Pages/` | MSAL redirect/callback page |
 | `RedirectToLogin.razor` | `UI.Blazor/Shared/` | Unauthenticated route guard |
 | `AddMicrosoftIdentityWebApi` | `API/Program.cs` | JWT validation via `AzureAd` config |

@@ -32,6 +32,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 - Pressing Enter right after a delete confirmation opens now cancels. It used to delete.
 - Icons are outlined. A filled star marks the default profile.
 - Outlined and text buttons in green, blue or copper change more clearly when you point at them or reach them with the keyboard.
+- The bar shows the logo and has an account menu with your initials. The menu has sections, folds to icons, and opens over the page on a phone.
 
 ### Fixed
 

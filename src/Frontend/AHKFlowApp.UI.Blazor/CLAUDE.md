@@ -59,5 +59,5 @@ This builds with `WasmApplicationEnvironmentName=NoAuth`, so the app loads commi
 ## Adding a Page
 
 1. Create `Pages/MyPage.razor` with `@page "/my-page"` directive
-2. Add nav link in `Layout/NavMenu.razor`
+2. Add the page to its section in `Layout/NavMenu.razor`
 3. Use `MudContainer` + `MudTable` / `MudForm` as the page structure
