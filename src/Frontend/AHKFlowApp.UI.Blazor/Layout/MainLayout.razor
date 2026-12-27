@@ -76,11 +76,9 @@
                 </MudDrawer>
             }
             <MudMainContent>
-                <MudContainer MaxWidth="MaxWidth.False" Class="mt-6">
-                    <div id="main-content" tabindex="-1" @ref="_mainContent" inert="@_phoneMenuOpen">
-                        @Body
-                    </div>
-                </MudContainer>
+                <div id="main-content" tabindex="-1" @ref="_mainContent" inert="@_phoneMenuOpen">
+                    @Body
+                </div>
             </MudMainContent>
         </MudLayout>
     }

@@ -6,8 +6,8 @@ using Xunit;
 namespace AHKFlowApp.E2E.Tests;
 
 /// <summary>
-/// Backlog 253. The bar and the two forms of the menu. MudBlazor decides them when the app runs, from
-/// the width of the window, so only a browser can prove them.
+/// Backlog 253 and 255. The bar, the two forms of the menu and the width of a page. MudBlazor decides
+/// them when the app runs, from the width of the window, so only a browser can prove them.
 /// </summary>
 [Collection(E2ECollectionA.Name)]
 public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
@@ -398,6 +398,91 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         await page.Keyboard.PressAsync("Enter");
         await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}/authentication/logout");
         await page.WaitForFunctionAsync("window.signOutCalls === 1");
+    }
+
+    // Backlog 255. The three widths, and the one place where every page starts. A page that brings its own
+    // MudContainer gets centered and moves away from that place, and only a browser shows that.
+    [Fact]
+    public async Task Pages_AtRepresentativeWindowSizes_RespectWidthAndSpacing()
+    {
+        await using IBrowserContext ctx = await NewContextAsync(2560, 1440);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/");
+        ILocator title = page.Locator("#main-content h1");
+        ILocator card = page.Locator("#main-content .mud-paper").First;
+
+        foreach (string name in PageNames)
+        {
+            await OpenPageAsync(page, name);
+            await AssertWidthAsync(title, name is "Health" or "Changelog" ? 760 : 1600, $"the title of {name}");
+
+            // A title with the right width does not prove the content. Hotstrings stands for the pages with data.
+            int? cardWidth = name switch
+            {
+                "Hotstrings" => 1600,
+                "Health" or "Changelog" => 760,
+                "Settings" => 560,
+                _ => null,
+            };
+            if (cardWidth is { } expected)
+                await AssertWidthAsync(card, expected, $"the first card of {name}");
+        }
+
+        // The limit is a maximum: in a narrow window the card takes the room that is there.
+        foreach ((string name, int limit) in new[] { ("Health", 760), ("Settings", 560) })
+        {
+            await page.SetViewportSizeAsync(2560, 800);
+            await OpenPageAsync(page, name);
+
+            foreach ((int width, int above, int side, int below) in new[]
+                { (2560, 20, 28, 64), (600, 20, 28, 64), (599, 16, 16, 16), (375, 16, 16, 16), (320, 16, 16, 16) })
+            {
+                await page.SetViewportSizeAsync(width, 800);
+                int menu = width < 600 ? 0 : 189;
+                await Assertions.Expect(page.Locator(".mud-main-content")).ToHaveCSSAsync("margin-left", $"{menu}px");
+                string where = $"{name} in a window of {width}px";
+
+                Box titleBox = await BoxOfAsync(title);
+                titleBox.Top.Should().Be(56 + above, $"the space above {where}");
+                titleBox.Left.Should().Be(menu + side, $"the space left of {where}");
+                if (width <= 600)
+                    titleBox.Right.Should().Be(width - side, $"the space right of {where}");
+
+                Box cardBox = await BoxOfAsync(card);
+                cardBox.Left.Should().Be(menu + side, $"the left edge of the card of {where}");
+                cardBox.Width.Should().Be(Math.Min(limit, width - menu - (2 * side)), $"the width of the card of {where}");
+
+                double under = await page.Locator("#main-content").EvaluateAsync<double>(
+                    "el => el.getBoundingClientRect().bottom - el.lastElementChild.getBoundingClientRect().bottom");
+                under.Should().BeApproximately(below, 0.1, $"the space below {where}");
+            }
+        }
+    }
+
+    // Backlog 255. This page had a margin of its own. Its title stands inside the padding of the card, so
+    // the card shows where the page starts.
+    [Fact]
+    public async Task SignInErrorPage_OnAWideScreen_StartsWhereEveryPageStarts()
+    {
+        await using IBrowserContext ctx = await NewContextAsync(2560, 1440);
+        await SignInStandIn.UseAsync(ctx, fixture.Spa.BaseUrl, user: null);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/authentication/login-failed?message=test");
+        await Assertions.Expect(page.Locator("#main-content h1")).ToHaveTextAsync("Sign-in failed");
+
+        await AssertWidthAsync(page.Locator("#main-content .mud-paper").First, 1600, "the card of the sign-in error page");
+    }
+
+    private static async Task OpenPageAsync(IPage page, string name)
+    {
+        await page.Locator("nav").GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator("#main-content h1"))
+            .ToHaveTextAsync(name == "Home" ? "Welcome to AHKFlowApp" : name);
+    }
+
+    private static async Task AssertWidthAsync(ILocator element, int width, string what)
+    {
+        Box box = await BoxOfAsync(element);
+        box.Left.Should().Be(189 + 28, $"the left edge of {what}");
+        box.Width.Should().Be(width, $"the width of {what}");
     }
 
     private static ILocator AccountButton(IPage page) =>

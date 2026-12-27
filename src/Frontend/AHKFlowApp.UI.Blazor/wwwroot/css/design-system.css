@@ -120,6 +120,31 @@
     top: var(--mud-appbar-height);
 }
 
+/* The width of a page and the space around it (backlog 255). The limit counts for the page without
+   that space, so the box is content-box. MudBlazor gives every element border-box. A page is at the
+   left, never in the center. */
+#main-content {
+    box-sizing: content-box;
+    max-width: 1600px;
+    padding: 20px 28px 64px;
+}
+
+/* A page to read, such as Health. The class goes on one element around the whole page. */
+.reading-width {
+    max-width: 760px;
+}
+
+/* A form. The class goes on its card. */
+.form-width {
+    max-width: 560px;
+}
+
+@media (max-width: 599.98px) {
+    #main-content {
+        padding: 16px;
+    }
+}
+
 /* The bar (backlog 253). Its left corner stands above the menu, and is as wide as the menu. */
 .brand-corner {
     display: flex;
