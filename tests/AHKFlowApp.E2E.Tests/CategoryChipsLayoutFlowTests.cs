@@ -15,8 +15,8 @@ namespace AHKFlowApp.E2E.Tests;
 [Collection(E2ECollectionB.Name)]
 public sealed class CategoryChipsLayoutFlowTests(StackFixtureB fixture) : IAsyncLifetime
 {
-    // 960 px is the narrowest window that shows the grid. The 8 default categories do not fit on
-    // one line there, so a fix that keeps space for only one line fails here too.
+    // 960 px is the narrowest window that shows the grid. The 8 default categories and the 2 extra
+    // ones do not fit on one line there, so a fix that keeps space for only one line fails here too.
     private static readonly BrowserNewContextOptions NarrowDesktopViewport = new()
     {
         ViewportSize = new ViewportSize { Width = 960, Height = 800 },
@@ -34,6 +34,7 @@ public sealed class CategoryChipsLayoutFlowTests(StackFixtureB fixture) : IAsync
     public async Task Grid_WhenTheCategoriesArriveAfterTheRows_StaysInPlace(string path)
     {
         await SeedOneRowPerPageAsync();
+        await SeedExtraCategoriesAsync();
 
         await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(NarrowDesktopViewport);
 
@@ -64,6 +65,8 @@ public sealed class CategoryChipsLayoutFlowTests(StackFixtureB fixture) : IAsync
     [Fact]
     public async Task CategoryChips_WhenTheyDoNotFit_ScrollSidewaysWithTheWheel()
     {
+        await SeedExtraCategoriesAsync();
+
         await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(NarrowDesktopViewport);
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings", "/api/v1/categories");
         ILocator strip = page.Locator(".desktop-branch .category-filter-strip");
@@ -84,12 +87,30 @@ public sealed class CategoryChipsLayoutFlowTests(StackFixtureB fixture) : IAsync
         return box.Y;
     }
 
+    // The default categories alone fit on one line beside the menu (backlog 253). Both names sort
+    // after the last default one, so the last chip is one of these.
+    private async Task SeedExtraCategoriesAsync()
+    {
+        await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        foreach (string name in new[] { "Writing helpers", "Zoom meetings" })
+        {
+            db.Categories.Add(new CategoryBuilder()
+                .WithOwner(TestAuthHandler.TestOwnerOid)
+                .Named(name)
+                .Build());
+        }
+
+        await db.SaveChangesAsync();
+    }
+
     private async Task SeedOneRowPerPageAsync()
     {
         await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();
         AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        // No category seed: the API gives every owner the default categories on the first list call.
+        // No default category seed: the API gives every owner those on the first list call.
         db.Hotstrings.Add(new HotstringBuilder()
             .WithOwner(TestAuthHandler.TestOwnerOid)
             .WithTrigger("btw")

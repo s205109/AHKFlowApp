@@ -7,7 +7,7 @@ namespace AHKFlowApp.UI.Blazor.Layout;
 /// </summary>
 /// <remarks>
 /// The values come from <c>docs/design/DESIGN.md</c>, commit
-/// 3c7d2e18e1b0893f30647a6c375b412cf84a047a of the design-system repository. Values that MudBlazor
+/// 228a7feedf2957eafbf69fc30edb6fd48caff810 of the design-system repository. Values that MudBlazor
 /// has no slot for are in <c>wwwroot/css/design-system.css</c>. One of them is the dark theme's
 /// shadows, because MudBlazor has one set of shadows for both themes.
 /// </remarks>
@@ -48,7 +48,7 @@ internal static class AhkFlowTheme
             TextPrimary = "#0F1410",
             AppbarText = "#0F1410",
             TextSecondary = "#4D544A",
-            DrawerText = "#4D544A",
+            DrawerText = "#0F1410",
             ActionDefault = "#4D544A",
             DrawerIcon = "#676F64",
             TextDisabled = "rgba(15,20,16,0.38)",
@@ -103,7 +103,7 @@ internal static class AhkFlowTheme
             TextPrimary = "#E6E9E4",
             AppbarText = "#E6E9E4",
             TextSecondary = "#C0C3BE",
-            DrawerText = "#C0C3BE",
+            DrawerText = "#E6E9E4",
             ActionDefault = "#C0C3BE",
             DrawerIcon = "#A5A9A1",
             TextDisabled = "rgba(230,233,228,0.30)",
@@ -160,10 +160,10 @@ internal static class AhkFlowTheme
         LayoutProperties = new LayoutProperties
         {
             DefaultBorderRadius = "4px",
-            DrawerWidthLeft = "240px",
+            DrawerWidthLeft = "189px",
+            DrawerMiniWidthLeft = "72px",
             DrawerWidthRight = "240px",
-            // The design says 56px. That is a layout change, so it comes with the new app bar (A2).
-            AppbarHeight = "64px",
+            AppbarHeight = "56px",
         },
         ZIndex = new ZIndex
         {

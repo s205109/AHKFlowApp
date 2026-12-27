@@ -48,9 +48,13 @@
     files and no content negotiation, and the service worker never registers because the host is
     on 127.0.0.1. A deployed app does want the compressed files, so the flag stays here and never
     reaches the Blazor project file. Backlog 139 measured the saving.
+
+    WasmApplicationEnvironmentName=E2E: without it the app calls itself Production, and then the bar
+    shows no name of the environment. The app only asks whether it is Development, so nothing else
+    changes (backlog 253).
   -->
   <Target Name="PublishBlazorForE2E" BeforeTargets="VSTest">
     <RemoveDir Directories="$(BlazorE2EPublishDir)" Condition="'$(BlazorE2EPublishDir)' != ''" />
-    <Exec Command="dotnet publish &quot;$(BlazorE2EProject)&quot; -c $(Configuration) --no-restore --disable-build-servers -p:UseSharedCompilation=false -p:CompressionEnabled=false -o &quot;$(BlazorE2EPublishDir)&quot;" />
+    <Exec Command="dotnet publish &quot;$(BlazorE2EProject)&quot; -c $(Configuration) --no-restore --disable-build-servers -p:UseSharedCompilation=false -p:CompressionEnabled=false -p:WasmApplicationEnvironmentName=E2E -o &quot;$(BlazorE2EPublishDir)&quot;" />
   </Target>
 </Project>

@@ -37,9 +37,9 @@ public sealed class SpaHost : IAsyncDisposable
         // applicationEnvironment) is embedded inside _framework/dotnet.js at build time, via the
         // WasmApplicationEnvironmentName MSBuild property. It cannot be overridden at runtime; the
         // Blazor-Environment header is not read.
-        // Blazor WASM loads appsettings.json first, then appsettings.{Environment}.json on top —
-        // we don't know which env Blazor will pick, so intercept ALL appsettings*.json requests
-        // and inject E2E overrides so Auth:UseTestProvider=true reaches Program.cs regardless.
+        // The E2E publish sets it to "E2E". Blazor WASM loads appsettings.json first, then
+        // appsettings.{Environment}.json on top, so intercept ALL appsettings*.json requests and
+        // inject E2E overrides. Then Auth:UseTestProvider=true reaches Program.cs from each file.
         app.Use(async (ctx, next) =>
         {
             string? path = ctx.Request.Path.Value;

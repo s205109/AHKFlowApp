@@ -206,7 +206,7 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
 
     // Focuses `focusTarget` unless it already has focus, proves it matches :focus-visible, then
     // checks the ring on `ringHost`, which defaults to the focus target.
-    private static async Task AssertRingAsync(ILocator focusTarget, ILocator? ringHost, string colour, string offset)
+    internal static async Task AssertRingAsync(ILocator focusTarget, ILocator? ringHost, string colour, string offset)
     {
         ILocator host = ringHost ?? focusTarget;
         if (!await focusTarget.EvaluateAsync<bool>("el => el === document.activeElement"))
