@@ -23,12 +23,11 @@ without following very long lines.
 - [x] Data pages, Home, Downloads and Profiles are at most 1600px wide, Health and Changelog 760px, and
       the card on Settings 560px.
 - [x] All pages start at the same left edge, also in a window of 2560px.
-- [ ] The space around a page is the same on every page: 20px above, 28px at the sides and 64px below. On
+- [x] The space around a page is the same on every page: 20px above, 28px at the sides and 64px below. On
       a phone it is 16px.
-      Not ticked: the layout gives every page this space, but on Categories the pager is wider than the
-      page. From 600 to 733px with the menu open, and from 601 to 616px with the menu folded, the window
-      scrolls sideways and the space at the right is lost. The plan measured this on 2026-12-27. Backlog
-      256 fixes it. Tick this box after its pull request merges and `main` is merged in here.
+      Ticked after backlog 256 merged and `main` was merged in here. Until then the pager of Categories
+      was wider than the page in a narrow window. `CategoriesPagerFlowTests` measures 733px with the menu
+      open and 616px with the menu folded, and it passed here with the new page space.
 - [x] A new page gets the 1600px limit without extra work, and the frontend `CLAUDE.md` says how a page
       picks another one.
 - [x] `CHANGELOG.md` has a line about the page widths, and `wwwroot/changelog.json` agrees with it.
@@ -45,8 +44,8 @@ without following very long lines.
   adoption design of 2026-12-21, in the design-system repository.
 - Based on `main`, which holds backlog 253 and 254 since 2026-12-26. The width that a page gets depends
   on the menu of 253.
-- Categories scrolls sideways in a narrow window, because its pager is too wide. That is backlog 256,
-  and its pull request merges before this one. The new page space makes the defect 4px wider.
+- Categories scrolled sideways in a narrow window, because its pager was too wide. That was backlog 256,
+  and its pull request merged before this one. The new page space would have made the defect 4px wider.
 - The spec is shared with 253 and 254. Its section "Page widths" is about this item.
 - Spec: `docs/superpowers/specs/2026-12-25-design-system-shell-design-253.md`
 - Plan: `docs/superpowers/plans/2026-12-27-page-widths-from-the-design-system-plan-255.md`
