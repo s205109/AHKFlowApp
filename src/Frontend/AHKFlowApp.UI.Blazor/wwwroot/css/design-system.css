@@ -843,3 +843,35 @@ button.skip-link {
 button.skip-link:focus {
     transform: none;
 }
+
+/* The pager of a table that stands in a narrow window (backlog 256). MudBlazor keeps the pager on one line,
+   and no part of it gets narrower, so its buttons pushed the page wider than the window. With the class
+   wrapping-pager on MudTablePager, the pager goes on to the next line. Up to 416px MudBlazor has two lines
+   of its own. */
+@media (min-width: 416.02px) {
+    .wrapping-pager {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        height: auto;
+        min-height: 52px;
+    }
+
+    /* As wide as the pager, so it takes a line of its own as soon as the pager can wrap. */
+    .wrapping-pager .mud-table-pagination-spacer {
+        display: none;
+    }
+
+    .wrapping-pager .mud-table-pagination-display,
+    .wrapping-pager .mud-table-pagination-caption {
+        align-items: center;
+        min-height: 40px;
+    }
+}
+
+/* MudBlazor hides "First page" and "Last page" on a phone, and counts a window of exactly 600px as one.
+   This app does not. The long selector is as strong as MudBlazor's own. */
+@media (min-width: 600px) {
+    .mud-xs-table .mud-table-pagination .wrapping-pager .mud-table-pagination-actions .mud-button-root {
+        display: inline-flex;
+    }
+}
