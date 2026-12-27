@@ -29,11 +29,14 @@ am signed out, so that I never take a page that knows nothing for an empty one.
       not count.
 - [ ] On Hotstrings and Hotkeys the count is "{matches} of {total}" when a search or a filter hides something. The
       total is still right after an add, an import or a delete while a filter is on.
+- [ ] The API returns both numbers with a list of hotstrings or hotkeys, and counts only what the user owns. The
+      output of the CLI does not change.
 - [ ] Home shows "Welcome to AHKFlowApp" in one style, with "AutoHotkey hotstring manager & CLI" under it.
-- [ ] A signed-out user sees the sign-in gate, with the sentence of the spec, in place of the page body on
+- [ ] A signed-out user sees the sign-in gate, with the text of the spec, in place of the page body on
       Hotstrings, Hotkeys, Known shortcuts, Downloads, Profiles, Categories and Recycle Bin. Those pages then show
       no toolbar, no table and no error, and send no request for data.
-- [ ] A signed-in user never sees the gate, also not for a moment while a page starts.
+- [ ] A signed-in user never sees the gate, also not for a moment while a page starts. Until the login state is
+      known, the page shows its title and an empty panel, and sends no request for account data.
 - [ ] Settings, Home, Health and Changelog show no gate and work signed out.
 - [ ] "Log in" in the gate and in the bar returns the user to the page they were on. From a page under
       `authentication/` it returns to Home.
