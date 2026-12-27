@@ -60,4 +60,5 @@ This builds with `WasmApplicationEnvironmentName=NoAuth`, so the app loads commi
 
 1. Create `Pages/MyPage.razor` with `@page "/my-page"` directive
 2. Add the page to its section in `Layout/NavMenu.razor`
-3. Use `MudContainer` + `MudTable` / `MudForm` as the page structure
+3. Use `MudTable` / `MudForm` as the page structure. Do not use `MudContainer`. It centers the page and adds its own space.
+4. Pick the width. The layout already gives each page a limit of 1600px and the space around it, so a page with data needs nothing. For a page to read, put the whole page in one element with the class `reading-width` (760px). For a form, give its card the class `form-width` (560px). Example: `Pages/Health.razor` and `Pages/Settings.razor`.

@@ -8,109 +8,111 @@
 
 <PageTitle>Health</PageTitle>
 
-<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true" data-test="health-heading">Health</MudText>
+<div class="reading-width">
+    <MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true" data-test="health-heading">Health</MudText>
 
-<MudPaper Class="pa-4">
-    @if (_loading)
-    {
-        <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Small" />
-        @if (_retryAttempt > 0)
+    <MudPaper Class="pa-4">
+        @if (_loading)
         {
-            <MudAlert Severity="Severity.Warning" Class="mt-3">
-                <MudText Typo="Typo.subtitle2"><strong>Unable to reach the API — retrying (@_retryAttempt of @MaxRetries)</strong></MudText>
-                <MudText Typo="Typo.body2" Class="mt-1">The API is not responding. If it is deployed on the Free tier, the API and database may take a few minutes to cold start.</MudText>
-            </MudAlert>
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Small" />
+            @if (_retryAttempt > 0)
+            {
+                <MudAlert Severity="Severity.Warning" Class="mt-3">
+                    <MudText Typo="Typo.subtitle2"><strong>Unable to reach the API — retrying (@_retryAttempt of @MaxRetries)</strong></MudText>
+                    <MudText Typo="Typo.body2" Class="mt-1">The API is not responding. If it is deployed on the Free tier, the API and database may take a few minutes to cold start.</MudText>
+                </MudAlert>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Class="mt-2">Checking system health...</MudText>
+            }
         }
-        else
+        else if (_healthCheck != null)
         {
-            <MudText Typo="Typo.body2" Class="mt-2">Checking system health...</MudText>
-        }
-    }
-    else if (_healthCheck != null)
-    {
-        <MudSimpleTable Dense="true" Striped="true">
-            <tbody>
-                <tr>
-                    <td><strong>Status</strong></td>
-                    <td>
-                        <MudText Typo="Typo.body1"
-                                 Color="@(_healthCheck.Status == "Healthy" ? Color.Success : Color.Error)">
-                            @_healthCheck.Status
-                        </MudText>
-                    </td>
-                </tr>
-                <tr>
-                    <td><strong>Version</strong></td>
-                    <td>@_healthCheck.Version</td>
-                </tr>
-                <tr>
-                    <td><strong>Environment</strong></td>
-                    <td>@_healthCheck.Environment</td>
-                </tr>
-                <tr>
-                    <td><strong>Timestamp</strong></td>
-                    <td>@_healthCheck.Timestamp.ToString("yyyy-MM-dd HH:mm:ss") UTC</td>
-                </tr>
-                @if (_healthCheck.Tier is not null)
-                {
-                    <tr>
-                        <td><strong>Tier</strong></td>
-                        <td>@TierDescription(_healthCheck.Tier)</td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
-
-        @if (_healthCheck.Checks.Count > 0)
-        {
-            <MudText Typo="Typo.h4" HtmlTag="h2" Class="mt-4 mb-2">Component Checks</MudText>
             <MudSimpleTable Dense="true" Striped="true">
-                <thead>
-                    <tr>
-                        <th>Component</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
                 <tbody>
-                    @foreach (var check in _healthCheck.Checks)
+                    <tr>
+                        <td><strong>Status</strong></td>
+                        <td>
+                            <MudText Typo="Typo.body1"
+                                     Color="@(_healthCheck.Status == "Healthy" ? Color.Success : Color.Error)">
+                                @_healthCheck.Status
+                            </MudText>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Version</strong></td>
+                        <td>@_healthCheck.Version</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Environment</strong></td>
+                        <td>@_healthCheck.Environment</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Timestamp</strong></td>
+                        <td>@_healthCheck.Timestamp.ToString("yyyy-MM-dd HH:mm:ss") UTC</td>
+                    </tr>
+                    @if (_healthCheck.Tier is not null)
                     {
                         <tr>
-                            <td>@check.Key</td>
-                            <td>
-                                <MudText Typo="Typo.body2"
-                                         Color="@(check.Value == "Healthy" ? Color.Success : Color.Error)">
-                                    @check.Value
-                                </MudText>
-                            </td>
+                            <td><strong>Tier</strong></td>
+                            <td>@TierDescription(_healthCheck.Tier)</td>
                         </tr>
                     }
                 </tbody>
             </MudSimpleTable>
-        }
 
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mt-4"
-                   OnClick="RefreshHealthAsync">
-            Refresh
-        </MudButton>
-    }
-    else if (_hasError)
-    {
-        <MudAlert Severity="Severity.Error" Class="mb-3">
-            <MudText Typo="Typo.subtitle2"><strong>Unable to reach the API</strong></MudText>
-            <MudText Typo="Typo.body2" Class="mt-1">
-                Possible causes:
-            </MudText>
-            <ul class="mt-1 ml-4">
-                <li>The API is not running — start it with the <em>LocalDB SQL</em> or <em>Docker SQL</em> launch profile.</li>
-                <li>CORS is misconfigured — copy <code>appsettings.Development.json.example</code> to <code>appsettings.Development.json</code> in the API project and ensure <code>http://localhost:5601</code> is in <code>Cors:AllowedOrigins</code>.</li>
-            </ul>
-        </MudAlert>
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary"
-                   OnClick="RefreshHealthAsync">
-            Retry
-        </MudButton>
-    }
-</MudPaper>
+            @if (_healthCheck.Checks.Count > 0)
+            {
+                <MudText Typo="Typo.h4" HtmlTag="h2" Class="mt-4 mb-2">Component Checks</MudText>
+                <MudSimpleTable Dense="true" Striped="true">
+                    <thead>
+                        <tr>
+                            <th>Component</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var check in _healthCheck.Checks)
+                        {
+                            <tr>
+                                <td>@check.Key</td>
+                                <td>
+                                    <MudText Typo="Typo.body2"
+                                             Color="@(check.Value == "Healthy" ? Color.Success : Color.Error)">
+                                        @check.Value
+                                    </MudText>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mt-4"
+                       OnClick="RefreshHealthAsync">
+                Refresh
+            </MudButton>
+        }
+        else if (_hasError)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">
+                <MudText Typo="Typo.subtitle2"><strong>Unable to reach the API</strong></MudText>
+                <MudText Typo="Typo.body2" Class="mt-1">
+                    Possible causes:
+                </MudText>
+                <ul class="mt-1 ml-4">
+                    <li>The API is not running — start it with the <em>LocalDB SQL</em> or <em>Docker SQL</em> launch profile.</li>
+                    <li>CORS is misconfigured — copy <code>appsettings.Development.json.example</code> to <code>appsettings.Development.json</code> in the API project and ensure <code>http://localhost:5601</code> is in <code>Cors:AllowedOrigins</code>.</li>
+                </ul>
+            </MudAlert>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                       OnClick="RefreshHealthAsync">
+                Retry
+            </MudButton>
+        }
+    </MudPaper>
+</div>
 
 @code {
     [Inject] private IAhkFlowAppApiHttpClient ApiClient { get; set; } = default!;
