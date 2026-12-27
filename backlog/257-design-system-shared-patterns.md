@@ -4,7 +4,7 @@
 
 - **Epic**: Design system adoption
 - **Type**: Feature
-- **Interfaces**: UI, API
+- **Interfaces**: UI | API
 - **Difficulty**: complex
 - **Stage**: 2-design
 
