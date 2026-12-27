@@ -21,8 +21,8 @@ the table without scrolling sideways.
 
 ## Evidence
 
-The pager is a `MudTablePager` with its default settings
-(`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Categories.razor:90`, "<MudTablePager />").
+When this item was filed, the pager was a `MudTablePager` with its default settings
+(`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Categories.razor:90`, "<MudTablePager />"). <!-- citation-check:ignore: this item changed the line -->
 
 Measured on 2026-12-27 at each window width from 600 to 768px, in a throwaway copy. The page scrolls
 sideways at these widths:
@@ -47,14 +47,18 @@ may wrap, no window from 320 to 768px scrolls sideways.
 
 ## Acceptance criteria
 
-- [ ] No window from 600 to 768px scrolls sideways on Categories, with the menu open and with the menu
+- [x] No window from 600 to 768px scrolls sideways on Categories, with the menu open and with the menu
       folded.
-- [ ] Each button of the pager is visible and works at those widths.
-- [ ] No window from 320 to 599px scrolls sideways on Categories either. "First page" and "last page" stay
+- [x] Each button of the pager is visible and works at those widths.
+- [x] No window from 320 to 599px scrolls sideways on Categories either. "First page" and "last page" stay
       hidden there, as today.
-- [ ] The space around the page stays as the design system says. The fix takes no room from it.
-- [ ] A browser test in `tests/AHKFlowApp.E2E.Tests` covers the affected widths, with the menu open and
+- [x] The space around the page stays as the design system says. The fix takes no room from it.
+- [x] A browser test in `tests/AHKFlowApp.E2E.Tests` covers the affected widths, with the menu open and
       with the menu folded. It fails without the fix.
+
+How the boxes were checked: `CategoriesPagerFlowTests` measures chosen widths from 320 to 768px on this
+branch. Each width from 320 to 768px was measured while planning, in a copy of `main` at `a7bc936f` with
+the same class and styles.
 
 ## Out of scope
 
