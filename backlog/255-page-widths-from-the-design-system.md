@@ -41,6 +41,8 @@ without following very long lines.
   adoption design of 2026-12-21, in the design-system repository.
 - Based on `main`, which holds backlog 253 and 254 since 2026-12-26. The width that a page gets depends
   on the menu of 253.
+- Categories scrolls sideways in a narrow window, because its pager is too wide. That gets its own item,
+  and its pull request merges before this one. The new page space makes the defect 4px wider.
 - The spec is shared with 253 and 254. Its section "Page widths" is about this item.
 - Spec: `docs/superpowers/specs/2026-12-25-design-system-shell-design-253.md`
 - Plan: `docs/superpowers/plans/2026-12-27-page-widths-from-the-design-system-plan-255.md`
