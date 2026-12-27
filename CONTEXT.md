@@ -197,6 +197,10 @@ _Avoid_: trash, bin, archive
 The separate record of how the app looks: its colors, type, layout and interaction patterns. It decides how a feature is presented. This repository decides which features exist, how they flow, and what they say. When a design rule would prevent a feature the app has, the feature stays and the rule changes.
 _Avoid_: style guide, theme, mockup, brand guide
 
+**Sign-in gate**:
+What a signed-out user sees in place of the content of a page that holds account data. It says that the user is not signed in, why the page needs an account, and offers "Log in". The page keeps its title.
+_Avoid_: login wall, login prompt, auth guard
+
 ### Process
 
 These terms name how work moves through this repository, not what the app does. The process

@@ -10,61 +10,56 @@
 
 ## Summary
 
-Some patterns return on almost every page, and they do not look like the design system yet. This item
-gives the app the design system's page header, sign-in gate, chips in a table cell, texts of an empty
-table, toasts, and capitals in column headers and field labels.
+The pages do not open in the same way yet, and a signed-out user sees dead buttons and an empty table. This
+item gives each page the design system's header with a live count, and seven pages a sign-in gate. It also
+brings the newer `DESIGN.md` into the repository.
 
 ## User story
 
-As an owner, I want each page to open, fill, stay empty and report back in the same way, so that I
-understand a page I have not used before at once.
+As an owner, I want each page to say at the top what it is and how much it holds, and to say plainly when I
+am signed out, so that I never take a page that knows nothing for an empty one.
 
 ## Acceptance criteria
 
-The Design stage makes these exact. The section "Open in the Design stage" names what is not decided yet.
-
-- [ ] Every page in the menu opens with the page header of `DESIGN.md`: the title, and on the pages with
-      a list also a live count on the same baseline. The title is the only `h1` and is there from the
-      first moment.
-- [ ] A signed-out user sees the sign-in gate in place of the page body on Hotstrings, Hotkeys, Known
-      shortcuts, Downloads, Profiles, Categories and Recycle Bin. Those pages then show no toolbar, no
-      table and no error, and send no request for data.
+- [ ] Hotstrings, Hotkeys, Known shortcuts, Downloads, Profiles, Categories, Recycle Bin, Health, Settings and
+      Changelog open with the same header: the title at 31px, or 26px below 600px, with 14px of space under it.
+      The title is the only `h1` and is there from the first moment.
+- [ ] Hotstrings, Hotkeys, Categories, Profiles, Downloads and Recycle Bin show "{n} total" beside the title. No
+      count shows while the first load runs, after a failed load, or signed out. A row that is not saved yet does
+      not count.
+- [ ] On Hotstrings and Hotkeys the count is "{matches} of {total}" when a search or a filter hides something. The
+      total is still right after an add, an import or a delete while a filter is on.
+- [ ] Home shows "Welcome to AHKFlowApp" in one style, with "AutoHotkey hotstring manager & CLI" under it.
+- [ ] A signed-out user sees the sign-in gate, with the sentence of the spec, in place of the page body on
+      Hotstrings, Hotkeys, Known shortcuts, Downloads, Profiles, Categories and Recycle Bin. Those pages then show
+      no toolbar, no table and no error, and send no request for data.
 - [ ] A signed-in user never sees the gate, also not for a moment while a page starts.
 - [ ] Settings, Home, Health and Changelog show no gate and work signed out.
-- [ ] A row in the desktop tables of Hotstrings and Hotkeys shows at most one profile chip and one
-      category chip, and a "+N" control for the rest. The control works with a mouse, a finger and the
-      keyboard, has a name for a screen reader, and closes with Escape.
-- [ ] An empty table says something else than a table that a search or a filter made empty.
-- [ ] A toast has the surface color, a 1px border and an icon in the status color. It never covers a
-      floating button.
-- [ ] A toast that names something to repair stays until the user closes it.
-- [ ] Column headers and field labels show in capitals, and their text in the page keeps its normal case.
+- [ ] "Log in" in the gate and in the bar returns the user to the page they were on. From a page under
+      `authentication/` it returns to Home.
 - [ ] `docs/design/DESIGN.md` is an unchanged copy of the design system's file at the commit that
-      `docs/design/README.md` names. The README's table of differences holds only differences that still
-      exist.
-- [ ] `docs/design/references/` holds the pictures of the kit that this item was built to, each set with
-      its commit, viewport, theme, signed-in state and page state.
-- [ ] `CHANGELOG.md` has a line about what a user notices, and `wwwroot/changelog.json` agrees with it.
-
-## Open in the Design stage
-
-- Whether this work is one item or more. App items A1 and A2 each became more than one.
-- Whose words an empty table uses, and what the count shows while a filter is on.
-- How long an error toast stays.
-- On which page a user comes back after "Log in".
-- Which part of the header of Home belongs here.
+      `docs/design/README.md` names. The README's table of differences holds only differences that still exist.
+- [ ] `docs/design/references/` holds the pictures of the kit that this item was built to, each set with its
+      commit, viewport, theme, signed-in state and page state.
+- [ ] `CHANGELOG.md` has a line about the header and the gate, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
+- The chips in a table cell, the texts of an empty table, and capitals in column headers and field labels. The
+  second item of the spec covers them.
+- The toasts and the login messages. The third item of the spec covers them.
+- The message for an expired session. It becomes its own item.
 - The numbers on Home for a signed-out user, and the info alert there. App item A8 covers them.
-- `Shared/RedirectToLogin.razor`, which never runs today, unless it gets in the way.
+- `Shared/RedirectToLogin.razor`, which never runs today.
 - The content of the pages. App items A4 to A8 cover it.
 - A MudBlazor upgrade.
 
 ## Notes / dependencies
 
-- Builds on design system backlog 001 and 011, which are done. This is app item A3 of the
+- Builds on design system backlog 001 and 011, which are done. This is a part of app item A3 of the
   design-system adoption design of 2026-12-21, in the design-system repository.
 - The app's own base for this work is backlog 247, 248, 249 and 252 (A1), and 253, 254 and 255 (A2).
-- Backlog 168 owns the skip link, the focus ring and the button names. Its acceptance criteria stay
-  true.
+- Backlog 168 owns the skip link, the focus ring and the button names. Its acceptance criteria stay true.
+- **App item A3 is three items.** The owner decided that on 2026-12-27. This one ships first. The other two are
+  filed when their work starts, and are based on this one. The three share one spec.
+- Spec: `docs/superpowers/specs/2026-12-27-design-system-shared-patterns-design-257.md`
