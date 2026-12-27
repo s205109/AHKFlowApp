@@ -6,7 +6,7 @@
 - **Type**: Fix
 - **Interfaces**: UI
 - **Difficulty**: moderate
-- **Stage**: 1-pickup
+- **Stage**: 3-plan
 
 ## Summary
 
