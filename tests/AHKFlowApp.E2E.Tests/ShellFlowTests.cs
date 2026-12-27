@@ -451,11 +451,21 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
                 cardBox.Left.Should().Be(menu + side, $"the left edge of the card of {where}");
                 cardBox.Width.Should().Be(Math.Min(limit, width - menu - (2 * side)), $"the width of the card of {where}");
 
-                double under = await page.Locator("#main-content").EvaluateAsync<double>(
-                    "el => el.getBoundingClientRect().bottom - el.lastElementChild.getBoundingClientRect().bottom");
-                under.Should().BeApproximately(below, 0.1, $"the space below {where}");
+                (await SpaceBelowAsync(page)).Should().BeApproximately(below, 0.1, $"the space below {where}");
             }
         }
+    }
+
+    // Backlog 255. A margin below the last element of a page adds to the space of the layout. This page has
+    // no menu item, so the test above never opens it.
+    [Fact]
+    public async Task NotFoundPage_AtTheEndOfThePage_HasTheSameSpaceAsEveryPage()
+    {
+        await using IBrowserContext ctx = await NewContextAsync(1440, 900);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/not-found");
+        await Assertions.Expect(page.Locator("#main-content h1")).ToHaveTextAsync("Not Found");
+
+        (await SpaceBelowAsync(page)).Should().BeApproximately(64, 0.1, "the space below the Not Found page");
     }
 
     // Backlog 255. This page had a margin of its own. Its title stands inside the padding of the card, so
@@ -480,10 +490,14 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
     private static async Task AssertWidthAsync(ILocator element, int width, string what)
     {
-        Box box = await BoxOfAsync(element);
+        // Changelog removes its loading card when the entries arrive, and a removed card measures 0.
+        Box box = await BoxWhenAsync(element, b => b.Left == 189 + 28 && b.Width == width);
         box.Left.Should().Be(189 + 28, $"the left edge of {what}");
         box.Width.Should().Be(width, $"the width of {what}");
     }
+
+    private static Task<double> SpaceBelowAsync(IPage page) => page.Locator("#main-content").EvaluateAsync<double>(
+        "el => el.getBoundingClientRect().bottom - el.lastElementChild.getBoundingClientRect().bottom");
 
     private static ILocator AccountButton(IPage page) =>
         page.Locator("header").GetByRole(AriaRole.Button, new() { Name = "Account", Exact = true });
