@@ -33,6 +33,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 - Icons are outlined. A filled star marks the default profile.
 - Outlined and text buttons in green, blue or copper change more clearly when you point at them or reach them with the keyboard.
 - The bar shows the logo and has an account menu with your initials. The menu has sections, folds to icons, and opens over the page on a phone.
+- Pages have a maximum width, so text and forms are easier to read on a wide screen. Every page starts at the same place.
 
 ### Fixed
 

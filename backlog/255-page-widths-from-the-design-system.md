@@ -20,14 +20,18 @@ without following very long lines.
 
 ## Acceptance criteria
 
-- [ ] Data pages, Home, Downloads and Profiles are at most 1600px wide, Health and Changelog 760px, and
+- [x] Data pages, Home, Downloads and Profiles are at most 1600px wide, Health and Changelog 760px, and
       the card on Settings 560px.
-- [ ] All pages start at the same left edge, also in a window of 2560px.
+- [x] All pages start at the same left edge, also in a window of 2560px.
 - [ ] The space around a page is the same on every page: 20px above, 28px at the sides and 64px below. On
       a phone it is 16px.
-- [ ] A new page gets the 1600px limit without extra work, and the frontend `CLAUDE.md` says how a page
+      Not ticked: the layout gives every page this space, but on Categories the pager is wider than the
+      page. From 600 to 733px with the menu open, and from 601 to 616px with the menu folded, the window
+      scrolls sideways and the space at the right is lost. The plan measured this on 2026-12-27. The
+      Categories item fixes it. Tick this box after that pull request merges and `main` is merged in here.
+- [x] A new page gets the 1600px limit without extra work, and the frontend `CLAUDE.md` says how a page
       picks another one.
-- [ ] `CHANGELOG.md` has a line about the page widths, and `wwwroot/changelog.json` agrees with it.
+- [x] `CHANGELOG.md` has a line about the page widths, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
