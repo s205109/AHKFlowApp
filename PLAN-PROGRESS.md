@@ -7,3 +7,5 @@ Plan: `docs/superpowers/plans/2026-12-27-page-widths-from-the-design-system-plan
 - Simplify: nothing to simplify. The session checked the branch diff for reuse, simplification, efficiency and altitude itself, without the four agents of `/simplify`.
 - Verify: the artifact is the two new browser tests in `tests/AHKFlowApp.E2E.Tests/ShellFlowTests.cs`. They failed before the change and passed after it, and all 114 browser tests passed. No exemption is used.
 - Document: four of five acceptance boxes are ticked, and box 3 has its reason in the item. The frontend `CLAUDE.md` and `CHANGELOG.md` are updated, and the plan steps are ticked. No new domain term, so `CONTEXT.md` does not change.
+- Task 2, Step 5 (later the same day): backlog 256 is the Categories item. Its number is now in item 255, so the step is complete and ticked.
+- Gate: green at 77959748. Build and format clean, 77 PowerShell suites passed, coverage 94.9% line and 81.9% branch, `git diff --check` clean.
