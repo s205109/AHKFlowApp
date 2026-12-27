@@ -50,6 +50,8 @@ may wrap, no window from 320 to 768px scrolls sideways.
 - [ ] No window from 600 to 768px scrolls sideways on Categories, with the menu open and with the menu
       folded.
 - [ ] Each button of the pager is visible and works at those widths.
+- [ ] No window from 320 to 599px scrolls sideways on Categories either. "First page" and "last page" stay
+      hidden there, as today.
 - [ ] The space around the page stays as the design system says. The fix takes no room from it.
 - [ ] A browser test in `tests/AHKFlowApp.E2E.Tests` covers the affected widths, with the menu open and
       with the menu folded. It fails without the fix.
