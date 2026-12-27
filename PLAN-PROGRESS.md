@@ -20,3 +20,7 @@ Claude review round 1 of pull request 541 at 106a6b2a, finding 2: Pages/NotFound
 
 **Recovery task:** Remove mb-4 from Pages/NotFound.razor, with a browser test for the space below first. In the same pass, make AssertWidthAsync in ShellFlowTests.cs retry, so it cannot measure a card that Blazor removes (finding 1, optional).
 
+- Recovery task: done at dc793108. Tests: `NotFoundPage_AtTheEndOfThePage_HasTheSameSpaceAsEveryPage` failed before the change ("but 80.0 differed by 16.0") and passes after it; all 7 `ShellFlowTests` pass; `dotnet format --verify-no-changes` is clean. The retry in `AssertWidthAsync` is test code only, so it has no test of its own. Deferrals: none.
+- Simplify: nothing to simplify. The session checked the two changed files itself. The Health check and the new test now share `SpaceBelowAsync`.
+- Verify: the artifact is the new browser test. No exemption is used.
+- Document: no change. The changelog line and the frontend `CLAUDE.md` still agree with the app, and the acceptance boxes stay as they were.
