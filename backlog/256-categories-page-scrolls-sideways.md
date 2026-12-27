@@ -35,10 +35,15 @@ sideways at these widths:
 Most of the defect is on `main` today. The open menu of backlog 253 stands beside the page from 600px,
 and leaves less room for the table.
 
-**Probable cause.** The style sheet of MudBlazor 9.3.0 keeps the bar of the pager on one line
-(`flex-wrap: nowrap`). It also stops the parts of the bar from becoming narrower (`flex-shrink: 0`). The
-bar only wraps in a window of 416px or less. This was read in the style sheet, and not yet tested with a
-change in the browser.
+The table is for 8 categories. A longer list makes the pager wider: with 1,000 categories the page
+scrolls in every window from 600 to 768px beside the open menu, and from 601 to 682px beside the folded
+menu. A phone has the same defect, from 417 to 429px with 8 categories and to 498px with 1,000.
+
+**Cause, seen in the browser on 2026-12-27.** The style sheet of MudBlazor 9.3.0 keeps the bar of the
+pager on one line (`flex-wrap: nowrap`). It also stops the parts of the bar from becoming narrower
+(`flex-shrink: 0`). The bar only wraps in a window of 416px or less. The box around the bar has
+`overflow: auto`, but it is an inline box, so that does nothing and the whole page scrolls. When the bar
+may wrap, no window from 320 to 768px scrolls sideways.
 
 ## Acceptance criteria
 
@@ -76,3 +81,4 @@ change in the browser.
 - Found while planning backlog 255. A review of that plan on 2026-12-27 advised a separate item with its
   own pull request.
 - Spec: none — moderate fix, and the measurements above show the defect.
+- Plan: `docs/superpowers/plans/2026-12-27-categories-page-scrolls-sideways-plan-256.md`
