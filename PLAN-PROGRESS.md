@@ -9,3 +9,14 @@ Plan: `docs/superpowers/plans/2026-12-27-page-widths-from-the-design-system-plan
 - Document: four of five acceptance boxes are ticked, and box 3 has its reason in the item. The frontend `CLAUDE.md` and `CHANGELOG.md` are updated, and the plan steps are ticked. No new domain term, so `CONTEXT.md` does not change.
 - Task 2, Step 5 (later the same day): backlog 256 is the Categories item. Its number is now in item 255, so the step is complete and ticked.
 - Gate: green at 77959748. Build and format clean, 77 PowerShell suites passed, coverage 94.9% line and 81.9% branch, `git diff --check` clean.
+
+## Failure edge to 4-execute (2026-12-27)
+
+**Red evidence:**
+
+```
+Claude review round 1 of pull request 541 at 106a6b2a, finding 2: Pages/NotFound.razor:4 keeps Class=mb-4 on the last element of the page, so the space below it is 80px (32px on a phone). Acceptance box 3 requires 64px (16px on a phone) on every page.
+```
+
+**Recovery task:** Remove mb-4 from Pages/NotFound.razor, with a browser test for the space below first. In the same pass, make AssertWidthAsync in ShellFlowTests.cs retry, so it cannot measure a card that Blazor removes (finding 1, optional).
+
