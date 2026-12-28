@@ -14,7 +14,7 @@
         </MudButton>
         <MudButton Class="reload-categories" Variant="Variant.Filled" Color="Color.Secondary"
                    StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
-                   Disabled="@(_loading)">
+                   Disabled="@_loading">
             Reload
         </MudButton>
     </MudStack>
@@ -116,7 +116,7 @@
 
         List<CategoryDto> items = [.. result.Value!.Items];
         int total = result.Value!.TotalCount;
-        await CountChanged.InvokeAsync(new(total, total));
+        await CountChanged.InvokeAsync(ListCount.All(total));
 
         if (_draft is not null)
         {

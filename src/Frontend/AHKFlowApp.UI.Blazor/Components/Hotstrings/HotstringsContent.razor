@@ -2,7 +2,6 @@
 @using AHKFlowApp.UI.Blazor.Helpers
 @using AHKFlowApp.UI.Blazor.Services
 @using AHKFlowApp.UI.Blazor.Validation
-@using AHKFlowApp.UI.Blazor.Components.Hotstrings
 @using MudBlazor
 @implements IDisposable
 
@@ -16,12 +15,12 @@
             </MudButton>
             <MudButton Class="reload-hotstrings" Variant="Variant.Filled" Color="Color.Secondary"
                        StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
-                       Disabled="@(_loading)">
+                       Disabled="@_loading">
                 Reload
             </MudButton>
             <MudButton Class="import-hotstrings" Variant="Variant.Filled" Color="Color.Tertiary"
                        StartIcon="@Icons.Material.Outlined.UploadFile" OnClick="OpenImportDialogAsync"
-                       Disabled="@(_dialogOpen)">
+                       Disabled="@_dialogOpen">
                 Import
             </MudButton>
             @if (_selected.Count > 0)
@@ -217,7 +216,7 @@
     <MudPaper Class="pa-2 mobile-shell">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
             <MudIconButton Class="reload-hotstrings-mobile" Icon="@Icons.Material.Outlined.Refresh"
-                           OnClick="ReloadAsync" Disabled="@(_loading)"
+                           OnClick="ReloadAsync" Disabled="@_loading"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Reload hotstrings" })" />
             <MudSpacer />
         </MudStack>
@@ -273,12 +272,12 @@
             <MudFab Class="import-hotstring-fab" Color="Color.Tertiary"
                     StartIcon="@Icons.Material.Outlined.UploadFile"
                     OnClick="OpenImportDialogAsync"
-                    Disabled="@(_dialogOpen)" />
+                    Disabled="@_dialogOpen" />
 
             <MudFab Class="add-hotstring-fab" Color="Color.Primary"
                     StartIcon="@Icons.Material.Outlined.Add"
                     OnClick="OpenCreateDialogAsync"
-                    Disabled="@(_dialogOpen)" />
+                    Disabled="@_dialogOpen" />
     </MudPaper>
 </div>
 

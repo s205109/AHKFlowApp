@@ -15,7 +15,7 @@
         </MudButton>
         <MudButton Class="reload-profiles" Variant="Variant.Filled" Color="Color.Secondary"
                    StartIcon="@Icons.Material.Outlined.Refresh"
-                   Disabled="@(_loading)"
+                   Disabled="@_loading"
                    OnClick="ReloadAsync">
             Reload
         </MudButton>
@@ -85,7 +85,7 @@
             }
 
             _profiles = [.. result.Value!];
-            await CountChanged.InvokeAsync(new(_profiles.Count, _profiles.Count));
+            await CountChanged.InvokeAsync(ListCount.All(_profiles.Count));
         }
         catch (OperationCanceledException) when (_cts.IsCancellationRequested) { }
         finally

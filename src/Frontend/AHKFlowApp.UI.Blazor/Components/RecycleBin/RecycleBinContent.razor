@@ -9,7 +9,7 @@
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
         <MudButton Class="reload-recycle-bin" Variant="Variant.Filled" Color="Color.Secondary"
                    StartIcon="@Icons.Material.Outlined.Refresh" OnClick="LoadAsync"
-                   Disabled="@(_loading)">
+                   Disabled="@_loading">
             Reload
         </MudButton>
     </MudStack>
@@ -137,7 +137,7 @@
                     dto.DeletedAt)),
             ];
             _rows = [.. _rows.OrderByDescending(row => row.DeletedAt)];
-            await CountChanged.InvokeAsync(new(_rows.Count, _rows.Count));
+            await CountChanged.InvokeAsync(ListCount.All(_rows.Count));
         }
         finally
         {

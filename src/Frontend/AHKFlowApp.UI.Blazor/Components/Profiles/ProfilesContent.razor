@@ -1,4 +1,3 @@
-@using AHKFlowApp.UI.Blazor.Components.Profiles
 @using AHKFlowApp.UI.Blazor.DTOs
 @using AHKFlowApp.UI.Blazor.Helpers
 @using AHKFlowApp.UI.Blazor.Services
@@ -16,7 +15,7 @@
         </MudButton>
         <MudButton Class="reload-profiles" Variant="Variant.Filled" Color="Color.Secondary"
                    StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
-                   Disabled="@(_loading)">
+                   Disabled="@_loading">
             Reload
         </MudButton>
     </MudStack>
@@ -221,7 +220,7 @@
         }
 
         // The number of the API. The row that is not saved yet does not count.
-        await CountChanged.InvokeAsync(new(result.Value!.Count, result.Value.Count));
+        await CountChanged.InvokeAsync(ListCount.All(result.Value!.Count));
     }
 
     private async Task StartAddAsync()

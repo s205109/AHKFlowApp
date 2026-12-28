@@ -2,7 +2,6 @@
 @using AHKFlowApp.UI.Blazor.Helpers
 @using AHKFlowApp.UI.Blazor.Services
 @using AHKFlowApp.UI.Blazor.Validation
-@using AHKFlowApp.UI.Blazor.Components.Hotkeys
 @using MudBlazor
 @implements IDisposable
 
@@ -16,7 +15,7 @@
         </MudButton>
         <MudButton Class="reload-hotkeys" Variant="Variant.Filled" Color="Color.Secondary"
                    StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
-                   Disabled="@(_loading)">
+                   Disabled="@_loading">
             Reload
         </MudButton>
         @if (_selected.Count > 0)
@@ -228,7 +227,7 @@
     <MudPaper Class="pa-2 mobile-shell">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
             <MudIconButton Class="reload-hotkeys-mobile" Icon="@Icons.Material.Outlined.Refresh"
-                           OnClick="ReloadAsync" Disabled="@(_loading)"
+                           OnClick="ReloadAsync" Disabled="@_loading"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Reload hotkeys" })" />
             <MudSpacer />
         </MudStack>
