@@ -684,11 +684,14 @@
         _mobileItems = [.. result.Value!.Items.Select(HotkeyEditModel.FromDto)];
         _mobileTotalPages = (int)Math.Ceiling((double)result.Value.TotalCount / _mobilePageSize);
 
+        // Report before the wait below. A newer load can finish during it, and the count of this
+        // load would then stand beside the rows of the newer one.
+        await MobileCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
+
         // This path is awaited from an event handler or from OnInitializedAsync, so the render
         // that follows already picks the notices up. No extra StateHasChanged is needed.
         _mobileNotices = await KnownShortcutNotices.BuildAsync(
             _mobileItems, KeyCatalog, KnownShortcuts, Logger, _cts.Token);
-        await MobileCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
     }
 
     private async Task OnMobilePageChangedAsync(int page)

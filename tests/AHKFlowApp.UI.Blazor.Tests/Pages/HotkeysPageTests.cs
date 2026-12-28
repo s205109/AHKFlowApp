@@ -1022,4 +1022,34 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
 
         cut.WaitForAssertion(() => Counts().Should().Equal("0 of 2", "0 of 2"));
     }
+
+    // A newer load does not cancel an older mobile load. So the older load must report its count with
+    // its rows, and not after its wait for the shortcut list.
+    [Fact]
+    public async Task Header_WhenAnOlderMobileLoadEndsLast_KeepsTheCountOfTheRows()
+    {
+        StubList(Page(MakeHotkey()) with { TotalCount = 200, UnfilteredTotalCount = 200 });
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        string MobileCount() => cut.Find(".page-count.count-of-mobile-list").TextContent.Trim();
+        cut.WaitForAssertion(() => MobileCount().Should().Be("200 total"));
+
+        // The shortcut list is read again after a failed read, so a load can wait for it.
+        TaskCompletionSource<KnownShortcutCatalogDto?> shortcuts = new();
+        _knownShortcuts.GetAsync(Arg.Any<CancellationToken>())
+            .Returns(call => new ValueTask<KnownShortcutCatalogDto?>(
+                shortcuts.Task.WaitAsync(call.Arg<CancellationToken>())));
+
+        // A new mobile page loads the mobile list only, and that load waits.
+        IRenderedComponent<MudPagination> pages = cut.FindComponent<MudPagination>();
+        Task olderLoad = cut.InvokeAsync(() => pages.Instance.SelectedChanged.InvokeAsync(2));
+
+        StubSearched("new", Page() with { UnfilteredTotalCount = 9 });
+        cut.Find(".desktop-branch .search-hotkeys input").Input("new");
+        cut.WaitForAssertion(() => MobileCount().Should().Be("0 of 9"));
+
+        await cut.InvokeAsync(() => shortcuts.SetResult(new KnownShortcutCatalogDto([])));
+        await olderLoad;
+
+        MobileCount().Should().Be("0 of 9");
+    }
 }
