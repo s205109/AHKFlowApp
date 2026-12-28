@@ -46,3 +46,4 @@ Outside review of 34dfb5d1. Required and confirmed: the mobile Hotkeys list sets
 - Simplify: done, no change. One statement moved.
 - Verify: no exemption. The artifact is the new test.
 - Document: no change. The defect was never released, so `CHANGELOG.md` needs no line. All 12 acceptance boxes are still true and ticked.
+- Gate: green at e4f29887. All five steps passed; line coverage 94.9%, branch coverage 81.9%, and the browser tests passed inside the coverage step.
