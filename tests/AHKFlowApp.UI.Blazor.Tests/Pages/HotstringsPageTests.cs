@@ -1294,6 +1294,14 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
     private static PagedList<HotstringDto> Counted(int matches, int total, params HotstringDto[] items) =>
         Page(items) with { TotalCount = matches, UnfilteredTotalCount = total };
 
+    // Only a request with the search gets this answer. A request without it counts 9 of 9.
+    private void StubSearched(string search, PagedList<HotstringDto> page)
+    {
+        StubList(Counted(9, 9));
+        _api.ListAsync(Arg.Is<HotstringListRequest>(request => request.Search == search), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<PagedList<HotstringDto>>.Ok(page));
+    }
+
     private static HotstringDto Row(string trigger = "btw") =>
         new(Guid.NewGuid(), [], true, trigger, "by the way", null, true, true, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
 
@@ -1338,13 +1346,13 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() => Counts(cut).Should().Equal("3 total", "3 total"));
 
         // Each answer is set right before its action. A page that does not ask again keeps the old header.
-        StubList(Counted(1, 3, match));
+        StubSearched("match", Counted(1, 3, match));
         cut.Find(".desktop-branch .search-hotstrings input").Input("match");
         cut.WaitForAssertion(() => Counts(cut).Should().Equal("1 of 3", "1 of 3"));
 
         StartDraftEdit(cut);
         FillRequiredFields(cut);
-        StubList(Counted(1, 4, match));
+        StubSearched("match", Counted(1, 4, match));
         cut.Find("button.commit-edit").Click();
         cut.WaitForAssertion(() => Counts(cut).Should().Equal("1 of 4", "1 of 4"));
 
@@ -1353,13 +1361,13 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         await dialogs.InvokeAsync(() => dialogs.Find("button.preview-import").Click());
         dialogs.WaitForAssertion(() =>
             dialogs.Find("button.confirm-import").HasAttribute("disabled").Should().BeFalse());
-        StubList(Counted(1, 6, match));
+        StubSearched("match", Counted(1, 6, match));
         await dialogs.InvokeAsync(() => dialogs.Find("button.confirm-import").Click());
         cut.WaitForAssertion(() => Counts(cut).Should().Equal("1 of 6", "1 of 6"));
 
         await cut.InvokeAsync(() => cut.Find(".desktop-branch button.delete").Click());
         dialogs.WaitForElement("button.confirm-delete");
-        StubList(Counted(0, 5));
+        StubSearched("match", Counted(0, 5));
         await dialogs.InvokeAsync(() => dialogs.Find("button.confirm-delete").Click());
         cut.WaitForAssertion(() => Counts(cut).Should().Equal("0 of 5", "0 of 5"));
     }

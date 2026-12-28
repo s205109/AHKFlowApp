@@ -163,6 +163,14 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         _api.ListAsync(Arg.Any<HotkeyListRequest>(), Arg.Any<CancellationToken>())
             .Returns(ApiResult<PagedList<HotkeyDto>>.Ok(page));
 
+    // Only a request with the search gets this answer. A request without it counts 9 of 9.
+    private void StubSearched(string search, PagedList<HotkeyDto> page)
+    {
+        StubList(Page() with { TotalCount = 9, UnfilteredTotalCount = 9 });
+        _api.ListAsync(Arg.Is<HotkeyListRequest>(request => request.Search == search), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<PagedList<HotkeyDto>>.Ok(page));
+    }
+
     private void StubListFailure(ApiResultStatus status, ApiProblemDetails? problem = null) =>
         _api.ListAsync(Arg.Any<HotkeyListRequest>(), Arg.Any<CancellationToken>())
             .Returns(ApiResult<PagedList<HotkeyDto>>.Failure(status, problem));
@@ -1005,11 +1013,11 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         string[] Counts() => [.. cut.FindAll(".page-count").Select(count => count.TextContent.Trim())];
         cut.WaitForAssertion(() => Counts().Should().Equal("3 total", "3 total"));
 
-        StubList(Page(match) with { UnfilteredTotalCount = 3 });
+        StubSearched("match", Page(match) with { UnfilteredTotalCount = 3 });
         cut.Find(".desktop-branch .search-hotkeys input").Input("match");
         cut.WaitForAssertion(() => Counts().Should().Equal("1 of 3", "1 of 3"));
 
-        StubList(Page() with { UnfilteredTotalCount = 2 });
+        StubSearched("match", Page() with { UnfilteredTotalCount = 2 });
         await cut.InvokeAsync(() => cut.Find(".desktop-branch button.delete").Click());
 
         cut.WaitForAssertion(() => Counts().Should().Equal("0 of 2", "0 of 2"));
