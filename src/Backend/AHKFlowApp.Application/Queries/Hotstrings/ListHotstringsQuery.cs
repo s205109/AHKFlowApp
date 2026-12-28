@@ -113,9 +113,10 @@ internal sealed class ListHotstringsQueryHandler(
 
         await EnsureHotstringsSeededAsync(ownerOid, ct);
 
-        IQueryable<Hotstring> query = db.Hotstrings
+        IQueryable<Hotstring> owned = db.Hotstrings
             .AsNoTracking()
             .Where(h => h.OwnerOid == ownerOid);
+        IQueryable<Hotstring> query = owned;
 
         if (request.ProfileId.HasValue)
         {
@@ -173,6 +174,10 @@ internal sealed class ListHotstringsQueryHandler(
         }
 
         int total = await query.CountAsync(ct);
+
+        // `owned` has only the owner. Between it and here come only filters. Sorting and paging come after the
+        // counts. Each filter makes a new query, so the same object means that no filter is on.
+        int unfilteredTotal = ReferenceEquals(query, owned) ? total : await owned.CountAsync(ct);
 
         List<HotstringDto> items = await ApplySorting(query, request.SortField, request.SortDescending)
             .Skip((request.Page - 1) * request.PageSize)
@@ -237,7 +242,10 @@ internal sealed class ListHotstringsQueryHandler(
 
         await FillBrokenRulesAsync(items, ownerOid, ct);
 
-        return Result.Success(new PagedList<HotstringDto>(items, request.Page, request.PageSize, total));
+        return Result.Success(new PagedList<HotstringDto>(items, request.Page, request.PageSize, total)
+        {
+            UnfilteredTotalCount = unfilteredTotal
+        });
     }
 
     // Backlog 175: an item that applies to no profile names the rules it breaks. The check needs the

@@ -39,6 +39,33 @@ public sealed class ListHotkeysQueryHandlerTests(HotkeyDbFixture fx)
     }
 
     [Fact]
+    public async Task ExecuteAsync_WithAndWithoutFilter_ReturnsBothCountsOfTheOwner()
+    {
+        var owner = Guid.NewGuid();
+        var other = Guid.NewGuid();
+
+        await using (AppDbContext seed = fx.CreateContext())
+        {
+            seed.Hotkeys.Add(new HotkeyBuilder().WithOwner(owner).WithKey("f1").WithCtrl().WithDescription("alpha").AppliesToAll().Build());
+            seed.Hotkeys.Add(new HotkeyBuilder().WithOwner(owner).WithKey("f2").WithCtrl().WithDescription("beta").AppliesToAll().Build());
+            seed.Hotkeys.Add(new HotkeyBuilder().WithOwner(owner).WithKey("f3").WithCtrl().WithDescription("gamma").AppliesToAll().Build());
+            seed.Hotkeys.Add(new HotkeyBuilder().WithOwner(other).WithKey("f1").WithCtrl().WithDescription("alpha").AppliesToAll().Build());
+            await seed.SaveChangesAsync();
+        }
+
+        await using AppDbContext db = fx.CreateContext();
+        var handler = new ListHotkeysQueryHandler(db, CurrentUserHelper.For(owner), new AppEnvironment(false), TimeProvider.System);
+
+        Result<PagedList<HotkeyDto>> all = await handler.ExecuteAsync(new ListHotkeysQuery(), default);
+        Result<PagedList<HotkeyDto>> filtered = await handler.ExecuteAsync(new ListHotkeysQuery(DescriptionFilter: "alpha"), default);
+
+        all.Value.TotalCount.Should().Be(3);
+        all.Value.UnfilteredTotalCount.Should().Be(3);
+        filtered.Value.TotalCount.Should().Be(1);
+        filtered.Value.UnfilteredTotalCount.Should().Be(3);
+    }
+
+    [Fact]
     public async Task Handle_FiltersByProfileId()
     {
         var owner = Guid.NewGuid();

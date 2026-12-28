@@ -37,6 +37,7 @@ public sealed class DownloadsPageTests : BunitContext, IAsyncLifetime
         // The page calls the real downloader. It is sealed, so NSubstitute cannot fake it, and
         // every dependency it needs is already a substitute here.
         Services.AddSingleton<ProfileScriptDownloader>();
+        Services.AddPageSignIn();
         Services.AddMudServices();
         // Registered after AddMudServices so this substitute wins over MudBlazor's own snackbar.
         Services.AddSingleton(_snackbar);
@@ -78,6 +79,7 @@ public sealed class DownloadsPageTests : BunitContext, IAsyncLifetime
 
         IRenderedComponent<Downloads> cut = RenderPage();
         cut.WaitForAssertion(() => cut.FindAll("button.download-profile").Should().HaveCount(2));
+        cut.Find(".page-count").TextContent.Trim().Should().Be("2 total");
     }
 
     [Fact]

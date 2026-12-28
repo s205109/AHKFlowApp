@@ -51,7 +51,7 @@ repository-wide gap, not one page's bug.
 - Related: backlog 053, which covers the `title` attribute being dead on a disabled MudBlazor
   button. Both come from the same MudBlazor rule: `pointer-events: none` on a disabled button
 - Current examples of the pattern:
-  `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Profiles.razor:304-317` and
+  `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Profiles.razor:304-317` and <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
   `src/Frontend/AHKFlowApp.UI.Blazor/Shared/LoginDisplay.razor:17-19`
 - Options worth weighing: visible helper text next to the control, a focusable wrapper with the
   right role, or `ShowOnClick="true"` plus a focusable element

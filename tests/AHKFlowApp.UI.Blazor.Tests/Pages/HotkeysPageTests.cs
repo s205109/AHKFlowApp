@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using AHKFlowApp.UI.Blazor.Components.Common;
+using AHKFlowApp.UI.Blazor.Components.Hotkeys;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
@@ -60,6 +61,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         StubKnownShortcuts(new KnownShortcutCatalogDto([]));
         Services.AddSingleton(_knownShortcuts);
 
+        Services.AddPageSignIn();
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
@@ -160,6 +162,14 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
     private void StubList(PagedList<HotkeyDto> page) =>
         _api.ListAsync(Arg.Any<HotkeyListRequest>(), Arg.Any<CancellationToken>())
             .Returns(ApiResult<PagedList<HotkeyDto>>.Ok(page));
+
+    // Only a request with the search gets this answer. A request without it counts 9 of 9.
+    private void StubSearched(string search, PagedList<HotkeyDto> page)
+    {
+        StubList(Page() with { TotalCount = 9, UnfilteredTotalCount = 9 });
+        _api.ListAsync(Arg.Is<HotkeyListRequest>(request => request.Search == search), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<PagedList<HotkeyDto>>.Ok(page));
+    }
 
     private void StubListFailure(ApiResultStatus status, ApiProblemDetails? problem = null) =>
         _api.ListAsync(Arg.Any<HotkeyListRequest>(), Arg.Any<CancellationToken>())
@@ -351,7 +361,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         IRenderedComponent<Hotkeys> cut = RenderPage();
         cut.WaitForState(() => cut.Markup.Contains("desc-a"));
 
-        await cut.InvokeAsync(() => cut.Instance.OnSelectedItemsChanged(
+        await cut.InvokeAsync(() => cut.FindComponent<HotkeysContent>().Instance.OnSelectedItemsChanged(
             [HotkeyEditModel.FromDto(a), HotkeyEditModel.FromDto(b)]));
 
         cut.WaitForAssertion(() => cut.Find("button.bulk-delete-hotkeys"));
@@ -398,7 +408,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         IRenderedComponent<Hotkeys> cut = RenderPage();
         cut.WaitForState(() => cut.Markup.Contains("desc-a"));
 
-        await cut.InvokeAsync(() => cut.Instance.OnSelectedItemsChanged([HotkeyEditModel.FromDto(a)]));
+        await cut.InvokeAsync(() => cut.FindComponent<HotkeysContent>().Instance.OnSelectedItemsChanged([HotkeyEditModel.FromDto(a)]));
 
         cut.WaitForAssertion(() => cut.Find("button.bulk-delete-hotkeys"));
         cut.Find("button.bulk-delete-hotkeys").Click();
@@ -990,5 +1000,56 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         cut.Find("input[data-test=\"key-input\"]").GetAttribute("aria-label").Should().Be("Key");
         cut.Find("input[data-test=\"profile-select\"]").GetAttribute("aria-label").Should().Be("Profiles");
         cut.Find("input[data-test=\"category-select\"]").GetAttribute("aria-label").Should().Be("Categories");
+    }
+
+    [Fact]
+    public async Task Header_WithAFilter_CountsBoth_AndFollowsADelete()
+    {
+        HotkeyDto match = MakeHotkey("desc-match", "F1");
+        StubList(Page(match, MakeHotkey("desc-two", "F2"), MakeHotkey("desc-three", "F3")));
+        _api.DeleteAsync(match.Id, Arg.Any<CancellationToken>()).Returns(ApiResult.Ok());
+        Services.AddSingleton(DeleteConfirmationStub.Answering(true));
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        string[] Counts() => [.. cut.FindAll(".page-count").Select(count => count.TextContent.Trim())];
+        cut.WaitForAssertion(() => Counts().Should().Equal("3 total", "3 total"));
+
+        StubSearched("match", Page(match) with { UnfilteredTotalCount = 3 });
+        cut.Find(".desktop-branch .search-hotkeys input").Input("match");
+        cut.WaitForAssertion(() => Counts().Should().Equal("1 of 3", "1 of 3"));
+
+        StubSearched("match", Page() with { UnfilteredTotalCount = 2 });
+        await cut.InvokeAsync(() => cut.Find(".desktop-branch button.delete").Click());
+
+        cut.WaitForAssertion(() => Counts().Should().Equal("0 of 2", "0 of 2"));
+    }
+
+    // A newer load does not cancel an older mobile load. So the older load must report its count with
+    // its rows, and not after its wait for the shortcut list.
+    [Fact]
+    public async Task Header_WhenAnOlderMobileLoadEndsLast_KeepsTheCountOfTheRows()
+    {
+        StubList(Page(MakeHotkey()) with { TotalCount = 200, UnfilteredTotalCount = 200 });
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        string MobileCount() => cut.Find(".page-count.count-of-mobile-list").TextContent.Trim();
+        cut.WaitForAssertion(() => MobileCount().Should().Be("200 total"));
+
+        // The shortcut list is read again after a failed read, so a load can wait for it.
+        TaskCompletionSource<KnownShortcutCatalogDto?> shortcuts = new();
+        _knownShortcuts.GetAsync(Arg.Any<CancellationToken>())
+            .Returns(call => new ValueTask<KnownShortcutCatalogDto?>(
+                shortcuts.Task.WaitAsync(call.Arg<CancellationToken>())));
+
+        // A new mobile page loads the mobile list only, and that load waits.
+        IRenderedComponent<MudPagination> pages = cut.FindComponent<MudPagination>();
+        Task olderLoad = cut.InvokeAsync(() => pages.Instance.SelectedChanged.InvokeAsync(2));
+
+        StubSearched("new", Page() with { UnfilteredTotalCount = 9 });
+        cut.Find(".desktop-branch .search-hotkeys input").Input("new");
+        cut.WaitForAssertion(() => MobileCount().Should().Be("0 of 9"));
+
+        await cut.InvokeAsync(() => shortcuts.SetResult(new KnownShortcutCatalogDto([])));
+        await olderLoad;
+
+        MobileCount().Should().Be("0 of 9");
     }
 }

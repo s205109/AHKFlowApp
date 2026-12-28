@@ -1,0 +1,35 @@
+@using AHKFlowApp.UI.Blazor.Helpers
+@inject NavigationManager Navigation
+
+@* The body of a page that holds account data (backlog 257). The content exists only for a signed-in user,
+   so no request for data starts before. A page that does not know the login state yet shows an empty panel. *@
+<AuthorizeView>
+    <Authorizing>
+        <MudPaper Class="pa-4">
+            <div class="sign-in-gate"></div>
+        </MudPaper>
+    </Authorizing>
+    <NotAuthorized>
+        <MudPaper Class="pa-4">
+            <div class="sign-in-gate">
+                <div class="sign-in-gate-icon">
+                    <MudIcon Icon="@Icons.Material.Outlined.LockPerson" />
+                </div>
+                <div class="sign-in-gate-title">You are not signed in.</div>
+                <div class="sign-in-gate-text">@Text</div>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Login"
+                           OnClick="() => Navigation.LogIn()">Log in</MudButton>
+            </div>
+        </MudPaper>
+    </NotAuthorized>
+    <Authorized>
+        @ChildContent
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    /// <summary>What signing in unlocks on this page, in one or two sentences.</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

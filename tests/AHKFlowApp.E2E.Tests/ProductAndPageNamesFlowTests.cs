@@ -68,7 +68,7 @@ public sealed class ProductAndPageNamesFlowTests(StackFixtureA fixture)
         await Assertions.Expect(navLink).ToHaveTextAsync("Health");
         await navLink.ClickAsync();
         await Assertions.Expect(page).ToHaveTitleAsync("Health");
-        await Assertions.Expect(page.Locator("[data-test=\"health-heading\"]")).ToHaveTextAsync("Health");
+        await Assertions.Expect(page.Locator("#main-content h1")).ToHaveTextAsync("Health");
     }
 
     [Fact]

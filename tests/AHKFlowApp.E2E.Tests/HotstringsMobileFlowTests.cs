@@ -75,7 +75,7 @@ public sealed class HotstringsMobileFlowTests(StackFixtureB fixture) : IAsyncLif
     public async Task DesktopCreate_ThenPhoneViewport_ShowsTheNewRowInTheMobileBranch()
     {
         // No viewport option means the default 1280x720, which is wider than the 959.95px
-        // breakpoint in Pages/Hotstrings.razor.css. So the page opens on the desktop branch.
+        // breakpoint in Components/Hotstrings/HotstringsContent.razor.css. So the page opens on the desktop branch.
         await using IBrowserContext ctx = await fixture.Browser.NewContextAsync();
 
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");

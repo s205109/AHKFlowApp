@@ -499,6 +499,8 @@ public sealed class HotkeysEndpointsTests(ApiTestFixture fixture)
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         PagedList<HotkeyDto>? body = await response.Content.ReadFromJsonAsync<PagedList<HotkeyDto>>();
         body!.Items.Select(h => h.Key).Should().Equal("F1", "F3");
+        body.TotalCount.Should().Be(2);
+        body.UnfilteredTotalCount.Should().Be(3 + SeedCatalogCounts.Hotkeys);  // 3 created + the lazy seed in dev
     }
 
     [Fact]

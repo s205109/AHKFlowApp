@@ -34,10 +34,10 @@ means my change broke something.
 
 A race in the UI, not in the test.
 
-- `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:356-366` — `OnInitializedAsync` sets
+- `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:356-366` — `OnInitializedAsync` sets <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
   `_profiles` only after four fetches return. The grid loads its rows from its own request, so a
   page whose rows arrive first re-renders with the Add button enabled and `_profiles` still empty.
-- `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:698` and `:730` — both dialog openers copy
+- `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:698` and `:730` — both dialog openers copy <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
   `_profiles` into `DialogParameters`. A dialog keeps the copy it was given, so a dialog opened in
   that window holds an empty list for the rest of its life.
 - `src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/ShortcutWarning.razor:250-266` — the

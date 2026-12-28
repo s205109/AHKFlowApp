@@ -39,8 +39,8 @@ public sealed class FilledIconGuardTests
         findings.Should().BeEquivalentTo(
         [
             "Components/Home/RecentActivityCard.razor Icons.Material.Filled.Circle",
-            "Pages/Downloads.razor Icons.Material.Filled.Star",
-            "Pages/Profiles.razor Icons.Material.Filled.Star",
+            "Components/Downloads/DownloadsContent.razor Icons.Material.Filled.Star",
+            "Components/Profiles/ProfilesContent.razor Icons.Material.Filled.Star",
         ], "a filled icon needs a meaning, see the icon rule under Conventions in src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md");
     }
 }

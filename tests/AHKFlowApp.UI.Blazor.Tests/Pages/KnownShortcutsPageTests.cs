@@ -29,6 +29,7 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
         Services.AddSingleton(_api);
         Services.AddSingleton(_catalog);
         Services.AddSingleton(_keys);
+        Services.AddPageSignIn();
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
@@ -71,19 +72,10 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
         Task.FromResult(new AuthenticationState(
             new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "testuser")], "test"))));
 
-    private static readonly Task<AuthenticationState> AnonymousState =
-        Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
-
     private IRenderedComponent<KnownShortcuts> RenderPage()
     {
         Render<MudPopoverProvider>();
         return Render<KnownShortcuts>(p => p.AddCascadingValue(AuthenticatedState));
-    }
-
-    private IRenderedComponent<KnownShortcuts> RenderSignedOutPage()
-    {
-        Render<MudPopoverProvider>();
-        return Render<KnownShortcuts>(p => p.AddCascadingValue(AnonymousState));
     }
 
     // Confirms or cancels the delete message box. Registered before the page renders, because the
@@ -98,7 +90,7 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
     // returns. Reading a field straight after throws ElementNotFoundException, and a
     // WaitForAssertion further down the test never runs, because the throw happens first. So wait
     // for the form here. The Save button and both text fields sit in one @if (_adding) block in
-    // KnownShortcuts.razor, so the button appearing means the whole form is there.
+    // KnownShortcutsContent.razor, so the button appearing means the whole form is there.
     private static void OpenAddForm(IRenderedComponent<KnownShortcuts> page)
     {
         page.Find("button.add-known-shortcut").Click();
@@ -369,28 +361,6 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
         int start = icon.LastIndexOf(" d=\"", StringComparison.Ordinal) + 4;
         int end = icon.IndexOf('"', start);
         return icon[start..end];
-    }
-
-    [Fact]
-    public void SignedOut_SaysSo_AndReadsNothing()
-    {
-        // Same shape as the categories page: no request goes out, and the two toolbar buttons are
-        // dead until there is someone to act as.
-        //
-        // This one needs no wait, unlike the two negative assertions further down. There is no
-        // click here, and nothing is ever queued: the page reads inside `if (_isAuthenticated)` at
-        // KnownShortcuts.razor:215-216, and the cascaded state here is anonymous. On top of that,
-        // AnonymousState is an already-completed task, so OnInitializedAsync runs straight through
-        // and finishes before Render returns. Breaking that `if` on purpose makes this test fail,
-        // which is what proves the assertion still has teeth.
-        StubList(Shortcut("windows.file-explorer", "e", BuiltInUse()));
-
-        IRenderedComponent<KnownShortcuts> page = RenderSignedOutPage();
-
-        _api.DidNotReceive().ListManagedAsync(Arg.Any<CancellationToken>());
-        page.Markup.Should().Contain("You are not signed in.");
-        page.Find("button.add-known-shortcut").HasAttribute("disabled").Should().BeTrue();
-        page.Find("button.reload-known-shortcuts").HasAttribute("disabled").Should().BeTrue();
     }
 
     // This test and AFailedMutation_DoesNotInvalidateTheDialogCache read a negative after a click.

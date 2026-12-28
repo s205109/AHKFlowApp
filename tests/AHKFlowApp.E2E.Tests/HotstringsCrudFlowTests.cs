@@ -63,7 +63,7 @@ public sealed class HotstringsCrudFlowTests(StackFixtureD fixture) : IAsyncLifet
     }
 
     // Backlog 180. MudBlazor's SelectColumn writes an inline width:0% on its header cell, and this
-    // grid is table-layout: fixed. Hotstrings.razor pins the column to 56 px. Without that pin the
+    // grid is table-layout: fixed. HotstringsContent.razor pins the column to 56 px. Without that pin the
     // column collapses to 0 px and the Trigger cell covers every row checkbox. CheckAsync clicks
     // only when the checkbox itself is the hit target, so it times out while anything covers it.
     // Never pass Force here: Force skips that check. Backlog 167 found this bug on the hotkeys grid.

@@ -47,7 +47,7 @@ I do not have to open another page first to get a working file.
   - (`src/Backend/AHKFlowApp.Application/Common/DefaultProfileSeeding.cs:12`, "internal static async Task EnsureDefaultProfileAsync(")
 - The web UI is not affected in practice. The Downloads page lists profiles on load, which seeds
   the Default profile before the button is enabled:
-  - (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Downloads.razor:95`, "ApiResult<IReadOnlyList<ProfileDto>> result = await ProfilesApi.ListAsync(_cts.Token);")
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Downloads.razor:95`, "ApiResult<IReadOnlyList<ProfileDto>> result = await ProfilesApi.ListAsync(_cts.Token);") <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
 - The CLI command `ahkflow download zip` calls the zip endpoint directly, so a new CLI user hits
   the bug.
 - The old test `GET_zip_with_no_profiles_returns_empty_zip` asserted the bug as correct behavior.

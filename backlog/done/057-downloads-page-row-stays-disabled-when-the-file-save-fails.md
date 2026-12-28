@@ -9,7 +9,7 @@
 
 ## Summary
 
-`DownloadProfileAsync` in `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Downloads.razor:111-131` does not
+`DownloadProfileAsync` in `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Downloads.razor:111-131` does not <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
 catch a failure from `IFileSaver.SaveAsync`. `JsFileSaver` calls into JavaScript
 (`src/Frontend/AHKFlowApp.UI.Blazor/Services/JsFileSaver.cs:11`), so a browser that refuses the
 write raises a `JSException`.
@@ -19,7 +19,7 @@ The `finally` block clears `_busyProfileId`, but the event task ends faulted. Bl
 stays drawn as disabled. The user sees a dead button and no message. Any later render fixes it, so
 the state is stale rather than permanent.
 
-The Profiles page already handles this: `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Profiles.razor:363`
+The Profiles page already handles this: `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Profiles.razor:363` <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
 catches `JSException` and shows "Saving the file failed.". The Downloads page was left alone on
 purpose, because backlog 055 put changes to that page out of scope. The two pages now differ.
 

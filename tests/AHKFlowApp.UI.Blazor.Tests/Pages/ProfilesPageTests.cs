@@ -41,6 +41,7 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         // The page calls the real downloader. It is sealed, so NSubstitute cannot fake it, and
         // every dependency it needs is already a substitute here.
         Services.AddSingleton<ProfileScriptDownloader>();
+        Services.AddPageSignIn();
         Services.AddMudServices();
         // Registered after AddMudServices so this substitute wins over MudBlazor's own snackbar.
         Services.AddSingleton(_snackbar);
@@ -92,6 +93,22 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public async Task LoginStateBecomesKnown_LoadsOnce()
+    {
+        StubList(MakeProfile("Work"));
+        TaskCompletionSource<AuthenticationState> state = new();
+        Render<MudPopoverProvider>();
+        IRenderedComponent<Profiles> cut = Render<Profiles>(p => p.AddCascadingValue(state.Task));
+
+        await _api.DidNotReceive().ListAsync(Arg.Any<CancellationToken>());
+
+        await cut.InvokeAsync(async () => state.SetResult(await PageSignIn.SignedIn));
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("Work"));
+        await _api.Received(1).ListAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public void Page_OnLoad_ShowsRowsFromApi()
     {
         ProfileDto dto = MakeProfile("Work");
@@ -101,6 +118,7 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         cut.WaitForState(() => cut.Markup.Contains("Work"));
 
         cut.Markup.Should().Contain("Work");
+        cut.Find(".page-count").TextContent.Trim().Should().Be("1 total");
     }
 
     [Fact]
@@ -127,6 +145,8 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
 
         cut.WaitForAssertion(() => cut.Find("input[data-test=\"profile-name-input\"]"));
         cut.Find("input[data-test=\"profile-name-input\"]").Input("Personal");
+        // The row that is not saved yet does not count.
+        cut.Find(".page-count").TextContent.Trim().Should().Be("0 total");
         cut.Find("button.commit-edit").Click();
 
         cut.WaitForAssertion(() => _api.Received(1).CreateAsync(

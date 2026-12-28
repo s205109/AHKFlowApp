@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AHKFlowApp.UI.Blazor.DTOs;
+using Polly;
 
 namespace AHKFlowApp.UI.Blazor.Services;
 
@@ -23,7 +24,7 @@ public abstract class ApiClientBase(HttpClient httpClient)
             ApiProblemDetails? problem = await TryReadProblem(resp, ct);
             return ApiResult<T>.Failure(MapStatus(resp.StatusCode), problem);
         }
-        catch (HttpRequestException) { return ApiResult<T>.Failure(ApiResultStatus.NetworkError, null); }
+        catch (Exception ex) when (IsNoAnswer(ex, ct)) { return ApiResult<T>.Failure(ApiResultStatus.NetworkError, null); }
     }
 
     protected Task<ApiResult> SendNoContentAsync(HttpMethod method, string path, CancellationToken ct) =>
@@ -40,8 +41,18 @@ public abstract class ApiClientBase(HttpClient httpClient)
             ApiProblemDetails? problem = await TryReadProblem(resp, ct);
             return ApiResult.Failure(MapStatus(resp.StatusCode), problem);
         }
-        catch (HttpRequestException) { return ApiResult.Failure(ApiResultStatus.NetworkError, null); }
+        catch (Exception ex) when (IsNoAnswer(ex, ct)) { return ApiResult.Failure(ApiResultStatus.NetworkError, null); }
     }
+
+    // True when no answer arrived: the network failed, or a time limit passed. HttpClient cancels a call
+    // that takes too long, and the resilience handler throws an ExecutionRejectedException. A caller that
+    // cancels its own call still gets the exception.
+    protected static bool IsNoAnswer(Exception ex, CancellationToken ct) => ex switch
+    {
+        HttpRequestException or ExecutionRejectedException => true,
+        OperationCanceledException => !ct.IsCancellationRequested,
+        _ => false,
+    };
 
     protected static async Task<ApiProblemDetails?> TryReadProblem(HttpResponseMessage resp, CancellationToken ct)
     {

@@ -1,5 +1,8 @@
 using AHKFlowApp.E2E.Tests.Fixtures;
+using AHKFlowApp.Infrastructure.Persistence;
+using AHKFlowApp.TestUtilities.Builders;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Xunit;
 
@@ -407,13 +410,21 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
     {
         await using IBrowserContext ctx = await NewContextAsync(2560, 1440);
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/");
-        ILocator title = page.Locator("#main-content h1");
+        // Backlog 257. Each page has the same header, but Home has its own.
+        ILocator title = page.Locator("#main-content .page-header, #main-content [data-test=\"hero-heading\"]");
         ILocator card = page.Locator("#main-content .mud-paper").First;
 
         foreach (string name in PageNames)
         {
             await OpenPageAsync(page, name);
             await AssertWidthAsync(title, name is "Health" or "Changelog" ? 760 : 1600, $"the title of {name}");
+
+            if (name != "Home")
+            {
+                Box header = await BoxOfAsync(title);
+                Box next = await BoxOfAsync(title.Locator("xpath=following-sibling::*[1]"));
+                (next.Top - header.Bottom).Should().BeApproximately(14, 0.1, $"the space under the header of {name}");
+            }
 
             // A title with the right width does not prove the content. Hotstrings stands for the pages with data.
             int? cardWidth = name switch
@@ -479,6 +490,75 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         await Assertions.Expect(page.Locator("#main-content h1")).ToHaveTextAsync("Sign-in failed");
 
         await AssertWidthAsync(page.Locator("#main-content .mud-paper").First, 1600, "the card of the sign-in error page");
+    }
+
+    // Backlog 257. Hotstrings has a count for the table and one for the mobile list. Only a browser applies
+    // the CSS that shows one of them.
+    [Fact]
+    public async Task PageHeader_OnHotstrings_ShowsTheCountOfTheListOnTheScreen()
+    {
+        await SeedHotstringsAsync("zq257a", "zq257b", "other");
+        await using IBrowserContext ctx = await NewContextAsync(1440, 900);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+        await AssertVisibleCountAsync(page, "count-of-table", "3 total");
+
+        // A column filter is only in the table. The mobile list keeps all three, so the two counts differ.
+        ILocator column = page.Locator(".hotstrings-grid th", new() { HasText = "Trigger" });
+        await column.HoverAsync();
+        await column.Locator("button.filter-button").ClickAsync();
+        ILocator filter = page.Locator(".mud-popover-open:not(.mud-tooltip)");
+        await filter.Locator(".filter-input input").FillAsync("zq257");
+        await filter.Locator("button.apply-filter-button").ClickAsync();
+        await AssertVisibleCountAsync(page, "count-of-table", "2 of 3");
+
+        await page.SetViewportSizeAsync(960, 900);
+        await AssertVisibleCountAsync(page, "count-of-table", "2 of 3");
+        await page.SetViewportSizeAsync(959, 900);
+        await AssertVisibleCountAsync(page, "count-of-mobile-list", "3 total");
+        await page.SetViewportSizeAsync(375, 812);
+        await AssertVisibleCountAsync(page, "count-of-mobile-list", "3 total");
+        await Assertions.Expect(page.Locator("#main-content h1")).ToHaveCSSAsync("font-size", "26px");
+
+        await page.SetViewportSizeAsync(1440, 900);
+        await AssertVisibleCountAsync(page, "count-of-table", "2 of 3");
+        await Assertions.Expect(page.Locator("#main-content h1")).ToHaveCSSAsync("font-size", "31px");
+        ILocator count = page.Locator(".page-count:visible");
+        await Assertions.Expect(count).ToHaveCSSAsync("font-size", "14px");
+        // Both boxes in one call. The menu slides the page after a resize, so two calls can see two places.
+        double gap = await count.EvaluateAsync<double>(
+            "el => el.getBoundingClientRect().left - document.querySelector('#main-content h1').getBoundingClientRect().right");
+        gap.Should().BeApproximately(12, 0.1, "the count beside the title");
+
+        await using IBrowserContext narrow = await NewContextAsync(320, 640);
+        IPage recycleBin = await FirstPageLoad.OpenAsync(narrow, $"{fixture.Spa.BaseUrl}/recycle-bin");
+        await Assertions.Expect(recycleBin.Locator(".page-count")).ToHaveTextAsync("0 total");
+        (await recycleBin.EvaluateAsync<int>("document.documentElement.scrollWidth"))
+            .Should().BeLessThanOrEqualTo(320, "the Recycle Bin page at 320px");
+    }
+
+    private static async Task AssertVisibleCountAsync(IPage page, string list, string text)
+    {
+        ILocator count = page.Locator(".page-count:visible");
+        await Assertions.Expect(count).ToHaveCountAsync(1);
+        await Assertions.Expect(count).ToContainClassAsync(list);
+        await Assertions.Expect(count).ToHaveTextAsync(text);
+    }
+
+    private async Task SeedHotstringsAsync(params string[] triggers)
+    {
+        await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        foreach (string trigger in triggers)
+        {
+            db.Hotstrings.Add(new HotstringBuilder()
+                .WithOwner(TestAuthHandler.TestOwnerOid)
+                .WithTrigger(trigger)
+                .WithReplacement("replacement")
+                .Build());
+        }
+
+        await db.SaveChangesAsync();
     }
 
     private static async Task OpenPageAsync(IPage page, string name)

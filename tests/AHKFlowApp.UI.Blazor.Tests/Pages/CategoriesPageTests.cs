@@ -26,6 +26,7 @@ public sealed class CategoriesPageTests : BunitContext, IAsyncLifetime
     public CategoriesPageTests()
     {
         Services.AddSingleton(_api);
+        Services.AddPageSignIn();
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
@@ -75,6 +76,7 @@ public sealed class CategoriesPageTests : BunitContext, IAsyncLifetime
         cut.WaitForState(() => cut.Markup.Contains("Work"));
 
         cut.Markup.Should().Contain("Work");
+        cut.Find(".page-count").TextContent.Trim().Should().Be("1 total");
     }
 
     [Fact]
@@ -99,6 +101,8 @@ public sealed class CategoriesPageTests : BunitContext, IAsyncLifetime
 
         cut.WaitForAssertion(() => cut.Find("input[data-test=\"category-name-input\"]"));
         cut.Find("input[data-test=\"category-name-input\"]").Input("Email");
+        // The row that is not saved yet does not count.
+        cut.Find(".page-count").TextContent.Trim().Should().Be("0 total");
         cut.Find("button.commit-edit").Click();
 
         cut.WaitForAssertion(() => _api.Received(1).CreateAsync(

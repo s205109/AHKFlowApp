@@ -139,6 +139,87 @@
     max-width: 560px;
 }
 
+/* The title of a page and its count (backlog 257). The count is on the baseline of the title. */
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 12px;
+    margin-bottom: 14px;
+}
+
+.page-count {
+    color: var(--mud-palette-drawer-icon);
+    font-size: 14px;
+}
+
+/* Hotstrings and Hotkeys have a count for the table and one for the mobile list. The table has filters that
+   the list does not know, so the numbers can differ. The width is the one where those pages switch. */
+.count-of-mobile-list {
+    display: none;
+}
+
+@media (max-width: 959.95px) {
+    .count-of-table {
+        display: none;
+    }
+
+    .count-of-mobile-list {
+        display: inline;
+    }
+}
+
+/* The line under the title of Home. */
+.home-subtitle {
+    margin: 6px 0 14px;
+    color: var(--mud-palette-primary);
+    font-size: 18px;
+    line-height: 1.55;
+}
+
+/* The sign-in gate (backlog 257). It stands in the paper of the page. The empty panel of a page that does
+   not know the login state yet has the same height. */
+.sign-in-gate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 320px;
+    padding: 40px 24px;
+    text-align: center;
+}
+
+.sign-in-gate-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border: 1px solid var(--ahk-toggle-border);
+    border-radius: 50%;
+    background: var(--ahk-brand-wash);
+    color: var(--ahk-brand-text);
+}
+
+.sign-in-gate-icon .mud-icon-root {
+    font-size: 30px;
+}
+
+.sign-in-gate-title {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.sign-in-gate-text {
+    max-width: 420px;
+    color: var(--mud-palette-text-secondary);
+    font-size: 14px;
+    line-height: 1.55;
+    /* The text is about as wide as the limit, so without this one word can stand alone on a second line. */
+    text-wrap: balance;
+}
+
 @media (max-width: 599.98px) {
     #main-content {
         padding: 16px;

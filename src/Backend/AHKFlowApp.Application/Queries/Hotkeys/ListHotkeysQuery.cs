@@ -67,9 +67,10 @@ internal sealed class ListHotkeysQueryHandler(
 
         await EnsureHotkeysSeededAsync(ownerOid, ct);
 
-        IQueryable<Hotkey> query = db.Hotkeys
+        IQueryable<Hotkey> owned = db.Hotkeys
             .AsNoTracking()
             .Where(h => h.OwnerOid == ownerOid);
+        IQueryable<Hotkey> query = owned;
 
         if (request.ProfileId.HasValue)
         {
@@ -135,6 +136,10 @@ internal sealed class ListHotkeysQueryHandler(
 
         int total = await query.CountAsync(ct);
 
+        // `owned` has only the owner. Between it and here come only filters. Sorting and paging come after the
+        // counts. Each filter makes a new query, so the same object means that no filter is on.
+        int unfilteredTotal = ReferenceEquals(query, owned) ? total : await owned.CountAsync(ct);
+
         List<HotkeyDto> items = await ApplySorting(query, request.SortField, request.SortDescending)
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
@@ -165,7 +170,10 @@ internal sealed class ListHotkeysQueryHandler(
 
         await FillBrokenRulesAsync(items, ownerOid, ct);
 
-        return Result.Success(new PagedList<HotkeyDto>(items, request.Page, request.PageSize, total));
+        return Result.Success(new PagedList<HotkeyDto>(items, request.Page, request.PageSize, total)
+        {
+            UnfilteredTotalCount = unfilteredTotal
+        });
     }
 
     // Backlog 175: an item that applies to no profile names the rules it breaks.
