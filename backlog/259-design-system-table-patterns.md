@@ -65,4 +65,4 @@ read a long list quickly and never wonder why it is empty.
 - The three items of A3 share one spec. Its sections "Table patterns" and "The three items" are about this item. The
   owner approved it on 2026-12-27, so this item has no design stage of its own.
 - Spec: `docs/superpowers/specs/2026-12-27-design-system-shared-patterns-design-257.md`
-- Plan: none yet — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2026-12-28-design-system-table-patterns-plan-259.md`
