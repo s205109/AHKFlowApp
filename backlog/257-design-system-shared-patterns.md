@@ -66,3 +66,4 @@ am signed out, so that I never take a page that knows nothing for an empty one.
 - **App item A3 is three items.** The owner decided that on 2026-12-27. This one ships first. The other two are
   filed when their work starts, and are based on this one. The three share one spec.
 - Spec: `docs/superpowers/specs/2026-12-27-design-system-shared-patterns-design-257.md`
+- Plan: `docs/superpowers/plans/2026-12-27-design-system-shared-patterns-plan-257.md`
