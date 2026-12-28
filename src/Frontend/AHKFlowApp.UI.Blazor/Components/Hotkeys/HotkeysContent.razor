@@ -336,7 +336,7 @@
     private readonly int _mobilePageSize = 10;
     private int _mobileTotalPages;
     private HotkeyListRequest? _cachedListRequest;
-    // Same-request cache only; every mutation path must call ClearListCache before reloading.
+    // Same-request cache only; every mutation path must reload through ReloadAllAsync, which clears it.
     private PagedList<HotkeyDto>? _cachedListPage;
     private bool _dialogOpen;
 
@@ -348,6 +348,10 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // The header can still hold the counts of an earlier sign-in.
+        await TableCountChanged.InvokeAsync(null);
+        await MobileCountChanged.InvokeAsync(null);
+
         UserPreferences prefs = await Preferences.GetAsync();
         _rowsPerPage = prefs.RowsPerPage;
 
@@ -585,7 +589,6 @@
         if (result.IsSuccess)
         {
             Snackbar.Add("Hotkey deleted.", Severity.Success);
-            ClearListCache();
             await ReloadAllAsync();
         }
         else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
@@ -781,7 +784,6 @@
                 BulkDeleteWording.ResultMessage(
                     result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotkey", "hotkeys"),
                 Severity.Success);
-            ClearListCache();
             await ReloadAllAsync();
         }
         else

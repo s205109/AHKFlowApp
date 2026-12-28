@@ -66,7 +66,12 @@
     private string? _loadError;
     private readonly CancellationTokenSource _cts = new();
 
-    protected override Task OnInitializedAsync() => ReloadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        // The header can still hold the count of an earlier sign-in.
+        await CountChanged.InvokeAsync(null);
+        await ReloadAsync();
+    }
 
     private async Task ReloadAsync()
     {

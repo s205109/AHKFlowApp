@@ -97,6 +97,9 @@
     private string? _loadError;
     private readonly CancellationTokenSource _cts = new();
 
+    // The header can still hold the count of an earlier sign-in. The table then loads and reports a new one.
+    protected override Task OnInitializedAsync() => CountChanged.InvokeAsync(null);
+
     private async Task<TableData<CategoryDto>> ServerReloadAsync(TableState state, CancellationToken ct)
     {
         _loading = true;

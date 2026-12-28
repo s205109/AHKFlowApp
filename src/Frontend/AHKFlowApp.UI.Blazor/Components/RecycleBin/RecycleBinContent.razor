@@ -88,7 +88,12 @@
     private bool _loading;
     private string? _loadError;
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        // The header can still hold the count of an earlier sign-in.
+        await CountChanged.InvokeAsync(null);
+        await LoadAsync();
+    }
 
     private async Task LoadAsync()
     {

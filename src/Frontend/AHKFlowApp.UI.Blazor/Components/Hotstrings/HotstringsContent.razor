@@ -324,6 +324,10 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // The header can still hold the counts of an earlier sign-in.
+        await TableCountChanged.InvokeAsync(null);
+        await MobileCountChanged.InvokeAsync(null);
+
         UserPreferences prefs = await Preferences.GetAsync();
         _rowsPerPage = prefs.RowsPerPage;
 
