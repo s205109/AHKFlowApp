@@ -21,30 +21,30 @@ am signed out, so that I never take a page that knows nothing for an empty one.
 
 ## Acceptance criteria
 
-- [ ] Hotstrings, Hotkeys, Known shortcuts, Downloads, Profiles, Categories, Recycle Bin, Health, Settings and
+- [x] Hotstrings, Hotkeys, Known shortcuts, Downloads, Profiles, Categories, Recycle Bin, Health, Settings and
       Changelog open with the same header: the title at 31px, or 26px below 600px, with 14px of space under it.
       The title is the only `h1` and is there from the first moment.
-- [ ] Hotstrings, Hotkeys, Categories, Profiles, Downloads and Recycle Bin show "{n} total" beside the title. No
+- [x] Hotstrings, Hotkeys, Categories, Profiles, Downloads and Recycle Bin show "{n} total" beside the title. No
       count shows while the first load runs, after a failed load, or signed out. A row that is not saved yet does
       not count.
-- [ ] On Hotstrings and Hotkeys the count is "{matches} of {total}" when a search or a filter hides something. The
+- [x] On Hotstrings and Hotkeys the count is "{matches} of {total}" when a search or a filter hides something. The
       total is still right after an add, an import or a delete while a filter is on.
-- [ ] The API returns both numbers with a list of hotstrings or hotkeys, and counts only what the user owns. The
+- [x] The API returns both numbers with a list of hotstrings or hotkeys, and counts only what the user owns. The
       output of the CLI does not change.
-- [ ] Home shows "Welcome to AHKFlowApp" in one style, with "AutoHotkey hotstring manager & CLI" under it.
-- [ ] A signed-out user sees the sign-in gate, with the text of the spec, in place of the page body on
+- [x] Home shows "Welcome to AHKFlowApp" in one style, with "AutoHotkey hotstring manager & CLI" under it.
+- [x] A signed-out user sees the sign-in gate, with the text of the spec, in place of the page body on
       Hotstrings, Hotkeys, Known shortcuts, Downloads, Profiles, Categories and Recycle Bin. Those pages then show
       no toolbar, no table and no error, and send no request for data.
-- [ ] A signed-in user never sees the gate, also not for a moment while a page starts. Until the login state is
+- [x] A signed-in user never sees the gate, also not for a moment while a page starts. Until the login state is
       known, the page shows its title and an empty panel, and sends no request for account data.
-- [ ] Settings, Home, Health and Changelog show no gate and work signed out.
-- [ ] "Log in" in the gate and in the bar returns the user to the page they were on. From a page under
+- [x] Settings, Home, Health and Changelog show no gate and work signed out.
+- [x] "Log in" in the gate and in the bar returns the user to the page they were on. From a page under
       `authentication/` it returns to Home.
-- [ ] `docs/design/DESIGN.md` is an unchanged copy of the design system's file at the commit that
+- [x] `docs/design/DESIGN.md` is an unchanged copy of the design system's file at the commit that
       `docs/design/README.md` names. The README's table of differences holds only differences that still exist.
-- [ ] `docs/design/references/` holds the pictures of the kit that this item was built to, each set with its
+- [x] `docs/design/references/` holds the pictures of the kit that this item was built to, each set with its
       commit, viewport, theme, signed-in state and page state.
-- [ ] `CHANGELOG.md` has a line about the header and the gate, and `wwwroot/changelog.json` agrees with it.
+- [x] `CHANGELOG.md` has a line about the header and the gate, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 

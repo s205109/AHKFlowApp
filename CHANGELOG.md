@@ -34,6 +34,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 - Outlined and text buttons in green, blue or copper change more clearly when you point at them or reach them with the keyboard.
 - The bar shows the logo and has an account menu with your initials. The menu has sections, folds to icons, and opens over the page on a phone.
 - Pages have a maximum width, so text and forms are easier to read on a wide screen. Every page starts at the same place.
+- Every page has the same header. On six pages it also shows how many items you have, such as "3 of 12" while a filter is on. When you are not signed in, a page with your data says so and has a "Log in" button. After you log in, you are back on the page where you were.
 
 ### Fixed
 

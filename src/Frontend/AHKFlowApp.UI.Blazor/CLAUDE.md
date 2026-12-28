@@ -14,7 +14,7 @@ Blazor WebAssembly PWA frontend for AHKFlowApp.
 - Bulk-select + delete toolbar for multi-row deletion. Examples: hotstrings, hotkeys pages.
 - `DialogService.ConfirmDeleteAsync(...)` from `Components/Common/DeleteConfirmation.cs` for every delete confirmation. Cancel has the first focus, so Enter right after it opens keeps the record. A delete button is copper, `Color.Tertiary`. `Color.Error` is only for errors that the system reports.
 - The look of the app is in two files. A value that MudBlazor has a slot for, such as a color or a text size, goes in `Layout/AhkFlowTheme.cs`. Every other shared value goes in `wwwroot/css/design-system.css`. Both follow `docs/design/DESIGN.md`. The places that differ on purpose are in `docs/design/README.md`.
-- A page title is `Typo.h2` with `HtmlTag="h1"`, one for each page. After a navigation the focus moves to it. A dialog title is `Typo.h4` with `HtmlTag="h2"`.
+- A page title is `PageHeader` from `Components/Common/`, which draws a `Typo.h2` with `HtmlTag="h1"`. Each page has one `h1`. Only Home draws its own. After a navigation the focus moves to it. A dialog title is `Typo.h4` with `HtmlTag="h2"`.
 - Code outside a `code` or `pre` element gets the class `ahk-code`. A field that holds code gets `ahk-mono`.
 - Use `Icons.Material.Outlined` for every icon. A filled icon has a meaning, and only two have one: the star of the default profile and the dot in Recent activity. For a warning use `Outlined.WarningAmber`, because MudBlazor draws `Outlined.Warning` as a solid triangle. For an empty star use `Outlined.StarBorder`, because `Outlined.Star` is solid too. `FilledIconGuardTests` fails on any other filled icon name, on `Outlined.Warning` and on `Outlined.Star`. It reads names only, so look at a new icon in the app too. A new filled icon needs a meaning before it goes on that test's list.
 - No `StateHasChanged()` after standard event handlers — Blazor re-renders automatically
@@ -59,6 +59,8 @@ This builds with `WasmApplicationEnvironmentName=NoAuth`, so the app loads commi
 ## Adding a Page
 
 1. Create `Pages/MyPage.razor` with `@page "/my-page"` directive
-2. Add the page to its section in `Layout/NavMenu.razor`
-3. Use `MudTable` / `MudForm` as the page structure. Do not use `MudContainer`. It centers the page and adds its own space.
-4. Pick the width. The layout already gives each page a limit of 1600px and the space around it, so a page with data needs nothing. For a page to read, put the whole page in one element with the class `reading-width` (760px). For a form, give its card the class `form-width` (560px). Example: `Pages/Health.razor` and `Pages/Settings.razor`.
+2. Start the page with `<PageHeader Title="My page" />`. It draws the `h1`. A page with a list puts a `PageCount` in it. The value is the number that the API returns, never the number of the table.
+3. A page that holds account data puts its content in a component of its own, inside `SignInGate`. That component loads its own data, in `OnInitializedAsync` or through the `ServerData` of its table. Blazor creates it only for a signed-in user, so do not check the login state again. Example: `Pages/Categories.razor` and `Components/Categories/CategoriesContent.razor`.
+4. Add the page to its section in `Layout/NavMenu.razor`
+5. Use `MudTable` / `MudForm` as the page structure. Do not use `MudContainer`. It centers the page and adds its own space.
+6. Pick the width. The layout already gives each page a limit of 1600px and the space around it, so a page with data needs nothing. For a page to read, put the whole page in one element with the class `reading-width` (760px). For a form, give its card the class `form-width` (560px). Example: `Pages/Health.razor` and `Pages/Settings.razor`.

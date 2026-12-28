@@ -216,6 +216,8 @@
     color: var(--mud-palette-text-secondary);
     font-size: 14px;
     line-height: 1.55;
+    /* The text is about as wide as the limit, so without this one word can stand alone on a second line. */
+    text-wrap: balance;
 }
 
 @media (max-width: 599.98px) {
