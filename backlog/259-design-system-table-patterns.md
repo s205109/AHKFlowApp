@@ -28,6 +28,7 @@ read a long list quickly and never wonder why it is empty.
 - [ ] A profile is an outlined gray chip and a category a soft gray chip, on both pages and in both mobile lists.
       "All profiles" is a soft blue chip and "No profile" a soft amber one. Their words and the hover text do not
       change.
+- [ ] The "No profile" chip takes the keyboard focus. It then shows the text that it shows on hover.
 - [ ] A category cell without a value shows "—", also in the mobile lists. A name that is too long ends in "…", and
       hover shows all of it.
 - [ ] The "+2" button is called "2 more categories" or "1 more profile". It opens a box with the other chips on
@@ -42,7 +43,8 @@ read a long list quickly and never wonder why it is empty.
 - [ ] After a failed load no page shows one of these texts.
 - [ ] Column headers and field labels show in capitals, at 12px, weight 600 and a letter spacing of 0.07em. The text
       in the page does not change. The label of a checkbox, a switch or a radio button keeps its normal case.
-- [ ] Every new color has a contrast of at least 4.5:1 for text and 3:1 for the focus ring, in light and dark.
+- [ ] Every new color has a contrast of at least 4.5:1 for text and 3:1 for the focus ring, in light and dark. The
+      ring has it in a selected row too.
 - [ ] `docs/design/README.md` has a row for the order of the chips, and `docs/design/references/` holds the pictures
       of the kit that this item was built to.
 - [ ] `CHANGELOG.md` has a line about the tables, and `wwwroot/changelog.json` agrees with it.
