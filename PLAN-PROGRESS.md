@@ -28,3 +28,5 @@ Review round 1 at b6dfb530. Required and confirmed: (1) the router shows Authori
 - Verify: no exemption. The artifacts are `SignInGateFlowTests`, `SignInChangePagesTests`, `ApiTimeoutTests`, `ListCategoriesQueryHandlerTests` and `HotkeysEndpointsTests`. A real login is still checked by hand in the third item.
 - Document: the frontend `CLAUDE.md`, `CHANGELOG.md` and `changelog.json` are updated. All 12 acceptance boxes are still true and ticked.
 - Gate: green at a29bdba8. All five steps passed; line coverage 94.9%, branch coverage 81.9%, and the browser tests passed inside the coverage step.
+- Review, round 2 at 450290c6: the Claude reviewer and the Outside review have no findings. CI was red in one browser test, which read two positions while the menu moved the page. Fixed in 6c66a2bc, a test change only.
+- Gate: green at 6c66a2bc. All five steps passed; line coverage 94.9%, branch coverage 81.9%, and the browser tests passed inside the coverage step.
