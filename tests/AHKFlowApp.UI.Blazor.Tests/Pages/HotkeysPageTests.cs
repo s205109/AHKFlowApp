@@ -993,4 +993,25 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         cut.Find("input[data-test=\"profile-select\"]").GetAttribute("aria-label").Should().Be("Profiles");
         cut.Find("input[data-test=\"category-select\"]").GetAttribute("aria-label").Should().Be("Categories");
     }
+
+    [Fact]
+    public async Task Header_WithAFilter_CountsBoth_AndFollowsADelete()
+    {
+        HotkeyDto match = MakeHotkey("desc-match", "F1");
+        StubList(Page(match, MakeHotkey("desc-two", "F2"), MakeHotkey("desc-three", "F3")));
+        _api.DeleteAsync(match.Id, Arg.Any<CancellationToken>()).Returns(ApiResult.Ok());
+        Services.AddSingleton(DeleteConfirmationStub.Answering(true));
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        string[] Counts() => [.. cut.FindAll(".page-count").Select(count => count.TextContent.Trim())];
+        cut.WaitForAssertion(() => Counts().Should().Equal("3 total", "3 total"));
+
+        StubList(Page(match) with { UnfilteredTotalCount = 3 });
+        cut.Find(".desktop-branch .search-hotkeys input").Input("match");
+        cut.WaitForAssertion(() => Counts().Should().Equal("1 of 3", "1 of 3"));
+
+        StubList(Page() with { UnfilteredTotalCount = 2 });
+        await cut.InvokeAsync(() => cut.Find(".desktop-branch button.delete").Click());
+
+        cut.WaitForAssertion(() => Counts().Should().Equal("0 of 2", "0 of 2"));
+    }
 }

@@ -290,6 +290,12 @@
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private IUserPreferencesService Preferences { get; set; } = default!;
 
+    /// <summary>The count of the last load of the table, or <c>null</c> when that load failed.</summary>
+    [Parameter] public EventCallback<ListCount?> TableCountChanged { get; set; }
+
+    /// <summary>The count of the last load of the mobile list, or <c>null</c> when that load failed.</summary>
+    [Parameter] public EventCallback<ListCount?> MobileCountChanged { get; set; }
+
     private MudDataGrid<HotstringEditModel>? _grid;
     private HotstringEditModel? _pendingCreate;
     private HotstringEditModel? _editingItem;
@@ -370,11 +376,14 @@
         if (!result.IsSuccess)
         {
             _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
             return new GridData<HotstringEditModel> { Items = [], TotalItems = 0 };
         }
 
-        List<HotstringEditModel> items = [.. result.Value!.Items.Select(MapItem)];
+        await TableCountChanged.InvokeAsync(new(result.Value!.TotalCount, result.Value.UnfilteredTotalCount));
+
+        List<HotstringEditModel> items = [.. result.Value.Items.Select(MapItem)];
 
         if (state.Page == 0 && _pendingCreate is not null)
             items.Insert(0, _pendingCreate);
@@ -654,11 +663,13 @@
             _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _mobileItems = [];
             _mobileTotalPages = 0;
+            await MobileCountChanged.InvokeAsync(null);
             return;
         }
 
         _mobileItems = [.. result.Value!.Items.Select(HotstringEditModel.FromDto)];
         _mobileTotalPages = (int)Math.Ceiling((double)result.Value.TotalCount / _mobilePageSize);
+        await MobileCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
     }
 
     private async Task OnMobilePageChangedAsync(int page)

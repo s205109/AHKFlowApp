@@ -3,8 +3,17 @@
 
 <PageTitle>Hotstrings</PageTitle>
 
-<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Hotstrings</MudText>
+<PageHeader Title="Hotstrings">
+    <PageCount Value="_tableCount" Class="count-of-table" />
+    <PageCount Value="_mobileCount" Class="count-of-mobile-list" />
+</PageHeader>
 
 <SignInGate Text="Hotstrings are stored in your account. Log in to see and edit yours.">
-    <HotstringsContent />
+    <HotstringsContent TableCountChanged="count => _tableCount = count"
+                       MobileCountChanged="count => _mobileCount = count" />
 </SignInGate>
+
+@code {
+    private ListCount? _tableCount;
+    private ListCount? _mobileCount;
+}

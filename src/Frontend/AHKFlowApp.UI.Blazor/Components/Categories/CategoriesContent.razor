@@ -86,6 +86,9 @@
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
 
+    /// <summary>The count of the last load, or <c>null</c> when that load failed.</summary>
+    [Parameter] public EventCallback<ListCount?> CountChanged { get; set; }
+
     private MudTable<CategoryDto> _table = default!;
     private CategoryDto? _draft;
     private readonly Dictionary<Guid, CategoryEditModel> _editing = [];
@@ -107,11 +110,13 @@
         if (!result.IsSuccess)
         {
             _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            await CountChanged.InvokeAsync(null);
             return new TableData<CategoryDto> { Items = [], TotalItems = 0 };
         }
 
         List<CategoryDto> items = [.. result.Value!.Items];
         int total = result.Value!.TotalCount;
+        await CountChanged.InvokeAsync(new(total, total));
 
         if (_draft is not null)
         {

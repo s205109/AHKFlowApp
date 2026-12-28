@@ -3,8 +3,14 @@
 
 <PageTitle>Recycle Bin</PageTitle>
 
-<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Recycle Bin</MudText>
+<PageHeader Title="Recycle Bin">
+    <PageCount Value="_count" />
+</PageHeader>
 
 <SignInGate Text="Deleted items are stored in your account. Log in to see and restore yours.">
-    <RecycleBinContent />
+    <RecycleBinContent CountChanged="count => _count = count" />
 </SignInGate>
+
+@code {
+    private ListCount? _count;
+}

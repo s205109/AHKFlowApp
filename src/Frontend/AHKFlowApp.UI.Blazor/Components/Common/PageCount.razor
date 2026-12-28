@@ -1,0 +1,13 @@
+@if (Value is { } count)
+{
+    <span class="page-count ahk-tabular @Class">
+        @(count.Matches < count.Total ? $"{count.Matches} of {count.Total}" : $"{count.Matches} total")
+    </span>
+}
+
+@code {
+    /// <summary>Without a value, the page does not know the numbers, and nothing shows.</summary>
+    [Parameter] public ListCount? Value { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+}

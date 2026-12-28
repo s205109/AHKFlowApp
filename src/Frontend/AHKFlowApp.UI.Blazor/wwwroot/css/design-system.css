@@ -139,6 +139,44 @@
     max-width: 560px;
 }
 
+/* The title of a page and its count (backlog 257). The count is on the baseline of the title. */
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 12px;
+    margin-bottom: 14px;
+}
+
+.page-count {
+    color: var(--mud-palette-drawer-icon);
+    font-size: 14px;
+}
+
+/* Hotstrings and Hotkeys have a count for the table and one for the mobile list. The table has filters that
+   the list does not know, so the numbers can differ. The width is the one where those pages switch. */
+.count-of-mobile-list {
+    display: none;
+}
+
+@media (max-width: 959.95px) {
+    .count-of-table {
+        display: none;
+    }
+
+    .count-of-mobile-list {
+        display: inline;
+    }
+}
+
+/* The line under the title of Home. */
+.home-subtitle {
+    margin: 6px 0 14px;
+    color: var(--mud-palette-primary);
+    font-size: 18px;
+    line-height: 1.55;
+}
+
 /* The sign-in gate (backlog 257). It stands in the paper of the page. The empty panel of a page that does
    not know the login state yet has the same height. */
 .sign-in-gate {

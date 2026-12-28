@@ -3,8 +3,14 @@
 
 <PageTitle>Categories</PageTitle>
 
-<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Categories</MudText>
+<PageHeader Title="Categories">
+    <PageCount Value="_count" />
+</PageHeader>
 
 <SignInGate Text="Categories are stored in your account. Log in to see and edit yours.">
-    <CategoriesContent />
+    <CategoriesContent CountChanged="count => _count = count" />
 </SignInGate>
+
+@code {
+    private ListCount? _count;
+}

@@ -1,0 +1,12 @@
+@* The title of a page, and beside it what belongs to the title, such as the count. After a navigation the
+   focus moves to the h1, so the count stays outside of it. *@
+<div class="page-header">
+    <MudText Typo="Typo.h2" HtmlTag="h1">@Title</MudText>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = default!;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

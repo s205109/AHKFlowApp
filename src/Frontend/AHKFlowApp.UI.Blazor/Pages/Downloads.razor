@@ -3,8 +3,14 @@
 
 <PageTitle>Downloads</PageTitle>
 
-<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Downloads</MudText>
+<PageHeader Title="Downloads">
+    <PageCount Value="_count" />
+</PageHeader>
 
 <SignInGate Text="Scripts are generated from your profiles. Log in to download yours.">
-    <DownloadsContent />
+    <DownloadsContent CountChanged="count => _count = count" />
 </SignInGate>
+
+@code {
+    private ListCount? _count;
+}

@@ -179,6 +179,9 @@
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    /// <summary>The count of the last load, or <c>null</c> when that load failed.</summary>
+    [Parameter] public EventCallback<ListCount?> CountChanged { get; set; }
+
     private List<ProfileDto> _profiles = [];
     private readonly Dictionary<Guid, ProfileEditModel> _editing = new();
     private readonly Dictionary<Guid, ProfilePreviewState> _previews = new();
@@ -207,6 +210,7 @@
         {
             _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _profiles = [];
+            await CountChanged.InvokeAsync(null);
             return;
         }
 
@@ -215,6 +219,9 @@
         {
             _profiles.Insert(0, new ProfileDto(Guid.Empty, "", false, "", "", DateTimeOffset.MinValue, DateTimeOffset.MinValue));
         }
+
+        // The number of the API. The row that is not saved yet does not count.
+        await CountChanged.InvokeAsync(new(result.Value!.Count, result.Value.Count));
     }
 
     private async Task StartAddAsync()

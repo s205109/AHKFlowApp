@@ -1289,4 +1289,97 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.Find("input[data-test=\"profile-select\"]").GetAttribute("aria-label").Should().Be("Profiles");
         cut.Find("input[data-test=\"category-select\"]").GetAttribute("aria-label").Should().Be("Categories");
     }
+
+    // The list as the API counts it: the matches of the filters, and all rows of the user.
+    private static PagedList<HotstringDto> Counted(int matches, int total, params HotstringDto[] items) =>
+        Page(items) with { TotalCount = matches, UnfilteredTotalCount = total };
+
+    private static HotstringDto Row(string trigger = "btw") =>
+        new(Guid.NewGuid(), [], true, trigger, "by the way", null, true, true, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+
+    private static string[] Counts(IRenderedComponent<Hotstrings> cut) =>
+        [.. cut.FindAll(".page-count").Select(count => count.TextContent.Trim())];
+
+    [Fact]
+    public void Header_CountsTheRowsOfTheApi()
+    {
+        StubList(Page(Row()));
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+        cut.WaitForAssertion(() => Counts(cut).Should().Equal("1 total", "1 total"));
+
+        StartDraftEdit(cut);
+        cut.Find("input[data-test=\"trigger-input\"]").Input("brb");
+
+        // The table has a row more than the API counts. A new header must also not build the list again.
+        Counts(cut).Should().Equal("1 total", "1 total");
+        cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("brb");
+        cut.Find("h1").TextContent.Should().Be("Hotstrings");
+    }
+
+    [Fact]
+    public async Task Header_WithAFilter_FollowsAnAdd_AnImport_AndADelete()
+    {
+        HotstringDto match = Row("match");
+        StubList(Page(match, Row("two"), Row("three")));
+        _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<HotstringDto>.Ok(Row()));
+        HotstringImportRowDto imported = new(1, "btw", "by the way", true, false, [], HotstringImportRowStatus.Ready, null);
+        _api.PreviewImportAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<HotstringImportPreviewDto>.Ok(new HotstringImportPreviewDto(
+                [imported], ReadyCount: 2, WarningCount: 0, DuplicateCount: 0, InvalidCount: 0)));
+        _api.ImportAsync(Arg.Any<ImportHotstringsRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<HotstringImportResultDto>.Ok(new HotstringImportResultDto(
+                ImportedCount: 2, WarningCount: 0, Rows: [imported])));
+        _api.DeleteAsync(match.Id, Arg.Any<CancellationToken>()).Returns(ApiResult.Ok());
+
+        Render<MudPopoverProvider>();
+        IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
+        IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
+        cut.WaitForAssertion(() => Counts(cut).Should().Equal("3 total", "3 total"));
+
+        // Each answer is set right before its action. A page that does not ask again keeps the old header.
+        StubList(Counted(1, 3, match));
+        cut.Find(".desktop-branch .search-hotstrings input").Input("match");
+        cut.WaitForAssertion(() => Counts(cut).Should().Equal("1 of 3", "1 of 3"));
+
+        StartDraftEdit(cut);
+        FillRequiredFields(cut);
+        StubList(Counted(1, 4, match));
+        cut.Find("button.commit-edit").Click();
+        cut.WaitForAssertion(() => Counts(cut).Should().Equal("1 of 4", "1 of 4"));
+
+        await cut.InvokeAsync(() => cut.Find("button.import-hotstrings").Click());
+        dialogs.WaitForElement("textarea[data-test=\"import-script\"]").Input("::btw::by the way");
+        await dialogs.InvokeAsync(() => dialogs.Find("button.preview-import").Click());
+        dialogs.WaitForAssertion(() =>
+            dialogs.Find("button.confirm-import").HasAttribute("disabled").Should().BeFalse());
+        StubList(Counted(1, 6, match));
+        await dialogs.InvokeAsync(() => dialogs.Find("button.confirm-import").Click());
+        cut.WaitForAssertion(() => Counts(cut).Should().Equal("1 of 6", "1 of 6"));
+
+        await cut.InvokeAsync(() => cut.Find(".desktop-branch button.delete").Click());
+        dialogs.WaitForElement("button.confirm-delete");
+        StubList(Counted(0, 5));
+        await dialogs.InvokeAsync(() => dialogs.Find("button.confirm-delete").Click());
+        cut.WaitForAssertion(() => Counts(cut).Should().Equal("0 of 5", "0 of 5"));
+    }
+
+    [Fact]
+    public async Task Header_WhenALoadFails_ShowsNoCount()
+    {
+        TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> firstLoad = new();
+        _api.ListAsync(Arg.Any<HotstringListRequest>(), Arg.Any<CancellationToken>()).Returns(firstLoad.Task);
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("button.reload-hotstrings"));
+
+        Counts(cut).Should().BeEmpty();
+
+        await cut.InvokeAsync(() => firstLoad.SetResult(ApiResult<PagedList<HotstringDto>>.Ok(Page(Row()))));
+        cut.WaitForAssertion(() => Counts(cut).Should().Equal("1 total", "1 total"));
+
+        StubListFailure(ApiResultStatus.NetworkError);
+        await cut.InvokeAsync(() => cut.Find("button.reload-hotstrings").Click());
+
+        cut.WaitForAssertion(() => Counts(cut).Should().BeEmpty());
+    }
 }

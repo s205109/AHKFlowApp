@@ -9,76 +9,78 @@
 
 <PageTitle>Changelog</PageTitle>
 
-<MudStack Spacing="6" Class="reading-width">
-    <MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Changelog</MudText>
+<div class="reading-width">
+    <PageHeader Title="Changelog" />
 
-    @if (_loading)
-    {
-        <MudPaper Class="pa-4">
-            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="160px" />
-        </MudPaper>
-    }
-    else if (_errorMessage is not null)
-    {
-        <MudAlert Severity="Severity.Error">@_errorMessage</MudAlert>
-    }
-    else if (_document is null || _document.Entries.Count == 0)
-    {
-        <MudAlert Severity="Severity.Info">No changelog entries are available.</MudAlert>
-    }
-    else
-    {
-        @foreach (ChangelogEntryDto entry in _document.Entries)
+    <MudStack Spacing="6">
+        @if (_loading)
         {
             <MudPaper Class="pa-4">
-                <MudStack Spacing="4">
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-                        <MudText Typo="Typo.h3" HtmlTag="h2">@entry.Version</MudText>
-                        @if (entry.IsUnreleased)
-                        {
-                            <MudChip T="string" Size="Size.Small" Color="Color.Info">Unreleased</MudChip>
-                        }
-                        else if (!string.IsNullOrWhiteSpace(entry.Date))
-                        {
-                            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="ahk-tabular">@entry.Date</MudText>
-                        }
-                    </MudStack>
-
-                    @foreach (ChangelogSectionDto section in entry.Sections)
-                    {
-                        <MudStack Spacing="1">
-                            <MudText Typo="Typo.h4" HtmlTag="h3">@section.Name</MudText>
-                            <MudList T="string" Dense="true" Gutters="false">
-                                @foreach (string item in section.Items)
-                                {
-                                    <MudListItem T="string">
-                                        <span data-test="changelog-item">
-                                            @foreach (ChangelogTextPiece piece in ChangelogText.Split(item))
-                                            {
-                                                if (piece is ChangelogTextPiece.Code codeSpan)
-                                                {
-                                                    <code>@codeSpan.Value</code>
-                                                }
-                                                else if (piece is ChangelogTextPiece.Strong strongSpan)
-                                                {
-                                                    <strong>@strongSpan.Value</strong>
-                                                }
-                                                else if (piece is ChangelogTextPiece.Text plain)
-                                                {
-                                                    @plain.Value
-                                                }
-                                            }
-                                        </span>
-                                    </MudListItem>
-                                }
-                            </MudList>
-                        </MudStack>
-                    }
-                </MudStack>
+                <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="160px" />
             </MudPaper>
         }
-    }
-</MudStack>
+        else if (_errorMessage is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_errorMessage</MudAlert>
+        }
+        else if (_document is null || _document.Entries.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info">No changelog entries are available.</MudAlert>
+        }
+        else
+        {
+            @foreach (ChangelogEntryDto entry in _document.Entries)
+            {
+                <MudPaper Class="pa-4">
+                    <MudStack Spacing="4">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                            <MudText Typo="Typo.h3" HtmlTag="h2">@entry.Version</MudText>
+                            @if (entry.IsUnreleased)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Info">Unreleased</MudChip>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(entry.Date))
+                            {
+                                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="ahk-tabular">@entry.Date</MudText>
+                            }
+                        </MudStack>
+
+                        @foreach (ChangelogSectionDto section in entry.Sections)
+                        {
+                            <MudStack Spacing="1">
+                                <MudText Typo="Typo.h4" HtmlTag="h3">@section.Name</MudText>
+                                <MudList T="string" Dense="true" Gutters="false">
+                                    @foreach (string item in section.Items)
+                                    {
+                                        <MudListItem T="string">
+                                            <span data-test="changelog-item">
+                                                @foreach (ChangelogTextPiece piece in ChangelogText.Split(item))
+                                                {
+                                                    if (piece is ChangelogTextPiece.Code codeSpan)
+                                                    {
+                                                        <code>@codeSpan.Value</code>
+                                                    }
+                                                    else if (piece is ChangelogTextPiece.Strong strongSpan)
+                                                    {
+                                                        <strong>@strongSpan.Value</strong>
+                                                    }
+                                                    else if (piece is ChangelogTextPiece.Text plain)
+                                                    {
+                                                        @plain.Value
+                                                    }
+                                                }
+                                            </span>
+                                        </MudListItem>
+                                    }
+                                </MudList>
+                            </MudStack>
+                        }
+                    </MudStack>
+                </MudPaper>
+            }
+        }
+    </MudStack>
+</div>
 
 @code {
     private readonly CancellationTokenSource _cts = new();

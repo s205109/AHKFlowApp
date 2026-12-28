@@ -79,6 +79,7 @@ public sealed class DownloadsPageTests : BunitContext, IAsyncLifetime
 
         IRenderedComponent<Downloads> cut = RenderPage();
         cut.WaitForAssertion(() => cut.FindAll("button.download-profile").Should().HaveCount(2));
+        cut.Find(".page-count").TextContent.Trim().Should().Be("2 total");
     }
 
     [Fact]

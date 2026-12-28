@@ -79,6 +79,9 @@
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
 
+    /// <summary>The count of the last load, or <c>null</c> when that load failed.</summary>
+    [Parameter] public EventCallback<ListCount?> CountChanged { get; set; }
+
     private readonly CancellationTokenSource _cts = new();
     private readonly HashSet<string> _busy = [];
     private List<RecycleBinRow> _rows = [];
@@ -105,6 +108,7 @@
             {
                 _rows = [];
                 _loadError = ApiErrorMessageFactory.Build(hotstrings.Status, hotstrings.Problem);
+                await CountChanged.InvokeAsync(null);
                 return;
             }
 
@@ -112,6 +116,7 @@
             {
                 _rows = [];
                 _loadError = ApiErrorMessageFactory.Build(hotkeys.Status, hotkeys.Problem);
+                await CountChanged.InvokeAsync(null);
                 return;
             }
 
@@ -132,6 +137,7 @@
                     dto.DeletedAt)),
             ];
             _rows = [.. _rows.OrderByDescending(row => row.DeletedAt)];
+            await CountChanged.InvokeAsync(new(_rows.Count, _rows.Count));
         }
         finally
         {

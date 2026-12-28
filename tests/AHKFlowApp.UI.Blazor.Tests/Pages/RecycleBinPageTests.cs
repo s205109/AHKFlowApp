@@ -71,6 +71,7 @@ public sealed class RecycleBinPageTests : BunitContext, IAsyncLifetime
         // First column says whether the row is a Hotstring or a Hotkey. CONTEXT.md calls that
         // an Item; "Type" is on its Avoid list and clashed with a Hotstring's Kind.
         cut.Find("th").TextContent.Trim().Should().Be("Item");
+        cut.Find(".page-count").TextContent.Trim().Should().Be("2 total");
     }
 
     // F18: a deleted Macro showed its raw {{cursor}} token. A Date & time showed an empty cell,

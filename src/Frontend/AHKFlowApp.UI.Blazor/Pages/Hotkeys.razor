@@ -3,8 +3,17 @@
 
 <PageTitle>Hotkeys</PageTitle>
 
-<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Hotkeys</MudText>
+<PageHeader Title="Hotkeys">
+    <PageCount Value="_tableCount" Class="count-of-table" />
+    <PageCount Value="_mobileCount" Class="count-of-mobile-list" />
+</PageHeader>
 
 <SignInGate Text="Hotkeys are stored in your account. Log in to see and edit yours.">
-    <HotkeysContent />
+    <HotkeysContent TableCountChanged="count => _tableCount = count"
+                    MobileCountChanged="count => _mobileCount = count" />
 </SignInGate>
+
+@code {
+    private ListCount? _tableCount;
+    private ListCount? _mobileCount;
+}

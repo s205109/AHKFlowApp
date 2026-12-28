@@ -3,8 +3,14 @@
 
 <PageTitle>Profiles</PageTitle>
 
-<MudText Typo="Typo.h2" HtmlTag="h1" GutterBottom="true">Profiles</MudText>
+<PageHeader Title="Profiles">
+    <PageCount Value="_count" />
+</PageHeader>
 
 <SignInGate Text="Profiles are stored in your account. Log in to see and edit yours.">
-    <ProfilesContent />
+    <ProfilesContent CountChanged="count => _count = count" />
 </SignInGate>
+
+@code {
+    private ListCount? _count;
+}

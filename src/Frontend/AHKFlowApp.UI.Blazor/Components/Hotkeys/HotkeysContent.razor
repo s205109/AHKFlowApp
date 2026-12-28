@@ -298,6 +298,12 @@
     [Inject] private IKnownShortcutCatalog KnownShortcuts { get; set; } = default!;
     [Inject] private ILogger<HotkeysContent> Logger { get; set; } = default!;
 
+    /// <summary>The count of the last load of the table, or <c>null</c> when that load failed.</summary>
+    [Parameter] public EventCallback<ListCount?> TableCountChanged { get; set; }
+
+    /// <summary>The count of the last load of the mobile list, or <c>null</c> when that load failed.</summary>
+    [Parameter] public EventCallback<ListCount?> MobileCountChanged { get; set; }
+
     private MudDataGrid<HotkeyEditModel>? _grid;
     private HotkeyEditModel? _editingItem;
     private HashSet<HotkeyEditModel> _selected = [];
@@ -415,6 +421,7 @@
         {
             _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _gridNotices = new Dictionary<string, string>();
+            await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
             return new GridData<HotkeyEditModel> { Items = [], TotalItems = 0 };
         }
@@ -426,6 +433,7 @@
         _gridNotices = await KnownShortcutNotices.BuildAsync(items, KeyCatalog, KnownShortcuts, Logger, ct);
 
         ClearEditingIfMissing(items);
+        await TableCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
 
         return new GridData<HotkeyEditModel> { Items = items, TotalItems = result.Value.TotalCount };
     }
@@ -667,6 +675,7 @@
             _mobileItems = [];
             _mobileNotices = new Dictionary<string, string>();
             _mobileTotalPages = 0;
+            await MobileCountChanged.InvokeAsync(null);
             return;
         }
 
@@ -677,6 +686,7 @@
         // that follows already picks the notices up. No extra StateHasChanged is needed.
         _mobileNotices = await KnownShortcutNotices.BuildAsync(
             _mobileItems, KeyCatalog, KnownShortcuts, Logger, _cts.Token);
+        await MobileCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
     }
 
     private async Task OnMobilePageChangedAsync(int page)
