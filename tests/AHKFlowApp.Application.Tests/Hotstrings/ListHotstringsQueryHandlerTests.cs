@@ -41,6 +41,32 @@ public sealed class ListHotstringsQueryHandlerTests(HotstringDbFixture fx)
     }
 
     [Fact]
+    public async Task ExecuteAsync_WithAndWithoutFilter_ReturnsBothCountsOfTheOwner()
+    {
+        var owner = Guid.NewGuid();
+        var other = Guid.NewGuid();
+
+        await using (AppDbContext seed = fx.CreateContext())
+        {
+            foreach (string trigger in new[] { "alpha", "beta", "gamma" })
+                seed.Hotstrings.Add(Hotstring.Create(owner, new HotstringDefinition(trigger, "x", null, true, true, true), TimeProvider.System));
+            seed.Hotstrings.Add(Hotstring.Create(other, new HotstringDefinition("alpha", "y", null, true, true, true), TimeProvider.System));
+            await seed.SaveChangesAsync();
+        }
+
+        await using AppDbContext db = fx.CreateContext();
+        ListHotstringsQueryHandler handler = new(db, CurrentUserHelper.For(owner), new AppEnvironment(false), TimeProvider.System);
+
+        Result<PagedList<HotstringDto>> all = await handler.ExecuteAsync(new ListHotstringsQuery(), default);
+        Result<PagedList<HotstringDto>> filtered = await handler.ExecuteAsync(new ListHotstringsQuery(TriggerFilter: "alpha"), default);
+
+        all.Value.TotalCount.Should().Be(3);
+        all.Value.UnfilteredTotalCount.Should().Be(3);
+        filtered.Value.TotalCount.Should().Be(1);
+        filtered.Value.UnfilteredTotalCount.Should().Be(3);
+    }
+
+    [Fact]
     public async Task Handle_FiltersByProfileId_IncludesProfileScopedAndGlobal()
     {
         var owner = Guid.NewGuid();

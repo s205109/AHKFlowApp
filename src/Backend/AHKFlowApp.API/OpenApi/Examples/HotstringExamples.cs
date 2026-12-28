@@ -50,7 +50,10 @@ internal sealed class PagedHotstringsExample : IExamplesProvider<PagedList<Hotst
         Items: [new HotstringDtoExample().GetExamples()],
         Page: 1,
         PageSize: 50,
-        TotalCount: 1);
+        TotalCount: 1)
+    {
+        UnfilteredTotalCount = 12
+    };
 }
 
 // App-specific (window context) example, targeting the preview endpoint's DTOs rather than

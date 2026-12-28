@@ -308,8 +308,15 @@ public sealed class HotstringsEndpointsTests(ApiTestFixture fixture)
         HttpResponseMessage response = await client.GetAsync("/api/v1/hotstrings?search=mytest1");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        PagedList<HotstringDto>? pagedBody = await response.Content.ReadFromJsonAsync<PagedList<HotstringDto>>();
+        string body = await response.Content.ReadAsStringAsync();
+        PagedList<HotstringDto>? pagedBody = JsonSerializer.Deserialize<PagedList<HotstringDto>>(body, JsonSerializerOptions.Web);
         pagedBody!.Items.Should().ContainSingle().Which.Trigger.Should().Be("mytest1");
+
+        // The names in the real answer. The frontend falls back to totalCount when a name is wrong, so a
+        // wrong name would show a wrong count and no error.
+        using var json = JsonDocument.Parse(body);
+        json.RootElement.GetProperty("totalCount").GetInt32().Should().Be(1);
+        json.RootElement.GetProperty("unfilteredTotalCount").GetInt32().Should().Be(2 + SeedCatalogCounts.Hotstrings);  // 2 created + the lazy seed in dev
     }
 
     [Fact]

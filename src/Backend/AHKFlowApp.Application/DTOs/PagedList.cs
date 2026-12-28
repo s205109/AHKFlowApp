@@ -12,6 +12,9 @@ public sealed record PagedList<T>(
     int PageSize,
     int TotalCount)
 {
+    /// <summary>Total items without any filter. Equal to <c>TotalCount</c> when no filter is on.</summary>
+    public int UnfilteredTotalCount { get; init; } = TotalCount;
+
     /// <summary>Total number of pages, calculated as <c>ceil(TotalCount / PageSize)</c>.</summary>
     public int TotalPages => PageSize == 0 ? 0 : (int)Math.Ceiling(TotalCount / (double)PageSize);
 
