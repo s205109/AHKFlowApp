@@ -49,3 +49,4 @@ This changelog starts forward-only. Existing releases before this file was intro
 - The Recycle Bin shows a deleted hotstring the same way the Hotstrings grid does. A Macro shows its cursor and key chips, not the raw `{{cursor}}` text. A Date & time shows its format, not an empty cell. A Raw definition shows only its first line, cut short when it is long. A Text replacement keeps its line breaks.
 - A hotstring or hotkey that a Restore left applying to no profile still says why after a reload. Its No profile chip names the rules it breaks, and its edit dialog marks them when it opens. Before, only the Restore message named them.
 - The Categories page fits in a narrow window. The buttons under the table used to stick out, so the whole page scrolled sideways.
+- A page shows an error message when the server takes too long to answer.

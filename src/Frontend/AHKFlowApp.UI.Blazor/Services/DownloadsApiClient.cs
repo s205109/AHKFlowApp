@@ -36,6 +36,9 @@ public sealed class DownloadsApiClient(HttpClient httpClient) : ApiClientBase(ht
             string contentType = resp.Content.Headers.ContentType?.ToString() ?? "application/octet-stream";
             return ApiResult<FileDownload>.Ok(new FileDownload(bytes, fileName, contentType));
         }
-        catch (HttpRequestException) { return ApiResult<FileDownload>.Failure(ApiResultStatus.NetworkError, null); }
+        catch (Exception ex) when (IsNoAnswer(ex, ct))
+        {
+            return ApiResult<FileDownload>.Failure(ApiResultStatus.NetworkError, null);
+        }
     }
 }
