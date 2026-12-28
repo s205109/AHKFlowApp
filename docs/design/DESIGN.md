@@ -234,7 +234,7 @@ spacing:
   row-cozy: 38px
   row-compact: 32px
   appbar-height: 56px
-  drawer-width: 240px
+  drawer-width: 189px
   content-max-width: 1600px
   reading-max-width: 760px
   form-max-width: 560px
@@ -380,7 +380,7 @@ Two families: **Roboto** for all reading text and headings, and the code stack `
 
 ## Layout
 
-Desktop-first app shell: a **56px app bar** (z-index 1300) with the brand corner, and a **collapsible drawer** (z 1100; ~240px expanded, measured to its widest item; 200px overlay drawer on mobile) holding sectioned nav (**Editor / Scripts / System**). Content scrolls under the sticky shell, max width 1600px.
+Desktop-first app shell: a **56px app bar** (z-index 1300) with the brand corner, and a **collapsible drawer** (z 1100; 189px expanded, the width of its widest item; 72px collapsed; 200px overlay drawer on mobile) holding sectioned nav (**Editor / Scripts / System**). Content scrolls under the sticky shell, max width 1600px.
 
 The brand corner shows the logo mark (`assets/brand/logo-light.svg` / `logo-dark.svg`) with "AHKFlowApp" set as text. A collapsed rail shows the mark alone.
 
@@ -560,7 +560,7 @@ Being signed out is a **fact, not a failure** — it is always **info** severity
 - **Data pages gate.** Hotstrings, Hotkeys, Known shortcuts, Downloads, Profiles, Categories, and Recycle Bin replace their page body with the **SignInGate**: icon ring + "You are not signed in." + one sentence of what signing in unlocks + a filled Log in button. Never render disabled toolbars or fake-empty grids — "No hotstrings yet." is a lie when the truth is "we don't know". Match the gate's `minHeight` roughly to the body it replaces to limit layout shift on login.
 - **Settings, Home, Health and Changelog never gate.** Settings works signed out: it keeps preferences in local storage, and once signed in it uses the preferences saved to the account.
 - **Home never gates.** The hero and CLI quickstart are the product pitch; signed-out adds an info alert with an inline Log in action, and stat values render the "—" data placeholder — never a false 0.
-- **App bar auth chrome:** the theme toggle is one button with the icon of the theme it switches to: a moon in light theme, a sun in dark theme. The segmented light/dark control is on Settings. Signed out shows an outlined Log in button; signed in shows the greeting plus an initials avatar opening the account menu (name/email header, Settings, Sign out).
+- **App bar auth chrome:** the theme toggle is one button with the icon of the theme it switches to: a moon in light theme, a sun in dark theme. The segmented light/dark control is on Settings. Signed out shows an outlined Log in button; signed in shows the greeting plus an initials avatar opening the account menu (name/email header, Settings, Log out).
 - **Feedback moments:** signing in shows a full-canvas centered indeterminate progress with "Signing you in…"; sign-in and sign-out each confirm with a success toast ("Signed in as …." / "Signed out.").
 
 ### Code & keycaps
