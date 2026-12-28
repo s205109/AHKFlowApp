@@ -101,6 +101,7 @@ public sealed class ListCategoriesQueryHandlerTests(CategoryDbFixture fx)
 
         result.IsSuccess.Should().BeTrue();
         result.Value.TotalCount.Should().Be(1);
+        result.Value.UnfilteredTotalCount.Should().Be(DefaultCategories.Names.Count);
         result.Value.Items[0].Name.Should().Be("Email");
     }
 

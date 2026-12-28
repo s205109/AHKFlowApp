@@ -37,9 +37,11 @@ internal sealed class ListCategoriesQueryHandler(
 
         await EnsureSeededOnceAsync(ownerOid, ct);
 
-        IQueryable<Category> query = db.Categories
+        IQueryable<Category> owned = db.Categories
             .AsNoTracking()
             .Where(c => c.OwnerOid == ownerOid);
+
+        IQueryable<Category> query = owned;
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
@@ -48,6 +50,7 @@ internal sealed class ListCategoriesQueryHandler(
         }
 
         int total = await query.CountAsync(ct);
+        int unfilteredTotal = ReferenceEquals(query, owned) ? total : await owned.CountAsync(ct);
 
         List<CategoryDto> items = await query
             .OrderBy(c => c.Name)
@@ -56,7 +59,10 @@ internal sealed class ListCategoriesQueryHandler(
             .Select(c => new CategoryDto(c.Id, c.Name, c.CreatedAt, c.UpdatedAt))
             .ToListAsync(ct);
 
-        return Result.Success(new PagedList<CategoryDto>(items, request.Page, request.PageSize, total));
+        return Result.Success(new PagedList<CategoryDto>(items, request.Page, request.PageSize, total)
+        {
+            UnfilteredTotalCount = unfilteredTotal,
+        });
     }
 
     private async Task EnsureSeededOnceAsync(Guid ownerOid, CancellationToken ct)
