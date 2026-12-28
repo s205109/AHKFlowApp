@@ -38,7 +38,8 @@ public sealed class SignInGateTests : BunitContext, IAsyncLifetime
         cut.Find(".sign-in-gate").TextContent.Should().Contain("You are not signed in.").And.Contain(Text);
         created.Should().Be(0);
 
-        cut.FindAll("button").Single(button => button.TextContent.Trim() == "Log in").Click();
+        cut.Find(".sign-in-gate button").TextContent.Trim().Should().Be("Log in");
+        cut.Find(".sign-in-gate button").Click();
 
         navigation.Uri.Should().EndWith("/authentication/login");
         using var state = JsonDocument.Parse(navigation.HistoryEntryState!);

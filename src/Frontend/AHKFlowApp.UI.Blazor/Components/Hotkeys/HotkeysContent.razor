@@ -1,0 +1,968 @@
+@using AHKFlowApp.UI.Blazor.DTOs
+@using AHKFlowApp.UI.Blazor.Helpers
+@using AHKFlowApp.UI.Blazor.Services
+@using AHKFlowApp.UI.Blazor.Validation
+@using AHKFlowApp.UI.Blazor.Components.Hotkeys
+@using MudBlazor
+@implements IDisposable
+
+<div class="desktop-branch">
+<MudPaper Class="pa-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
+        <MudButton Class="add-hotkey" Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
+                   Disabled="@(_editingItem is not null)">
+            Add
+        </MudButton>
+        <MudButton Class="reload-hotkeys" Variant="Variant.Filled" Color="Color.Secondary"
+                   StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
+                   Disabled="@(_loading)">
+            Reload
+        </MudButton>
+        @if (_selected.Count > 0)
+        {
+            <MudButton Class="bulk-delete-hotkeys" Variant="Variant.Filled" Color="Color.Tertiary"
+                       StartIcon="@Icons.Material.Outlined.DeleteSweep" OnClick="BulkDeleteAsync">
+                Delete @_selected.Count selected
+            </MudButton>
+        }
+        <MudSpacer />
+        <MudSelect T="HotkeyActionKind?" @bind-Value="_selectedAction" @bind-Value:after="OnActionFilterChangedAsync"
+                   Label="Action" Placeholder="All" Clearable="true"
+                   Class="action-filter" Style="max-width: 200px;"
+                   UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "action-filter" })">
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.SendText">Send text</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.SendKeys">Send keys</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Run">Run</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Window">Window</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Remap">Remap</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Disable">Disable</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Raw">Raw</MudSelectItem>
+        </MudSelect>
+        <MudTextField T="string" @bind-Value="_search" @bind-Value:after="OnSearchChangedAsync"
+                      DebounceInterval="300"
+                      Placeholder="Search Hotkeys"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Outlined.Search"
+                      Class="search-hotkeys"
+                      Style="max-width: 360px;"
+                      Clearable="true" Immediate="true" />
+    </MudStack>
+
+    @if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
+    }
+
+    <CategoryFilterChips Categories="_categoryOptions"
+                         SelectedIds="_selectedCategoryIds"
+                         SelectedIdsChanged="OnCategoryFilterChangedAsync" />
+
+    <MudDataGrid @ref="_grid" T="HotkeyEditModel" ServerData="LoadServerData"
+                 Class="hotkeys-grid"
+                 MultiSelection="true" SelectOnRowClick="false"
+                 SelectedItems="_selected" SelectedItemsChanged="OnSelectedItemsChanged"
+                 Dense="true" Hover="true" RowsPerPage="_rowsPerPage"
+                 Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu"
+                 SortMode="SortMode.Single" ReadOnly="true"
+                 RowClassFunc="@GetRowClass">
+        <Columns>
+            @* SelectColumn defaults to an inline width:0% (sized to content under the
+               default auto table layout). The grid uses table-layout:fixed, where 0% is
+               taken literally — the column collapses and the Description cell covers the
+               checkbox, making row selection unclickable. The 56px rule in HotkeysContent.razor.css
+               cannot help: an inline style beats it. Pin an explicit width. *@
+            <SelectColumn T="HotkeyEditModel" HeaderStyle="width:56px" />
+            <PropertyColumn Property="x => x.Description" Title="Description">
+                <CellTemplate>
+                    @if (IsEditing(context.Item))
+                    {
+                        <MudTextField @bind-Value="context.Item.Description"
+                                      Validation="@(new Func<string, string?>(ValidateDescription))"
+                                      Error="@(_commitAttempted && ValidateDescription(context.Item.Description) is not null)"
+                                      ErrorText="@(_commitAttempted ? ValidateDescription(context.Item.Description) : null)"
+                                      Immediate="true" MaxLength="200"
+                                      UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "description-input", ["aria-label"] = "Description" })" />
+                    }
+                    else
+                    {
+                        @context.Item.Description
+                    }
+                </CellTemplate>
+            </PropertyColumn>
+            @* Key stays the sorted/filtered property — the server field is unchanged — but the
+               cell shows the whole binding, which is what a user actually reads. *@
+            <PropertyColumn Property="x => x.Key" Title="Hotkey">
+                <CellTemplate>
+                    @if (IsEditing(context.Item))
+                    {
+                        @RenderKeyEditor(context.Item)
+                    }
+                    else
+                    {
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                            <code>@HotkeyActionDisplay.ComboLabel(context.Item)</code>
+                            @if (GridNotice(context.Item) is { } notice)
+                            {
+                                @* The attributes go on MudTooltip, never on MudIcon. MudIcon
+                                   hard-codes aria-hidden="true" on every branch, so a screen
+                                   reader ignores anything named there. MudTooltip puts
+                                   UserAttributes on its own root div, and that root is what
+                                   handles focusin — tabindex="0" makes the plain div focusable,
+                                   so a keyboard user can reveal the text.
+
+                                   aria-label and Text carry the same sentence on purpose. MudTooltip
+                                   9.3.0 sets no aria-describedby and no role="tooltip", so the
+                                   tooltip text is never announced as a second name. The sentence is
+                                   read once, as the element's name.
+
+                                   tabindex="0" stays even though this element is not interactive.
+                                   The grid has no notice line of its own, unlike the mobile panel,
+                                   so the tooltip is the only way a sighted keyboard user can read
+                                   the sentence. The cost is one extra tab stop on marked rows, and
+                                   it lands in the tab sequence for screen reader users too.
+
+                                   One MudPopover is created per marked row, and each one costs a
+                                   holder, a div, and a JS connection even while closed. Only the
+                                   text itself waits until the popover opens. This is accepted
+                                   because a page shows at most 100 rows, and only rows matching
+                                   the catalog are marked. *@
+                                <MudTooltip Text="@notice"
+                                            UserAttributes="@(new Dictionary<string, object?> {
+                                                ["data-test"] = "known-shortcut-marker",
+                                                ["role"] = "img",
+                                                ["aria-label"] = notice,
+                                                ["tabindex"] = "0" })">
+                                    <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Color="Color.Warning" Size="Size.Small" />
+                                </MudTooltip>
+                            }
+                        </MudStack>
+                    }
+                </CellTemplate>
+            </PropertyColumn>
+            @* The chip renders in both modes: the kind is not inline-changeable, so it is
+               context for the payload beside it, not a control. *@
+            @* The toolbar Action dropdown owns this filter value; a column funnel here would be a
+               second control writing the same request field. Same reason Hotstrings' Kind column sets it. *@
+            <PropertyColumn Property="x => x.ActionKind" Title="Action" Filterable="false">
+                <CellTemplate>
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                        <HotkeyActionChip Kind="context.Item.ActionKind" />
+                        @if (IsEditing(context.Item))
+                        {
+                            @RenderActionEditor(context.Item)
+                        }
+                        else
+                        {
+                            <span>@HotkeyActionDisplay.Summary(context.Item)</span>
+                            @if (context.Item.ContextMatchType is not null)
+                            {
+                                <MudTooltip Text="@($"Only in {context.Item.ContextSummary}")">
+                                    <MudIcon Icon="@Icons.Material.Outlined.DesktopWindows" Size="Size.Small" Class="context-icon" />
+                                </MudTooltip>
+                            }
+                        }
+                    </MudStack>
+                    @* Below the row, not inside it. Beside the field, the warning took the field's width. *@
+                    @if (IsEditing(context.Item) && context.Item.ActionKind == HotkeyActionKind.Run)
+                    {
+                        <PathWarning Value="@context.Item.RunTarget"
+                                     ValueChanged="@((string target) => context.Item.RunTarget = target)" />
+                    }
+                </CellTemplate>
+            </PropertyColumn>
+            <TemplateColumn Title="Profiles" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    @if (IsEditing(context.Item))
+                    {
+                        @RenderProfileEditor(context.Item)
+                    }
+                    else
+                    {
+                        @RenderProfiles(context.Item.AppliesToAllProfiles, context.Item.ProfileIds, context.Item.BrokenRules.Rules)
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Categories" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    @if (IsEditing(context.Item))
+                    {
+                        @RenderCategoryEditor(context.Item)
+                    }
+                    else
+                    {
+                        @RenderCategories(context.Item.CategoryIds)
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            @* Four 48 px buttons and three 4 px gaps take 204 px. The cell adds 16 px of padding
+               on each side, so the column needs 236 px. The right padding also holds the focus
+               ring, which reaches 4 px past the button. Under table-layout:fixed the header cell
+               sets the column width. *@
+            <TemplateColumn Title="Actions" Sortable="false" Filterable="false" HeaderStyle="width:236px">
+                <CellTemplate>@RenderActions(context.Item)</CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent>
+            @if (HasActiveFilters)
+            {
+                <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="pa-4">
+                    <MudText>No hotkeys match these filters.</MudText>
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" Class="clear-filters"
+                               OnClick="ClearFiltersAsync">Clear filters</MudButton>
+                </MudStack>
+            }
+            else
+            {
+                <MudText>No hotkeys yet.</MudText>
+            }
+        </NoRecordsContent>
+        <PagerContent>
+            <MudDataGridPager T="HotkeyEditModel" PageSizeOptions="UserPreferences.AllowedRowsPerPage" />
+        </PagerContent>
+    </MudDataGrid>
+</MudPaper>
+</div>
+
+<div class="mobile-branch">
+    <MudPaper Class="pa-2 mobile-shell">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
+            <MudIconButton Class="reload-hotkeys-mobile" Icon="@Icons.Material.Outlined.Refresh"
+                           OnClick="ReloadAsync" Disabled="@(_loading)"
+                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Reload hotkeys" })" />
+            <MudSpacer />
+        </MudStack>
+
+        <MudTextField T="string" @bind-Value="_search" @bind-Value:after="OnSearchChangedAsync"
+                      DebounceInterval="300"
+                      Placeholder="Search hotkeys"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Outlined.Search"
+                      Class="search-hotkeys mb-2"
+                      FullWidth="true" Clearable="true" Immediate="true" />
+
+        <MudSelect T="HotkeyActionKind?" @bind-Value="_selectedAction" @bind-Value:after="OnActionFilterChangedAsync"
+                   Label="Action" Placeholder="All" Clearable="true"
+                   Class="action-filter-mobile mb-2" FullWidth="true"
+                   UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "action-filter-mobile" })">
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.SendText">Send text</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.SendKeys">Send keys</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Run">Run</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Window">Window</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Remap">Remap</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Disable">Disable</MudSelectItem>
+            <MudSelectItem T="HotkeyActionKind?" Value="HotkeyActionKind.Raw">Raw</MudSelectItem>
+        </MudSelect>
+
+        <CategoryFilterChips Categories="_categoryOptions"
+                             SelectedIds="_selectedCategoryIds"
+                             SelectedIdsChanged="OnCategoryFilterChangedAsync" />
+
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
+        }
+
+        <HotkeyMobileList Items="_mobileItems"
+                         ShortcutNotices="_mobileNotices"
+                         Profiles="_profiles"
+                         Categories="_categories"
+                         HasActiveFilters="HasActiveFilters"
+                         OnClearFilters="ClearFiltersAsync"
+                         Loading="_loading"
+                         OnEdit="OpenEditDialogAsync"
+                         OnDelete="DeleteAsync"
+                         OnBulkDelete="MobileBulkDeleteAsync" />
+
+        @if (_mobileTotalPages > 1)
+        {
+            <MudPagination Class="mt-2" Count="_mobileTotalPages" Selected="_mobilePage"
+                           SelectedChanged="OnMobilePageChangedAsync" />
+        }
+
+        <MudFab Class="add-hotkey-fab" Color="Color.Primary"
+                StartIcon="@Icons.Material.Outlined.Add"
+                OnClick="OpenCreateDialogAsync"
+                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Add hotkey" })" />
+    </MudPaper>
+</div>
+
+@code {
+    [Inject] private IHotkeysApiClient Api { get; set; } = default!;
+    [Inject] private IProfilesApiClient ProfilesApi { get; set; } = default!;
+    [Inject] private ICategoriesApiClient CategoriesApi { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private IDialogService DialogService { get; set; } = default!;
+    [Inject] private IUserPreferencesService Preferences { get; set; } = default!;
+    [Inject] private IHotkeyKeyCatalog KeyCatalog { get; set; } = default!;
+    [Inject] private IKnownShortcutCatalog KnownShortcuts { get; set; } = default!;
+    [Inject] private ILogger<HotkeysContent> Logger { get; set; } = default!;
+
+    private MudDataGrid<HotkeyEditModel>? _grid;
+    private HotkeyEditModel? _editingItem;
+    private HashSet<HotkeyEditModel> _selected = [];
+    private bool _commitAttempted;
+    private IReadOnlyList<ProfileDto> _profiles = [];
+    private IReadOnlyList<CategoryDto> _categories = [];
+    private IReadOnlyList<EntityOption> _profileOptions = [];
+    private IReadOnlyList<EntityOption> _categoryOptions = [];
+    private IReadOnlyList<Guid> _selectedCategoryIds = [];
+    private HotkeyActionKind? _selectedAction;
+    private bool _loading;
+    private string? _loadError;
+    private string _search = "";
+    private bool _hasColumnFilters;
+    private int _rowsPerPage = UserPreferences.Default.RowsPerPage;
+    private readonly CancellationTokenSource _cts = new();
+
+    // Notices for the desktop grid, keyed by the combination label the cell prints. Mobile gets
+    // its own field in the block below: both branches are in the DOM at once and load through
+    // separate paths, so one shared field would let a desktop load erase the mobile markers.
+    // Rebuilt on every load, never accumulated — the catalog is invalidated when an owner
+    // silences or restores a use, and a surviving dictionary would keep showing a warning the
+    // owner just turned off.
+    private IReadOnlyDictionary<string, string> _gridNotices = new Dictionary<string, string>();
+
+    // The mobile branch's own copy. See the note on _gridNotices for why these are two fields.
+    private IReadOnlyDictionary<string, string> _mobileNotices = new Dictionary<string, string>();
+
+    private IReadOnlyList<HotkeyEditModel> _mobileItems = [];
+    private int _mobilePage = 1;
+    private readonly int _mobilePageSize = 10;
+    private int _mobileTotalPages;
+    private HotkeyListRequest? _cachedListRequest;
+    // Same-request cache only; every mutation path must call ClearListCache before reloading.
+    private PagedList<HotkeyDto>? _cachedListPage;
+    private bool _dialogOpen;
+
+    // The fetch that fills _profiles and _categories. Both dialog openers copy those lists into
+    // dialog parameters, and a dialog keeps the copy it was given, so opening one before this task
+    // finishes would leave it with empty lists for the rest of its life. Completed until
+    // OnInitializedAsync starts the fetch.
+    private Task _referenceData = Task.CompletedTask;
+
+    protected override async Task OnInitializedAsync()
+    {
+        UserPreferences prefs = await Preferences.GetAsync();
+        _rowsPerPage = prefs.RowsPerPage;
+
+        // Held in a field so the dialog openers can wait for it. The grid loads its rows from
+        // its own request, so a page whose rows arrive first re-renders with the Add button
+        // enabled while these lists are still in flight.
+        _referenceData = LoadReferenceDataAsync();
+        await _referenceData;
+
+        await LoadMobileAsync();
+    }
+
+    private async Task LoadReferenceDataAsync()
+    {
+        // Four independent fetches, so they go out together rather than costing four
+        // serial round trips before the list can start loading. The key registry is warmed
+        // here because IsValidKey answers optimistically until it arrives, which would
+        // route a legacy row to inline edit by mistake. The known-shortcut catalog is
+        // warmed here too, so the first BuildAsync call finds it already cached instead of
+        // paying its own round trip after the list has already come back.
+        Task<ApiResult<IReadOnlyList<ProfileDto>>> profilesTask = ProfilesApi.ListAsync(_cts.Token);
+        Task<ApiResult<PagedList<CategoryDto>>> catTask =
+            CategoriesApi.ListAsync(new CategoryListRequest(PageSize: 200), _cts.Token);
+        Task keysTask = KeyCatalog.ForRoleAsync("HotkeyKey", _cts.Token).AsTask();
+        Task shortcutsTask = KnownShortcuts.GetAsync(_cts.Token).AsTask();
+
+        await Task.WhenAll(profilesTask, catTask, keysTask, shortcutsTask);
+
+        ApiResult<IReadOnlyList<ProfileDto>> profilesResult = await profilesTask;
+        if (profilesResult.IsSuccess)
+            _profiles = profilesResult.Value ?? [];
+
+        ApiResult<PagedList<CategoryDto>> catResult = await catTask;
+        if (catResult.IsSuccess) _categories = catResult.Value?.Items ?? [];
+
+        _profileOptions = [.. _profiles.Select(p => new EntityOption(p.Id, p.Name))];
+        _categoryOptions = [.. _categories.Select(c => new EntityOption(c.Id, c.Name))];
+    }
+
+    private async Task<GridData<HotkeyEditModel>> LoadServerData(GridState<HotkeyEditModel> state, CancellationToken ct)
+    {
+        _loading = true;
+        _loadError = null;
+
+        (string? sortField, bool sortDescending) = GetSort(state);
+
+        // Column filters live in the grid's state, not in page fields - capture them here so the
+        // empty state can tell "no hotkeys" from "no matches" for these too.
+        string? descriptionFilter = StringFilter(state, "description");
+        string? keyFilter = StringFilter(state, "key");
+        _hasColumnFilters = !string.IsNullOrWhiteSpace(descriptionFilter)
+            || !string.IsNullOrWhiteSpace(keyFilter);
+
+        ApiResult<PagedList<HotkeyDto>> result = await ListAsync(
+            new HotkeyListRequest(
+                Page: state.Page + 1,
+                PageSize: state.PageSize,
+                Search: string.IsNullOrWhiteSpace(_search) ? null : _search,
+                SortField: sortField,
+                SortDescending: sortDescending,
+                DescriptionFilter: descriptionFilter,
+                KeyFilter: keyFilter,
+                ActionKind: _selectedAction,
+                CategoryIds: _selectedCategoryIds.Count > 0 ? _selectedCategoryIds : null),
+            ct);
+
+        _loading = false;
+
+        if (!result.IsSuccess)
+        {
+            _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _gridNotices = new Dictionary<string, string>();
+            await InvokeAsync(StateHasChanged);
+            return new GridData<HotkeyEditModel> { Items = [], TotalItems = 0 };
+        }
+
+        List<HotkeyEditModel> items = [.. result.Value!.Items.Select(MapItem)];
+
+        // Built inside the await the grid is already in, so the cells have their notices by the
+        // time this returns and no extra StateHasChanged is needed.
+        _gridNotices = await KnownShortcutNotices.BuildAsync(items, KeyCatalog, KnownShortcuts, Logger, ct);
+
+        ClearEditingIfMissing(items);
+
+        return new GridData<HotkeyEditModel> { Items = items, TotalItems = result.Value.TotalCount };
+    }
+
+    // Inline edit only ever targets a saved row now — creation goes through the dialog — so an
+    // editing row is identified by its id alone.
+    private void ClearEditingIfMissing(IReadOnlyCollection<HotkeyEditModel> items)
+    {
+        if (_editingItem is null || items.Any(item => item.Id == _editingItem.Id))
+            return;
+
+        _editingItem = null;
+        _commitAttempted = false;
+    }
+
+    private static (string? SortField, bool SortDescending) GetSort(GridState<HotkeyEditModel> state)
+    {
+        SortDefinition<HotkeyEditModel>? sort = state.SortDefinitions.OrderBy(s => s.Index).FirstOrDefault();
+        if (sort is null)
+            return (null, true);
+
+        string? sortField = sort.SortBy switch
+        {
+            "description" or nameof(HotkeyEditModel.Description) => "description",
+            "key" or nameof(HotkeyEditModel.Key) => "key",
+            "actionkind" or nameof(HotkeyEditModel.ActionKind) => "actionkind",
+            _ => null,
+        };
+
+        return (sortField, sort.Descending);
+    }
+
+    private static string? StringFilter(GridState<HotkeyEditModel> state, string identifier) =>
+        state.FilterDefinitions
+            .FirstOrDefault(filter => ColumnKey(filter) == NormalizeColumnKey(identifier))?
+            .Value?
+            .ToString();
+
+    private static string? ColumnKey(IFilterDefinition<HotkeyEditModel> filter) =>
+        (filter.Column?.Identifier ?? filter.Column?.PropertyName)?.ToLowerInvariant();
+
+    private static string NormalizeColumnKey(string value) => value.ToLowerInvariant();
+
+    private HotkeyEditModel MapItem(HotkeyDto dto) =>
+        _editingItem is { Id: { } editingId } && dto.Id == editingId
+            ? _editingItem
+            : HotkeyEditModel.FromDto(dto);
+
+    private bool IsEditing(HotkeyEditModel item) =>
+        _editingItem is { Id: Guid editingId } && item.Id == editingId;
+
+    // The lookup key is the label the cell is about to print, so nothing new has to be threaded
+    // into the cell. A miss means "no marker".
+    private string? GridNotice(HotkeyEditModel item) =>
+        _gridNotices.TryGetValue(HotkeyActionDisplay.ComboLabel(item), out string? notice) ? notice : null;
+
+    private string GetRowClass(HotkeyEditModel item, int _)
+        => IsEditing(item) ? "edit-row" : string.Empty;
+
+    private async Task ReloadAsync()
+    {
+        await ReloadAllAsync();
+    }
+
+    private async Task OnSearchChangedAsync()
+    {
+        if (_grid is not null) await _grid.ReloadServerData();
+        _mobilePage = 1;
+        await LoadMobileAsync();
+    }
+
+    // A new hotkey must pick its action kind, which the grid cannot express, so Add always
+    // opens the dialog. The inline-create row retires with it.
+    private Task StartAddAsync() => OpenCreateDialogAsync();
+
+    // One button, two destinations: rows whose whole payload is a single text field edit in
+    // place; everything else — and any row whose key would fail server validation — opens the
+    // dialog, where the fields exist and the validation error already shows on open.
+    private async Task StartEditAsync(HotkeyEditModel item)
+    {
+        if (item.IsInlineEditable(KeyCatalog))
+        {
+            _editingItem = item;
+            _commitAttempted = false;
+        }
+        else
+        {
+            await OpenEditDialogAsync(item);
+        }
+    }
+
+    private async Task CancelEditAsync()
+    {
+        _editingItem = null;
+        _commitAttempted = false;
+
+        if (_grid is not null)
+            await _grid.ReloadServerData();
+    }
+
+    private static string? ValidateDescription(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "Description is required";
+        if (value.Length > 200) return "Description must be 200 characters or fewer";
+        return null;
+    }
+
+    private static string? ValidateKey(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "Key is required";
+        if (value.Length > 20) return "Key must be 20 characters or fewer";
+        return null;
+    }
+
+    private async Task CommitEditAsync(HotkeyEditModel item)
+    {
+        _commitAttempted = true;
+        if (ValidateDescription(item.Description) is not null || ValidateKey(item.Key) is not null)
+            return;
+
+        _commitAttempted = false;
+
+        if (item.Id is not { } id)
+            return;
+
+        ApiResult<HotkeyDto> result = await Api.UpdateAsync(id, item.ToUpdateDto(), _cts.Token);
+        if (result.IsSuccess)
+        {
+            _editingItem = null;
+            Snackbar.Add("Hotkey updated.", Severity.Success);
+
+            // Both branches are in the DOM at once, so reloading the grid alone leaves the mobile
+            // list stale. ReloadAllAsync clears the cache itself, so no separate call is needed.
+            await ReloadAllAsync();
+        }
+        else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+    }
+
+    private async Task DeleteAsync(HotkeyEditModel item)
+    {
+        if (item.Id is not { } id)
+            return;
+
+        if (!await DialogService.ConfirmDeleteAsync(
+            title: "Delete hotkey?",
+            message: $"Delete \"{item.Description}\"? You can restore it from the Recycle Bin."))
+            return;
+
+        ApiResult result = await Api.DeleteAsync(id, _cts.Token);
+        if (result.IsSuccess)
+        {
+            Snackbar.Add("Hotkey deleted.", Severity.Success);
+            ClearListCache();
+            await ReloadAllAsync();
+        }
+        else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+    }
+
+    private async Task ShowHistoryAsync(HotkeyEditModel item)
+    {
+        if (_dialogOpen || item.Id is not { } id)
+            return;
+
+        _dialogOpen = true;
+        try
+        {
+            DialogParameters parameters = new()
+            {
+                [nameof(HotkeyHistoryDialog.HotkeyId)] = id,
+                [nameof(HotkeyHistoryDialog.Description)] = item.Description,
+            };
+
+            IDialogReference dialog = await DialogService.ShowAsync<HotkeyHistoryDialog>(
+                $"History - {item.Description}", parameters);
+
+            DialogResult? result = await dialog.Result;
+            if (result?.Canceled == false)
+                await ReloadAllAsync();
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
+    internal void OnSelectedItemsChanged(HashSet<HotkeyEditModel> selected)
+    {
+        _selected = selected;
+        StateHasChanged();
+    }
+
+    private async Task BulkDeleteAsync()
+    {
+        Guid[] ids = [.. _selected.Where(item => item.Id is not null).Select(item => item.Id!.Value)];
+        if (ids.Length == 0)
+            return;
+
+        if (!await DialogService.ConfirmDeleteAsync(
+            title: BulkDeleteWording.Title(ids.Length, "hotkey", "hotkeys"),
+            message: BulkDeleteWording.Message(ids.Length, "hotkey", "hotkeys")))
+            return;
+
+        ApiResult<BulkDeleteResultDto> result = await Api.BulkDeleteAsync(ids, _cts.Token);
+        if (result.IsSuccess)
+        {
+            string message = BulkDeleteWording.ResultMessage(
+                result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotkey", "hotkeys");
+            Snackbar.Add(message, Severity.Success);
+            _selected = [];
+
+            // Same reason as CommitEditAsync: the mobile branch would keep the deleted rows.
+            await ReloadAllAsync();
+        }
+        else
+        {
+            Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+        }
+    }
+
+    private async Task LoadMobileAsync()
+    {
+        _loading = true;
+        _loadError = null;
+
+        ApiResult<PagedList<HotkeyDto>> result = await ListAsync(
+            new HotkeyListRequest(
+                Page: _mobilePage,
+                PageSize: _mobilePageSize,
+                Search: string.IsNullOrWhiteSpace(_search) ? null : _search,
+                ActionKind: _selectedAction,
+                CategoryIds: _selectedCategoryIds.Count > 0 ? _selectedCategoryIds : null),
+            _cts.Token);
+
+        _loading = false;
+
+        if (!result.IsSuccess)
+        {
+            _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _mobileItems = [];
+            _mobileNotices = new Dictionary<string, string>();
+            _mobileTotalPages = 0;
+            return;
+        }
+
+        _mobileItems = [.. result.Value!.Items.Select(HotkeyEditModel.FromDto)];
+        _mobileTotalPages = (int)Math.Ceiling((double)result.Value.TotalCount / _mobilePageSize);
+
+        // This path is awaited from an event handler or from OnInitializedAsync, so the render
+        // that follows already picks the notices up. No extra StateHasChanged is needed.
+        _mobileNotices = await KnownShortcutNotices.BuildAsync(
+            _mobileItems, KeyCatalog, KnownShortcuts, Logger, _cts.Token);
+    }
+
+    private async Task OnMobilePageChangedAsync(int page)
+    {
+        _mobilePage = page;
+        await LoadMobileAsync();
+    }
+
+    private async Task OpenCreateDialogAsync()
+    {
+        if (_dialogOpen)
+            return;
+
+        _dialogOpen = true;
+        try
+        {
+            // The lists below are read once, here. Wait for them, or a click that beat the fetch
+            // opens a dialog that can never warn about a Profile template.
+            await _referenceData;
+
+            DialogParameters parameters = new()
+            {
+                [nameof(HotkeyEditDialog.Item)] = new HotkeyEditModel(),
+                [nameof(HotkeyEditDialog.Profiles)] = _profiles,
+                [nameof(HotkeyEditDialog.Categories)] = _categories,
+            };
+
+            IDialogReference dialog = await DialogService.ShowAsync<HotkeyEditDialog>(
+                "New hotkey", parameters,
+                new DialogOptions { FullScreen = true, CloseButton = false });
+
+            DialogResult? result = await dialog.Result;
+            if (result?.Canceled == false)
+            {
+                Snackbar.Add("Hotkey created.", Severity.Success);
+                await ReloadAllAsync();
+            }
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
+    private async Task OpenEditDialogAsync(HotkeyEditModel item)
+    {
+        if (_dialogOpen || item.Id is null)
+            return;
+
+        _dialogOpen = true;
+        try
+        {
+            // Same reason as the create path: the dialog keeps the lists it is handed.
+            await _referenceData;
+
+            DialogParameters parameters = new()
+            {
+                [nameof(HotkeyEditDialog.Item)] = item.Clone(),
+                [nameof(HotkeyEditDialog.Profiles)] = _profiles,
+                [nameof(HotkeyEditDialog.Categories)] = _categories,
+            };
+
+            IDialogReference dialog = await DialogService.ShowAsync<HotkeyEditDialog>(
+                "Edit hotkey", parameters,
+                new DialogOptions { FullScreen = true, CloseButton = false });
+
+            DialogResult? result = await dialog.Result;
+            if (result?.Canceled == false)
+            {
+                Snackbar.Add("Hotkey updated.", Severity.Success);
+                await ReloadAllAsync();
+            }
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
+    private async Task MobileBulkDeleteAsync(IReadOnlyList<Guid> ids)
+    {
+        if (ids.Count == 0) return;
+
+        if (!await DialogService.ConfirmDeleteAsync(
+            title: BulkDeleteWording.Title(ids.Count, "hotkey", "hotkeys"),
+            message: BulkDeleteWording.Message(ids.Count, "hotkey", "hotkeys")))
+            return;
+
+        ApiResult<BulkDeleteResultDto> result = await Api.BulkDeleteAsync(ids, _cts.Token);
+        if (result.IsSuccess)
+        {
+            Snackbar.Add(
+                BulkDeleteWording.ResultMessage(
+                    result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotkey", "hotkeys"),
+                Severity.Success);
+            ClearListCache();
+            await ReloadAllAsync();
+        }
+        else
+        {
+            Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+        }
+    }
+
+    private async Task ReloadAllAsync()
+    {
+        ClearListCache();
+        if (_grid is not null) await _grid.ReloadServerData();
+        await LoadMobileAsync();
+    }
+
+    private async Task<ApiResult<PagedList<HotkeyDto>>> ListAsync(HotkeyListRequest request, CancellationToken ct)
+    {
+        if (_cachedListRequest == request && _cachedListPage is not null)
+            return ApiResult<PagedList<HotkeyDto>>.Ok(_cachedListPage);
+
+        ApiResult<PagedList<HotkeyDto>> result = await Api.ListAsync(request, ct);
+        if (result.IsSuccess)
+        {
+            _cachedListRequest = request;
+            _cachedListPage = result.Value;
+        }
+        else
+        {
+            ClearListCache();
+        }
+
+        return result;
+    }
+
+    private void ClearListCache()
+    {
+        _cachedListRequest = null;
+        _cachedListPage = null;
+    }
+
+    private RenderFragment RenderKeyEditor(HotkeyEditModel edit) => @<MudStack Spacing="1">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Wrap="Wrap.Wrap">
+            <KeyPicker Role="HotkeyKey" Dense="true"
+                       Value="@edit.Key" ValueChanged="value => edit.Key = value ?? string.Empty"
+                       Error="@(_commitAttempted && ValidateKey(edit.Key) is not null)"
+                       ErrorText="@(_commitAttempted ? ValidateKey(edit.Key) : null)"
+                       DataTest="key-input" AriaLabel="Key" />
+            <MudCheckBox T="bool" Dense="true" Label="Ctrl" @bind-Value="edit.Ctrl"
+                         UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "ctrl-checkbox" })" />
+            <MudCheckBox T="bool" Dense="true" Label="Alt" @bind-Value="edit.Alt"
+                         UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "alt-checkbox" })" />
+            <MudCheckBox T="bool" Dense="true" Label="Shift" @bind-Value="edit.Shift"
+                         UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "shift-checkbox" })" />
+            <MudCheckBox T="bool" Dense="true" Label="Win" @bind-Value="edit.Win"
+                         UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "win-checkbox" })" />
+        </MudStack>
+        @* The row edits the keys, so the row warns about them — the same component the dialog
+           renders. Without it, re-keying an existing hotkey to Win+E said nothing. *@
+        @* The inline row cannot hold a Remap today (HotkeyEditModel.IsInlineEditable is SendText
+           or Run), but passing the pair keeps one component contract if that ever changes. *@
+        <ShortcutWarning Key="@edit.Key" Ctrl="@edit.Ctrl" Alt="@edit.Alt"
+                         Shift="@edit.Shift" Win="@edit.Win"
+                         ActionKind="@edit.ActionKind" RemapDest="@edit.RemapDest"
+                         Profiles="@_profiles" ProfileIds="@edit.ProfileIds"
+                         AppliesToAllProfiles="@edit.AppliesToAllProfiles" />
+    </MudStack>;
+
+    // Only the two single-field kinds reach inline edit (HotkeyEditModel.IsInlineEditable), so
+    // one text field covers the whole payload; everything else is dialog-only.
+    private RenderFragment RenderActionEditor(HotkeyEditModel edit) => @<text>
+        @if (edit.ActionKind == HotkeyActionKind.Run)
+        {
+            <MudTextField T="string" @bind-Value="edit.RunTarget" Immediate="true"
+                          MaxLength="@HotkeyEditModel.RunTargetMaxLength" Placeholder="notepad.exe"
+                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "run-target-input", ["aria-label"] = HotkeyActionDisplay.Label(edit.ActionKind) })" />
+        }
+        else
+        {
+            <MudTextField T="string" @bind-Value="edit.Text" Immediate="true"
+                          MaxLength="@HotkeyEditModel.TextMaxLength"
+                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "text-input", ["aria-label"] = HotkeyActionDisplay.Label(edit.ActionKind) })" />
+        }
+    </text>;
+
+    private RenderFragment RenderProfiles(bool appliesToAllProfiles, IReadOnlyCollection<Guid> profileIds, IReadOnlyList<BrokenRuleDto> brokenRules) =>
+        @<EntityChips Ids="profileIds" Options="_profileOptions" AppliesToAllProfiles="appliesToAllProfiles" MarkNoProfile="true" BrokenRules="brokenRules" />;
+
+    @* No Row and no AlignItems: MudStack defaults to a column, and leaving alignment unset lets the
+       multi-select stretch to the cell width. AlignItems.Start shrank it to about 50px. *@
+    private RenderFragment RenderProfileEditor(HotkeyEditModel edit) => @<MudStack Spacing="1">
+        <MudCheckBox T="bool" Value="edit.AppliesToAllProfiles"
+                     ValueChanged="value => SetAppliesToAllProfiles(edit, value)"
+                     Label="All profiles"
+                     UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "applies-to-all-checkbox" })" />
+        @if (!edit.AppliesToAllProfiles)
+        {
+            <EntityMultiSelect Options="_profileOptions"
+                               SelectedIds="edit.ProfileIds"
+                               SelectedIdsChanged="@(ids => edit.ProfileIds = [.. ids])"
+                               Dense="true" Placeholder="Select profiles"
+                               DataTest="profile-select" AriaLabel="Profiles" />
+        }
+    </MudStack>;
+
+    private static void SetAppliesToAllProfiles(HotkeyEditModel edit, bool value)
+    {
+        edit.AppliesToAllProfiles = value;
+
+        if (value)
+            edit.ProfileIds.Clear();
+    }
+
+    private RenderFragment RenderCategoryEditor(HotkeyEditModel edit) =>
+        @<EntityMultiSelect Options="_categoryOptions"
+                            SelectedIds="edit.CategoryIds"
+                            SelectedIdsChanged="@(ids => edit.CategoryIds = [.. ids])"
+                            Dense="true" Placeholder="Select categories"
+                            DataTest="category-select" AriaLabel="Categories" />;
+
+    private RenderFragment RenderCategories(IReadOnlyCollection<Guid> categoryIds) =>
+        @<EntityChips Ids="categoryIds" Options="_categoryOptions" />;
+
+    private async Task OnCategoryFilterChangedAsync(IReadOnlyCollection<Guid> ids)
+    {
+        _selectedCategoryIds = [.. ids];
+        if (_grid is not null) await _grid.ReloadServerData();
+        _mobilePage = 1;
+        await LoadMobileAsync();
+    }
+
+    private async Task OnActionFilterChangedAsync()
+    {
+        if (_grid is not null) await _grid.ReloadServerData();
+        _mobilePage = 1;
+        await LoadMobileAsync();
+    }
+
+    // Separates "you have no hotkeys" from "your filters matched nothing" - the two empty states
+    // need different copy, and only the second one can offer a way out. Column filters count too:
+    // they reach the API, so they can produce an empty result on their own.
+    private bool HasActiveFilters =>
+        !string.IsNullOrWhiteSpace(_search)
+        || _selectedAction is not null
+        || _selectedCategoryIds.Count > 0
+        || _hasColumnFilters;
+
+    private async Task ClearFiltersAsync()
+    {
+        _search = "";
+        _selectedAction = null;
+        _selectedCategoryIds = [];
+        _grid?.FilterDefinitions.Clear();
+        _hasColumnFilters = false;
+        if (_grid is not null) await _grid.ReloadServerData();
+        _mobilePage = 1;
+        await LoadMobileAsync();
+    }
+
+    private RenderFragment RenderActions(HotkeyEditModel item) => @<text>
+        @* A flex row, so the buttons sit 4 px apart and never wrap. Without it the line breaks
+           between them render as spaces, whose width depends on the font. *@
+        <MudStack Row="true" Spacing="1" Wrap="Wrap.NoWrap">
+            @if (IsEditing(item))
+            {
+                <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
+                               Color="Color.Success" OnClick="() => CommitEditAsync(item)"
+                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {item.Description}" })" />
+                <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
+                               Color="Color.Default" OnClick="CancelEditAsync"
+                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Cancel edit" })" />
+            }
+            else
+            {
+                <MudIconButton Class="show-history" Icon="@Icons.Material.Outlined.History"
+                               OnClick="() => ShowHistoryAsync(item)"
+                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Show history for {item.Description}" })" />
+                <MudIconButton Class="delete" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
+                               OnClick="() => DeleteAsync(item)"
+                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {item.Description}" })" />
+                <MudIconButton Class="start-edit" Icon="@Icons.Material.Outlined.Edit"
+                               OnClick="() => StartEditAsync(item)"
+                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {item.Description}" })" />
+                @* Inline edit covers the two single-field kinds, and it cannot change the action kind.
+                   This is how those rows reach the full editor, which can. *@
+                <MudIconButton Class="open-full-editor" Icon="@Icons.Material.Outlined.OpenInFull"
+                               OnClick="() => OpenEditDialogAsync(item)"
+                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Open the full editor for {item.Description}", ["title"] = "Open the full editor" })" />
+            }
+        </MudStack>
+    </text>;
+
+    public void Dispose() { _cts.Cancel(); _cts.Dispose(); }
+}

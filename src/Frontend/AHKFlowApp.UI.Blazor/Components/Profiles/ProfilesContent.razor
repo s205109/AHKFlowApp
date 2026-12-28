@@ -1,0 +1,475 @@
+@using AHKFlowApp.UI.Blazor.Components.Profiles
+@using AHKFlowApp.UI.Blazor.DTOs
+@using AHKFlowApp.UI.Blazor.Helpers
+@using AHKFlowApp.UI.Blazor.Services
+@using AHKFlowApp.UI.Blazor.Validation
+@using MudBlazor
+@using Microsoft.JSInterop
+@implements IDisposable
+
+<MudPaper Class="pa-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
+        <MudButton Class="add-profile" Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
+                   Disabled="@(_editing.ContainsKey(Guid.Empty))">
+            Add
+        </MudButton>
+        <MudButton Class="reload-profiles" Variant="Variant.Filled" Color="Color.Secondary"
+                   StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
+                   Disabled="@(_loading)">
+            Reload
+        </MudButton>
+    </MudStack>
+
+    @if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
+    }
+
+    <MudTable T="ProfileDto" Items="_profiles" Dense="true" Hover="true" Loading="_loading">
+        <HeaderContent>
+            <MudTh Style="width:80px">Default</MudTh>
+            <MudTh>Name</MudTh>
+            <MudTh Style="width:160px">Created</MudTh>
+            <MudTh Style="width:160px">Updated</MudTh>
+            <MudTh Style="width:200px">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            @if (_editing.TryGetValue(context.Id, out var edit))
+            {
+                bool showErrors = _commitAttempted.Contains(context.Id);
+                string? nameError = showErrors ? ValidateName(edit.Name) : null;
+                <MudTd>
+                    <MudCheckBox T="bool" @bind-Value="edit.IsDefault"
+                                 UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "profile-default-input", ["aria-label"] = "Default" })" />
+                </MudTd>
+                <MudTd>
+                    <MudTextField @bind-Value="edit.Name"
+                                  Validation="@(new Func<string, string?>(ValidateName))"
+                                  Error="@(nameError is not null)" ErrorText="@nameError"
+                                  Immediate="true" MaxLength="100"
+                                  UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "profile-name-input", ["aria-label"] = "Name" })" />
+                </MudTd>
+                <MudTd>@(context.Id == Guid.Empty ? "—" : context.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))</MudTd>
+                <MudTd>@(context.Id == Guid.Empty ? "—" : context.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))</MudTd>
+                <MudTd>
+                    @DownloadButton(context)
+                    <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
+                                   Color="Color.Success" OnClick="() => CommitEditAsync(context.Id)"
+                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(context)}" })" />
+                    <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
+                                   Color="Color.Default" OnClick="() => CancelEditAsync(context.Id)"
+                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Cancel editing {RowName(context)}" })" />
+                </MudTd>
+            }
+            else
+            {
+                <MudTd><MudIcon Icon="@(context.IsDefault ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)" /></MudTd>
+                <MudTd>@context.Name</MudTd>
+                <MudTd>@context.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</MudTd>
+                <MudTd>@context.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</MudTd>
+                <MudTd>
+                    <MudIconButton Class="toggle-expand" Icon="@(IsExpanded(context.Id) ? Icons.Material.Outlined.ExpandLess : Icons.Material.Outlined.ExpandMore)"
+                                   OnClick="() => ToggleExpand(context.Id)"
+                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"{(IsExpanded(context.Id) ? "Hide" : "Show")} the header template for {RowName(context)}" })" />
+                    @DownloadButton(context)
+                    <MudIconButton Class="start-edit" Icon="@Icons.Material.Outlined.Edit"
+                                   OnClick="() => StartEdit(context)"
+                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(context)}" })" />
+                    <MudIconButton Class="delete" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
+                                   OnClick="() => DeleteAsync(context)"
+                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(context)}" })" />
+                </MudTd>
+            }
+        </RowTemplate>
+        <ChildRowContent>
+            @if (IsExpanded(context.Id) || _editing.ContainsKey(context.Id))
+            {
+                ProfileEditModel? edit = _editing.GetValueOrDefault(context.Id);
+                <td colspan="5">
+                    <MudPaper Elevation="0" Class="pa-3">
+                        <MudText Typo="Typo.subtitle2">Header template</MudText>
+                        @if (edit is not null)
+                        {
+                            <MudButton Class="header-preset-open mb-2" Variant="Variant.Outlined"
+                                       Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add"
+                                       OnClick="() => OpenPresetPickerAsync(context.Id)">
+                                Insert preset
+                            </MudButton>
+                            <MudTextField @bind-Value="edit.HeaderTemplate"
+                                          T="string" Lines="20" Variant="Variant.Outlined"
+                                          MaxLength="8000" Class="ahk-mono" Immediate="true"
+                                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "profile-header-input", ["aria-label"] = "Header template" })" />
+                            <PathWarning IsCode="true" Value="@edit.HeaderTemplate" />
+                        }
+                        else
+                        {
+                            <pre style="white-space: pre-wrap;">@context.HeaderTemplate</pre>
+                        }
+                        <MudText Typo="Typo.subtitle2" Class="mt-3">Footer template</MudText>
+                        @if (edit is not null)
+                        {
+                            <MudTextField @bind-Value="edit.FooterTemplate"
+                                          T="string" Lines="10" Variant="Variant.Outlined"
+                                          MaxLength="4000" Class="ahk-mono" Immediate="true"
+                                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "profile-footer-input", ["aria-label"] = "Footer template" })" />
+                            <PathWarning IsCode="true" Value="@edit.FooterTemplate" />
+                        }
+                        else
+                        {
+                            <pre style="white-space: pre-wrap;">@context.FooterTemplate</pre>
+                        }
+                        @if (edit is null)
+                        {
+                            ProfilePreviewState preview = GetPreviewState(context.Id);
+                            <MudExpansionPanels Class="mt-3">
+                                <MudExpansionPanel Class="profile-preview-pane" Text="Script preview">
+                                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-2">
+                                        <MudButton Class="profile-preview-refresh" Variant="Variant.Filled" Color="Color.Primary"
+                                                   StartIcon="@Icons.Material.Outlined.Refresh"
+                                                   OnClick="() => RefreshPreviewAsync(context.Id)"
+                                                   Disabled="@preview.Loading">
+                                            Refresh
+                                        </MudButton>
+                                        <MudButton Class="profile-preview-copy" Variant="Variant.Outlined" Color="Color.Secondary"
+                                                   StartIcon="@Icons.Material.Outlined.ContentCopy"
+                                                   OnClick="() => CopyPreviewAsync(context.Id)"
+                                                   Disabled="@(preview.Preview is null)">
+                                            Copy
+                                        </MudButton>
+                                        @if (preview.Preview is not null)
+                                        {
+                                            <MudText Typo="Typo.caption">
+                                                @(CountWording.Of(preview.Preview.HotstringCount, "hotstring", "hotstrings")), @(CountWording.Of(preview.Preview.HotkeyCount, "hotkey", "hotkeys"))
+                                            </MudText>
+                                        }
+                                    </MudStack>
+                                    @if (preview.Loading)
+                                    {
+                                        <MudSkeleton Height="120px" />
+                                    }
+                                    else if (preview.Error is not null)
+                                    {
+                                        <MudAlert Severity="Severity.Error">@preview.Error</MudAlert>
+                                    }
+                                    else if (preview.Preview is not null)
+                                    {
+                                        <pre class="profile-preview-script" style="white-space: pre-wrap;">@preview.Preview.Script</pre>
+                                    }
+                                    else
+                                    {
+                                        <MudText Typo="Typo.body2">Refresh to generate the current script preview.</MudText>
+                                    }
+                                </MudExpansionPanel>
+                            </MudExpansionPanels>
+                        }
+                    </MudPaper>
+                </td>
+            }
+        </ChildRowContent>
+        <NoRecordsContent><MudText>No profiles yet.</MudText></NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    [Inject] private IProfilesApiClient Api { get; set; } = default!;
+    [Inject] private IDownloadsApiClient DownloadsApi { get; set; } = default!;
+    [Inject] private ProfileScriptDownloader Downloader { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private IDialogService DialogService { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    private List<ProfileDto> _profiles = [];
+    private readonly Dictionary<Guid, ProfileEditModel> _editing = new();
+    private readonly Dictionary<Guid, ProfilePreviewState> _previews = new();
+    private readonly HashSet<Guid> _commitAttempted = [];
+    private readonly HashSet<Guid> _expanded = [];
+    private bool _loading;
+    private string? _loadError;
+
+    /// <summary>
+    /// The profile whose script is downloading, if one is. One field cannot hold two downloads,
+    /// so while it has a value every row's download button is disabled.
+    /// </summary>
+    private Guid? _downloadingProfileId;
+    private readonly CancellationTokenSource _cts = new();
+
+    protected override Task OnInitializedAsync() => ReloadAsync();
+
+    private async Task ReloadAsync()
+    {
+        _loading = true;
+        _loadError = null;
+        ApiResult<IReadOnlyList<ProfileDto>> result = await Api.ListAsync(_cts.Token);
+        _loading = false;
+
+        if (!result.IsSuccess)
+        {
+            _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _profiles = [];
+            return;
+        }
+
+        _profiles = [.. result.Value!];
+        if (_editing.ContainsKey(Guid.Empty))
+        {
+            _profiles.Insert(0, new ProfileDto(Guid.Empty, "", false, "", "", DateTimeOffset.MinValue, DateTimeOffset.MinValue));
+        }
+    }
+
+    private async Task StartAddAsync()
+    {
+        _editing[Guid.Empty] = ProfileEditModel.ForNewProfile();
+        await ReloadAsync();
+    }
+
+    private void StartEdit(ProfileDto dto) =>
+        _editing[dto.Id] = ProfileEditModel.FromDto(dto);
+
+    private async Task CancelEditAsync(Guid id)
+    {
+        _editing.Remove(id);
+        _commitAttempted.Remove(id);
+        if (id == Guid.Empty) await ReloadAsync();
+    }
+
+    private bool IsExpanded(Guid id) => _expanded.Contains(id);
+
+    private void ToggleExpand(Guid id)
+    {
+        if (!_expanded.Add(id)) _expanded.Remove(id);
+    }
+
+    private ProfilePreviewState GetPreviewState(Guid id)
+    {
+        if (!_previews.TryGetValue(id, out ProfilePreviewState? state))
+        {
+            state = new ProfilePreviewState();
+            _previews[id] = state;
+        }
+
+        return state;
+    }
+
+    private async Task RefreshPreviewAsync(Guid id)
+    {
+        ProfilePreviewState state = GetPreviewState(id);
+        state.Loading = true;
+        state.Error = null;
+        ApiResult<ProfileScriptPreviewDto> result = await DownloadsApi.GetProfileScriptPreviewAsync(id, _cts.Token);
+        state.Loading = false;
+
+        if (result.IsSuccess)
+        {
+            state.Preview = result.Value;
+            return;
+        }
+
+        state.Preview = null;
+        state.Error = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+    }
+
+    private const string DownloadBlockedReason = "Save your changes first";
+
+    /// <summary>
+    /// The server builds the script from saved data. Downloading mid-edit would hand back a file
+    /// that does not hold the unsaved change, and the new row has nothing on the server at all.
+    /// </summary>
+    private bool IsDownloadBlocked(ProfileDto profile) =>
+        profile.Id == Guid.Empty || _editing.ContainsKey(profile.Id);
+
+    // The row's download action. It renders in both action groups, so the Actions column keeps
+    // its shape when a row enters edit mode.
+    //
+    // Three states, two mechanisms. A download running on this row, and a download running on
+    // another row, are plain disabled: there is nothing to explain. The blocked state has a
+    // reason, so it uses BlockedIconButton, which keeps the button focusable and clickable so a
+    // keyboard user and a touch user can reach that reason.
+    //
+    // The running row swaps its icon for a spinner, because MudIconButton has no Loading
+    // parameter. It is checked first: edit stays available during a download, and a row that
+    // entered edit mode mid-download must keep showing that the download is still running.
+    private RenderFragment DownloadButton(ProfileDto profile) =>@<text>
+        @if (_downloadingProfileId == profile.Id)
+        {
+            <MudIconButton Class="download-profile-script" Disabled="true"
+                           UserAttributes="@DownloadAttributes(profile)">
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+            </MudIconButton>
+        }
+        else if (IsDownloadBlocked(profile))
+        {
+            <BlockedIconButton Icon="@Icons.Material.Outlined.Download"
+                               Class="download-profile-script"
+                               Reason="@DownloadBlockedReason"
+                               AriaLabel="@DownloadName(profile)" />
+        }
+        else
+        {
+            <MudIconButton Class="download-profile-script" Icon="@Icons.Material.Outlined.Download"
+                           Disabled="@(_downloadingProfileId is not null)"
+                           OnClick="() => DownloadScriptAsync(profile)"
+                           UserAttributes="@DownloadAttributes(profile)" />
+        }
+    </text>;
+
+    // MudIconButton has no AriaLabel parameter, so the label reaches the button as a plain
+    // attribute through MudComponentBase's UserAttributes. The button shows an icon and no text,
+    // so without it a screen reader announces only "button".
+    private static Dictionary<string, object?> DownloadAttributes(ProfileDto profile) =>
+        new() { ["aria-label"] = DownloadName(profile) };
+
+    private static string DownloadName(ProfileDto profile) => $"Download the {RowName(profile)} script";
+
+    // Names the row in its buttons' labels. A new row has no name yet.
+    private static string RowName(ProfileDto profile) =>
+        string.IsNullOrWhiteSpace(profile.Name) ? "new profile" : profile.Name;
+
+    private async Task DownloadScriptAsync(ProfileDto profile)
+    {
+        _downloadingProfileId = profile.Id;
+        try
+        {
+            DownloadOutcome outcome = await Downloader.DownloadAsync(profile.Id, _cts.Token);
+
+            if (!outcome.Saved)
+            {
+                Snackbar.Add(outcome.Error!, Severity.Error);
+                return;
+            }
+
+            Snackbar.Add($"Downloaded {outcome.FileName}", Severity.Success);
+        }
+        // Leaving the page cancels the call. There is nobody left to read a message.
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested) { }
+        // The browser refused to write the file. Letting this travel on would leave the event
+        // task faulted, and Blazor skips its own re-render after a fault — so every row would
+        // stay drawn as disabled even though the field behind them was already cleared.
+        catch (JSException)
+        {
+            Snackbar.Add("Saving the file failed.", Severity.Error);
+        }
+        finally
+        {
+            // Cleared on every path, so a failure or a cancellation still frees the other rows.
+            _downloadingProfileId = null;
+        }
+    }
+
+    private async Task CopyPreviewAsync(Guid id)
+    {
+        ProfilePreviewState state = GetPreviewState(id);
+        if (state.Preview is null)
+            return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", state.Preview.Script);
+            Snackbar.Add("Script preview copied.", Severity.Success);
+        }
+        catch (JSException)
+        {
+            Snackbar.Add("Copy to clipboard failed.", Severity.Warning);
+        }
+    }
+
+    private async Task OpenPresetPickerAsync(Guid id)
+    {
+        if (!_editing.TryGetValue(id, out ProfileEditModel? edit)) return;
+
+        DialogParameters parameters = new()
+        {
+            [nameof(HeaderPresetPickerDialog.Header)] = edit.HeaderTemplate,
+        };
+
+        IDialogReference dialog = await DialogService.ShowAsync<HeaderPresetPickerDialog>(
+            "Insert preset", parameters);
+
+        DialogResult? result = await dialog.Result;
+        if (result?.Canceled != false || result.Data is not HeaderPresetDto preset) return;
+
+        HeaderPresetInsertResult insert = HeaderPresetInserter.Insert(edit.HeaderTemplate, preset);
+        if (!insert.Inserted)
+        {
+            Snackbar.Add(insert.Error!, Severity.Error);
+            return;
+        }
+
+        edit.HeaderTemplate = insert.Header;
+        Snackbar.Add("Preset added to the header.", Severity.Success);
+    }
+
+    private static string? ValidateName(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "Name is required";
+        if (value.Length > 100) return "Name must be 100 characters or fewer";
+        if (value.Length != value.Trim().Length) return "Name must not have leading or trailing whitespace";
+        return null;
+    }
+
+    private async Task CommitEditAsync(Guid id)
+    {
+        if (!_editing.TryGetValue(id, out ProfileEditModel? edit)) return;
+        _commitAttempted.Add(id);
+        if (ValidateName(edit.Name) is not null) return;
+        _commitAttempted.Remove(id);
+
+        if (id == Guid.Empty)
+        {
+            ApiResult<ProfileDto> result = await Api.CreateAsync(edit.ToCreateDto(), _cts.Token);
+            if (result.IsSuccess)
+            {
+                _editing.Remove(id);
+                Snackbar.Add("Profile created.", Severity.Success);
+                await ReloadAsync();
+            }
+            else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+        }
+        else
+        {
+            ApiResult<ProfileDto> result = await Api.UpdateAsync(id, edit.ToUpdateDto(), _cts.Token);
+            if (result.IsSuccess)
+            {
+                _editing.Remove(id);
+                Snackbar.Add("Profile updated.", Severity.Success);
+                await ReloadAsync();
+            }
+            else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+        }
+    }
+
+    private async Task DeleteAsync(ProfileDto dto)
+    {
+        ApiResult<ProfileUsageDto> usageResult = await Api.GetUsageAsync(dto.Id, _cts.Token);
+        if (!usageResult.IsSuccess)
+        {
+            Snackbar.Add(ApiErrorMessageFactory.Build(usageResult.Status, usageResult.Problem), Severity.Error);
+            return;
+        }
+
+        ProfileUsageDto usage = usageResult.Value!;
+        if (!await DialogService.ConfirmDeleteAsync(
+            title: "Delete profile?",
+            message: ProfileDeleteWording.Confirmation(dto.Name, usage.HotstringsLeftWithNoProfile, usage.HotkeysLeftWithNoProfile)))
+            return;
+
+        ApiResult result = await Api.DeleteAsync(dto.Id, _cts.Token);
+        if (result.IsSuccess)
+        {
+            Snackbar.Add(
+                ProfileDeleteWording.Deleted(usage.HotstringsLeftWithNoProfile, usage.HotkeysLeftWithNoProfile),
+                usage.Total > 0 ? Severity.Warning : Severity.Success);
+            await ReloadAsync();
+        }
+        else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+    }
+
+    public void Dispose() { _cts.Cancel(); _cts.Dispose(); }
+
+    private sealed class ProfilePreviewState
+    {
+        public bool Loading { get; set; }
+        public string? Error { get; set; }
+        public ProfileScriptPreviewDto? Preview { get; set; }
+    }
+}

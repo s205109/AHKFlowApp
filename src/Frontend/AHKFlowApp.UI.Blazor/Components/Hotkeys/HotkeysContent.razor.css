@@ -125,6 +125,6 @@
     display: none;
 }
 
-/* The row actions column takes its width from HeaderStyle on the Actions column in Hotkeys.razor.
+/* The row actions column takes its width from HeaderStyle on the Actions column in HotkeysContent.razor.
    Under table-layout: fixed the header row sizes each column, and an inline header width beats
    any rule in this file. */

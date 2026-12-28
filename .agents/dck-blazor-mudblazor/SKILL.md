@@ -19,8 +19,8 @@ description: Use when building AHKFlowApp Blazor WebAssembly UI with MudBlazor p
 ### Page Layout (List View)
 
 This app uses two shapes depending on list complexity (documented in `src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md`, "Conventions"):
-- **Simple list, ≤6 short fields, inline edit** — `MudTable` with inline row editing. See `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Categories.razor`.
-- **Larger list needing sort/filter/bulk-select** — `MudDataGrid` with `ServerData`, inline row editing, and a bulk-select toolbar. See `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:70-78` (the `MudDataGrid` declaration) and `Pages/Hotkeys.razor` for a second example.
+- **Simple list, ≤6 short fields, inline edit** — `MudTable` with inline row editing. See `src/Frontend/AHKFlowApp.UI.Blazor/Components/Categories/CategoriesContent.razor`.
+- **Larger list needing sort/filter/bulk-select** — `MudDataGrid` with `ServerData`, inline row editing, and a bulk-select toolbar. See `src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor` (the `MudDataGrid` declaration) and `Components/Hotkeys/HotkeysContent.razor` for a second example.
 
 Pages needing mobile support render both a `.desktop-branch` and `.mobile-branch`, gated by scoped CSS at 959.95px — see `Components/Hotstrings/` and `Components/Hotkeys/` for the mobile-branch components.
 
@@ -30,7 +30,7 @@ Full-screen `MudDialog` for create/edit is the **mobile-branch** pattern in this
 
 ### Opening Dialogs / Delete Confirmation
 
-See `HotstringEditDialog.razor`'s caller in `Pages/Hotstrings.razor` for `IDialogService.ShowAsync<T>` and result handling. For delete confirmation, the real method is `IDialogService.ShowMessageBoxAsync(...)`, not `ShowMessageBox(...)` — see `src/Frontend/AHKFlowApp.UI.Blazor/Pages/Categories.razor:222-225` (`bool? confirm = await DialogService.ShowMessageBoxAsync(title: ..., message: ..., yesText: "Delete", cancelText: "Cancel"); if (confirm != true) return;`).
+See `HotstringEditDialog.razor`'s caller in `Components/Hotstrings/HotstringsContent.razor` for `IDialogService.ShowAsync<T>` and result handling. For delete confirmation, the real method is `IDialogService.ShowMessageBoxAsync(...)`, not `ShowMessageBox(...)` — see `src/Frontend/AHKFlowApp.UI.Blazor/Components/Categories/CategoriesContent.razor` (`bool? confirm = await DialogService.ShowMessageBoxAsync(title: ..., message: ..., yesText: "Delete", cancelText: "Cancel"); if (confirm != true) return;`).
 
 ### Form Validation (per-field delegates, not a FluentValidation adapter)
 
@@ -38,7 +38,7 @@ There is no `FluentValidationExtensions.ValidateValue` adapter in this codebase 
 
 ### Server-Side Table (Pagination/Search)
 
-`Pages/Categories.razor` (`MudTable`) and `Pages/Hotstrings.razor` / `Pages/Hotkeys.razor` (`MudDataGrid`) all use `ServerData` — see "Page Layout" above for which shape applies to a new page.
+`Components/Categories/CategoriesContent.razor` (`MudTable`) and `Components/Hotstrings/HotstringsContent.razor` / `Components/Hotkeys/HotkeysContent.razor` (`MudDataGrid`) all use `ServerData` — see "Page Layout" above for which shape applies to a new page.
 
 ## Anti-patterns
 
@@ -108,8 +108,8 @@ MudDialog.Close(DialogResult.Ok(result));
 
 | Scenario | Recommendation |
 |----------|---------------|
-| List of items, simple (≤6 fields) | `MudTable` inline row editing (see `Categories.razor`) |
-| List of items, larger/sortable/bulk-select | `MudDataGrid` with `ServerData` (see `Hotstrings.razor`, `Hotkeys.razor`) |
+| List of items, simple (≤6 fields) | `MudTable` inline row editing (see `CategoriesContent.razor`) |
+| List of items, larger/sortable/bulk-select | `MudDataGrid` with `ServerData` (see `HotstringsContent.razor`, `HotkeysContent.razor`) |
 | Create/Edit form | Inline edit (`MudTable`/`MudDataGrid`) by default; `MudDialog` + `EditModel` only for the mobile branch |
 | Delete confirmation | `DialogService.ShowMessageBoxAsync()` |
 | Success/error feedback | `ISnackbar.Add()` with `Severity` |

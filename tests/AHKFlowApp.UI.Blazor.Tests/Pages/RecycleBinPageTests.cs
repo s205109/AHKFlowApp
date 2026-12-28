@@ -28,6 +28,7 @@ public sealed class RecycleBinPageTests : BunitContext, IAsyncLifetime
     {
         Services.AddSingleton(_hotstrings);
         Services.AddSingleton(_hotkeys);
+        Services.AddPageSignIn();
         Services.AddMudServices();
         // Registered after AddMudServices so this substitute wins over MudBlazor's own snackbar.
         Services.AddSingleton(_snackbar);

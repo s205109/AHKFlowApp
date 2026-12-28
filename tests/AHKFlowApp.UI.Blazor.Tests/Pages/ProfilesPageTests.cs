@@ -41,6 +41,7 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         // The page calls the real downloader. It is sealed, so NSubstitute cannot fake it, and
         // every dependency it needs is already a substitute here.
         Services.AddSingleton<ProfileScriptDownloader>();
+        Services.AddPageSignIn();
         Services.AddMudServices();
         // Registered after AddMudServices so this substitute wins over MudBlazor's own snackbar.
         Services.AddSingleton(_snackbar);
@@ -89,6 +90,22 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() => cut.Find("button.add-profile").Should().NotBeNull());
         cut.Find("button.reload-profiles").Should().NotBeNull();
         cut.Markup.Should().Contain("Profiles");
+    }
+
+    [Fact]
+    public async Task LoginStateBecomesKnown_LoadsOnce()
+    {
+        StubList(MakeProfile("Work"));
+        TaskCompletionSource<AuthenticationState> state = new();
+        Render<MudPopoverProvider>();
+        IRenderedComponent<Profiles> cut = Render<Profiles>(p => p.AddCascadingValue(state.Task));
+
+        await _api.DidNotReceive().ListAsync(Arg.Any<CancellationToken>());
+
+        await cut.InvokeAsync(async () => state.SetResult(await PageSignIn.SignedIn));
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("Work"));
+        await _api.Received(1).ListAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

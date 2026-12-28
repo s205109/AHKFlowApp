@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using AHKFlowApp.UI.Blazor.Components.Common;
+using AHKFlowApp.UI.Blazor.Components.Hotkeys;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
@@ -60,6 +61,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         StubKnownShortcuts(new KnownShortcutCatalogDto([]));
         Services.AddSingleton(_knownShortcuts);
 
+        Services.AddPageSignIn();
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
@@ -351,7 +353,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         IRenderedComponent<Hotkeys> cut = RenderPage();
         cut.WaitForState(() => cut.Markup.Contains("desc-a"));
 
-        await cut.InvokeAsync(() => cut.Instance.OnSelectedItemsChanged(
+        await cut.InvokeAsync(() => cut.FindComponent<HotkeysContent>().Instance.OnSelectedItemsChanged(
             [HotkeyEditModel.FromDto(a), HotkeyEditModel.FromDto(b)]));
 
         cut.WaitForAssertion(() => cut.Find("button.bulk-delete-hotkeys"));
@@ -398,7 +400,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         IRenderedComponent<Hotkeys> cut = RenderPage();
         cut.WaitForState(() => cut.Markup.Contains("desc-a"));
 
-        await cut.InvokeAsync(() => cut.Instance.OnSelectedItemsChanged([HotkeyEditModel.FromDto(a)]));
+        await cut.InvokeAsync(() => cut.FindComponent<HotkeysContent>().Instance.OnSelectedItemsChanged([HotkeyEditModel.FromDto(a)]));
 
         cut.WaitForAssertion(() => cut.Find("button.bulk-delete-hotkeys"));
         cut.Find("button.bulk-delete-hotkeys").Click();

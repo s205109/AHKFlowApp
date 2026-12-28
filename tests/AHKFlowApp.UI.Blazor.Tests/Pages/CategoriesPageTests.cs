@@ -26,6 +26,7 @@ public sealed class CategoriesPageTests : BunitContext, IAsyncLifetime
     public CategoriesPageTests()
     {
         Services.AddSingleton(_api);
+        Services.AddPageSignIn();
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }

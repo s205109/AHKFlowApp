@@ -3,7 +3,7 @@
    are picked off that triad and kept as soft tints. Mixing against theme variables tracks
    light/dark without needing a dark-mode selector.
 
-   These live here rather than in Hotstrings.razor.css because the mobile list is a separate
+   These live here rather than in HotstringsContent.razor.css because the mobile list is a separate
    component: page-scoped rules keyed on .hotstrings-grid never reached it, which is why mobile
    Type chips rendered grey. */
 .kind-chip-host ::deep .mud-chip.kind-chip--text {

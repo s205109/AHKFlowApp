@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AHKFlowApp.UI.Blazor.Components.Hotstrings;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
@@ -39,6 +40,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         StubCategories();
         Services.AddSingleton(_categoriesApi);
 
+        Services.AddPageSignIn();
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
@@ -213,7 +215,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         IRenderedComponent<Hotstrings> cut = RenderPage();
         cut.WaitForAssertion(() => cut.Find("button.edit"));
 
-        await cut.InvokeAsync(() => cut.Instance.OnSelectedItemsChanged(
+        await cut.InvokeAsync(() => cut.FindComponent<HotstringsContent>().Instance.OnSelectedItemsChanged(
             [HotstringEditModel.FromDto(a), HotstringEditModel.FromDto(b)]));
 
         cut.WaitForAssertion(() => cut.Find("button.bulk-delete-hotstrings"));
@@ -250,7 +252,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         IRenderedComponent<Hotstrings> cut = RenderPage();
         cut.WaitForAssertion(() => cut.Find("button.edit"));
 
-        await cut.InvokeAsync(() => cut.Instance.OnSelectedItemsChanged([HotstringEditModel.FromDto(a)]));
+        await cut.InvokeAsync(() => cut.FindComponent<HotstringsContent>().Instance.OnSelectedItemsChanged([HotstringEditModel.FromDto(a)]));
 
         cut.WaitForAssertion(() => cut.Find("button.bulk-delete-hotstrings"));
         cut.Find("button.bulk-delete-hotstrings").Click();
@@ -283,7 +285,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() =>
             cut.Find(".mobile-branch").TextContent.Should().Contain("aaa"));
 
-        await cut.InvokeAsync(() => cut.Instance.OnSelectedItemsChanged(
+        await cut.InvokeAsync(() => cut.FindComponent<HotstringsContent>().Instance.OnSelectedItemsChanged(
             [HotstringEditModel.FromDto(a), HotstringEditModel.FromDto(b)]));
 
         cut.WaitForAssertion(() => cut.Find("button.bulk-delete-hotstrings"));
