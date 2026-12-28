@@ -524,8 +524,10 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
         await Assertions.Expect(page.Locator("#main-content h1")).ToHaveCSSAsync("font-size", "31px");
         ILocator count = page.Locator(".page-count:visible");
         await Assertions.Expect(count).ToHaveCSSAsync("font-size", "14px");
-        Box title = await BoxOfAsync(page.Locator("#main-content h1"));
-        (await BoxOfAsync(count)).Left.Should().BeApproximately(title.Right + 12, 0.1, "the count beside the title");
+        // Both boxes in one call. The menu slides the page after a resize, so two calls can see two places.
+        double gap = await count.EvaluateAsync<double>(
+            "el => el.getBoundingClientRect().left - document.querySelector('#main-content h1').getBoundingClientRect().right");
+        gap.Should().BeApproximately(12, 0.1, "the count beside the title");
 
         await using IBrowserContext narrow = await NewContextAsync(320, 640);
         IPage recycleBin = await FirstPageLoad.OpenAsync(narrow, $"{fixture.Spa.BaseUrl}/recycle-bin");
