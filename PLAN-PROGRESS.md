@@ -41,3 +41,8 @@ Outside review of 34dfb5d1. Required and confirmed: the mobile Hotkeys list sets
 
 **Recovery task:** R7 the mobile Hotkeys count is reported with its rows, before the wait for the shortcut list; a test finishes the older lookup last
 
+- R7: done at 223291ce. `Header_WhenAnOlderMobileLoadEndsLast_KeepsTheCountOfTheRows` showed "200 total" instead of "0 of 9" before the change. All 1302 UI tests pass. The desktop table is not affected, because the grid cancels its older load. The Hotstrings mobile list has no wait between its rows and its count.
+- The review's second finding, the Recycle Bin count that stops at 500 per item type, is declined: the header counts the rows that the page lists.
+- Simplify: done, no change. One statement moved.
+- Verify: no exemption. The artifact is the new test.
+- Document: no change. The defect was never released, so `CHANGELOG.md` needs no line. All 12 acceptance boxes are still true and ticked.
