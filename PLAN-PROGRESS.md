@@ -23,3 +23,7 @@ Review round 1 at b6dfb530. Required and confirmed: (1) the router shows Authori
 
 **Recovery task:** R1 gated pages render while the login state is unknown; R2 categories query counts without the search; R3 a retry after a failed login takes its own return page; R4 ApiClientBase turns a timeout into a failed result; R5 the count hides when signed out and resets for a new load; R6 optional in the same pass: two redundant cache clears in Hotkeys, search value checked in the filtered-count tests, both counts checked in the Hotkeys endpoint test.
 
+- Review round 1, R1 to R6: done at ff5a858d. Tests: before the change, the two new browser tests, the longer categories query test, the two timeout tests, the signed-out `PageCountTests` case and `SignInChangePagesTests` failed. The longer count tests failed when the mobile list was made to drop the search, and the line was put back. All 1301 UI tests and all 122 browser tests pass. Deferrals: the race between list loads is issue #544.
+- Simplify: done, no change. The diff was read inline, because the plan allows no subagents.
+- Verify: no exemption. The artifacts are `SignInGateFlowTests`, `SignInChangePagesTests`, `ApiTimeoutTests`, `ListCategoriesQueryHandlerTests` and `HotkeysEndpointsTests`. A real login is still checked by hand in the third item.
+- Document: the frontend `CLAUDE.md`, `CHANGELOG.md` and `changelog.json` are updated. All 12 acceptance boxes are still true and ticked.
