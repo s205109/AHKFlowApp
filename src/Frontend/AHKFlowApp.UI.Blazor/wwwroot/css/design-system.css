@@ -139,6 +139,47 @@
     max-width: 560px;
 }
 
+/* The sign-in gate (backlog 257). It stands in the paper of the page. The empty panel of a page that does
+   not know the login state yet has the same height. */
+.sign-in-gate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 320px;
+    padding: 40px 24px;
+    text-align: center;
+}
+
+.sign-in-gate-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border: 1px solid var(--ahk-toggle-border);
+    border-radius: 50%;
+    background: var(--ahk-brand-wash);
+    color: var(--ahk-brand-text);
+}
+
+.sign-in-gate-icon .mud-icon-root {
+    font-size: 30px;
+}
+
+.sign-in-gate-title {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.sign-in-gate-text {
+    max-width: 420px;
+    color: var(--mud-palette-text-secondary);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
 @media (max-width: 599.98px) {
     #main-content {
         padding: 16px;

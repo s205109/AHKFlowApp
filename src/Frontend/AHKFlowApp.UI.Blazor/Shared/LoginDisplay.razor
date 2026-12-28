@@ -45,5 +45,5 @@
     protected override void OnInitialized()
         => _useTestAuth = Configuration.GetValue<bool>("Auth:UseTestProvider");
 
-    private void LogIn() => Navigation.NavigateTo("authentication/login");
+    private void LogIn() => Navigation.LogIn();
 }

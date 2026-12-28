@@ -3,7 +3,6 @@ using AHKFlowApp.UI.Blazor.Shared;
 using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -24,8 +23,7 @@ public sealed class LoginDisplayTests : BunitContext, IAsyncLifetime
 
     public LoginDisplayTests()
     {
-        Services.AddAuthorizationCore();
-        Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
+        Services.AddPageSignIn();
         Services.AddMudServices();
         Services.AddSingleton<TimeProvider>(MorningClock);
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -208,18 +206,5 @@ public sealed class LoginDisplayTests : BunitContext, IAsyncLifetime
 
             return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
         }
-    }
-
-    private sealed class AllowAuthorizationService : IAuthorizationService
-    {
-        public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object? resource, IEnumerable<IAuthorizationRequirement> requirements)
-            => Task.FromResult(user.Identity?.IsAuthenticated == true
-                ? AuthorizationResult.Success()
-                : AuthorizationResult.Failed());
-
-        public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object? resource, string policyName)
-            => Task.FromResult(user.Identity?.IsAuthenticated == true
-                ? AuthorizationResult.Success()
-                : AuthorizationResult.Failed());
     }
 }
