@@ -27,3 +27,4 @@ Review round 1 at b6dfb530. Required and confirmed: (1) the router shows Authori
 - Simplify: done, no change. The diff was read inline, because the plan allows no subagents.
 - Verify: no exemption. The artifacts are `SignInGateFlowTests`, `SignInChangePagesTests`, `ApiTimeoutTests`, `ListCategoriesQueryHandlerTests` and `HotkeysEndpointsTests`. A real login is still checked by hand in the third item.
 - Document: the frontend `CLAUDE.md`, `CHANGELOG.md` and `changelog.json` are updated. All 12 acceptance boxes are still true and ticked.
+- Gate: green at a29bdba8. All five steps passed; line coverage 94.9%, branch coverage 81.9%, and the browser tests passed inside the coverage step.
