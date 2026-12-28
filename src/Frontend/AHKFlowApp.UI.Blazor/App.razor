@@ -1,4 +1,5 @@
 @implements IDisposable
+@using Microsoft.AspNetCore.Authorization
 @inject NavigationManager Navigation
 
 <CascadingAuthenticationState>
@@ -7,11 +8,21 @@
             <RequireApiConnectivity>
                 <Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
                     <Found Context="routeData">
-                        <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
-                            <NotAuthorized>
-                                <RedirectToLogin />
-                            </NotAuthorized>
-                        </AuthorizeRouteView>
+                        @* AuthorizeRouteView makes no page before the login state is known. So only a page
+                           with [Authorize] uses it. Every other page starts at once, and SignInGate handles
+                           the state on a page that holds account data. *@
+                        @if (routeData.PageType.IsDefined(typeof(AuthorizeAttribute), inherit: true))
+                        {
+                            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+                                <NotAuthorized>
+                                    <RedirectToLogin />
+                                </NotAuthorized>
+                            </AuthorizeRouteView>
+                        }
+                        else
+                        {
+                            <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+                        }
                         @* Not after a page load or a sign-in. The first Tab must then reach the skip link,
                            and with the focus on the title it would not. *@
                         @if (_focusTitle)

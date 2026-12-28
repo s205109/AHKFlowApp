@@ -4,7 +4,9 @@
 @inject IWebAssemblyHostEnvironment HostEnvironment
 @inject NavigationManager Navigation
 
-<RemoteAuthenticatorView Action="@Action">
+@* The view keeps the request of its first login, with the page to return to. The key gives each
+   step a new view, so a retry after a failed login uses its own request. *@
+<RemoteAuthenticatorView @key="Action" Action="@Action">
     <LogInFailed Context="errorMessage">
         <MudPaper Class="pa-6" Elevation="2">
             <MudText Typo="Typo.h3" HtmlTag="h1" GutterBottom="true">Sign-in failed</MudText>
