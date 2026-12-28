@@ -12,3 +12,14 @@ Plan: `docs/superpowers/plans/2026-12-27-design-system-shared-patterns-plan-257.
 - Verify: no exemption. The artifacts are `SignInGateFlowTests`, `ShellFlowTests.PageHeader_OnHotstrings_ShowsTheCountOfTheListOnTheScreen`, the query and API integration tests, `SignedOutPagesTests` and the pictures in `.superpowers/shared-patterns-257/`. No package has a known weakness. Roslyn reports errors only for types that Razor generates, and the build has none. "Log in" is proven with the sign-in stand-in only: a real login is checked by hand in the third item.
 - Document: the frontend `CLAUDE.md`, `CHANGELOG.md`, `changelog.json`, the design `README.md`, `CONTEXT.md` (**Sign-in gate**) and the `dck-blazor-mudblazor` skill are updated. All 12 acceptance boxes are true and ticked.
 - Gate: green at 919fc985. All five steps passed; line coverage 94.9%, branch coverage 81.9%, and the browser tests passed inside the coverage step. The first run failed in `CitationFreshness.Tests.ps1`: 16 citations in closed items pointed at page code that this item moved. Fixed in 919fc985, and in the plans repository for this item's spec.
+
+## Failure edge to 4-execute (2026-12-28)
+
+**Red evidence:**
+
+```
+Review round 1 at b6dfb530. Required and confirmed: (1) the router shows Authorizing... instead of the title and empty panel while the login state is unknown (App.razor); (2) the categories API gives unfilteredTotalCount equal to the matches under a search (ListCategoriesQuery); (3) Log in from a failed login returns to the earlier page, because RemoteAuthenticatorViewCore keeps its first request (Authentication.razor); (4) a timed-out API call throws out of ApiClientBase, so no failed load is reported; (5) the header count stays after the login state changes to signed out (Claude review).
+```
+
+**Recovery task:** R1 gated pages render while the login state is unknown; R2 categories query counts without the search; R3 a retry after a failed login takes its own return page; R4 ApiClientBase turns a timeout into a failed result; R5 the count hides when signed out and resets for a new load; R6 optional in the same pass: two redundant cache clears in Hotkeys, search value checked in the filtered-count tests, both counts checked in the Hotkeys endpoint test.
+
