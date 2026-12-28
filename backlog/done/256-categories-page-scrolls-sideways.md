@@ -77,7 +77,7 @@ the same class and styles.
   test of this item again.
 - **Known shortcuts is not the same case.** It does not scroll sideways, and it also has a
   `MudTablePager`. But it hides that table and its pager below 960px, and shows a card list instead
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/KnownShortcuts.razor.css:9`, "@media (max-width: 959.95px) {").
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutsContent.razor.css:9`, "@media (max-width: 959.95px) {").
   So it does not show how to make the pager fit from 600 to 768px.
 - **MudBlazor hides two buttons at 600px.** In a window of 600px or less, it hides the "first page" and
   "last page" buttons of a table with the default `Breakpoint`. The second criterion asks for each button,

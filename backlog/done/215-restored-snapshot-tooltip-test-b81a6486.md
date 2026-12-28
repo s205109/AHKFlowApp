@@ -21,9 +21,9 @@ tooltip appears within 5 seconds. It failed in CI runs 43961612031, 43968017996 
 The "No profile" chip moves down after the test hovers it, so the pointer is no longer over it
 and the tooltip closes before the assertion sees it open.
 
-- The page shows the category filter chips above the grid (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:65`, "<CategoryFilterChips Categories=").
+- The page shows the category filter chips above the grid (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:65`, "<CategoryFilterChips Categories="). <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
 - That component renders nothing until the list has items (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Common/CategoryFilterChips.razor:3`, "@if (Categories.Count > 0)").
-- `OnInitializedAsync` fills that list only after three calls in a row: preferences, profiles, then categories (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:351`, "await CategoriesApi.ListAsync("). The grid loads its rows on its own, with one call. So the rows often appear first.
+- `OnInitializedAsync` fills that list only after three calls in a row: preferences, profiles, then categories (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:351`, "await CategoriesApi.ListAsync("). The grid loads its rows on its own, with one call. So the rows often appear first. <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
 - The test user always has categories. The first category list call seeds the defaults (`src/Backend/AHKFlowApp.Application/Queries/Categories/ListCategoriesQuery.cs:38`, "await EnsureSeededOnceAsync(ownerOid, ct);").
 - The test hovers as soon as the row shows (`tests/AHKFlowApp.E2E.Tests/VersionHistoryFlowTests.cs:322`, "HoverAsync();").
 

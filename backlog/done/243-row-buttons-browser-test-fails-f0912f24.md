@@ -26,13 +26,13 @@ that a red Gate or a red CI run means a real layout fault.
 The page can change between two calls. On this page it does:
 
 1. The grid loads its rows with its own request
-   (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:70`, "<MudDataGrid @ref="). The test
+   (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:70`, "<MudDataGrid @ref="). The test <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
    starts to measure as soon as the row is there.
 2. The page loads the profiles first and the categories after them
-   (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:351`, "await CategoriesApi.ListAsync(").
+   (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:351`, "await CategoriesApi.ListAsync("). <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
    So the categories can arrive after the row.
 3. The category chips sit above the grid
-   (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:65`, "<CategoryFilterChips Categories=").
+   (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotstrings.razor:65`, "<CategoryFilterChips Categories="). <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
    They render nothing until there is a category
    (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Common/CategoryFilterChips.razor:3`, "@if (Categories.Count > 0)").
 4. When they appear, they push the whole grid down by 48 px. That is 40 px for the chips and 8 px
@@ -41,9 +41,9 @@ The page can change between two calls. On this page it does:
    button one. The buttons themselves never left their line.
 
 The hotkeys page has the same chips above its grid
-(`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:63`, "<CategoryFilterChips Categories=").
+(`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:63`, "<CategoryFilterChips Categories="). <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
 It asks for the categories together with three other lists, and shows the chips only after all four
-are there (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:389`, "await Task.WhenAll(profilesTask, catTask").
+are there (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Hotkeys.razor:389`, "await Task.WhenAll(profilesTask, catTask"). <!-- citation-check:ignore: backlog 257 moved this code to Components/; the citation records the tree at shipping. -->
 Its grid also loads the rows with its own request. So the chips can appear after the rows there too.
 Its test uses the same helper, so it can fail in the same way.
 
