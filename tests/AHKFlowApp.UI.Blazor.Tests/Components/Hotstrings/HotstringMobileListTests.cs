@@ -1,3 +1,4 @@
+using AHKFlowApp.UI.Blazor.Components.Common;
 using AHKFlowApp.UI.Blazor.Components.Hotstrings;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Validation;
@@ -51,6 +52,7 @@ public sealed class HotstringMobileListTests : BunitContext, IAsyncLifetime
     {
         IRenderedComponent<HotstringMobileList> cut = Render<HotstringMobileList>(p => p
             .Add(c => c.Items, [])
+            .Add(c => c.EmptyReason, EmptyListReason.NothingYet)
             .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
@@ -66,11 +68,11 @@ public sealed class HotstringMobileListTests : BunitContext, IAsyncLifetime
         IRenderedComponent<HotstringMobileList> cut = Render<HotstringMobileList>(p => p
             .Add(c => c.Items, [])
             .Add(c => c.Loading, true)
+            .Add(c => c.EmptyReason, EmptyListReason.NothingYet)
             .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
-        cut.Markup.Should().NotContain("No hotstrings yet.");
-        cut.Markup.Should().NotContain("No hotstrings match these filters.");
+        cut.FindAll(".empty-list").Should().BeEmpty();
     }
 
     [Fact]
@@ -78,11 +80,11 @@ public sealed class HotstringMobileListTests : BunitContext, IAsyncLifetime
     {
         IRenderedComponent<HotstringMobileList> cut = Render<HotstringMobileList>(p => p
             .Add(c => c.Items, [])
-            .Add(c => c.HasActiveFilters, true)
+            .Add(c => c.EmptyReason, EmptyListReason.NoFilterMatch)
             .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
-        cut.Markup.Should().Contain("No hotstrings match these filters.");
+        cut.Markup.Should().Contain("No hotstrings match the active filters.");
         cut.Markup.Should().NotContain("No hotstrings yet.");
         cut.FindAll("button.clear-filters").Should().ContainSingle();
     }
@@ -94,7 +96,7 @@ public sealed class HotstringMobileListTests : BunitContext, IAsyncLifetime
 
         IRenderedComponent<HotstringMobileList> cut = Render<HotstringMobileList>(p => p
             .Add(c => c.Items, [])
-            .Add(c => c.HasActiveFilters, true)
+            .Add(c => c.EmptyReason, EmptyListReason.NoFilterMatch)
             .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[])
             .Add(c => c.OnClearFilters, EventCallback.Factory.Create(this, () => cleared = true)));

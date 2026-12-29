@@ -1,0 +1,38 @@
+@namespace AHKFlowApp.UI.Blazor.Components.Common
+
+@* Shows nothing without a reason. So a list that did not load yet, or that failed to load, never
+   looks like an empty account. *@
+@if (Reason is { } reason)
+{
+    <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="empty-list pa-4">
+        <MudText Typo="Typo.body2" Align="Align.Center">@TextFor(reason)</MudText>
+        @if (reason != EmptyListReason.NothingYet)
+        {
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Class="clear-filters"
+                       OnClick="OnClearFilters">Clear filters</MudButton>
+        }
+    </MudStack>
+}
+
+@code {
+    /// <summary>The word of the page in the plural, such as "hotstrings".</summary>
+    [Parameter, EditorRequired] public string Items { get; set; } = "";
+
+    /// <summary>Why the last good load has no rows. Null before the first load and after a failed one.</summary>
+    [Parameter, EditorRequired] public EmptyListReason? Reason { get; set; }
+
+    [Parameter] public EventCallback OnClearFilters { get; set; }
+
+    /// <summary>The reason that fits what the request asked for.</summary>
+    public static EmptyListReason ReasonFor(bool hasSearch, bool hasFilter) =>
+        hasFilter ? EmptyListReason.NoFilterMatch
+        : hasSearch ? EmptyListReason.NoSearchMatch
+        : EmptyListReason.NothingYet;
+
+    private string TextFor(EmptyListReason reason) => reason switch
+    {
+        EmptyListReason.NoSearchMatch => $"No {Items} match your search.",
+        EmptyListReason.NoFilterMatch => $"No {Items} match the active filters.",
+        _ => $"No {Items} yet. Add one to get started.",
+    };
+}

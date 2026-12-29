@@ -166,7 +166,9 @@
                 </td>
             }
         </ChildRowContent>
-        <NoRecordsContent><MudText>No profiles yet.</MudText></NoRecordsContent>
+        <NoRecordsContent>
+            <EmptyListMessage Items="profiles" Reason="@(_loadError is null ? EmptyListReason.NothingYet : null)" />
+        </NoRecordsContent>
     </MudTable>
 </MudPaper>
 

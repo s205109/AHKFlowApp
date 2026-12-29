@@ -50,9 +50,9 @@
                           Clearable="true" Immediate="true" />
         </MudStack>
 
-            @if (_loadError is not null)
+            @if (_tableError is not null)
             {
-                <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
+                <MudAlert Severity="Severity.Error" Class="mb-3">@_tableError</MudAlert>
             }
 
             <CategoryFilterChips Categories="_categoryOptions"
@@ -192,18 +192,7 @@
                     </TemplateColumn>
                 </Columns>
                 <NoRecordsContent>
-                    @if (HasActiveFilters)
-                    {
-                        <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="pa-4">
-                            <MudText>No hotstrings match these filters.</MudText>
-                            <MudButton Variant="Variant.Text" Color="Color.Primary" Class="clear-filters"
-                                       OnClick="ClearFiltersAsync">Clear filters</MudButton>
-                        </MudStack>
-                    }
-                    else
-                    {
-                        <MudText>No hotstrings yet.</MudText>
-                    }
+                    <EmptyListMessage Items="hotstrings" Reason="_tableEmptyReason" OnClearFilters="ClearFiltersAsync" />
                 </NoRecordsContent>
                 <PagerContent>
                     <MudDataGridPager T="HotstringEditModel" PageSizeOptions="UserPreferences.AllowedRowsPerPage" />
@@ -243,9 +232,9 @@
                                  SelectedIds="_selectedCategoryIds"
                                  SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
-            @if (_loadError is not null)
+            @if (_mobileError is not null)
             {
-                <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
+                <MudAlert Severity="Severity.Error" Class="mb-3">@_mobileError</MudAlert>
             }
 
             @if (_loading)
@@ -256,7 +245,7 @@
             <HotstringMobileList Items="_mobileItems"
                                  Profiles="_profiles"
                                  Categories="_categories"
-                                 HasActiveFilters="HasActiveFilters"
+                                 EmptyReason="_mobileEmptyReason"
                                  OnClearFilters="ClearFiltersAsync"
                                  Loading="_loading"
                                  OnEdit="OpenEditDialogAsync"
@@ -307,9 +296,16 @@
     private IReadOnlyList<Guid> _selectedCategoryIds = [];
     private HotstringKind? _selectedKind;
     private bool _loading;
-    private string? _loadError;
+
+    // The table and the mobile list are both in the page, and each loads by itself. With one shared
+    // error, a good load of the one would hide the failed load of the other.
+    private string? _tableError;
+    private string? _mobileError;
+
+    // Why the last good load has no rows. Null before the first load and after a failed one.
+    private EmptyListReason? _tableEmptyReason;
+    private EmptyListReason? _mobileEmptyReason;
     private string _search = "";
-    private bool _hasColumnFilters;
     private int _rowsPerPage = UserPreferences.Default.RowsPerPage;
     private readonly CancellationTokenSource _cts = new();
 
@@ -317,6 +313,7 @@
     private int _mobilePage = 1;
     private readonly int _mobilePageSize = 10;
     private int _mobileTotalPages;
+    private int _lastMobileLoad;
     private HotstringListRequest? _cachedListRequest;
     // Same-request cache only; every mutation path must reload through ReloadAllAsync, which clears it first.
     private PagedList<HotstringDto>? _cachedListPage;
@@ -347,7 +344,7 @@
     private async Task<GridData<HotstringEditModel>> LoadServerData(GridState<HotstringEditModel> state, CancellationToken ct)
     {
         _loading = true;
-        _loadError = null;
+        _tableError = null;
 
         (string? sortField, bool sortDescending) = GetSort(state);
 
@@ -356,9 +353,10 @@
         string? triggerFilter = StringFilter(state, "trigger");
         string? replacementFilter = StringFilter(state, "replacement");
         string? descriptionFilter = StringFilter(state, "description");
-        _hasColumnFilters = !string.IsNullOrWhiteSpace(triggerFilter)
+        EmptyListReason emptyReason = EmptyReason(hasColumnFilter:
+            !string.IsNullOrWhiteSpace(triggerFilter)
             || !string.IsNullOrWhiteSpace(replacementFilter)
-            || !string.IsNullOrWhiteSpace(descriptionFilter);
+            || !string.IsNullOrWhiteSpace(descriptionFilter));
 
         ApiResult<PagedList<HotstringDto>> result = await ListAsync(
             new HotstringListRequest(
@@ -378,13 +376,23 @@
 
         if (!result.IsSuccess)
         {
-            _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _tableError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
             return new GridData<HotstringEditModel> { Items = [], TotalItems = 0 };
         }
 
-        await TableCountChanged.InvokeAsync(new(result.Value!.TotalCount, result.Value.UnfilteredTotalCount));
+        // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its
+        // first page and loads again, but not when this page starts right after the last row. So count one less.
+        if (result.Value!.TotalCount > 0 && state.Page * state.PageSize >= result.Value.TotalCount)
+        {
+            _tableEmptyReason = null;
+            return new GridData<HotstringEditModel> { Items = [], TotalItems = result.Value.TotalCount - 1 };
+        }
+
+        _tableEmptyReason = emptyReason;
+        await TableCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
 
         List<HotstringEditModel> items = [.. result.Value.Items.Select(MapItem)];
 
@@ -647,8 +655,13 @@
 
     private async Task LoadMobileAsync()
     {
+        // A newer load does not cancel an older one. So only the last one that started may change the list.
+        int load = ++_lastMobileLoad;
         _loading = true;
-        _loadError = null;
+        _mobileError = null;
+
+        // The filters in the columns belong to the table. The request of this list does not send them.
+        EmptyListReason emptyReason = EmptyReason(hasColumnFilter: false);
 
         ApiResult<PagedList<HotstringDto>> result = await ListAsync(
             new HotstringListRequest(
@@ -659,19 +672,33 @@
                 Kind: _selectedKind),
             _cts.Token);
 
+        if (load != _lastMobileLoad)
+            return;
+
         _loading = false;
 
         if (!result.IsSuccess)
         {
-            _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _mobileError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _mobileItems = [];
             _mobileTotalPages = 0;
+            _mobileEmptyReason = null;
             await MobileCountChanged.InvokeAsync(null);
             return;
         }
 
-        _mobileItems = [.. result.Value!.Items.Select(HotstringEditModel.FromDto)];
-        _mobileTotalPages = (int)Math.Ceiling((double)result.Value.TotalCount / _mobilePageSize);
+        _mobileTotalPages = (int)Math.Ceiling((double)result.Value!.TotalCount / _mobilePageSize);
+
+        // The rows of this page are gone, but the list is not empty.
+        if (_mobileTotalPages > 0 && _mobilePage > _mobileTotalPages)
+        {
+            _mobilePage = _mobileTotalPages;
+            await LoadMobileAsync();
+            return;
+        }
+
+        _mobileItems = [.. result.Value.Items.Select(HotstringEditModel.FromDto)];
+        _mobileEmptyReason = emptyReason;
         await MobileCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
     }
 
@@ -924,14 +951,9 @@
         await LoadMobileAsync();
     }
 
-    // Separates "you have no hotstrings" from "your filters matched nothing" — the two empty
-    // states need different copy, and only the second one can offer a way out. Column filters
-    // count too: they reach the API, so they can produce an empty result on their own.
-    private bool HasActiveFilters =>
-        !string.IsNullOrWhiteSpace(_search)
-        || _selectedKind is not null
-        || _selectedCategoryIds.Count > 0
-        || _hasColumnFilters;
+    private EmptyListReason EmptyReason(bool hasColumnFilter) => EmptyListMessage.ReasonFor(
+        hasSearch: !string.IsNullOrWhiteSpace(_search),
+        hasFilter: _selectedKind is not null || _selectedCategoryIds.Count > 0 || hasColumnFilter);
 
     private async Task ClearFiltersAsync()
     {
@@ -939,14 +961,14 @@
         _selectedKind = null;
         _selectedCategoryIds = [];
         _grid?.FilterDefinitions.Clear();
-        _hasColumnFilters = false;
         if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
         await LoadMobileAsync();
     }
 
     private RenderFragment RenderProfiles(bool appliesToAllProfiles, IReadOnlyCollection<Guid> profileIds, IReadOnlyList<BrokenRuleDto> brokenRules) =>
-        @<EntityChips Ids="profileIds" Options="_profileOptions" AppliesToAllProfiles="appliesToAllProfiles" MarkNoProfile="true" BrokenRules="brokenRules" />;
+        @<EntityChips Kind="EntityChipKind.Profile" Ids="profileIds" Options="_profileOptions" Max="1"
+                      AppliesToAllProfiles="appliesToAllProfiles" BrokenRules="brokenRules" />;
 
     @* No Row and no AlignItems: MudStack defaults to a column, and leaving alignment unset lets the
        multi-select stretch to the cell width. AlignItems.Start shrank it to about 50px. *@
@@ -982,7 +1004,7 @@
                             DataTest="category-select" AriaLabel="Categories" />;
 
     private RenderFragment RenderCategories(IReadOnlyCollection<Guid> categoryIds) =>
-        @<EntityChips Ids="categoryIds" Options="_categoryOptions" Variant="Variant.Outlined" Color="Color.Primary" />;
+        @<EntityChips Kind="EntityChipKind.Category" Ids="categoryIds" Options="_categoryOptions" Max="1" />;
 
     private RenderFragment RenderKindChip(HotstringEditModel item) =>
         @<HotstringKindChip Kind="item.Kind" EffectiveDelivery="item.EffectiveDelivery" />;

@@ -14,18 +14,7 @@
 
     @if (Items.Count == 0 && !Loading)
     {
-        @if (HasActiveFilters)
-        {
-            <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="pa-4">
-                <MudText Typo="Typo.body2">No hotstrings match these filters.</MudText>
-                <MudButton Variant="Variant.Text" Color="Color.Primary" Class="clear-filters"
-                           OnClick="OnClearFilters">Clear filters</MudButton>
-            </MudStack>
-        }
-        else
-        {
-            <MudText Class="pa-4" Align="Align.Center" Typo="Typo.body2">No hotstrings yet.</MudText>
-        }
+        <EmptyListMessage Items="hotstrings" Reason="EmptyReason" OnClearFilters="OnClearFilters" />
     }
     else
     {
@@ -111,10 +100,10 @@
                                         </MudText>
                                     }
                                     <MudText Typo="Typo.body2"><strong>Profiles:</strong>
-                                        <EntityChips Ids="item.ProfileIds" Options="_profileOptions" AppliesToAllProfiles="item.AppliesToAllProfiles" MarkNoProfile="true" BrokenRules="item.BrokenRules.Rules" />
+                                        <EntityChips Kind="EntityChipKind.Profile" Ids="item.ProfileIds" Options="_profileOptions" AppliesToAllProfiles="item.AppliesToAllProfiles" BrokenRules="item.BrokenRules.Rules" />
                                     </MudText>
                                     <MudText Typo="Typo.body2"><strong>Categories:</strong>
-                                        <EntityChips Ids="item.CategoryIds" Options="_categoryOptions" Variant="Variant.Outlined" Color="Color.Primary" />
+                                        <EntityChips Kind="EntityChipKind.Category" Ids="item.CategoryIds" Options="_categoryOptions" />
                                     </MudText>
                                     @if (item.Kind != HotstringKind.Raw)
                                     {
@@ -163,8 +152,8 @@
     [Parameter] public EventCallback<HotstringEditModel> OnDelete { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<Guid>> OnBulkDelete { get; set; }
 
-    /// <summary>Drives the empty state: filtered-empty offers a way out, true-empty does not.</summary>
-    [Parameter] public bool HasActiveFilters { get; set; }
+    /// <summary>Why the last good load has no rows. Null before the first load and after a failed one.</summary>
+    [Parameter] public EmptyListReason? EmptyReason { get; set; }
     [Parameter] public EventCallback OnClearFilters { get; set; }
 
     /// <summary>Suppresses the empty state while a load is in flight — an empty list mid-load is

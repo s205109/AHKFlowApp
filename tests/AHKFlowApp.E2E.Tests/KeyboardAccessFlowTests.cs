@@ -225,7 +225,7 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
 
     // Presses Tab until `target` has focus. Twenty presses is more than the app bar and the nav
     // menu hold together, so a target that never gets focus fails here.
-    private static async Task TabToAsync(IPage page, ILocator target)
+    internal static async Task TabToAsync(IPage page, ILocator target)
     {
         bool reached = false;
         for (int press = 0; press < 20 && !reached; press++)
