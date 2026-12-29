@@ -77,6 +77,27 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         }
         """;
 
+    private const string HeaderNames = "cells => cells.map(cell => cell.textContent.trim())";
+
+    // Gives a text for each header that has another style, or whose filter button is not fully inside it.
+    private const string HeaderProblems =
+        """
+        cells => cells.flatMap(cell => {
+            const name = cell.textContent.trim();
+            const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, node =>
+                node.data.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP);
+            const style = getComputedStyle(walker.nextNode().parentElement);
+            const look = [style.textTransform, style.fontSize, style.fontWeight, style.letterSpacing].join(' ');
+            const problems = look === 'uppercase 12px 600 0.84px' ? [] : [`${name}: ${look}`];
+            const button = cell.querySelector('.filter-button')?.getBoundingClientRect();
+            const box = cell.getBoundingClientRect();
+            if (button && (button.left < box.left - 0.5 || button.top < box.top - 0.5
+                || button.right > box.right + 0.5 || button.bottom > box.bottom + 0.5))
+                problems.push(`${name}: the filter button is outside its cell`);
+            return problems;
+        })
+        """;
+
     private sealed class RingMetrics
     {
         public string Style { get; init; } = "";
@@ -326,6 +347,56 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         IPage phonePage = await FirstPageLoad.OpenAsync(phone, $"{fixture.Spa.BaseUrl}/hotstrings");
         await phonePage.Locator(".mobile-branch tr.mobile-row", new() { HasTextString = NoProfile }).ClickAsync();
         await AssertReasonFitsTheWindowAsync(phonePage, phonePage.Locator(".mobile-branch tr.mobile-row-expanded"), startAt: null);
+    }
+
+    // The capitals and the wrapped header depend on MudBlazor's class names, and no other test reads them.
+    [Fact]
+    public async Task HeadersAndLabels_InANarrowWindow_ShowCapitalsAndTheFilterButton()
+    {
+        await SeedAsync();
+        await using IBrowserContext ctx = await NewContextAsync(960, 800);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+        await page.Locator(".desktop-branch .more-chips-button").First.WaitForAsync();
+        await AssertHeadersAsync(page, "Trigger", "Replacement", "Description", "Profiles", "Kind", "Categories");
+
+        await page.Locator("a.mud-nav-link", new() { HasTextString = "Hotkeys" }).ClickAsync();
+        await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("Hotkeys");
+        await page.Locator(".desktop-branch .more-chips-button").First.WaitForAsync();
+        await AssertHeadersAsync(page, "Description", "Hotkey", "Action", "Profiles", "Categories");
+
+        await page.Locator(".desktop-branch button.add-hotkey").ClickAsync();
+        ILocator dialog = page.GetByRole(AriaRole.Dialog);
+        ILocator label = dialog.Locator("label.mud-input-label", new() { HasTextRegex = new Regex("^Description") });
+        await AssertLabelAsync(label, drawnSize: 16);
+
+        ILocator field = dialog.GetByLabel("Description");
+        await field.FillAsync("three words here");
+        await field.PressAsync("Tab");
+        await Assertions.Expect(field).Not.ToBeFocusedAsync();
+        await AssertLabelAsync(label, drawnSize: 12);
+
+        await Assertions.Expect(dialog.GetByText("Apply to all profiles", new() { Exact = true }))
+            .ToHaveCSSAsync("text-transform", "none");
+    }
+
+    private static async Task AssertHeadersAsync(IPage page, params string[] names)
+    {
+        ILocator headers = page.Locator(".desktop-branch thead th", new() { HasTextRegex = new Regex("[A-Za-z]") });
+        (await headers.EvaluateAllAsync<string[]>(HeaderNames)).Should().Contain(names, "the text itself keeps its normal case");
+        (await headers.Locator(".filter-button").CountAsync()).Should().BePositive("some columns have a filter");
+        (await headers.EvaluateAllAsync<string[]>(HeaderProblems)).Should().BeEmpty();
+    }
+
+    // MudBlazor scales the label above a filled field, so its font size alone does not say what a person sees.
+    private static async Task AssertLabelAsync(ILocator label, double drawnSize)
+    {
+        await Assertions.Expect(label).ToHaveCSSAsync("text-transform", "uppercase");
+        await Assertions.Expect(label).ToHaveCSSAsync("font-weight", "600");
+        await Assertions.Expect(label).ToHaveCSSAsync("font-size", "16px");
+        await Assertions.Expect(label).ToHaveCSSAsync("letter-spacing", "1.12px");
+        await label.EvaluateAsync("el => Promise.all(el.getAnimations().map(animation => animation.finished))");
+        (await label.EvaluateAsync<double>("el => 16 * new DOMMatrix(getComputedStyle(el).transform).a"))
+            .Should().BeApproximately(drawnSize, 0.1);
     }
 
     // Goes to "No profile" with the Tab key and reads the reason. Without a start, the keyboard starts

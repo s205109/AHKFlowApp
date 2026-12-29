@@ -966,6 +966,56 @@ button.skip-link:focus {
     }
 }
 
+/* Column headers and field labels (backlog 259). CSS makes the capitals, so the text in the page keeps
+   its normal case. The label of a checkbox, a switch or a radio button is a sentence and keeps it too. */
+.mud-table .mud-table-head .mud-table-cell,
+.mud-table .mud-table-head .mud-table-cell .mud-typography,
+.mud-simple-table thead th,
+.mobile-list .mobile-header th {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+/* In a narrow column the sort and filter buttons move under the name. A name that is still too long
+   ends in "…". */
+.mud-data-grid .mud-table-head .mud-table-cell .column-header {
+    flex-wrap: wrap;
+}
+
+.mud-data-grid .mud-table-head .mud-table-cell .column-header > .sortable-column-header {
+    flex: 1 0 auto;
+    width: auto;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A column that nobody can sort holds its name as plain text, which gets no "…" in a flex box. */
+.mud-data-grid .mud-table-head .mud-table-cell .column-header:not(:has(.sortable-column-header)) {
+    display: block;
+}
+
+.mud-data-grid .mud-table-head .mud-table-cell .column-header .sort-direction-icon {
+    margin-inline-start: 0;
+    padding-inline: 0;
+}
+
+/* The name of the column on a card, in a window that is too narrow for the table. A field label is
+   16px inside an empty field, and MudBlazor scales it to 12px above a filled one. */
+.mud-table .mud-table-body .mud-table-cell::before {
+    font-size: 12px;
+}
+
+.mud-table .mud-table-body .mud-table-cell::before,
+.mud-input-control > .mud-input-control-input-container > .mud-input-label.mud-input-label-inputcontrol,
+.mud-input-outlined-border legend {
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
 .empty-list .mud-typography {
     color: var(--mud-palette-text-secondary);
 }

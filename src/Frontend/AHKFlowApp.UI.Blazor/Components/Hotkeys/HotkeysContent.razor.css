@@ -83,8 +83,8 @@
     width: 23%;
 }
 
-/* The columns with chips took their width from Description and Action. In a narrow window these two get
-   the padding back, which also leaves room to type a path in the Action column. */
+/* The columns with chips took their width from Description and Action, and names in capitals are wider.
+   In a narrow window these two get the padding, which also leaves room to type a path in Action. */
 @media (max-width: 1599.95px) {
     ::deep .hotkeys-grid :is(th, td):is(:nth-child(2), :nth-child(4)) {
         padding-left: 8px;

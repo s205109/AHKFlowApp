@@ -81,6 +81,14 @@
     padding-right: 4px;
 }
 
+/* The column names are in capitals, so they are wider. In a narrow window they get the padding. */
+@media (max-width: 1599.95px) {
+    ::deep .hotstrings-grid :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) {
+        padding-left: 8px;
+        padding-right: 4px;
+    }
+}
+
 /* The cell rule above sets white-space: nowrap, so the edit-mode checkbox label cannot wrap and
    would clip its last letter once the column tightens. Let this one label wrap onto a second line.
    That holds at any zoom, where adding a few pixels of column width would not. */
