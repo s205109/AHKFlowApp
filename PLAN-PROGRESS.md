@@ -30,3 +30,4 @@ Review round 1, Outside finding 1 and Claude finding 1 (https://github.com/s2051
 - Closing step 2 (verify): 1348 component tests and 127 browser tests, 0 failed.
 - Closing step 3 (document): `CHANGELOG.md` and the item changed. All 11 boxes are true now, also the first one for Hotkeys. Nothing more to document.
 - Gate green at 5c8bdf20: build 0 warnings, format, 77 PowerShell suites, coverage (line 94.9%, branch 81.9%), `git diff --check main...HEAD`. Also 127 browser tests at e89caf7e, 0 failed; no code changed after that.
+- Review round 2, Claude review of 2ba53b05: no required finding, fix B is correct. One optional finding, already on `main` (leaving the page before the preferences are in): not changed, because it is rare. The item now names it as a known limit.

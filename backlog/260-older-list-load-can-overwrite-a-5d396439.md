@@ -100,5 +100,9 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
 - Known limit: on Hotkeys the new rows of the mobile list wait for their shortcut notices, as the table there
   already does. So when the list of known shortcuts loads slowly or fails, the old rows stay longer. The loading
   bar shows during that time. The app keeps that list after its first good load, so this is rare.
+- Known limit: opening Hotstrings or Hotkeys as the first page, and leaving it before the user preferences are in,
+  can still show the error page of the app. The first load then reads the token of the closed page. This was so
+  before this item, and it can happen only until the preferences are loaded once. A check after
+  `Preferences.GetAsync()` on both pages would solve it.
 - Spec: none — moderate, and the cause is known
 - Plan: `docs/superpowers/plans/2026-12-29-older-list-load-can-overwrite-a-newer-one-plan-260.md`
