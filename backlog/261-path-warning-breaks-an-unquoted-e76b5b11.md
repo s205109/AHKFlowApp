@@ -44,6 +44,8 @@ Item 239 names this as a known limit: "a path used as an argument needs quotes w
 ## Out of scope
 
 - Raw code and Header/Footer templates. Their warning has no button.
+- Quotes around a corrected path. `robocopy %USERPROFILE% D:\backup` breaks on a computer where the user folder has a
+  space, because `HotkeyEmitter.cs` adds no quotes. The second acceptance criterion asks for exactly this output.
 
 ## Notes / dependencies
 
