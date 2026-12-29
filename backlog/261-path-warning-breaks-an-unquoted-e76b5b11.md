@@ -53,9 +53,16 @@ These targets keep the button, and it still gives a wrong target. The owner acce
 - The folder name contains `&`, because `&` starts a new command: `explorer.exe C:\Users\Tom & Jerry\x` and
   `explorer.exe C:\Users\Tom&Jerry\x`. Item 239 already names this limit.
 
-The review of pull request 547 found one more. It was there before this item, and it needs single quotes around the path
-and an apostrophe in the folder name. PowerShell writes that apostrophe as `''`, and the name ends there. So
-`powershell -Command "ls 'C:\Users\Sean O''Brien\x'"` becomes `powershell -Command "ls '%USERPROFILE%''Brien\x'"`.
+The two reviews of pull request 547 found three more. They are rare, so they stay as they are. The first two were there
+before this item.
+
+- The path is in single quotes and the folder name has an apostrophe. PowerShell writes that apostrophe as `''`, and the
+  name ends there. So `powershell -Command "ls 'C:\Users\Sean O''Brien\x'"` becomes
+  `powershell -Command "ls '%USERPROFILE%''Brien\x'"`.
+- A closing bracket directly after the folder name counts as part of the name. So
+  `powershell -Command "(ls C:\Users\jane).Count"` becomes `powershell -Command "(ls %USERPROFILE%"`.
+- The message shows double quotes. Inside `powershell -Command "..."` they do not work, and single quotes do:
+  `powershell -Command "ls 'C:\Users\Jane Doe\x'"`. Double quotes do work inside `cmd /c "..."`.
 
 `robocopy C:\Users\jane backup\daily` lost its button, although the button was right there. The text has the same shape
 as the target in the first box, so the app cannot tell the two apart.
