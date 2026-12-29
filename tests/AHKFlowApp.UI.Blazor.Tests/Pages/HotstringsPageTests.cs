@@ -1636,6 +1636,30 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.Find("button.reload-hotstrings").HasAttribute("disabled").Should().BeFalse();
     }
 
+    [Fact]
+    public async Task MobileList_WhenItLoadsAgainAfterAFailedLoad_HidesTheOldError()
+    {
+        // The table asks for 25 rows and the mobile list for ten, so the cache cannot answer the mobile list.
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
+        StubList(Answer(200, "row1").Value!);
+        HoldMobileList().SetResult(ApiResult<PagedList<HotstringDto>>.Failure(ApiResultStatus.NetworkError, null));
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+        cut.WaitForAssertion(() => cut.FindAll(".mobile-branch .mud-alert").Should().ContainSingle());
+        TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> tableLoad = new();
+        _api.ListAsync(Arg.Is<HotstringListRequest>(request => request.PageSize == 25), Arg.Any<CancellationToken>()).Returns(tableLoad.Task);
+        TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> mobileLoad = HoldMobileList();
+
+        // The mobile load starts when the table ends. No event handler starts there, so nothing else renders the page.
+        Task search = SearchFor(cut, "x");
+        await cut.InvokeAsync(() => tableLoad.SetResult(Answer(150, "row2")));
+        cut.FindAll(".mobile-branch .mud-alert").Should().BeEmpty();
+
+        await cut.InvokeAsync(() => mobileLoad.SetResult(Answer(150, "row2")));
+        await search;
+        cut.Find(".mobile-branch td.trigger-cell").TextContent.Should().Contain("row2");
+    }
+
     private TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> HoldMobileList()
     {
         TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> answer = new();

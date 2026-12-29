@@ -257,14 +257,14 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public void Add_SavesThroughCreate_AndShowsTheReturnedList()
+    public void Add_SavesThroughCreate_AndReloadsTheList()
     {
         StubList();
         _api.CreateAsync(Arg.Any<CreateCustomKnownShortcutDto>(), Arg.Any<CancellationToken>())
-            .Returns(ApiResult<ManagedKnownShortcutCatalogDto>.Ok(new ManagedKnownShortcutCatalogDto(
-                [Shortcut("owner.1", "F7", OwnerUse(Guid.NewGuid()))])));
+            .Returns(ApiResult<ManagedKnownShortcutCatalogDto>.Ok(new ManagedKnownShortcutCatalogDto([])));
 
         IRenderedComponent<KnownShortcuts> page = RenderPage();
+        StubList(Shortcut("owner.1", "F7", OwnerUse(Guid.NewGuid())));
         OpenAddForm(page);
         page.Find("[data-test=\"known-shortcut-usedby-input\"]").Input("My notes tool");
         page.Find("[data-test=\"known-shortcut-does-input\"]").Input("open my notes");
@@ -431,8 +431,7 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
     [Fact]
     public void WhileAReadIsInFlight_ReloadIsDisabled()
     {
-        // The other half of "one at a time": a second read cannot start while the first is out,
-        // so two answers can never arrive in the wrong order.
+        // A second read cannot start while the first is out.
         TaskCompletionSource<ApiResult<ManagedKnownShortcutCatalogDto>> pending = new();
         _api.ListManagedAsync(Arg.Any<CancellationToken>()).Returns(pending.Task);
 
@@ -635,5 +634,60 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
         // find nothing.
         page.WaitForAssertion(() =>
             page.FindAll(".mobile-branch [data-test=\"known-shortcut-row\"]").Should().HaveCount(10));
+    }
+
+    [Theory]
+    [InlineData("ignore", ".desktop-branch button.restore-use")]
+    [InlineData("create", ".desktop-branch button.delete-use")]
+    public async Task AReloadFromBeforeAChange_DoesNotUndoTheChangeOnScreen(string mutation, string buttonAfterTheChange)
+    {
+        ArrangeMutation(mutation, succeeds: true);
+        IRenderedComponent<KnownShortcuts> page = RenderPage();
+        TaskCompletionSource<ApiResult<ManagedKnownShortcutCatalogDto>> reload = new();
+        _api.ListManagedAsync(Arg.Any<CancellationToken>()).Returns(reload.Task);
+        Task olderReload = page.Find("button.reload-known-shortcuts").ClickAsync(new MouseEventArgs());
+
+        ManagedKnownShortcutDto changed = mutation == "ignore"
+            ? Shortcut("windows.file-explorer", "e", BuiltInUse(ignored: true))
+            : Shortcut("owner.1", "F7", OwnerUse(Guid.NewGuid()));
+        StubList(changed);
+        _api.CreateAsync(Arg.Any<CreateCustomKnownShortcutDto>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<ManagedKnownShortcutCatalogDto>.Ok(new ManagedKnownShortcutCatalogDto([changed])));
+        await PerformMutationAsync(page, mutation);
+        page.FindAll(buttonAfterTheChange).Should().ContainSingle();
+
+        await page.InvokeAsync(() => reload.SetResult(ApiResult<ManagedKnownShortcutCatalogDto>.Ok(
+            new ManagedKnownShortcutCatalogDto([Shortcut("windows.file-explorer", "e", BuiltInUse())]))));
+        await olderReload;
+
+        page.FindAll(buttonAfterTheChange).Should().ContainSingle();
+        page.Find("button.reload-known-shortcuts").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AWarningSilencedDuringASave_StaysSilencedOnScreen()
+    {
+        ManagedKnownShortcutDto before = Shortcut("windows.file-explorer", "e", BuiltInUse());
+        ManagedKnownShortcutDto silenced = Shortcut("windows.file-explorer", "e", BuiltInUse(ignored: true));
+        ManagedKnownShortcutDto saved = Shortcut("owner.1", "F7", OwnerUse(Guid.NewGuid()));
+        StubList(before);
+        _api.IgnoreAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ApiResult.Ok());
+        TaskCompletionSource<ApiResult<ManagedKnownShortcutCatalogDto>> save = new();
+        _api.CreateAsync(Arg.Any<CreateCustomKnownShortcutDto>(), Arg.Any<CancellationToken>()).Returns(save.Task);
+        IRenderedComponent<KnownShortcuts> page = RenderPage();
+        OpenAddForm(page);
+        Task olderSave = page.Find("button.commit-edit").ClickAsync(new MouseEventArgs());
+
+        StubList(silenced, saved);
+        await page.Find(".desktop-branch button.ignore-use").ClickAsync(new MouseEventArgs());
+        page.FindAll(".desktop-branch button.restore-use").Should().ContainSingle();
+
+        // The server made this list before the warning was silenced.
+        await page.InvokeAsync(() => save.SetResult(ApiResult<ManagedKnownShortcutCatalogDto>.Ok(
+            new ManagedKnownShortcutCatalogDto([before, saved]))));
+        await olderSave;
+
+        page.FindAll(".desktop-branch button.restore-use").Should().ContainSingle();
+        page.FindAll(".desktop-branch button.delete-use").Should().ContainSingle();
     }
 }

@@ -190,6 +190,7 @@
     private readonly HashSet<Guid> _expanded = [];
     private bool _loading;
     private string? _loadError;
+    private readonly LoadSequence _loads = new();
 
     /// <summary>
     /// The profile whose script is downloading, if one is. One field cannot hold two downloads,
@@ -207,9 +208,14 @@
 
     private async Task ReloadAsync()
     {
+        int load = _loads.Start();
         _loading = true;
         _loadError = null;
         ApiResult<IReadOnlyList<ProfileDto>> result = await Api.ListAsync(_cts.Token);
+
+        if (!_loads.IsNewest(load))
+            return;
+
         _loading = false;
 
         if (!result.IsSuccess)
