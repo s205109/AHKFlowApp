@@ -28,6 +28,10 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
   buttons are enough.
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:673`, "_mobileItems = [.. result.Value!.Items.Select(HotstringEditModel.FromDto)];") <!-- citation-check:ignore: backlog 259 and this item change this method -->
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:684`, "_mobileItems = [.. result.Value!.Items.Select(HotkeyEditModel.FromDto)];") <!-- citation-check:ignore: backlog 259 and this item change this method -->
+- **The wait before a mobile load.** A search, a filter and a change first wait for the table. During that wait an
+  older mobile answer is still shown, and a page that the user picks is replaced by page 1. When a click on a sort
+  header stops the reload of the table, the mobile list never loads again.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:506`, "if (_grid is not null) await _grid.ReloadServerData();") <!-- citation-check:ignore: backlog 259 and this item change this method -->
 - **Shortcut notices of the mobile list of Hotkeys.** They are written after a second wait. So an older load
   can put its notices beside the rows of a newer one.
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:693`, "_mobileNotices = await KnownShortcutNotices.BuildAsync(") <!-- citation-check:ignore: backlog 259 and this item change this method -->
@@ -53,6 +57,10 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
 - [ ] On Hotstrings and Hotkeys, the mobile list shows the rows, the page buttons, the error and the header
       count of its newest load, also when an older load answers last. The loading bar stays until the newest
       load ends.
+- [ ] On Hotstrings and Hotkeys, a page that the user picks in the mobile list while a search still loads stays the
+      page that the list shows.
+- [ ] On Hotstrings and Hotkeys, the mobile list shows no answer from before a change once that change is confirmed.
+      It loads again after the change, also when a click on a sort header stops the reload of the table.
 - [ ] On Hotkeys, the shortcut notices in the mobile list belong to the rows that it shows.
 - [ ] On Hotstrings and Hotkeys, an answer to a request that started before a change is never read from the
       request cache after that change.
@@ -72,8 +80,6 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
   of the old load there.
 - Downloads. Only its Reload button starts a second load, and that button is off while a load runs.
 - The one loading flag that the table and the mobile list of Hotstrings and Hotkeys share.
-- A change on the desktop table whose reload is stopped by a click on a sort header. The mobile list then does
-  not load again. That is a load that never starts, and not an old answer that wins.
 - Fewer requests to the API. An old request still runs to its end.
 
 ## Notes / dependencies
