@@ -251,6 +251,11 @@
             <MudAlert Severity="Severity.Error" Class="mb-3">@_mobileError</MudAlert>
         }
 
+        @if (Loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+        }
+
         <HotkeyMobileList Items="_mobileItems"
                          ShortcutNotices="_mobileNotices"
                          Profiles="_profiles"
@@ -858,6 +863,11 @@
         {
             // A newer load of the table stopped this one. The mobile list still needs its answer.
         }
+
+        // MudBlazor does not cancel the request of the table when the user leaves the page. There is
+        // no list to load any more, and the token of a disposed source cannot be read.
+        if (_cts.IsCancellationRequested)
+            return;
 
         if (_mobileLoads.IsNewest(load))
             await LoadMobileAsync();

@@ -1376,6 +1376,55 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         cut.Find(".mobile-branch td.trigger-cell").TextContent.Should().Contain("F2");
     }
 
+    [Fact]
+    public async Task LoadingBar_WhileLoadsOverlapAndTheNoticesLoad_StaysOn()
+    {
+        StubList(Answer(200, "F1").Value!);
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        const string bar = ".mobile-branch .mud-progress-linear";
+        cut.WaitForAssertion(() => cut.FindAll(bar).Should().BeEmpty());
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> firstPage = HoldPage(1);
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> secondPage = HoldPage(2);
+
+        // The table loads page 1 and the mobile list loads page 2. The table ends first.
+        Task search = SearchFor(cut, "x");
+        Task newestLoad = GoToMobilePage(cut, 2);
+        cut.FindAll(bar).Should().ContainSingle();
+        await cut.InvokeAsync(() => firstPage.SetResult(Answer(150, "F3")));
+        await search.WaitAsync(TimeSpan.FromSeconds(10));
+        cut.FindAll(bar).Should().ContainSingle();
+
+        // The rows are in, but their shortcut notices are not.
+        TaskCompletionSource<KnownShortcutCatalogDto?> shortcuts = new();
+        _knownShortcuts.GetAsync(Arg.Any<CancellationToken>()).Returns(_ => new ValueTask<KnownShortcutCatalogDto?>(shortcuts.Task));
+        await cut.InvokeAsync(() => secondPage.SetResult(Answer(150, "F2")));
+        await cut.InvokeAsync(() => { });
+        cut.FindComponent<HotkeysContent>().Render();
+        cut.FindAll(bar).Should().ContainSingle();
+
+        await cut.InvokeAsync(() => shortcuts.SetResult(WinNCatalog()));
+        await newestLoad;
+        cut.FindAll(bar).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task LeavingThePage_WhileTheTableReloads_EndsWithoutAnError()
+    {
+        StubList(Answer(200, "F1").Value!);
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> firstPage = HoldPage(1);
+
+        Task search = SearchFor(cut, "x");
+        await DisposeComponentsAsync();
+        // MudBlazor does not cancel the request of the table when the page closes, so its answer still comes.
+        firstPage.SetResult(Answer(150, "F2"));
+
+        Func<Task> ending = () => search.WaitAsync(TimeSpan.FromSeconds(10));
+        await ending.Should().NotThrowAsync();
+    }
+
     private TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> HoldMobileList()
     {
         TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> answer = new();

@@ -1660,6 +1660,23 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.Find(".mobile-branch td.trigger-cell").TextContent.Should().Contain("row2");
     }
 
+    [Fact]
+    public async Task LeavingThePage_WhileTheTableReloads_EndsWithoutAnError()
+    {
+        StubList(Answer(200, "row1").Value!);
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> firstPage = HoldPage(1);
+
+        Task search = SearchFor(cut, "x");
+        await DisposeComponentsAsync();
+        // MudBlazor does not cancel the request of the table when the page closes, so its answer still comes.
+        firstPage.SetResult(Answer(150, "row2"));
+
+        Func<Task> ending = () => search.WaitAsync(TimeSpan.FromSeconds(10));
+        await ending.Should().NotThrowAsync();
+    }
+
     private TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> HoldMobileList()
     {
         TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> answer = new();

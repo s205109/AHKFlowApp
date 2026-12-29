@@ -95,6 +95,10 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
   after the pull request of 259 is merged.
 - Backlog 259 already guards the rows, the error, the count and the notices of the two mobile lists, in commit
   `bf0477cc`. This item keeps that behaviour and solves what is left there. The plan lists it.
-- Design: none. The item changes no look and no text.
+- Design: none. The item changes no text. It changes the look in one place: the mobile list of Hotkeys now shows
+  the same loading bar as Hotstrings, because the first criterion names both pages.
+- Known limit: on Hotkeys the new rows of the mobile list wait for their shortcut notices, as the table there
+  already does. So when the list of known shortcuts loads slowly or fails, the old rows stay longer. The loading
+  bar shows during that time. The app keeps that list after its first good load, so this is rare.
 - Spec: none — moderate, and the cause is known
 - Plan: `docs/superpowers/plans/2026-12-29-older-list-load-can-overwrite-a-newer-one-plan-260.md`
