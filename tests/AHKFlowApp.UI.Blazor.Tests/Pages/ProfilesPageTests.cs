@@ -8,6 +8,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.JSInterop;
@@ -765,5 +766,46 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         cut.Find("input[data-test=\"profile-name-input\"]").GetAttribute("aria-label").Should().Be("Name");
         cut.Find("textarea[data-test=\"profile-header-input\"]").GetAttribute("aria-label").Should().Be("Header template");
         cut.Find("textarea[data-test=\"profile-footer-input\"]").GetAttribute("aria-label").Should().Be("Footer template");
+    }
+
+    [Fact]
+    public async Task Reload_WhenOlderReloadsEndFirstAndLast_ShowsOnlyTheNewestReload()
+    {
+        StubList(MakeProfile("Work"), MakeProfile("Home"), MakeProfile("Games"));
+        _api.UpdateAsync(Arg.Any<Guid>(), Arg.Any<UpdateProfileDto>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<ProfileDto>.Ok(MakeProfile()));
+        IRenderedComponent<Profiles> cut = RenderPage();
+        cut.WaitForAssertion(() => cut.FindAll("button.start-edit").Should().HaveCount(3));
+        string Count() => cut.Find(".page-count").TextContent.Trim();
+
+        TaskCompletionSource<ApiResult<IReadOnlyList<ProfileDto>>>[] reloads = [new(), new(), new()];
+        _api.ListAsync(Arg.Any<CancellationToken>())
+            .Returns(reloads[0].Task, reloads[1].Task, reloads[2].Task);
+
+        // Each save starts one reload.
+        List<Task> saves = [];
+        for (int save = 0; save < 3; save++)
+        {
+            int row = save;
+            await cut.InvokeAsync(() => cut.FindAll("button.start-edit")[row].Click());
+            saves.Add(cut.Find("button.commit-edit").ClickAsync(new MouseEventArgs()));
+        }
+
+        await cut.InvokeAsync(() => reloads[0].SetResult(ApiResult<IReadOnlyList<ProfileDto>>.Ok([MakeProfile("First answer")])));
+        await saves[0];
+
+        cut.Markup.Should().NotContain("First answer");
+        Count().Should().Be("3 total");
+        cut.Find("button.reload-profiles").HasAttribute("disabled").Should().BeTrue();
+
+        await cut.InvokeAsync(() => reloads[2].SetResult(ApiResult<IReadOnlyList<ProfileDto>>.Ok([MakeProfile("Newest answer"), MakeProfile("Home")])));
+        await saves[2];
+        await cut.InvokeAsync(() => reloads[1].SetResult(ApiResult<IReadOnlyList<ProfileDto>>.Failure(ApiResultStatus.NetworkError, null)));
+        await saves[1];
+
+        cut.Markup.Should().Contain("Newest answer");
+        Count().Should().Be("2 total");
+        cut.FindAll(".mud-alert").Should().BeEmpty();
+        cut.Find("button.reload-profiles").HasAttribute("disabled").Should().BeFalse();
     }
 }

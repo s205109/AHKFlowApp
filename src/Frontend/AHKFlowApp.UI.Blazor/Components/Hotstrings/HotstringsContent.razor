@@ -15,7 +15,7 @@
             </MudButton>
             <MudButton Class="reload-hotstrings" Variant="Variant.Filled" Color="Color.Secondary"
                        StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
-                       Disabled="@_loading">
+                       Disabled="@Loading">
                 Reload
             </MudButton>
             <MudButton Class="import-hotstrings" Variant="Variant.Filled" Color="Color.Tertiary"
@@ -66,7 +66,7 @@
                          Dense="true" Hover="true" RowsPerPage="_rowsPerPage"
                          Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu"
                          SortMode="SortMode.Single" ReadOnly="true"
-                         Loading="_loading"
+                         Loading="Loading"
                          RowClassFunc="@GetRowClass">
                 <Columns>
                     @* SelectColumn defaults to an inline width:0% (sized to content under the
@@ -205,7 +205,7 @@
     <MudPaper Class="pa-2 mobile-shell">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
             <MudIconButton Class="reload-hotstrings-mobile" Icon="@Icons.Material.Outlined.Refresh"
-                           OnClick="ReloadAsync" Disabled="@_loading"
+                           OnClick="ReloadAsync" Disabled="@Loading"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Reload hotstrings" })" />
             <MudSpacer />
         </MudStack>
@@ -237,7 +237,7 @@
                 <MudAlert Severity="Severity.Error" Class="mb-3">@_mobileError</MudAlert>
             }
 
-            @if (_loading)
+            @if (Loading)
             {
                 <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
             }
@@ -247,7 +247,7 @@
                                  Categories="_categories"
                                  EmptyReason="_mobileEmptyReason"
                                  OnClearFilters="ClearFiltersAsync"
-                                 Loading="_loading"
+                                 Loading="Loading"
                                  OnEdit="OpenEditDialogAsync"
                                  OnDelete="DeleteAsync"
                                  OnBulkDelete="MobileBulkDeleteAsync" />
@@ -295,7 +295,13 @@
     private IReadOnlyList<EntityOption> _categoryOptions = [];
     private IReadOnlyList<Guid> _selectedCategoryIds = [];
     private HotstringKind? _selectedKind;
-    private bool _loading;
+
+    // The table and the mobile list can load at the same time. With one shared flag, the first of the
+    // two to end would clear it while the other still loads.
+    private bool _tableLoading;
+    // On from the start. The first load of the mobile list waits for the profiles and categories.
+    private bool _mobileLoading = true;
+    private bool Loading => _tableLoading || _mobileLoading;
 
     // The table and the mobile list are both in the page, and each loads by itself. With one shared
     // error, a good load of the one would hide the failed load of the other.
@@ -313,10 +319,12 @@
     private int _mobilePage = 1;
     private readonly int _mobilePageSize = 10;
     private int _mobileTotalPages;
-    private int _lastMobileLoad;
+    private readonly LoadSequence _mobileLoads = new();
     private HotstringListRequest? _cachedListRequest;
     // Same-request cache only; every mutation path must reload through ReloadAllAsync, which clears it first.
     private PagedList<HotstringDto>? _cachedListPage;
+    // Goes up each time the cache is emptied, so a request from before that cannot fill it again.
+    private int _cacheGeneration;
     private bool _dialogOpen;
 
     protected override async Task OnInitializedAsync()
@@ -343,8 +351,9 @@
 
     private async Task<GridData<HotstringEditModel>> LoadServerData(GridState<HotstringEditModel> state, CancellationToken ct)
     {
-        _loading = true;
+        _tableLoading = true;
         _tableError = null;
+        await InvokeAsync(StateHasChanged);
 
         (string? sortField, bool sortDescending) = GetSort(state);
 
@@ -372,7 +381,7 @@
                 Kind: _selectedKind),
             ct);
 
-        _loading = false;
+        _tableLoading = false;
 
         if (!result.IsSuccess)
         {
@@ -393,6 +402,8 @@
 
         _tableEmptyReason = emptyReason;
         await TableCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
+        // The page does not render by itself when the table ends last, and Reload would stay off.
+        await InvokeAsync(StateHasChanged);
 
         List<HotstringEditModel> items = [.. result.Value.Items.Select(MapItem)];
 
@@ -489,9 +500,8 @@
 
     private async Task OnSearchChangedAsync()
     {
-        if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
-        await LoadMobileAsync();
+        await ReloadListsAsync();
     }
 
     private async Task StartAddAsync()
@@ -655,10 +665,10 @@
 
     private async Task LoadMobileAsync()
     {
-        // A newer load does not cancel an older one. So only the last one that started may change the list.
-        int load = ++_lastMobileLoad;
-        _loading = true;
+        int load = _mobileLoads.Start();
+        _mobileLoading = true;
         _mobileError = null;
+        StateHasChanged();
 
         // The filters in the columns belong to the table. The request of this list does not send them.
         EmptyListReason emptyReason = EmptyReason(hasColumnFilter: false);
@@ -672,10 +682,10 @@
                 Kind: _selectedKind),
             _cts.Token);
 
-        if (load != _lastMobileLoad)
+        if (!_mobileLoads.IsNewest(load))
             return;
 
-        _loading = false;
+        _mobileLoading = false;
 
         if (!result.IsSuccess)
         {
@@ -907,8 +917,34 @@
     private async Task ReloadAllAsync()
     {
         ClearListCache();
-        if (_grid is not null) await _grid.ReloadServerData();
-        await LoadMobileAsync();
+        await ReloadListsAsync();
+    }
+
+    // The table goes first, because the mobile list can often read the same answer from the cache.
+    private async Task ReloadListsAsync()
+    {
+        // Take the number before the wait. From here on, an older load of the mobile list must not
+        // show its answer, and a page that the user picks during the wait must win.
+        int load = _mobileLoads.Start();
+        // The table ends first and renders the page, so this has to be on before that.
+        _mobileLoading = true;
+
+        try
+        {
+            if (_grid is not null) await _grid.ReloadServerData();
+        }
+        catch (OperationCanceledException) when (!_cts.IsCancellationRequested)
+        {
+            // A newer load of the table stopped this one. The mobile list still needs its answer.
+        }
+
+        // MudBlazor does not cancel the request of the table when the user leaves the page. There is
+        // no list to load any more, and the token of a disposed source cannot be read.
+        if (_cts.IsCancellationRequested)
+            return;
+
+        if (_mobileLoads.IsNewest(load))
+            await LoadMobileAsync();
     }
 
     private async Task<ApiResult<PagedList<HotstringDto>>> ListAsync(HotstringListRequest request, CancellationToken ct)
@@ -916,7 +952,11 @@
         if (_cachedListRequest == request && _cachedListPage is not null)
             return ApiResult<PagedList<HotstringDto>>.Ok(_cachedListPage);
 
+        int generation = _cacheGeneration;
         ApiResult<PagedList<HotstringDto>> result = await Api.ListAsync(request, ct);
+        if (generation != _cacheGeneration)
+            return result;
+
         if (result.IsSuccess)
         {
             _cachedListRequest = request;
@@ -932,6 +972,7 @@
 
     private void ClearListCache()
     {
+        _cacheGeneration++;
         _cachedListRequest = null;
         _cachedListPage = null;
     }
@@ -939,16 +980,14 @@
     private async Task OnCategoryFilterChangedAsync(IReadOnlyCollection<Guid> ids)
     {
         _selectedCategoryIds = [.. ids];
-        if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
-        await LoadMobileAsync();
+        await ReloadListsAsync();
     }
 
     private async Task OnKindFilterChangedAsync()
     {
-        if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
-        await LoadMobileAsync();
+        await ReloadListsAsync();
     }
 
     private EmptyListReason EmptyReason(bool hasColumnFilter) => EmptyListMessage.ReasonFor(
@@ -961,9 +1000,8 @@
         _selectedKind = null;
         _selectedCategoryIds = [];
         _grid?.FilterDefinitions.Clear();
-        if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
-        await LoadMobileAsync();
+        await ReloadListsAsync();
     }
 
     private RenderFragment RenderProfiles(bool appliesToAllProfiles, IReadOnlyCollection<Guid> profileIds, IReadOnlyList<BrokenRuleDto> brokenRules) =>

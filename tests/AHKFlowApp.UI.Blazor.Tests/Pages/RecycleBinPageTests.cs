@@ -6,6 +6,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
@@ -384,5 +385,48 @@ public sealed class RecycleBinPageTests : BunitContext, IAsyncLifetime
         SnackbarOptions options = new(Severity.Warning, new SnackbarConfiguration());
         configure(options);
         return options.RequireInteraction == true;
+    }
+
+    [Fact]
+    public async Task Restore_WhenOlderReloadsEndFirstAndLast_ShowsOnlyTheNewestReload()
+    {
+        DeletedHotstringDto[] rows =
+            [.. new[] { "one", "two", "three" }.Select((name, index) =>
+                new DeletedHotstringDto(Guid.NewGuid(), name, name, null, DateTimeOffset.UtcNow.AddMinutes(-index)))];
+        StubDeleted(rows, []);
+        Dictionary<Guid, TaskCompletionSource<ApiResult<HotstringDto>>> restores =
+            rows.ToDictionary(row => row.Id, _ => new TaskCompletionSource<ApiResult<HotstringDto>>());
+        _hotstrings.RestoreAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => restores[call.Arg<Guid>()].Task);
+        IRenderedComponent<RecycleBin> cut = RenderPage();
+        cut.WaitForAssertion(() => cut.FindAll("button.restore-item").Should().HaveCount(3));
+
+        TaskCompletionSource<ApiResult<DeletedHotstringDto[]>>[] reloads = [new(), new(), new()];
+        _hotstrings.ListDeletedAsync(Arg.Any<CancellationToken>())
+            .Returns(reloads[0].Task, reloads[1].Task, reloads[2].Task);
+        List<Task> clicks = [];
+        for (int index = 0; index < rows.Length; index++)
+        {
+            int row = index;
+            clicks.Add(cut.InvokeAsync(() => cut.FindAll("button.restore-item")[row].ClickAsync(new MouseEventArgs())));
+        }
+
+        // Each Restore that succeeds starts one reload, in this order.
+        foreach (DeletedHotstringDto row in rows)
+            await cut.InvokeAsync(() => restores[row.Id].SetResult(ApiResult<HotstringDto>.Ok(RestoredWithWarnings(row.Id, row.Trigger))));
+
+        await cut.InvokeAsync(() => reloads[0].SetResult(ApiResult<DeletedHotstringDto[]>.Ok([rows[1], rows[2]])));
+        await clicks[0];
+
+        cut.FindAll(".mud-progress-circular").Should().ContainSingle();
+        cut.Find(".page-count").TextContent.Trim().Should().Be("3 total");
+
+        await cut.InvokeAsync(() => reloads[2].SetResult(ApiResult<DeletedHotstringDto[]>.Ok([])));
+        await clicks[2];
+        await cut.InvokeAsync(() => reloads[1].SetResult(ApiResult<DeletedHotstringDto[]>.Ok([rows[2]])));
+        await clicks[1];
+
+        cut.Markup.Should().Contain("No deleted items.");
+        cut.Find(".page-count").TextContent.Trim().Should().Be("0 total");
     }
 }

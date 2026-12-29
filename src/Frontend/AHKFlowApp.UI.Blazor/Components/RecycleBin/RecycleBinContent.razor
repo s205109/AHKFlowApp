@@ -87,6 +87,7 @@
     private List<RecycleBinRow> _rows = [];
     private bool _loading;
     private string? _loadError;
+    private readonly LoadSequence _loads = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -97,6 +98,7 @@
 
     private async Task LoadAsync()
     {
+        int load = _loads.Start();
         _loading = true;
         _loadError = null;
 
@@ -108,6 +110,10 @@
 
             ApiResult<DeletedHotstringDto[]> hotstrings = await hotstringsTask;
             ApiResult<DeletedHotkeyDto[]> hotkeys = await hotkeysTask;
+
+            // Restores of different rows can overlap, and each one ends with a load.
+            if (!_loads.IsNewest(load))
+                return;
 
             if (!hotstrings.IsSuccess)
             {
@@ -146,7 +152,8 @@
         }
         finally
         {
-            _loading = false;
+            if (_loads.IsNewest(load))
+                _loading = false;
         }
     }
 
