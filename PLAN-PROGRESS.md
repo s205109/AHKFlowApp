@@ -11,3 +11,14 @@ Plan: `docs/superpowers/plans/2026-12-29-older-list-load-can-overwrite-a-newer-o
 - Closing step 3 (document): the frontend `CLAUDE.md`, `CHANGELOG.md` and the item changed in Task 3. All 11 boxes are true. Nothing more to document.
 - Gate at 7080482d: red in the PowerShell step, `CitationFreshness.Tests.ps1`. The two new `using` lines moved a line of `HotstringsPageTests.cs` from 88 to 90, and `backlog/done/114` cites it twice. Both citations now say 90. Build, format and `git diff --check main...HEAD` were green.
 - Gate green at d6c0e2fa: build 0 warnings, format, 77 PowerShell suites, coverage (line 94.9%, branch 81.9%), `git diff --check main...HEAD`. Also 127 browser tests at 23764eca, 0 failed; no code changed after that.
+
+## Failure edge to 4-execute (2026-12-29)
+
+**Red evidence:**
+
+```
+Review round 1, Outside finding 1 and Claude finding 1 (https://github.com/s205109/AHKFlowApp/pull/546#pullrequestreview-6547522855): the mobile list of Hotkeys has no loading bar (HotkeysContent.razor:255-260), but acceptance criterion 1 names both pages and was ticked.
+```
+
+**Recovery task:** Review 1: the Hotkeys mobile list shows the loading bar of Hotstrings while the table, the list or the shortcut notices load, with component tests that fail first. Same pass, optional (Claude finding 3): leaving the page during a table reload no longer throws ObjectDisposedException, on both pages.
+
