@@ -53,4 +53,4 @@ Item 239 names this as a known limit: "a path used as an argument needs quotes w
   `components/surfaces/userFolderPath.js`, with the same result. It follows after the app changes.
 - Found on 2026-12-28, in the review of design-system item 009.
 - Spec: none — a defect
-- Plan: none — not planned yet
+- Plan: `docs/superpowers/plans/2026-12-29-path-warning-unquoted-path-with-a-space-plan-261.md`
