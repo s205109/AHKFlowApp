@@ -22,3 +22,8 @@ Review round 1, finding 1 (https://github.com/s205109/AHKFlowApp/pull/545#discus
 
 **Recovery task:** Review 1: Enter or Space on any control outside the box closes it, with a browser test that fails first.
 
+- Review 1 (a key on another control closes the box): done at 525761eb. Tests: `MoreChips_WithMouseAndKeyboard_OpensStaysAndCloses` got a step with the history dialog. It failed first because the box stayed open, and the 4 table browser tests pass now. Deferrals: none.
+- Review 1, finding 2 (optional, "All profiles" is cut off without a hover text): not changed. The third acceptance criterion says that the hover text of this chip does not change, so the owner decides.
+- Closing step 1 (simplify): the two listeners share one function now. Nothing else to simplify.
+- Closing step 2 (verify): `TablePatternsFlowTests`, 4 passed on the fixed code.
+- Closing step 3 (document): the acceptance criterion "A click elsewhere" now holds for the keyboard too. Nothing more to document.
