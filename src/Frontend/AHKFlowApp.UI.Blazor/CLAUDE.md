@@ -7,7 +7,7 @@ Blazor WebAssembly PWA frontend for AHKFlowApp.
 - MudBlazor components for all UI — no raw HTML inputs or buttons
 - `[Inject]` properties with `= default!` for DI
 - `_loading = true` before async calls, `false` after
-- `ISnackbar.Add()` for success/error feedback
+- `ISnackbar.Add(text, severity)` for success/error feedback. `Services/AppSnackbar.cs` decides the look, the place and the time of every toast with text, so a call sets none of these. A toast with markup or a component gets the time of a success. Only a message that tells the user to repair something stays, with `RequireInteraction`.
 - `IDialogService.ShowAsync<T>` for create/edit forms with non-trivial layouts (multi-section, tabs, file upload, etc.)
 - Inline `MudTable` row editing is acceptable for simple tabular CRUD (≤6 short fields). Example: categories page.
 - `MudDataGrid` with server-side sort/filter for larger list pages. Examples: hotstrings, hotkeys pages.

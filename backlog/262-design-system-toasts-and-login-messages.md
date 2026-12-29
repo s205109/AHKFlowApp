@@ -21,31 +21,34 @@ happened, also when I log in or log out.
 
 ## Acceptance criteria
 
-- [ ] A toast has the surface color, normal ink, a 1px border and 14px text. Only its icon has the color of the
+- [x] A toast has the surface color, normal ink, a 1px border and 14px text. Only its icon has the color of the
       status.
-- [ ] From 960px a toast is at the bottom right, 20px from the edges. Below 960px it is 16px from the left, 88px from
+- [x] From 960px a toast is at the bottom right, 20px from the edges. Below 960px it is 16px from the left, 88px from
       the right and 92px from the bottom, and at most 420px wide. It never covers the round buttons of a page.
-- [ ] At most 3 toasts show at once. The next one waits until a place is free, and its time starts when it shows. A
+- [x] At most 3 toasts show at once. The next one waits until a place is free, and its time starts when it shows. A
       toast that stays counts too.
-- [ ] A success or an info toast shows for 3 seconds, a warning or an error for 8 seconds. It appears and disappears
+- [x] A success or an info toast shows for 3 seconds, a warning or an error for 8 seconds. It appears and disappears
       in 120 to 300 milliseconds. One place in the code sets this for every toast.
-- [ ] Only the warning after a Restore that needs repair stays until the owner closes it. It stays after a navigation
+- [x] Only the warning after a Restore that needs repair stays until the owner closes it. It stays after a navigation
       too.
 - [ ] A screen reader gets each toast once, and a toast never moves the focus.
-- [ ] A click next to a toast reaches the page below it.
-- [ ] The Close button of a toast has the normal blue focus ring. The icon and the ring have a contrast of at least
+- [x] A click next to a toast reaches the page below it.
+- [x] The Close button of a toast has the normal blue focus ring. The icon and the ring have a contrast of at least
       3:1 and the text of at least 4.5:1, in light and dark.
-- [ ] While a login runs, the page shows a progress ring in the middle with "Signing you in…" below it.
-- [ ] After a login a success toast says "Signed in as Sam Rivers.", with the name of the user. Without a name it says
+- [x] While a login runs, the page shows a progress ring in the middle with "Signing you in…" below it.
+- [x] After a login a success toast says "Signed in as Sam Rivers.", with the name of the user. Without a name it says
       "Signed in.".
-- [ ] After a logout the owner is on Home and a success toast says "Signed out.". The text after a failed login does
+- [x] After a logout the owner is on Home and a success toast says "Signed out.". The text after a failed login does
       not change.
-- [ ] `scripts/setup-entra-app.ps1` registers the login address and the logout address of the app, because Microsoft
+- [x] `scripts/setup-entra-app.ps1` registers the login address and the logout address of the app, because Microsoft
       sends a user back only to an address that it knows.
 - [ ] The owner did one real login and one real logout by hand, and saw both messages.
-- [ ] `docs/design/README.md` has a row for the time of a warning or error toast and a row for a toast that stays.
+- [x] `docs/design/README.md` has a row for the time of a warning or error toast and a row for a toast that stays.
       `docs/design/references/` holds the pictures of the kit that this item was built to.
-- [ ] `CHANGELOG.md` has a line about the toasts and the login messages, and `wwwroot/changelog.json` agrees with it.
+- [x] `CHANGELOG.md` has a line about the toasts and the login messages, and `wwwroot/changelog.json` agrees with it.
+
+Two boxes wait for the owner's check in Task 5 of the plan. No test can hear a screen reader, and a worktree
+has no real login. The part of the first one about the focus is checked already: a toast does not move it.
 
 ## Out of scope
 
