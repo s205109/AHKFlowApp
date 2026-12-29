@@ -53,6 +53,10 @@ These targets keep the button, and it still gives a wrong target. The owner acce
 - The folder name contains `&`, because `&` starts a new command: `explorer.exe C:\Users\Tom & Jerry\x` and
   `explorer.exe C:\Users\Tom&Jerry\x`. Item 239 already names this limit.
 
+The review of pull request 547 found one more. It was there before this item, and it needs single quotes around the path
+and an apostrophe in the folder name. PowerShell writes that apostrophe as `''`, and the name ends there. So
+`powershell -Command "ls 'C:\Users\Sean O''Brien\x'"` becomes `powershell -Command "ls '%USERPROFILE%''Brien\x'"`.
+
 `robocopy C:\Users\jane backup\daily` lost its button, although the button was right there. The text has the same shape
 as the target in the first box, so the app cannot tell the two apart.
 
