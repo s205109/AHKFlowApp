@@ -9,3 +9,4 @@ Plan: `docs/superpowers/plans/2026-12-29-older-list-load-can-overwrite-a-newer-o
 - Closing step 1 (simplify): done inline, nothing to simplify. Hotstrings and Hotkeys have the same rules twice, as the plan decided.
 - Closing step 2 (verify): the component tests control the order of the answers, and `QuickPageChanges_WhenTheOlderAnswerComesLast_KeepTheRowsOfTheLastPage` proves it in the browser. All 127 browser tests and 1345 component tests pass, 0 failed.
 - Closing step 3 (document): the frontend `CLAUDE.md`, `CHANGELOG.md` and the item changed in Task 3. All 11 boxes are true. Nothing more to document.
+- Gate at 7080482d: red in the PowerShell step, `CitationFreshness.Tests.ps1`. The two new `using` lines moved a line of `HotstringsPageTests.cs` from 88 to 90, and `backlog/done/114` cites it twice. Both citations now say 90. Build, format and `git diff --check main...HEAD` were green.
