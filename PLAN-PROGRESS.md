@@ -39,3 +39,10 @@ Outside review, round 2. Finding 1: delete the only item on page 2 of a mobile l
 
 **Recovery task:** Review 2: an empty mobile page with a positive total loads the last page that exists, and only the newest mobile request changes the list. Same pass, optional: prove the ellipsis and the hover text of a long name beside +2, prove the cleanup with the Back button, and give 'All profiles' its hover text (owner approved, criterion 3 changes).
 
+- Review 2, finding 1 (a page that no longer exists): done at bf0477cc. Tests: `MobileList_WhenItsPageNoLongerExists_ShowsTheRowsThatAreLeft` and `Table_WhenItsPageNoLongerExists_ShowsTheRowsThatAreLeft` on both pages, all failed first. Ruling: the review names only the mobile list, but the table had the same fault, so both are fixed. The table goes to its first page, as MudDataGrid does in the other cases, and the mobile list goes to its last page.
+- Review 2, finding 2 (an older mobile load that ends last): done at bf0477cc. Tests: `MobileList_WhenAnOlderLoadEndsLast_KeepsTheNewerRows` on both pages, for a good and a failed answer, all failed first. The notices of Hotkeys follow the same rule, without a test of their own.
+- Review 2, findings 3 and 4 (optional, tests): done at bf0477cc. The long name is tested for the ellipsis and the hover text, beside "+2". The Back and Forward buttons prove the cleanup of an open box. Both tests failed when the ellipsis and the cleanup were taken out on purpose.
+- Review 1, finding 2 ("All profiles" without a hover text): done at bf0477cc. The owner approved it, and the third acceptance criterion says it now.
+- Closing step 1 (simplify): nothing to simplify. Hotstrings and Hotkeys have the same rules twice, as in the rest of these two files.
+- Closing step 2 (verify): 1320 component tests and `TablePatternsFlowTests` (4), 0 failed.
+- Closing step 3 (document): the third acceptance criterion changed. All 14 boxes are true. Nothing more to document.
