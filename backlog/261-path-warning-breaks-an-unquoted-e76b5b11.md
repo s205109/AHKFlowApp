@@ -1,0 +1,56 @@
+# 261 - Path warning breaks an unquoted path with a space
+
+## Metadata
+
+- **Epic**: Hotkeys
+- **Type**: Fix
+- **Interfaces**: UI
+- **Difficulty**: moderate
+- **Stage**: 1-pickup
+
+## Summary
+
+The button "Use %USERPROFILE%" can write a wrong Run target. This happens when the user folder has a space in its name,
+and the path is an argument without quotes. The warning then goes away, so the owner does not see that the target is wrong.
+
+## User story
+
+As an owner whose Windows user folder has a space in its name, I want the path warning to never give me a wrong target, so
+that my hotkey still opens the right folder.
+
+## Evidence
+
+At `142461ae`, for the Run target `explorer.exe C:\Users\Jane Doe\x`:
+
+- The warning names the user folder "Jane".
+- The button writes `explorer.exe %USERPROFILE% Doe\x`.
+- The warning goes away.
+
+**Cause.** `UseUserProfile` in `src/Frontend/AHKFlowApp.UI.Blazor/Helpers/UserFolderPath.cs` ends the name of a folder in
+an unquoted argument at the first space. The text alone does not show where the path ends. In
+`robocopy C:\Users\jane backup\daily` the name is "jane", and the space starts the next argument.
+
+Item 239 names this as a known limit: "a path used as an argument needs quotes when the user folder contains a space or
+`&`." The owner does not see that limit on screen.
+
+## Acceptance criteria
+
+- [ ] For the Run target `explorer.exe C:\Users\Jane Doe\x`, a click on the button does not leave
+      `explorer.exe %USERPROFILE% Doe\x` without a message that says what to check.
+- [ ] `robocopy C:\Users\jane D:\backup` still becomes `robocopy %USERPROFILE% D:\backup`.
+- [ ] `notepad.exe "C:\Users\Jane Doe\a.txt"` still becomes `notepad.exe "%USERPROFILE%\a.txt"`.
+- [ ] The warning still never blocks saving.
+
+## Out of scope
+
+- Raw code and Header/Footer templates. Their warning has no button.
+
+## Notes / dependencies
+
+- The item must choose between a message and a better guess, because the text does not show where the path ends.
+- Builds on: 239
+- Design: the path warning of design-system item 009. The design system copies the rule of `UserFolderPath.cs` in
+  `components/surfaces/userFolderPath.js`, with the same result. It follows after the app changes.
+- Found on 2026-12-28, in the review of design-system item 009.
+- Spec: none — a defect
+- Plan: none — not planned yet
