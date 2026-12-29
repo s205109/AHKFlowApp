@@ -34,15 +34,17 @@ read a long list quickly and never wonder why it is empty.
 - [ ] The "+2" button is called "2 more categories" or "1 more profile". It opens a box with the other chips on
       hover, and a click, a tap, Enter or Space keeps the box open. A click elsewhere, a second click or Escape
       closes it. After Escape the focus is on the button, unless only hover opened the box. Then it stays where it is.
-- [ ] The box is never cut off by the table, and stays 8px inside the window, also for the last row.
+- [ ] The box is never cut off by the table, and stays 8px inside the window, also for the last row. A list that is
+      too long for it scrolls, also with the arrow keys, and the box says so.
 - [ ] Hotstrings, Hotkeys, Categories and Profiles say "No hotstrings yet. Add one to get started." when they are
       empty, each with its own word.
 - [ ] Hotstrings and Hotkeys say "No hotstrings match your search." when only a search is on, and "No hotstrings
       match the active filters." when another filter is on. "Clear filters" is under both. The table and the mobile
       list say the same.
 - [ ] After a failed load no page shows one of these texts.
-- [ ] Column headers and field labels show in capitals, at 12px, weight 600 and a letter spacing of 0.07em. The text
-      in the page does not change. The label of a checkbox, a switch or a radio button keeps its normal case.
+- [ ] Column headers and field labels show in capitals, with weight 600 and a letter spacing of 0.07em. They are 12px.
+      Only a label inside an empty field is 16px, until it moves above the field. The text in the page does not
+      change. The label of a checkbox, a switch or a radio button keeps its normal case.
 - [ ] Every new color has a contrast of at least 4.5:1 for text and 3:1 for the focus ring, in light and dark. The
       ring has it in a selected row too.
 - [ ] `docs/design/README.md` has a row for the order of the chips, and `docs/design/references/` holds the pictures
