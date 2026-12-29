@@ -46,3 +46,4 @@ Outside review, round 2. Finding 1: delete the only item on page 2 of a mobile l
 - Closing step 1 (simplify): nothing to simplify. Hotstrings and Hotkeys have the same rules twice, as in the rest of these two files.
 - Closing step 2 (verify): 1320 component tests and `TablePatternsFlowTests` (4), 0 failed.
 - Closing step 3 (document): the third acceptance criterion changed. All 14 boxes are true. Nothing more to document.
+- Gate green at 6c9e3d29: build 0 warnings, format, PowerShell suites, coverage (line 94.8%, branch 81.9%), `git diff --check main...HEAD`. Also 126 browser tests, 0 failed. The first coverage run failed on two tests of `HotstringEditDialogTests`, which ran out of their waiting time while the laptop ran on battery. The second run on the same commit passed.
