@@ -47,13 +47,13 @@ have to close it and open it again.
   The dialog opened at once, with the page file of the 260 branch and with the page file of `main`.
 - Cause on Hotkeys: the dialog waits for a task, but that task counts as finished until the page starts the
   request:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:344`, "private Task _referenceData = Task.CompletedTask;")
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:357`, "private Task _referenceData = Task.CompletedTask;")
   The page starts it only after the preferences have arrived:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:352`, "UserPreferences prefs = await Preferences.GetAsync();")
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:365`, "UserPreferences prefs = await Preferences.GetAsync();")
 - Cause on Hotstrings, from reading and not yet tested: there is no wait at all. The page loads the profiles
   after the preferences, and the dialogs take the lists as they are at the click:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:331`, "ApiResult<IReadOnlyList<ProfileDto>> profilesResult = await ProfilesApi.ListAsync(_cts.Token);")
-- Backlog 260 changes the same two files. Start after it has merged, and correct the line numbers above then.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:339`, "ApiResult<IReadOnlyList<ProfileDto>> profilesResult = await ProfilesApi.ListAsync(_cts.Token);")
+- Builds on backlog 260, which changed the same two files and is merged (pull request 546).
 - Design: needs none. This corrects a fault, and the look of the pages and the dialogs stays the same.
 - Spec: none — the cause is known.
 - Plan: none — the item is not started.
