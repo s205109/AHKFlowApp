@@ -32,6 +32,10 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
   older mobile answer is still shown, and a page that the user picks is replaced by page 1. When a click on a sort
   header stops the reload of the table, the mobile list never loads again.
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:506`, "if (_grid is not null) await _grid.ReloadServerData();") <!-- citation-check:ignore: backlog 259 and this item change this method -->
+- **One loading flag for two loads.** On both pages the table and the mobile list share `_loading`. The first one
+  to end clears it. The Reload button is then on, and the loading bar is gone, while the other still loads.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:377`, "_loading = false;") <!-- citation-check:ignore: backlog 259 and this item change this method -->
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:421`, "_loading = false;") <!-- citation-check:ignore: backlog 259 and this item change this method -->
 - **Shortcut notices of the mobile list of Hotkeys.** They are written after a second wait. So an older load
   can put its notices beside the rows of a newer one.
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:693`, "_mobileNotices = await KnownShortcutNotices.BuildAsync(") <!-- citation-check:ignore: backlog 259 and this item change this method -->
@@ -61,6 +65,8 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
       page that the list shows.
 - [ ] On Hotstrings and Hotkeys, the mobile list shows no answer from before a change once that change is confirmed.
       It loads again after the change, also when a click on a sort header stops the reload of the table.
+- [ ] On Hotstrings and Hotkeys, the Reload button stays off until the table and the mobile list have both ended
+      their newest load, whichever ends last. Then it is on.
 - [ ] On Hotkeys, the shortcut notices in the mobile list belong to the rows that it shows.
 - [ ] On Hotstrings and Hotkeys, an answer to a request that started before a change is never read from the
       request cache after that change.
@@ -79,7 +85,6 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
 - The desktop tables of Hotstrings and Hotkeys, and the table of Categories. MudBlazor 9.3.0 cancels the token
   of the old load there.
 - Downloads. Only its Reload button starts a second load, and that button is off while a load runs.
-- The one loading flag that the table and the mobile list of Hotstrings and Hotkeys share.
 - Fewer requests to the API. An old request still runs to its end.
 
 ## Notes / dependencies
