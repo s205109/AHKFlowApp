@@ -27,3 +27,4 @@ Review round 1, finding 1 (https://github.com/s205109/AHKFlowApp/pull/545#discus
 - Closing step 1 (simplify): the two listeners share one function now. Nothing else to simplify.
 - Closing step 2 (verify): `TablePatternsFlowTests`, 4 passed on the fixed code.
 - Closing step 3 (document): the acceptance criterion "A click elsewhere" now holds for the keyboard too. Nothing more to document.
+- Gate green at 4506469c: build 0 warnings, format, PowerShell suites, coverage (line 94.8%, branch 81.9%), `git diff --check main...HEAD`. Also 126 browser tests, 0 failed.
