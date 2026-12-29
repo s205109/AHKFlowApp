@@ -10,3 +10,4 @@ Plan: `docs/superpowers/plans/2026-12-28-design-system-table-patterns-plan-259.m
 - Closing step 1 (simplify): done at 976e2e90, inline. The two chip columns had two copies of one rule in both tables. Nothing else to simplify.
 - Closing step 2 (verify): `TablePatternsFlowTests` in `tests/AHKFlowApp.E2E.Tests`, 4 passed before the simplify commit. The Gate and a full browser run repeat them on the final revision.
 - Closing step 3 (document): the frontend `CLAUDE.md`, `CHANGELOG.md` and the item changed in Task 5, and all 14 acceptance boxes are true. Nothing more to document.
+- Gate green at 09da6169: build 0 warnings, format, PowerShell suites, coverage (line 94.8%, branch 81.9%), `git diff --check main...HEAD`. Also 126 browser tests, 0 failed. Not yet taken: the transition to 8-review.
