@@ -22,3 +22,10 @@ Review round 1, Outside finding 1 and Claude finding 1 (https://github.com/s2051
 
 **Recovery task:** Review 1: the Hotkeys mobile list shows the loading bar of Hotstrings while the table, the list or the shortcut notices load, with component tests that fail first. Same pass, optional (Claude finding 3): leaving the page during a table reload no longer throws ObjectDisposedException, on both pages.
 
+- Review 1, Outside finding 1 and Claude finding 1 (no loading bar on Hotkeys): done at e89caf7e. Tests: `LoadingBar_WhileLoadsOverlapAndTheNoticesLoad_StaysOn` in `HotkeysPageTests`, failed first because there was no bar. The owner agreed to the bar and to the changed line on the look in the item.
+- Review 1, Claude finding 3 (optional, leaving the page during a table reload): done at e89caf7e. Tests: `LeavingThePage_WhileTheTableReloads_EndsWithoutAnError` on both pages, failed first with `ObjectDisposedException`. The fault was already on `main`.
+- Review 1, Outside finding 2 (optional, the fixed second in the browser test): not changed. When the app works, the older answer changes nothing on the screen, so there is no signal to wait for. The component tests control the order exactly.
+- Review 1, Claude finding 2 (optional, the rows wait for the notices): not changed. The plan chose it, and the item now names it as a known limit.
+- Closing step 1 (simplify): nothing to simplify.
+- Closing step 2 (verify): 1348 component tests and 127 browser tests, 0 failed.
+- Closing step 3 (document): `CHANGELOG.md` and the item changed. All 11 boxes are true now, also the first one for Hotkeys. Nothing more to document.
