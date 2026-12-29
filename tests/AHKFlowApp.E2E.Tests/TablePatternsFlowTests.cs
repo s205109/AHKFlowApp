@@ -377,6 +377,13 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
 
         await Assertions.Expect(dialog.GetByText("Apply to all profiles", new() { Exact = true }))
             .ToHaveCSSAsync("text-transform", "none");
+
+        // The plain table on Health has its own rule in MudBlazor, which is more specific than the one of the grid.
+        await using IBrowserContext plain = await NewContextAsync(960, 800);
+        IPage health = await FirstPageLoad.OpenAsync(plain, $"{fixture.Spa.BaseUrl}/health");
+        ILocator plainHeaders = health.Locator(".mud-simple-table thead th");
+        await plainHeaders.First.WaitForAsync();
+        (await plainHeaders.EvaluateAllAsync<string[]>(HeaderProblems)).Should().BeEmpty();
     }
 
     private static async Task AssertHeadersAsync(IPage page, params string[] names)

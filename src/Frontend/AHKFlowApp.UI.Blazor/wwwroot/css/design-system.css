@@ -970,7 +970,7 @@ button.skip-link:focus {
    its normal case. The label of a checkbox, a switch or a radio button is a sentence and keeps it too. */
 .mud-table .mud-table-head .mud-table-cell,
 .mud-table .mud-table-head .mud-table-cell .mud-typography,
-.mud-simple-table thead th,
+.mud-simple-table table thead tr > th,
 .mobile-list .mobile-header th {
     font-size: 12px;
     font-weight: 600;
@@ -992,8 +992,9 @@ button.skip-link:focus {
     text-overflow: ellipsis;
 }
 
-/* A column that nobody can sort holds its name as plain text, which gets no "…" in a flex box. */
-.mud-data-grid .mud-table-head .mud-table-cell .column-header:not(:has(.sortable-column-header)) {
+/* A column that nobody can sort holds its name as plain text, which gets no "…" in a flex box.
+   The column of the checkboxes stays a flex box, or its checkbox stands too high. */
+.mud-data-grid .mud-table-head .mud-table-cell .column-header:not(:has(.sortable-column-header, .mud-checkbox)) {
     display: block;
 }
 
@@ -1070,6 +1071,11 @@ button.skip-link:focus {
 
 .mud-chip.entity-chip-category {
     background-color: color-mix(in srgb, var(--mud-palette-text-primary) 6%, var(--mud-palette-surface));
+}
+
+/* The opened row of a mobile list has almost the color of this chip, so the fill mixes with that row. */
+.mobile-row-expanded .mud-chip.entity-chip-category {
+    background-color: color-mix(in srgb, var(--mud-palette-text-primary) 6%, var(--mud-palette-background-gray));
 }
 
 .mud-chip.entity-chip-info {
