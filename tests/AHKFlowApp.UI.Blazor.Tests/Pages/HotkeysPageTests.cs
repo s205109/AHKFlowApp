@@ -10,6 +10,7 @@ using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Extensions;
@@ -1074,6 +1075,289 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         await olderLoad;
 
         MobileCount().Should().Be("0 of 9");
+    }
+
+    // Only the mobile list changes its page in these tests, so only it asks for page 2 and higher.
+    private TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> HoldPage(int page)
+    {
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> answer = new();
+        _api.ListAsync(Arg.Is<HotkeyListRequest>(request => request.Page == page), Arg.Any<CancellationToken>())
+            .Returns(answer.Task);
+        return answer;
+    }
+
+    private static ApiResult<PagedList<HotkeyDto>> Answer(int total, string name) =>
+        ApiResult<PagedList<HotkeyDto>>.Ok(Page(MakeHotkey(key: name)) with { TotalCount = total, UnfilteredTotalCount = total });
+
+    // Its task ends when the page has handled the answer of this load.
+    private static Task GoToMobilePage(IRenderedComponent<Hotkeys> cut, int page)
+    {
+        IRenderedComponent<MudPagination> pages = cut.FindComponent<MudPagination>();
+        return cut.InvokeAsync(() => pages.Instance.SelectedChanged.InvokeAsync(page));
+    }
+
+    private static string MobileCount(IRenderedComponent<Hotkeys> cut) =>
+        cut.Find(".page-count.count-of-mobile-list").TextContent.Trim();
+
+    [Fact]
+    public async Task Cache_WhenALoadFromBeforeADeleteEndsLast_KeepsTheNewAnswer()
+    {
+        StubList(Answer(200, "F1").Value!);
+        _api.DeleteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ApiResult.Ok());
+        Services.AddSingleton(DeleteConfirmationStub.Answering(true));
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> beforeDelete = new();
+        _api.ListAsync(Arg.Is<HotkeyListRequest>(request => request.Page == 2), Arg.Any<CancellationToken>())
+            .Returns(beforeDelete.Task, Task.FromResult(Answer(199, "F3")));
+
+        Task olderLoad = GoToMobilePage(cut, 2);
+        await cut.Find(".desktop-branch button.delete").ClickAsync(new MouseEventArgs());
+        await cut.InvokeAsync(() => beforeDelete.SetResult(Answer(200, "F2")));
+        await olderLoad;
+
+        // The same page again. The answer comes from the cache.
+        await GoToMobilePage(cut, 2);
+
+        cut.Find(".mobile-branch td.trigger-cell").TextContent.Should().Contain("F3");
+    }
+
+    [Fact]
+    public async Task MobileList_WhenAnOlderLoadEndsLast_KeepsTheMarkersOfTheNewestRows()
+    {
+        StubList(Answer(200, "F1").Value!);
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        HoldPage(2).SetResult(Answer(200, "F2"));
+        HoldPage(3).SetResult(ApiResult<PagedList<HotkeyDto>>.Ok(
+            Page(OneRunHotkey()) with { TotalCount = 200, UnfilteredTotalCount = 200 }));
+
+        // The older load waits for the shortcut list. The newer one gets it at once.
+        TaskCompletionSource<KnownShortcutCatalogDto?> shortcuts = new();
+        _knownShortcuts.GetAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => new ValueTask<KnownShortcutCatalogDto?>(shortcuts.Task),
+                _ => ValueTask.FromResult<KnownShortcutCatalogDto?>(WinNCatalog()));
+
+        Task olderLoad = GoToMobilePage(cut, 2);
+        await cut.InvokeAsync(() => { });
+        cut.FindComponent<HotkeysContent>().Render();
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeTrue();
+        cut.Find(".mobile-branch td.trigger-cell").TextContent.Should().Contain("F1");
+
+        await GoToMobilePage(cut, 3);
+        cut.FindAll(MobileMarker).Should().ContainSingle();
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeFalse();
+
+        await cut.InvokeAsync(() => shortcuts.SetResult(WinNCatalog()));
+        await olderLoad;
+
+        cut.FindAll(MobileMarker).Should().ContainSingle();
+    }
+
+    // Its task ends when the page has handled the search in the table and in the mobile list.
+    private static Task SearchFor(IRenderedComponent<Hotkeys> cut, string search)
+    {
+        MudTextField<string> box = cut.FindComponents<MudTextField<string>>()
+            .Select(field => field.Instance).First(field => field.Placeholder == "Search hotkeys");
+        return cut.InvokeAsync(() => box.ValueChanged.InvokeAsync(search));
+    }
+
+    [Fact]
+    public async Task MobilePage_WhenChosenWhileASearchWaitsForTheTable_StaysOnThatPage()
+    {
+        StubList(Answer(200, "F1").Value!);
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> firstPage = HoldPage(1);
+        HoldPage(2).SetResult(Answer(150, "F2"));
+
+        Task search = SearchFor(cut, "x");
+        await GoToMobilePage(cut, 2);
+        // The table still loads.
+        cut.Find("button.reload-hotkeys-mobile").HasAttribute("disabled").Should().BeTrue();
+        await cut.InvokeAsync(() => firstPage.SetResult(Answer(150, "F3")));
+        await search;
+
+        cut.Find(".mobile-branch td.trigger-cell").TextContent.Should().Contain("F2");
+        cut.FindComponent<MudPagination>().Instance.GetState(pages => pages.Selected).Should().Be(2);
+        cut.Find("button.reload-hotkeys-mobile").HasAttribute("disabled").Should().BeFalse();
+        await _api.Received(1).ListAsync(Arg.Is<HotkeyListRequest>(request => request.Page == 2), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task MobileList_WhenASortStopsTheTableReloadAfterADelete_StillShowsTheNewAnswer()
+    {
+        StubList(Answer(200, "F1").Value!);
+        _api.DeleteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ApiResult.Ok());
+        Services.AddSingleton(DeleteConfirmationStub.Answering(true));
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> beforeDelete = new();
+        _api.ListAsync(Arg.Is<HotkeyListRequest>(request => request.Page == 2), Arg.Any<CancellationToken>())
+            .Returns(beforeDelete.Task, Task.FromResult(Answer(199, "F3")));
+        // The first reload of the table ends only when a newer one cancels it, as the API client does.
+        _api.ListAsync(Arg.Is<HotkeyListRequest>(request => request.Page == 1), Arg.Any<CancellationToken>())
+            .Returns(
+                call => Task.Delay(Timeout.Infinite, call.Arg<CancellationToken>())
+                    .ContinueWith<ApiResult<PagedList<HotkeyDto>>>(
+                        _ => throw new OperationCanceledException(call.Arg<CancellationToken>()), TaskScheduler.Default),
+                _ => Task.FromResult(Answer(199, "F3")));
+
+        Task olderLoad = GoToMobilePage(cut, 2);
+        Task delete = cut.Find(".desktop-branch button.delete").ClickAsync(new MouseEventArgs());
+        await cut.InvokeAsync(() => beforeDelete.SetResult(Answer(200, "F2")));
+        await olderLoad;
+
+        // This answer is from before the delete, so the list keeps its rows and stays busy.
+        cut.Find(".mobile-branch td.trigger-cell").TextContent.Should().Contain("F1");
+        cut.Find("button.reload-hotkeys-mobile").HasAttribute("disabled").Should().BeTrue();
+
+        IRenderedComponent<MudDataGrid<HotkeyEditModel>> table = cut.FindComponent<MudDataGrid<HotkeyEditModel>>();
+        await cut.InvokeAsync(() => table.Instance.ReloadServerData());
+        await delete;
+
+        cut.Find(".mobile-branch td.trigger-cell").TextContent.Should().Contain("F3");
+        cut.Find("button.reload-hotkeys-mobile").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task MobileList_WhenTheNewestLoadFailsFirst_KeepsItsError()
+    {
+        StubList(Answer(200, "F1").Value!);
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> second = HoldPage(2);
+        HoldPage(3).SetResult(ApiResult<PagedList<HotkeyDto>>.Failure(ApiResultStatus.NetworkError, null));
+
+        Task olderLoad = GoToMobilePage(cut, 2);
+        await GoToMobilePage(cut, 3);
+        await cut.InvokeAsync(() => second.SetResult(Answer(150, "F2")));
+        await olderLoad;
+
+        cut.FindAll(".mobile-branch .mud-alert").Should().ContainSingle();
+        cut.FindAll(".mobile-branch td.trigger-cell").Should().BeEmpty();
+        cut.FindAll(".page-count.count-of-mobile-list").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Reload_WhenTheTableEndsWhileAMobilePageLoads_StaysOffUntilThatPageEnds()
+    {
+        StubList(Answer(200, "F1").Value!);
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> firstPage = HoldPage(1);
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> secondPage = HoldPage(2);
+
+        Task search = SearchFor(cut, "x");
+        Task newestLoad = GoToMobilePage(cut, 2);
+        await cut.InvokeAsync(() => firstPage.SetResult(Answer(150, "F3")));
+        await search.WaitAsync(TimeSpan.FromSeconds(10));
+
+        cut.Find("button.reload-hotkeys-mobile").HasAttribute("disabled").Should().BeTrue();
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeTrue();
+
+        await cut.InvokeAsync(() => secondPage.SetResult(Answer(150, "F2")));
+        await newestLoad;
+
+        cut.Find("button.reload-hotkeys-mobile").HasAttribute("disabled").Should().BeFalse();
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Reload_WhenTheTableEndsAfterAMobilePage_IsOnAgain()
+    {
+        StubList(Answer(200, "F1").Value!);
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        // Page 2 takes the place of page 1 in the cache, so the table has to ask for page 1 again.
+        await GoToMobilePage(cut, 2);
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> firstPage = HoldPage(1);
+
+        IRenderedComponent<MudDataGrid<HotkeyEditModel>> table = cut.FindComponent<MudDataGrid<HotkeyEditModel>>();
+        Task tableLoad = cut.InvokeAsync(() => table.Instance.ReloadServerData());
+        cut.WaitForAssertion(() => cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeTrue());
+        await GoToMobilePage(cut, 3);
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeTrue();
+
+        await cut.InvokeAsync(() => firstPage.SetResult(Answer(200, "F1")));
+        await tableLoad;
+
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Reload_WhenTheFirstMobileLoadStartsAfterTheTable_StaysOffUntilItEnds()
+    {
+        // The table asks for 25 rows and the mobile list for ten, so the cache cannot answer the mobile list.
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
+        StubList(Answer(200, "F1").Value!);
+        TaskCompletionSource<ApiResult<IReadOnlyList<ProfileDto>>> profiles = new();
+        _profilesApi.ListAsync(Arg.Any<CancellationToken>()).Returns(profiles.Task);
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> firstLoad = HoldMobileList();
+
+        // The first mobile load waits for the profiles, and the table does not.
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => cut.FindAll(".page-count.count-of-table").Should().ContainSingle());
+        // An empty call ends after the page handled the answer of the table.
+        await cut.InvokeAsync(() => { });
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeTrue();
+        await cut.InvokeAsync(() => profiles.SetResult(ApiResult<IReadOnlyList<ProfileDto>>.Ok([])));
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeTrue();
+        await cut.InvokeAsync(() => firstLoad.SetResult(Answer(200, "F1")));
+        cut.WaitForAssertion(() => cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeFalse());
+    }
+
+    [Fact]
+    public async Task Reload_BetweenTheTableAndTheMobileList_IsNeverOn()
+    {
+        StubList(Answer(200, "F1").Value!);
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> tableLoad = new();
+        _api.ListAsync(Arg.Is<HotkeyListRequest>(request => request.PageSize == 25), Arg.Any<CancellationToken>()).Returns(tableLoad.Task);
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> mobileLoad = HoldMobileList();
+
+        Task search = SearchFor(cut, "x");
+        cut.WaitForAssertion(() => cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeTrue());
+        List<bool> off = [];
+        cut.OnAfterRender += (_, _) => off.Add(cut.Find("button.reload-hotkeys").HasAttribute("disabled"));
+        await cut.InvokeAsync(() => tableLoad.SetResult(Answer(150, "F2")));
+        off.Should().NotBeEmpty().And.NotContain(false);
+
+        await cut.InvokeAsync(() => mobileLoad.SetResult(Answer(150, "F2")));
+        await search;
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Reload_WhileTheTableWaitsForItsShortcutNotices_StaysOff()
+    {
+        StubList(Answer(200, "F1").Value!);
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForAssertion(() => MobileCount(cut).Should().Be("200 total"));
+        TaskCompletionSource<KnownShortcutCatalogDto?> shortcuts = new();
+        _knownShortcuts.GetAsync(Arg.Any<CancellationToken>()).Returns(_ => new ValueTask<KnownShortcutCatalogDto?>(shortcuts.Task));
+
+        IRenderedComponent<MudDataGrid<HotkeyEditModel>> table = cut.FindComponent<MudDataGrid<HotkeyEditModel>>();
+        Task tableLoad = cut.InvokeAsync(() => table.Instance.ReloadServerData());
+        await cut.InvokeAsync(() => { });
+        cut.FindComponent<HotkeysContent>().Render();
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeTrue();
+
+        await cut.InvokeAsync(() => shortcuts.SetResult(WinNCatalog()));
+        await tableLoad;
+        cut.Find("button.reload-hotkeys").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    private TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> HoldMobileList()
+    {
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> answer = new();
+        _api.ListAsync(Arg.Is<HotkeyListRequest>(request => request.PageSize == 10), Arg.Any<CancellationToken>())
+            .Returns(answer.Task);
+        return answer;
     }
 
     private List<HotkeyDto> StubPagedList(int count)
