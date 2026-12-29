@@ -1,8 +1,9 @@
 @using AHKFlowApp.UI.Blazor.Helpers
 @using MudBlazor
 
-@* Advisory only — this never gates a save. A Run target can be corrected with one click. In code
-   the owner changes the path by hand, so it only shows what to write instead. *@
+@* Advisory only — this never gates a save. A Run target can be corrected with one click when its
+   folder name is clear. When it is not, the owner adds quotes first. In code the owner changes the
+   path by hand, so it only shows what to write instead. *@
 @if (Folder is { } folder)
 {
     @* A grid cell does not wrap text, so the box sets its own wrapping. *@
@@ -12,13 +13,17 @@
         {
             <div>This code uses the user folder "@folder". On another computer that folder can have a different name, and then the code may not work. Use EnvGet("USERPROFILE") for that folder, for example: Run(EnvGet("USERPROFILE") "\Documents")</div>
         }
-        else
+        else if (UserFolderPath.UseUserProfile(Value ?? "") is { } corrected)
         {
             <div>This target uses the user folder "@folder". On another computer that folder can have a different name, and then this hotkey does not work.</div>
-            <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="mt-1" OnClick="UseUserProfileAsync"
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="mt-1" OnClick="@(() => ValueChanged.InvokeAsync(corrected))"
                        UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "use-userprofile" })">
                 Use %USERPROFILE%
             </MudButton>
+        }
+        else
+        {
+            <div>This target uses a user folder. On another computer that folder can have a different name, and then this hotkey does not work. The app cannot see where the folder name ends. Put quotes around the path, for example: explorer.exe "C:\Users\Jane Doe\Documents"</div>
         }
     </MudAlert>
 }
@@ -32,6 +37,4 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
     private string? Folder => IsCode ? UserFolderPath.FirstInCode(Value) : UserFolderPath.FirstInTarget(Value);
-
-    private Task UseUserProfileAsync() => ValueChanged.InvokeAsync(UserFolderPath.UseUserProfile(Value ?? ""));
 }

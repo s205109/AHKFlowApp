@@ -18,9 +18,10 @@ public sealed class UserFolderPathTests
         "chrome.exe \"--user-data-dir=%USERPROFILE%\\x\"")]
     [InlineData(@"explorer.exe C:\Users\O'Brien", "O'Brien", "explorer.exe %USERPROFILE%")]
     [InlineData(@"robocopy C:\Users\jane D:\backup", "jane", @"robocopy %USERPROFILE% D:\backup")]
-    [InlineData(@"robocopy C:\Users\jane backup\daily", "jane", @"robocopy %USERPROFILE% backup\daily")]
-    [InlineData("cmd /c \"robocopy C:\\Users\\jane backup\\daily\"", "jane",
-        "cmd /c \"robocopy %USERPROFILE% backup\\daily\"")]
+    [InlineData("robocopy \"C:\\Users\\jane\" backup\\daily", "jane", "robocopy \"%USERPROFILE%\" backup\\daily")]
+    [InlineData(@"code C:\Users\jane --new-window", "jane", "code %USERPROFILE% --new-window")]
+    [InlineData(@"xcopy C:\Users\jane /s", "jane", "xcopy %USERPROFILE% /s")]
+    [InlineData(@"tool.exe C:\Users\jane https://example.com", "jane", "tool.exe %USERPROFILE% https://example.com")]
     [InlineData("powershell -Command \"ls 'C:\\Users\\jane'; pause\"", "jane",
         "powershell -Command \"ls '%USERPROFILE%'; pause\"")]
     [InlineData(@"robocopy C:\Users\jane\a C:\Users\bob\b", "jane", @"robocopy %USERPROFILE%\a %USERPROFILE%\b")]
@@ -33,6 +34,19 @@ public sealed class UserFolderPathTests
         UserFolderPath.FirstInTarget(target).Should().Be(name);
         UserFolderPath.UseUserProfile(target).Should().Be(replaced);
         UserFolderPath.FirstInTarget(replaced).Should().BeNull();
+    }
+
+    [Theory] // backlog 261
+    [InlineData(@"explorer.exe C:\Users\Jane Doe\x")]
+    [InlineData(@"explorer.exe C:\Users\Jane Doe")]
+    [InlineData(@"explorer.exe C:\Users\Jane - Work\x")]
+    [InlineData(@"robocopy C:\Users\jane backup\daily")]
+    [InlineData("cmd /c \"robocopy C:\\Users\\jane backup\\daily\"")]
+    [InlineData(@"robocopy C:\Users\jane\a C:\Users\Jane Doe\b")]
+    public void Target_WithAnUnclearFolderName_Warns_AndHasNoCorrection(string target)
+    {
+        UserFolderPath.FirstInTarget(target).Should().NotBeNull();
+        UserFolderPath.UseUserProfile(target).Should().BeNull();
     }
 
     [Theory]
