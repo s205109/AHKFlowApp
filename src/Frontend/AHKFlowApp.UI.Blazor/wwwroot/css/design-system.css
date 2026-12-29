@@ -1272,3 +1272,17 @@ button.skip-link:focus {
 .mud-alert-text-error .mud-snackbar-icon {
     color: var(--mud-palette-error);
 }
+
+/* While a login runs (backlog 262). It covers the whole window, also the menu. */
+.signing-in {
+    position: fixed;
+    inset: 0;
+    z-index: var(--mud-zindex-dialog);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background-color: var(--mud-palette-background);
+    color: var(--mud-palette-text-secondary);
+}

@@ -399,8 +399,10 @@ public sealed class ShellFlowTests(StackFixtureA fixture) : IAsyncLifetime
 
         await MoveFocusToAsync(page, openMenu.GetByRole(AriaRole.Button, new() { Name = "Log out", Exact = true }));
         await page.Keyboard.PressAsync("Enter");
-        await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}/authentication/logout");
-        await page.WaitForFunctionAsync("window.signOutCalls === 1");
+        await Assertions.Expect(page.Locator(".mud-snackbar")).ToHaveTextAsync("Signed out.");
+        await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}/");
+        await Assertions.Expect(page.Locator("header").GetByRole(AriaRole.Button, new() { Name = "Log in", Exact = true }))
+            .ToBeVisibleAsync();
     }
 
     // Backlog 255. The three widths, and the one place where every page starts. A page that brings its own

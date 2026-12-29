@@ -15,11 +15,13 @@ internal static class SignInStandIn
     /// Call this before the context opens its first page. Without a user, the app is signed out.
     /// <paramref name="userAfterLogIn"/> is the user that a login gives. It lasts until the app loads again.
     /// With <paramref name="stateStaysUnknown"/> the app never learns who the user is. With
-    /// <paramref name="firstLogInFails"/> only the first login fails.
+    /// <paramref name="firstLogInFails"/> only the first login fails. With <paramref name="logInWaits"/> a login
+    /// waits until the test calls <c>finishLogIn()</c> in the page. A logout leaves the app and comes back to
+    /// the address that Microsoft sends a user to, so the app loads again, as in real use.
     /// </summary>
     public static async Task UseAsync(IBrowserContext context, string appUrl, (string Name, string Address)? user,
         (string Name, string Address)? userAfterLogIn = null, bool stateStaysUnknown = false,
-        bool firstLogInFails = false)
+        bool firstLogInFails = false, bool logInWaits = false)
     {
         string settings = JsonSerializer.Serialize(new
         {
@@ -36,11 +38,12 @@ internal static class SignInStandIn
         string userOfTheLogin = ToScript(userAfterLogIn);
         string answerForUser = stateStaysUnknown ? "new Promise(() => {})" : "done(user)";
         int failingLogIns = firstLogInFails ? 1 : 0;
+        string waitForTheTest = logInWaits ? "await new Promise(resolve => window.finishLogIn = resolve);" : "";
         string script =
             $$"""
             const done = value => Promise.resolve(value);
-            window.signOutCalls = 0;
-            let user = {{signedInUser}};
+            const logOut = 'logOutState';
+            let user = sessionStorage.getItem(logOut) ? null : {{signedInUser}};
             let failingLogIns = {{failingLogIns}};
             window.AuthenticationService = {
                 init: () => done(),
@@ -50,14 +53,19 @@ internal static class SignInStandIn
                     token: { value: 'x', grantedScopes: [], expires: '2099-01-01T00:00:00Z' },
                 }),
                 // The state holds the page to return to. Without it, Blazor goes to Home.
-                signIn: context => {
+                signIn: async context => {
+                    {{waitForTheTest}}
                     if (failingLogIns-- > 0) return done({ status: 'failure', errorMessage: 'The first login fails.' });
                     user = {{userOfTheLogin}} ?? user;
                     return done({ status: 'success', state: context.state });
                 },
                 completeSignIn: () => done({ status: 'success' }),
-                signOut: () => { window.signOutCalls++; return done({ status: 'redirect' }); },
-                completeSignOut: () => done({ status: 'success' }),
+                signOut: context => {
+                    sessionStorage.setItem(logOut, JSON.stringify(context.state));
+                    location.assign('/authentication/logout-callback');
+                    return done({ status: 'redirect' });
+                },
+                completeSignOut: () => done({ status: 'success', state: JSON.parse(sessionStorage.getItem(logOut)) }),
             };
             """;
 
