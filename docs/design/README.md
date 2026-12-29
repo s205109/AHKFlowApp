@@ -40,3 +40,6 @@ Do not put the design's value back without the reason in the last column. The co
 | First chip in a cell | The value that was assigned first | The first name in the alphabet | The app does not store the order of assigning. |
 | Chip of a profile or a category | 10px of padding at the sides, and a see-through fill | 8px, and a fill mixed with the surface color | The cells are narrow. On a selected row the text of a see-through chip reads as low as 3.7:1. |
 | Focus ring in a selected row that is green | Blue everywhere | Ink | The blue reads 2.8:1 on the green of a selected row. The minimum is 3:1. |
+| Time of a warning or error toast | About 3 seconds | 8 seconds | It can hold several messages from the API, and no other place shows them. |
+| A toast that stays | Does not count toward the 3 | Counts | MudBlazor counts every toast. |
+| A toast that appears | It fades and moves 6px | It fades | MudBlazor has no such move. |
