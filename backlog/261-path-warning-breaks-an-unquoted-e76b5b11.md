@@ -35,11 +35,26 @@ Item 239 names this as a known limit: "a path used as an argument needs quotes w
 
 ## Acceptance criteria
 
-- [ ] For the Run target `explorer.exe C:\Users\Jane Doe\x`, a click on the button does not leave
+- [x] For the Run target `explorer.exe C:\Users\Jane Doe\x`, a click on the button does not leave
       `explorer.exe %USERPROFILE% Doe\x` without a message that says what to check.
-- [ ] `robocopy C:\Users\jane D:\backup` still becomes `robocopy %USERPROFILE% D:\backup`.
-- [ ] `notepad.exe "C:\Users\Jane Doe\a.txt"` still becomes `notepad.exe "%USERPROFILE%\a.txt"`.
-- [ ] The warning still never blocks saving.
+- [x] `robocopy C:\Users\jane D:\backup` still becomes `robocopy %USERPROFILE% D:\backup`.
+- [x] `notepad.exe "C:\Users\Jane Doe\a.txt"` still becomes `notepad.exe "%USERPROFILE%\a.txt"`.
+- [x] The warning still never blocks saving.
+
+How the first box is read: that target has no button any more. The warning asks the owner to put quotes around the path.
+With the quotes, the button appears and gives `explorer.exe "%USERPROFILE%\x"`.
+
+## Known limits
+
+These targets keep the button, and it still gives a wrong target. The owner accepted this with the plan on 2026-12-29.
+
+- The next word starts with `-` and another character, because that is almost always an option:
+  `explorer.exe C:\Users\Jane -Work\x`.
+- The folder name contains `&`, because `&` starts a new command: `explorer.exe C:\Users\Tom & Jerry\x` and
+  `explorer.exe C:\Users\Tom&Jerry\x`. Item 239 already names this limit.
+
+`robocopy C:\Users\jane backup\daily` lost its button, although the button was right there. The text has the same shape
+as the target in the first box, so the app cannot tell the two apart.
 
 ## Out of scope
 
