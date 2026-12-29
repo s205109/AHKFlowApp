@@ -68,15 +68,11 @@
     width: 13%;
 }
 
-/* Profiles and Categories hold one chip and a "+2" button, so they have the same width. */
-::deep .hotstrings-grid th:nth-child(5),
-::deep .hotstrings-grid td:nth-child(5) {
-    width: 15%;
-}
-
-/* The two columns with chips. A chip and its "+2" need the room that MudBlazor's padding of 16px and
-   24px takes. 4px is also what the focus ring of the button needs. */
+/* Profiles and Categories hold one chip and a "+2" button, so they have the same width. The two need the
+   room that MudBlazor's padding of 16px and 24px takes. 4px is also what the focus ring of the button
+   needs. In an edit row, Categories holds a select, which needs the width for "N selected". */
 ::deep .hotstrings-grid :is(th, td):is(:nth-child(5), :nth-child(7)) {
+    width: 15%;
     padding-left: 4px;
     padding-right: 4px;
 }
@@ -100,12 +96,6 @@
 ::deep .hotstrings-grid td:nth-child(6) {
     width: 130px;
     text-align: center;
-}
-
-/* In an edit row this cell holds a select, which needs the room for "N selected". */
-::deep .hotstrings-grid th:nth-child(7),
-::deep .hotstrings-grid td:nth-child(7) {
-    width: 15%;
 }
 
 /* Actions column holds icon buttons, not text — the shared ellipsis rule above would clip

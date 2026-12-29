@@ -95,15 +95,7 @@
 /* Profiles and Categories hold one chip and a "+2" button, so they have the same width. The wide row
    actions leave little room here, so the padding is small too. HotkeysCrudFlowTests checks the
    "All profiles" chip at a narrow desktop window. */
-::deep .hotkeys-grid th:nth-child(5),
-::deep .hotkeys-grid td:nth-child(5) {
-    width: 16%;
-    padding-left: 4px;
-    padding-right: 4px;
-}
-
-::deep .hotkeys-grid th:nth-child(6),
-::deep .hotkeys-grid td:nth-child(6) {
+::deep .hotkeys-grid :is(th, td):is(:nth-child(5), :nth-child(6)) {
     width: 16%;
     padding-left: 4px;
     padding-right: 4px;
