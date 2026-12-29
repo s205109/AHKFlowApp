@@ -66,7 +66,7 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
 - [ ] On Hotstrings and Hotkeys, the mobile list shows no answer from before a change once that change is confirmed.
       It loads again after the change, also when a click on a sort header stops the reload of the table.
 - [ ] On Hotstrings and Hotkeys, the Reload button stays off until the table and the mobile list have both ended
-      their newest load, whichever ends last. Then it is on.
+      their newest load, whichever ends last. It does not come on between the two. Then it is on.
 - [ ] On Hotkeys, the shortcut notices in the mobile list belong to the rows that it shows.
 - [ ] On Hotstrings and Hotkeys, an answer to a request that started before a change is never read from the
       request cache after that change.
@@ -92,6 +92,8 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
 - GitHub issue 544. The pull request closes it.
 - Backlog 259 changes the same load methods on Hotstrings, Hotkeys and Profiles. The code of this item starts
   after the pull request of 259 is merged.
+- Backlog 259 already guards the rows, the error, the count and the notices of the two mobile lists, in commit
+  `bf0477cc`. This item keeps that behaviour and solves what is left there. The plan lists it.
 - Design: none. The item changes no look and no text.
 - Spec: none — moderate, and the cause is known
 - Plan: `docs/superpowers/plans/2026-12-29-older-list-load-can-overwrite-a-newer-one-plan-260.md`
