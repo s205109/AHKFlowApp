@@ -1,41 +1,62 @@
 @namespace AHKFlowApp.UI.Blazor.Components.Common
 @using AHKFlowApp.UI.Blazor.DTOs
+@using AHKFlowApp.UI.Blazor.Helpers
 
-@if (AppliesToAllProfiles)
-{
-    <MudChip T="string" Size="Size.Small" Color="MudBlazor.Color.Info" Variant="Variant">All profiles</MudChip>
-}
-else if (MarkNoProfile && Ids.Count == 0)
-{
-    <MudTooltip Text="@NoProfileText" Class="no-profile-tooltip-text">
-        <MudChip T="string" Size="Size.Small" Color="MudBlazor.Color.Warning" Variant="Variant" Class="no-profile-chip">No profile</MudChip>
-    </MudTooltip>
-}
-else
-{
-    @foreach (Guid id in Ids)
+<span class="@(Max is null ? "entity-chips entity-chips-all" : "entity-chips")">
+    @if (Kind == EntityChipKind.Profile && AppliesToAllProfiles)
     {
-        <MudChip T="string" Size="Size.Small" Variant="Variant" Color="@(Color ?? MudBlazor.Color.Default)">@NameFor(id)</MudChip>
+        <MudChip T="string" Size="Size.Small" title="All profiles" Class="entity-chip entity-chip-info"><span class="entity-chip-name">All profiles</span></MudChip>
     }
-}
+    else if (Ids.Count == 0 && Kind == EntityChipKind.Profile)
+    {
+        @* The chip takes the keyboard focus, so the tooltip also opens without a mouse. The hidden text is
+           there because MudTooltip 9.3.0 sets no aria-describedby, as in BlockedIconButton. *@
+        <MudTooltip Text="@NoProfileText" Class="no-profile-tooltip-text">
+            <MudChip T="string" Size="Size.Small" Class="entity-chip entity-chip-warning no-profile-chip"
+                     tabindex="0" aria-describedby="@_reasonId"><span class="entity-chip-name">No profile</span></MudChip>
+        </MudTooltip>
+        <span id="@_reasonId" class="mud-sr-only">@NoProfileText</span>
+    }
+    else if (Ids.Count == 0)
+    {
+        <span class="no-category">—</span>
+    }
+    else
+    {
+        string[] names = [.. Ids.Select(NameFor).Order(StringComparer.CurrentCultureIgnoreCase)];
+        string[] rest = names[Math.Min(Max ?? names.Length, names.Length)..];
+
+        @foreach (string name in names.SkipLast(rest.Length))
+        {
+            @NameChip(name)
+        }
+        @if (rest.Length > 0)
+        {
+            <MoreChips Count="rest.Length" Name="@MoreName(rest.Length)">
+                @foreach (string name in rest)
+                {
+                    @NameChip(name)
+                }
+            </MoreChips>
+        }
+    }
+</span>
 
 @code {
+    [Parameter, EditorRequired] public EntityChipKind Kind { get; set; }
     [Parameter, EditorRequired] public IReadOnlyCollection<Guid> Ids { get; set; } = [];
     [Parameter, EditorRequired] public IReadOnlyList<EntityOption> Options { get; set; } = [];
 
-    /// <summary>When true, renders a single "All profiles" chip instead of the id list (profiles case).</summary>
-    [Parameter] public bool AppliesToAllProfiles { get; set; }
+    /// <summary>How many names show before the "+N" button. Null shows every name.</summary>
+    [Parameter] public int? Max { get; set; }
 
-    /// <summary>When true, an item with no profile gets one "No profile" chip instead of an empty cell. Set it for profile cells only, never for category cells.</summary>
-    [Parameter] public bool MarkNoProfile { get; set; }
+    /// <summary>When true, a profile cell shows one "All profiles" chip instead of the names.</summary>
+    [Parameter] public bool AppliesToAllProfiles { get; set; }
 
     /// <summary>The rules the item breaks, from the server. When the list is not empty, the "No profile" hover text names them. Backlog 175.</summary>
     [Parameter] public IReadOnlyList<BrokenRuleDto> BrokenRules { get; set; } = [];
 
-    [Parameter] public Variant Variant { get; set; } = Variant.Filled;
-
-    /// <summary>Color for the id chips. Null keeps MudBlazor's default (grey). Does not affect the "All profiles" chip.</summary>
-    [Parameter] public MudBlazor.Color? Color { get; set; }
+    private readonly string _reasonId = $"no-profile-reason-{Guid.NewGuid():N}";
 
     private string NoProfileText => BrokenRules.Count == 0
         ? "No script contains this item. Open it and choose its profiles."
@@ -43,4 +64,13 @@ else
 
     private string NameFor(Guid id) =>
         Options.FirstOrDefault(o => o.Id == id)?.Name ?? id.ToString()[..8];
+
+    private string MoreName(int count) => Kind == EntityChipKind.Profile
+        ? CountWording.Of(count, "more profile", "more profiles")
+        : CountWording.Of(count, "more category", "more categories");
+
+    // The span cuts a long name with "…". Hover shows the whole name, and a screen reader reads all of it.
+    private RenderFragment NameChip(string name) =>
+        @<MudChip T="string" Size="Size.Small" title="@name"
+                  Class="@(Kind == EntityChipKind.Profile ? "entity-chip entity-chip-profile" : "entity-chip entity-chip-category")"><span class="entity-chip-name">@name</span></MudChip>;
 }
