@@ -1,0 +1,11 @@
+@inherits MudSnackbarProvider
+
+@* MudBlazor's provider with one change. There each toast is a live region of its own, with role="alert" and
+   aria-live. VoiceOver on iOS reads such a toast twice. Here the box around the toasts is the live region. It is on
+   the page from the start, and a screen reader reads only what comes into it. A null takes an attribute away. *@
+<div @attributes="UserAttributes" id="mud-snackbar-container" class="@Classname" style="@Style" role="log" aria-live="polite">
+    @foreach (Snackbar toast in Snackbar)
+    {
+        <MudSnackbarElement @key="toast" Snackbar="toast" role="@null" aria-live="@null" />
+    }
+</div>

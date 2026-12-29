@@ -13,7 +13,7 @@
     <MudThemeProvider Theme="AhkFlowTheme.Theme" @bind-IsDarkMode="_isDarkMode" />
     <MudPopoverProvider />
     <MudDialogProvider />
-    <MudSnackbarProvider />
+    <ToastProvider />
 
     @* The layout waits until it knows the width of the window. Otherwise a phone shows the wide form
        for a moment, and the menu appears after the page. The wait is one call to the browser.
