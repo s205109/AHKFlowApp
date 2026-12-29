@@ -224,6 +224,20 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         await Assertions.Expect(box).ToHaveCountAsync(0);
         await Assertions.Expect(second).ToBeFocusedAsync();
 
+        // A key on any other control closes the box too. Otherwise Escape takes the focus out of the dialog.
+        await page.Keyboard.PressAsync("Space");
+        await Assertions.Expect(second).ToHaveAttributeAsync("aria-expanded", "true");
+        await page.Locator(".desktop-branch button.show-history").First.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        ILocator dialog = page.GetByRole(AriaRole.Dialog);
+        await Assertions.Expect(dialog).ToBeVisibleAsync();
+        await Assertions.Expect(box).ToHaveCountAsync(0);
+        await page.Keyboard.PressAsync("Escape");
+        (await dialog.EvaluateAsync<bool>("el => el.contains(document.activeElement)"))
+            .Should().BeTrue("Escape must not take the focus out of the open dialog");
+        await dialog.Locator(".close-history").ClickAsync();
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
+
         await AssertLongListAsync(page, box);
     }
 

@@ -1,4 +1,4 @@
-// The box of a "+2" button closes on Escape and on a press outside it. The focus can be anywhere then,
+// The box of a "+2" button closes on Escape and on a click outside it. The focus can be anywhere then,
 // and MudBlazor draws the box in another part of the page, so the document listens while it is open.
 window.ahkFlowMoreChips = {
     open: new Map(),
@@ -21,16 +21,13 @@ window.ahkFlowMoreChips = {
         size.observe(list);
         listeners.signal.addEventListener('abort', () => size.disconnect());
 
-        document.addEventListener('pointerdown', event => {
+        // Enter or Space on another control makes a click without a press, so the script listens for both.
+        const closeFromOutside = event => {
             if (!root.contains(event.target) && !box.contains(event.target))
                 component.invokeMethodAsync('CloseAsync', false);
-        }, options);
-
-        // Enter or Space on another "+2" button makes a click without a press. Two boxes must not stay open.
-        document.addEventListener('click', event => {
-            if (!root.contains(event.target) && event.target.closest('.more-chips-button'))
-                component.invokeMethodAsync('CloseAsync', false);
-        }, options);
+        };
+        document.addEventListener('pointerdown', closeFromOutside, options);
+        document.addEventListener('click', closeFromOutside, options);
 
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape')
