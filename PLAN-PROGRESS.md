@@ -28,3 +28,14 @@ Review round 1, finding 1 (https://github.com/s205109/AHKFlowApp/pull/545#discus
 - Closing step 2 (verify): `TablePatternsFlowTests`, 4 passed on the fixed code.
 - Closing step 3 (document): the acceptance criterion "A click elsewhere" now holds for the keyboard too. Nothing more to document.
 - Gate green at 4506469c: build 0 warnings, format, PowerShell suites, coverage (line 94.8%, branch 81.9%), `git diff --check main...HEAD`. Also 126 browser tests, 0 failed.
+
+## Failure edge to 4-execute (2026-12-29)
+
+**Red evidence:**
+
+```
+Outside review, round 2. Finding 1: delete the only item on page 2 of a mobile list, and it says 'No hotstrings yet.' while 10 are left (HotstringsContent.razor:678, HotkeysContent.razor:692). Finding 2: an older mobile request that ends last replaces the rows, the error and the text of a newer one (HotstringsContent.razor:647-680, HotkeysContent.razor LoadMobileAsync).
+```
+
+**Recovery task:** Review 2: an empty mobile page with a positive total loads the last page that exists, and only the newest mobile request changes the list. Same pass, optional: prove the ellipsis and the hover text of a long name beside +2, prove the cleanup with the Back button, and give 'All profiles' its hover text (owner approved, criterion 3 changes).
+
