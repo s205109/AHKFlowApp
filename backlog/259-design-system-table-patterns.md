@@ -33,7 +33,7 @@ read a long list quickly and never wonder why it is empty.
       hover shows all of it.
 - [ ] The "+2" button is called "2 more categories" or "1 more profile". It opens a box with the other chips on
       hover, and a click, a tap, Enter or Space keeps the box open. A click elsewhere, a second click or Escape
-      closes it, and after Escape the focus is on the button.
+      closes it. After Escape the focus is on the button, unless only hover opened the box. Then it stays where it is.
 - [ ] The box is never cut off by the table, and stays 8px inside the window, also for the last row.
 - [ ] Hotstrings, Hotkeys, Categories and Profiles say "No hotstrings yet. Add one to get started." when they are
       empty, each with its own word.
