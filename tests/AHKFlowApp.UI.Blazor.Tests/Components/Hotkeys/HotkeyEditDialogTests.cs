@@ -487,6 +487,21 @@ public sealed class HotkeyEditDialogTests : BunitContext, IAsyncLifetime
               + "Run(EnvGet(\"USERPROFILE\") \"\\Documents\")");
     }
 
+    [Fact] // backlog 261
+    public async Task PathWarning_WhenTheFolderNameIsUnclear_AsksForQuotes_WithoutAButton()
+    {
+        IRenderedComponent<MudDialogProvider> provider = await ShowDialogAsync(new HotkeyEditModel
+        {
+            ActionKind = HotkeyActionKind.Run,
+            RunTarget = @"explorer.exe C:\Users\Jane Doe\x",
+        });
+
+        provider.Find("[data-test=\"path-warning\"]").TextContent.Should().Contain(
+            "The app cannot see where the folder name ends. Put quotes around the path, "
+            + "for example: explorer.exe \"C:\\Users\\Jane Doe\\Documents\"");
+        provider.FindAll("[data-test=\"use-userprofile\"]").Should().BeEmpty();
+    }
+
     [Fact] // backlog 239
     public async Task UseUserProfile_CorrectsTheTarget_AndClearsItsSaveError()
     {

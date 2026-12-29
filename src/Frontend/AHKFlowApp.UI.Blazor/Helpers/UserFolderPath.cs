@@ -23,7 +23,8 @@ internal static partial class UserFolderPath
         $@"(?<=\A\s*{Root}){Spaced}(?=[\\/]|\s*\z)" +            // the path is the whole text
         $@"|(?<=""[^""\s]*{Root}){Spaced}" +                     // the path starts a "..." argument
         $@"|(?<='{Root})[^{Stop}']*[^{Stop}'\s]" +               // the path starts right after a '
-        $@"|(?!')(?:All Users(?![^{Stop}&\s])|[^{Stop}&\s]+))",  // an unquoted argument; & starts a command
+        $@"|(?!')(?:All Users(?![^{Stop}&\s])|[^{Stop}&\s]+" +   // an unquoted argument; & starts a command
+        $@"(?<unclear>(?=\s+(?!-\S)(?>[^{Stop}&\s]+)(?!:)))?))",  // the next word can be part of the name
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex UserFolder();
 
@@ -71,10 +72,20 @@ internal static partial class UserFolderPath
         return null;
     }
 
-    /// <summary>A Run target with every user folder replaced by <c>%USERPROFILE%</c>.</summary>
-    public static string UseUserProfile(string target) =>
-        UserFolder().Replace(target, match =>
-            IsUserFolder(match.Groups["name"].Value) ? "%USERPROFILE%" : match.Value);
+    /// <summary>
+    /// A Run target with every user folder replaced by <c>%USERPROFILE%</c>. Null when the text does not
+    /// show where a folder name ends, as in <c>explorer.exe C:\Users\Jane Doe\x</c>.
+    /// </summary>
+    public static string? UseUserProfile(string target)
+    {
+        bool isUnclear = UserFolder().Matches(target).Any(match =>
+            match.Groups["unclear"].Success && IsUserFolder(match.Groups["name"].Value));
+
+        return isUnclear
+            ? null
+            : UserFolder().Replace(target, match =>
+                IsUserFolder(match.Groups["name"].Value) ? "%USERPROFILE%" : match.Value);
+    }
 
     private static IEnumerable<string> Folders(string text) =>
         UserFolder().Matches(text)
