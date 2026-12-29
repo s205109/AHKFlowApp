@@ -67,6 +67,7 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
       It loads again after the change, also when a click on a sort header stops the reload of the table.
 - [ ] On Hotstrings and Hotkeys, the Reload button stays off until the table and the mobile list have both ended
       their newest load, whichever ends last. It does not come on between the two. Then it is on.
+      The first load of the page counts too, and on Hotkeys the wait for the shortcut notices is part of a load.
 - [ ] On Hotkeys, the shortcut notices in the mobile list belong to the rows that it shows.
 - [ ] On Hotstrings and Hotkeys, an answer to a request that started before a change is never read from the
       request cache after that change.
