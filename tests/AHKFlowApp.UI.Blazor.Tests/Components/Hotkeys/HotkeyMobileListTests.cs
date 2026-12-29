@@ -1,3 +1,4 @@
+using AHKFlowApp.UI.Blazor.Components.Common;
 using AHKFlowApp.UI.Blazor.Components.Hotkeys;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Validation;
@@ -127,6 +128,7 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
     {
         IRenderedComponent<HotkeyMobileList> cut = Render<HotkeyMobileList>(p => p
             .Add(c => c.Items, [])
+            .Add(c => c.EmptyReason, EmptyListReason.NothingYet)
             .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
@@ -216,11 +218,11 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
     {
         IRenderedComponent<HotkeyMobileList> cut = Render<HotkeyMobileList>(p => p
             .Add(c => c.Items, [])
-            .Add(c => c.HasActiveFilters, true)
+            .Add(c => c.EmptyReason, EmptyListReason.NoFilterMatch)
             .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
-        cut.Markup.Should().Contain("No hotkeys match these filters.");
+        cut.Markup.Should().Contain("No hotkeys match the active filters.");
         cut.Markup.Should().NotContain("No hotkeys yet.");
         cut.FindAll("button.clear-filters").Should().ContainSingle();
     }
@@ -232,7 +234,7 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
 
         IRenderedComponent<HotkeyMobileList> cut = Render<HotkeyMobileList>(p => p
             .Add(c => c.Items, [])
-            .Add(c => c.HasActiveFilters, true)
+            .Add(c => c.EmptyReason, EmptyListReason.NoFilterMatch)
             .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[])
             .Add(c => c.OnClearFilters, EventCallback.Factory.Create(this, () => cleared = true)));
@@ -250,11 +252,11 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
         IRenderedComponent<HotkeyMobileList> cut = Render<HotkeyMobileList>(p => p
             .Add(c => c.Items, [])
             .Add(c => c.Loading, true)
+            .Add(c => c.EmptyReason, EmptyListReason.NothingYet)
             .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
-        cut.Markup.Should().NotContain("No hotkeys yet.");
-        cut.Markup.Should().NotContain("No hotkeys match these filters.");
+        cut.FindAll(".empty-list").Should().BeEmpty();
     }
 
     private const string Notice =
