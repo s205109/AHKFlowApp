@@ -946,7 +946,8 @@
     }
 
     private RenderFragment RenderProfiles(bool appliesToAllProfiles, IReadOnlyCollection<Guid> profileIds, IReadOnlyList<BrokenRuleDto> brokenRules) =>
-        @<EntityChips Ids="profileIds" Options="_profileOptions" AppliesToAllProfiles="appliesToAllProfiles" MarkNoProfile="true" BrokenRules="brokenRules" />;
+        @<EntityChips Kind="EntityChipKind.Profile" Ids="profileIds" Options="_profileOptions" Max="1"
+                      AppliesToAllProfiles="appliesToAllProfiles" BrokenRules="brokenRules" />;
 
     @* No Row and no AlignItems: MudStack defaults to a column, and leaving alignment unset lets the
        multi-select stretch to the cell width. AlignItems.Start shrank it to about 50px. *@
@@ -982,7 +983,7 @@
                             DataTest="category-select" AriaLabel="Categories" />;
 
     private RenderFragment RenderCategories(IReadOnlyCollection<Guid> categoryIds) =>
-        @<EntityChips Ids="categoryIds" Options="_categoryOptions" Variant="Variant.Outlined" Color="Color.Primary" />;
+        @<EntityChips Kind="EntityChipKind.Category" Ids="categoryIds" Options="_categoryOptions" Max="1" />;
 
     private RenderFragment RenderKindChip(HotstringEditModel item) =>
         @<HotstringKindChip Kind="item.Kind" EffectiveDelivery="item.EffectiveDelivery" />;

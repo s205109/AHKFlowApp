@@ -61,17 +61,17 @@
 
 ::deep .hotkeys-grid th:nth-child(2),
 ::deep .hotkeys-grid td:nth-child(2) {
-    width: 22%;
+    width: 20%;
 }
 
 ::deep .hotkeys-grid th:nth-child(3),
 ::deep .hotkeys-grid td:nth-child(3) {
-    width: 14%;
+    width: 15%;
     padding-left: 8px;
     padding-right: 8px;
 }
 
-/* The column is about 104px wide at 1280px. The normal code box does not fit "Ctrl+Shift+V" there, so
+/* The column is narrow at 1280px. The normal code box does not fit "Ctrl+Shift+V" there, so
    this one is smaller. */
 ::deep .hotkeys-grid td:nth-child(3) code {
     padding: 0 4px;
@@ -80,23 +80,33 @@
 
 ::deep .hotkeys-grid th:nth-child(4),
 ::deep .hotkeys-grid td:nth-child(4) {
-    width: 28%;
+    width: 23%;
 }
 
-/* Profiles renders one "All profiles" chip. Two settings keep it whole, and they work together:
-   a 14% share, two points more than Categories, and a trimmed padding. The wide row actions
-   column leaves less room for the percentage columns, so neither setting is enough alone.
-   HotkeysCrudFlowTests checks the chip at a narrow desktop window. */
+/* The columns with chips took their width from Description and Action. In a narrow window these two get
+   the padding back, which also leaves room to type a path in the Action column. */
+@media (max-width: 1599.95px) {
+    ::deep .hotkeys-grid :is(th, td):is(:nth-child(2), :nth-child(4)) {
+        padding-left: 8px;
+        padding-right: 4px;
+    }
+}
+
+/* Profiles and Categories hold one chip and a "+2" button, so they have the same width. The wide row
+   actions leave little room here, so the padding is small too. HotkeysCrudFlowTests checks the
+   "All profiles" chip at a narrow desktop window. */
 ::deep .hotkeys-grid th:nth-child(5),
 ::deep .hotkeys-grid td:nth-child(5) {
-    width: 14%;
+    width: 16%;
     padding-left: 4px;
     padding-right: 4px;
 }
 
 ::deep .hotkeys-grid th:nth-child(6),
 ::deep .hotkeys-grid td:nth-child(6) {
-    width: 12%;
+    width: 16%;
+    padding-left: 4px;
+    padding-right: 4px;
 }
 
 /* The row in edit mode holds editors, warnings and error text, so it must not inherit the one-line

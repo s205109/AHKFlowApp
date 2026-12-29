@@ -46,7 +46,13 @@ if (!useTestAuth)
 
 builder.RootComponents.Add<AHKFlowApp.UI.Blazor.App>("#app");
 
-builder.Services.AddMudServices();
+builder.Services.AddMudServices(options =>
+{
+    // A menu, a select list and the box of "+2" move to the other side before they come closer than
+    // 8px to the edge of the window. MudBlazor's own 0px and 24px let a box cover its button.
+    options.PopoverOptions.FlipMargin = 8;
+    options.PopoverOptions.OverflowPadding = 8;
+});
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IFileSaver, JsFileSaver>();
 builder.Services.AddScoped<ProfileScriptDownloader>();

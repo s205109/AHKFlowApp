@@ -115,7 +115,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
     public void Grid_ItemWithNoProfile_ShowsOneNoProfileChip()
     {
         IRenderedComponent<Hotkeys> cut = RenderPageWith(MakeHotkey() with { AppliesToAllProfiles = false });
-        // MakeHotkey has no categories, so exactly one chip also proves the Categories cell stays empty.
+        // MakeHotkey has no categories, so exactly one chip also proves the Categories cell has none.
         cut.FindAll(".no-profile-chip").Should().ContainSingle().Which.TextContent.Should().Contain("No profile");
     }
 

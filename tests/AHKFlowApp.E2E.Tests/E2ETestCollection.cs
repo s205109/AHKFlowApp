@@ -16,7 +16,7 @@ public sealed class StackFixtureA() : StackFixture("AHKFlowApp.E2E.Tests.A") { }
 /// <summary>Group B — 56.99 s. HotkeysCrudFlowTests 23.90, HotstringsMobileFlowTests 11.08, KnownShortcutsMobileFlowTests 10.19, BootFailureFlowTests 7.96, MacroHotstringFlowTests 3.85, PublishFreshnessTests 0.01. Added later, not yet measured: NoProfileNoticeFlowTests (backlog 211), ActionsCellTests (backlog 243), CategoryChipsLayoutFlowTests (backlog 244), SignInGateFlowTests (backlog 257).</summary>
 public sealed class StackFixtureB() : StackFixture("AHKFlowApp.E2E.Tests.B") { }
 
-/// <summary>Group C — 57.47 s. RawHotstringFlowTests 21.80, KeyboardAccessFlowTests 12.44, WindowSnapFlowTests 10.35, FirstPageLoadDiagnosticsTests 9.08, ProfileHeaderPresetFlowTests 3.81. Added later, not yet measured: PathWarningFlowTests (backlog 239), CategoriesPagerFlowTests (backlog 256).</summary>
+/// <summary>Group C — 57.47 s. RawHotstringFlowTests 21.80, KeyboardAccessFlowTests 12.44, WindowSnapFlowTests 10.35, FirstPageLoadDiagnosticsTests 9.08, ProfileHeaderPresetFlowTests 3.81. Added later, not yet measured: PathWarningFlowTests (backlog 239), CategoriesPagerFlowTests (backlog 256), TablePatternsFlowTests (backlog 259).</summary>
 public sealed class StackFixtureC() : StackFixture("AHKFlowApp.E2E.Tests.C") { }
 
 /// <summary>Group D — 57.70 s. VersionHistoryFlowTests 18.98, HotkeysMobileFlowTests 17.18, HotstringsCrudFlowTests 9.31, ProfileCreateDefaultHeaderFlowTests 6.03, DownloadsSaveFailureFlowTests 4.45, ChangelogFlowTests 1.75. Added later, not yet measured: DesignSystemFlowTests (backlog 247).</summary>

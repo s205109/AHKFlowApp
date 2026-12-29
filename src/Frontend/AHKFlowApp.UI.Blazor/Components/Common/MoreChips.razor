@@ -1,0 +1,114 @@
+@namespace AHKFlowApp.UI.Blazor.Components.Common
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject TimeProvider Clock
+
+@* The "+2" button of a table cell, and the box with the other chips. Not a MudMenu: a click on a
+   MudMenu that hover opened closes it, and here it must stay open. The popover exists only while the
+   box is open, because a closed one in each row costs an element and a connection to the script. *@
+<span class="more-chips" @ref="_root" @onmouseenter="OnMouseEnter" @onmouseleave="OnMouseLeaveAsync">
+    <MudButton @ref="_button" Class="more-chips-button" Ripple="false" OnClick="OnClick"
+               aria-label="@Name" aria-expanded="@(IsOpen ? "true" : "false")"
+               aria-describedby="@(IsOpen ? _boxId : null)">+@Count</MudButton>
+    @if (IsOpen)
+    {
+        <MudPopover Open="true" Paper="false" Class="more-chips-popover"
+                    AnchorOrigin="Origin.TopLeft" TransformOrigin="Origin.BottomLeft">
+            <div class="more-chips-hover" @onmouseenter="OnMouseEnter" @onmouseleave="OnMouseLeaveAsync">
+                <div id="@_boxId" class="more-chips-box">
+                    @* The script shows this line only while the list is too long for the box. *@
+                    <p class="more-chips-hint" hidden>Scroll with the arrow keys.</p>
+                    @* The browser gives a list that scrolls its own Tab stop, far from the button and without a
+                       name. The arrow keys on the button do that work, so the list is not a stop. *@
+                    <div class="more-chips-list" tabindex="-1">@ChildContent</div>
+                </div>
+            </div>
+        </MudPopover>
+    }
+</span>
+
+@code {
+    // Long enough for the mouse to go from the button into the box. The box is not inside the button's
+    // element, so the mouse leaves the one before it enters the other.
+    private static readonly TimeSpan LeaveDelay = TimeSpan.FromMilliseconds(150);
+
+    [Parameter, EditorRequired] public int Count { get; set; }
+
+    /// <summary>The name of the button for a screen reader, such as "2 more categories".</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    /// <summary>The chips in the box.</summary>
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+
+    private readonly string _boxId = $"more-chips-{Guid.NewGuid():N}";
+    private ElementReference _root;
+    private MudButton? _button;
+    private DotNetObjectReference<MoreChips>? _self;
+    private bool _hovered;
+    private bool _pinned;
+    private bool _listening;
+    private int _mouseMoves;
+
+    private bool IsOpen => _hovered || _pinned;
+
+    private void OnMouseEnter()
+    {
+        _mouseMoves++;
+        _hovered = true;
+    }
+
+    private async Task OnMouseLeaveAsync()
+    {
+        int move = ++_mouseMoves;
+        await Task.Delay(LeaveDelay, Clock);
+
+        if (move == _mouseMoves)
+            _hovered = false;
+    }
+
+    // The mouse is on the button during a click, so a box that hover opened stays open.
+    private void OnClick()
+    {
+        _pinned = !_pinned;
+        if (!_pinned)
+            _hovered = false;
+    }
+
+    /// <summary>The script calls this after Escape, or after a press outside the button and the box.</summary>
+    [JSInvokable]
+    public async Task CloseAsync(bool escape)
+    {
+        bool focusButton = escape && _pinned;
+        _pinned = false;
+        _hovered = false;
+        StateHasChanged();
+
+        if (focusButton && _button is not null)
+            await _button.FocusAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_listening == IsOpen)
+            return;
+
+        _listening = IsOpen;
+        if (_listening)
+        {
+            _self ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("ahkFlowMoreChips.listen", _boxId, _root, _self);
+        }
+        else
+        {
+            await JS.InvokeVoidAsync("ahkFlowMoreChips.stop", _boxId);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_listening)
+            await JS.InvokeVoidAsync("ahkFlowMoreChips.stop", _boxId);
+
+        _self?.Dispose();
+    }
+}

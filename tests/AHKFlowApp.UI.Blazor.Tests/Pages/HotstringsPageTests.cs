@@ -1117,7 +1117,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public Task Page_Categories_RenderOutlinedAccentChips()
+    public Task Page_Categories_RenderNeutralChips()
     {
         var categoryId = Guid.NewGuid();
         StubCategories(new CategoryDto(categoryId, "Work", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
@@ -1132,11 +1132,8 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
             IReadOnlyList<AngleSharp.Dom.IElement> categoryChips = [.. cut.FindAll(".mud-table-cell .mud-chip")
                 .Where(chip => chip.TextContent.Contains("Work"))];
             categoryChips.Should().NotBeEmpty();
-            categoryChips.Should().OnlyContain(chip => chip.ClassList.Contains("mud-chip-outlined"));
-            // Categories carry the brand accent, not MudBlazor's default grey. Outlined + accent is
-            // a deliberately separate channel from the tinted, filled kind chips in the Kind column.
-            categoryChips.Should().OnlyContain(chip =>
-                chip.ClassList.Any(c => c.Contains("primary", StringComparison.OrdinalIgnoreCase)));
+            // Backlog 259: a category is a soft gray chip here and on Hotkeys, never the brand accent.
+            categoryChips.Should().OnlyContain(chip => chip.ClassList.Contains("entity-chip-category"));
         });
         return Task.CompletedTask;
     }

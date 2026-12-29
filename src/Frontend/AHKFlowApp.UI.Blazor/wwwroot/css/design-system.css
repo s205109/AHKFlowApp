@@ -878,9 +878,11 @@ kbd {
 
 /* Focus ring policy (backlog 168). The one place that decides how a focused control looks.
    - Covered: nav links, the entries of the account menu, and every MudBlazor button, including the
-     buttons that hold a checkbox or a switch.
+     buttons that hold a checkbox or a switch. Also the "No profile" chip, which shows its reason
+     on focus.
    - Colour: --ahk-focus-ring. In the app bar and in a toast: their own text colour, because the
-     blue reads as low as 1.08:1 on a toast.
+     blue reads as low as 1.08:1 on a toast. In a row with the class selected-row: ink, because the
+     blue has only 2.8:1 on the green of such a row.
    - Offset: 2px outside a button. 2px inside a nav link and a menu entry, because the drawer and
      the menu cut off anything outside them.
    - Not covered: text fields and selects keep MudBlazor's 2px underline or border. The skip
@@ -890,6 +892,7 @@ kbd {
      specificity and because this file loads later. */
 a.mud-nav-link:focus-visible,
 .account-menu .mud-menu-item:focus-visible,
+.no-profile-chip:focus-visible,
 .mud-button-root:focus-visible,
 .mud-button-root:has(input:focus-visible) {
     outline: 2px solid var(--ahk-focus-ring);
@@ -904,6 +907,12 @@ a.mud-nav-link:focus-visible,
 .mud-appbar .mud-button-root:focus-visible,
 .mud-snackbar .mud-button-root:focus-visible {
     outline-color: currentColor;
+}
+
+.selected-row .no-profile-chip:focus-visible,
+.selected-row .mud-button-root:focus-visible,
+.selected-row .mud-button-root:has(input:focus-visible) {
+    outline-color: var(--mud-palette-text-primary);
 }
 
 #main-content:focus {
@@ -955,4 +964,169 @@ button.skip-link:focus {
     .mud-xs-table .mud-table-pagination .wrapping-pager .mud-table-pagination-actions .mud-button-root {
         display: inline-flex;
     }
+}
+
+/* The chips of a profile or a category cell (backlog 259). One line, unless every name shows. */
+.entity-chips {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.entity-chips-all {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.entity-chips > .mud-tooltip-root {
+    min-width: 0;
+}
+
+/* A fill is a mix with the surface and not a see-through tint. On the green of a selected row the text of
+   a see-through chip reads as low as 3.7:1. */
+.mud-chip.entity-chip {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    background-color: var(--mud-palette-surface);
+    color: var(--mud-palette-text-secondary);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
+.entity-chip .mud-chip-content {
+    min-width: 0;
+}
+
+.entity-chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mud-chip.entity-chip-profile {
+    border-color: color-mix(in srgb, var(--mud-palette-drawer-icon) 45%, var(--mud-palette-surface));
+}
+
+.mud-chip.entity-chip-category {
+    background-color: color-mix(in srgb, var(--mud-palette-text-primary) 6%, var(--mud-palette-surface));
+}
+
+.mud-chip.entity-chip-info {
+    background-color: color-mix(in srgb, var(--mud-palette-info) 10%, var(--mud-palette-surface));
+    color: var(--mud-palette-info-darken);
+}
+
+.mud-chip.entity-chip-warning {
+    background-color: color-mix(in srgb, var(--mud-palette-warning) 12%, var(--mud-palette-surface));
+    color: var(--mud-palette-warning-darken);
+}
+
+[data-theme="dark"] .mud-chip.entity-chip-info {
+    background-color: color-mix(in srgb, var(--mud-palette-info) 16%, var(--mud-palette-surface));
+    color: #A5C2DF;
+}
+
+[data-theme="dark"] .mud-chip.entity-chip-warning {
+    background-color: color-mix(in srgb, var(--mud-palette-warning) 16%, var(--mud-palette-surface));
+    color: #E7CC88;
+}
+
+.no-category {
+    color: var(--mud-palette-text-secondary);
+}
+
+.selected-row .no-category {
+    color: inherit;
+}
+
+/* The "+2" button and its box. */
+.more-chips {
+    flex: none;
+    display: inline-flex;
+}
+
+.mud-button-root.more-chips-button,
+.mud-button-root.more-chips-button:is(:hover, :focus-visible, :active) {
+    min-width: 28px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px dashed color-mix(in srgb, var(--mud-palette-text-primary) 25%, var(--mud-palette-surface));
+    border-radius: 11px;
+    background-color: color-mix(in srgb, var(--mud-palette-text-primary) 8%, var(--mud-palette-surface));
+    color: var(--mud-palette-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+/* To the left, because the cell cuts off everything past its right edge. */
+@media (any-pointer: coarse) {
+    .more-chips-button::before {
+        content: "";
+        position: absolute;
+        top: calc(50% - 22px);
+        right: 0;
+        width: max(100%, 44px);
+        height: 44px;
+    }
+}
+
+.mud-popover.more-chips-popover {
+    background: none;
+    box-shadow: none;
+}
+
+/* On the left side the right edge of the box comes under the button. */
+.more-chips-popover[data-mudpopover-flip$="left"] {
+    translate: 28px;
+}
+
+/* The space of 6px between the button and the box belongs to the box, so the mouse never leaves both. */
+.more-chips-hover {
+    padding: 6px 0;
+}
+
+.more-chips-box {
+    display: flex;
+    flex-direction: column;
+    max-width: 320px;
+    max-height: calc(50vh - 40px);
+    padding: 9px 11px;
+    border: 1px solid var(--ahk-border);
+    border-radius: 8px;
+    background-color: var(--mud-palette-surface);
+    box-shadow: var(--mud-elevation-4);
+}
+
+.more-chips-hint {
+    margin: 0 0 5px;
+    color: var(--mud-palette-text-secondary);
+    font-size: 12px;
+}
+
+.more-chips-list {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* A long list scrolls. Without this rule its chips get lower to fit. */
+.more-chips-list .mud-chip.entity-chip {
+    flex: none;
+}
+
+/* The reason of "No profile" wraps at 320px, as in the kit. Without a width it runs to the edge of the window. */
+.mud-tooltip.no-profile-tooltip-text {
+    width: min(320px, calc(100vw - 16px));
 }

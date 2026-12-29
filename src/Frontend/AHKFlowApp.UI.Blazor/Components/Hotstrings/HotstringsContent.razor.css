@@ -68,20 +68,15 @@
     width: 13%;
 }
 
-/* Profiles renders one chip reading "All profiles" for most rows. That is four times longer than
-   the old "Any" label, which already clipped below ~9%, so this column needs the extra width. The
-   4% came from Replacement, which ellipsizes anyway. At high zoom the fixed layout squeezes
-   percentage columns hard, so do not take this back below 13%. */
+/* Profiles and Categories hold one chip and a "+2" button, so they have the same width. */
 ::deep .hotstrings-grid th:nth-child(5),
 ::deep .hotstrings-grid td:nth-child(5) {
-    width: 13%;
+    width: 15%;
 }
 
-/* The default cell padding is 16px left and 24px right. That is 40px of a ~114px cell at 1280px,
-   which left only 74px for a chip needing 98px, so the chip clipped even at 13%. Trim the padding
-   instead of taking more width from Replacement. */
-::deep .hotstrings-grid th:nth-child(5),
-::deep .hotstrings-grid td:nth-child(5) {
+/* The two columns with chips. A chip and its "+2" need the room that MudBlazor's padding of 16px and
+   24px takes. 4px is also what the focus ring of the button needs. */
+::deep .hotstrings-grid :is(th, td):is(:nth-child(5), :nth-child(7)) {
     padding-left: 4px;
     padding-right: 4px;
 }
@@ -99,14 +94,10 @@
     text-align: center;
 }
 
-/* Hosts the inline MudSelect. Its dropdown adornment plus cell padding cost a fixed ~40px before
-   any value shows, and the percentage shrinks with the window, so 10% left room for about one
-   character at 1280px. Sized to fit "N selected" there; the width comes from Replacement, which
-   had the most slack and ellipsizes anyway. Below roughly 1150px every column in this grid
-   truncates — a pre-existing limit of fitting 8 fixed-layout columns, not specific to this one. */
+/* In an edit row this cell holds a select, which needs the room for "N selected". */
 ::deep .hotstrings-grid th:nth-child(7),
 ::deep .hotstrings-grid td:nth-child(7) {
-    width: 17%;
+    width: 15%;
 }
 
 /* Actions column holds icon buttons, not text — the shared ellipsis rule above would clip
