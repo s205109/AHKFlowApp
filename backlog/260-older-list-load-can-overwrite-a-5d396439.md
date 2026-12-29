@@ -44,6 +44,9 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
   not stop while Reload runs, because its buttons read only `_busy`. The comment there says that two answers
   can never arrive out of order, and that is not true.
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutsContent.razor:187`, "reason: one read and one write at a time means two answers can never arrive out of order.") <!-- citation-check:ignore: this item changes this comment -->
+  Also, a change can run while a new record is being saved. The save then shows the list of its own
+  answer, which can be older than that change.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutsContent.razor:287`, "Flatten(result.Value!);") <!-- citation-check:ignore: this item changes this line -->
 
 ## Acceptance criteria
 
@@ -57,7 +60,9 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
       answers last.
 - [ ] Profiles shows the answer of its newest load, whichever load answers last.
 - [ ] A Reload on Known shortcuts that started before a change does not bring back the state from before that
-      change. This also holds for a new record, where the page shows the list that the save returns.
+      change. This also holds for a new record.
+- [ ] A warning on Known shortcuts that is silenced while a new record is being saved stays silenced on the
+      screen after the save.
 - [ ] Each of the five lists has a component test that gives two answers in reverse order. Each test fails
       without the fix.
 
@@ -78,4 +83,4 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
   after the pull request of 259 is merged.
 - Design: none. The item changes no look and no text.
 - Spec: none — moderate, and the cause is known
-- Plan: none — not written yet
+- Plan: `docs/superpowers/plans/2026-12-29-older-list-load-can-overwrite-a-newer-one-plan-260.md`
