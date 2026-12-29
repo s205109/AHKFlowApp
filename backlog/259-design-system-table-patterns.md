@@ -26,8 +26,9 @@ read a long list quickly and never wonder why it is empty.
 - [x] The chips are sorted by name, without a difference between capitals and small letters. The opened row of the
       two mobile lists shows all of them.
 - [x] A profile is an outlined gray chip and a category a soft gray chip, on both pages and in both mobile lists.
-      "All profiles" is a soft blue chip and "No profile" a soft amber one. Their words and the hover text do not
-      change.
+      "All profiles" is a soft blue chip and "No profile" a soft amber one. Their words do not change,
+      and neither does the hover text of "No profile". Hover on "All profiles" shows those words, because a narrow
+      cell cuts them off.
 - [x] The "No profile" chip takes the keyboard focus. It then shows the text that it shows on hover.
 - [x] A category cell without a value shows "—", also in the mobile lists. A name that is too long ends in "…", and
       hover shows all of it.

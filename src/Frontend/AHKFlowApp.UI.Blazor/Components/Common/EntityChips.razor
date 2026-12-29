@@ -5,7 +5,7 @@
 <span class="@(Max is null ? "entity-chips entity-chips-all" : "entity-chips")">
     @if (Kind == EntityChipKind.Profile && AppliesToAllProfiles)
     {
-        <MudChip T="string" Size="Size.Small" Class="entity-chip entity-chip-info"><span class="entity-chip-name">All profiles</span></MudChip>
+        <MudChip T="string" Size="Size.Small" title="All profiles" Class="entity-chip entity-chip-info"><span class="entity-chip-name">All profiles</span></MudChip>
     }
     else if (Ids.Count == 0 && Kind == EntityChipKind.Profile)
     {

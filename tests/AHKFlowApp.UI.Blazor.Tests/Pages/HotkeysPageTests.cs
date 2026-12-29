@@ -1075,4 +1075,94 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
 
         MobileCount().Should().Be("0 of 9");
     }
+
+    private List<HotkeyDto> StubPagedList(int count)
+    {
+        List<HotkeyDto> rows = [.. Enumerable.Range(1, count).Select(number => MakeHotkey($"row{number:00}"))];
+        _api.ListAsync(Arg.Any<HotkeyListRequest>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            HotkeyListRequest request = call.Arg<HotkeyListRequest>();
+            HotkeyDto[] page = [.. rows.Skip((request.Page - 1) * request.PageSize).Take(request.PageSize)];
+            return ApiResult<PagedList<HotkeyDto>>.Ok(Page(page) with { TotalCount = rows.Count, UnfilteredTotalCount = rows.Count });
+        });
+        return rows;
+    }
+
+    // Backlog 259, review round 2. After a delete of the only row on page 2, the list asked for page 2 again.
+    // It got no rows, so it said that the account was empty, and the page buttons were gone too.
+    [Fact]
+    public async Task MobileList_WhenItsPageNoLongerExists_ShowsTheRowsThatAreLeft()
+    {
+        List<HotkeyDto> rows = StubPagedList(11);
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        IRenderedComponent<MudPagination> pages = cut.WaitForComponent<MudPagination>();
+        string Mobile() => cut.Find(".mobile-branch").TextContent;
+
+        await cut.InvokeAsync(() => pages.Instance.SelectedChanged.InvokeAsync(2));
+        cut.WaitForAssertion(() => Mobile().Should().Contain("row11"));
+
+        rows.RemoveAt(10);
+        await cut.InvokeAsync(() => cut.Find("button.reload-hotkeys-mobile").Click());
+
+        cut.WaitForAssertion(() => Mobile().Should().Contain("row01").And.Contain("row10"));
+        cut.FindAll(".mobile-branch .empty-list").Should().BeEmpty();
+    }
+
+    // The same for the table. MudDataGrid 9.3.0 leaves a page that starts past the last row, but not one that
+    // starts right after it.
+    [Fact]
+    public async Task Table_WhenItsPageNoLongerExists_ShowsTheRowsThatAreLeft()
+    {
+        List<HotkeyDto> rows = StubPagedList(21);
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(20, false));
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        string Table() => cut.Find(".desktop-branch").TextContent;
+        cut.WaitForAssertion(() => Table().Should().Contain("row20"));
+
+        IRenderedComponent<MudDataGrid<HotkeyEditModel>> grid = cut.FindComponent<MudDataGrid<HotkeyEditModel>>();
+        await cut.InvokeAsync(() => grid.Instance.NavigateTo(MudBlazor.Page.Last));
+        cut.WaitForAssertion(() => Table().Should().Contain("row21"));
+
+        rows.RemoveAt(20);
+        await cut.InvokeAsync(() => cut.Find("button.reload-hotkeys").Click());
+
+        cut.WaitForAssertion(() => Table().Should().Contain("row01").And.Contain("1-20 of 20"));
+        cut.FindAll(".desktop-branch .empty-list").Should().BeEmpty();
+    }
+
+    // Backlog 259, review round 2. A newer load does not cancel an older one. So the answer to a search
+    // that the user already cleared could still take the rows away, with a text about that search.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MobileList_WhenAnOlderLoadEndsLast_KeepsTheNewerRows(bool olderFails)
+    {
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
+        StubList(Page(MakeHotkey("newest")));
+        TaskCompletionSource<ApiResult<PagedList<HotkeyDto>>> older = new();
+        _api.ListAsync(Arg.Is<HotkeyListRequest>(request => request.PageSize == 10 && request.Search == "old"), Arg.Any<CancellationToken>())
+            .Returns(older.Task);
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        string Mobile() => cut.Find(".mobile-branch").TextContent;
+        cut.WaitForAssertion(() => Mobile().Should().Contain("newest"));
+
+        // The mobile list always asks for 10 rows. Its request for the search waits.
+        cut.Find(".mobile-branch .search-hotkeys input").Input("old");
+        cut.WaitForAssertion(() => _api.Received().ListAsync(
+            Arg.Is<HotkeyListRequest>(request => request.PageSize == 10 && request.Search == "old"), Arg.Any<CancellationToken>()));
+        cut.Find(".mobile-branch .search-hotkeys input").Input("");
+        cut.WaitForAssertion(() => _api.Received(2).ListAsync(
+            Arg.Is<HotkeyListRequest>(request => request.PageSize == 10 && request.Search == null), Arg.Any<CancellationToken>()));
+
+        await cut.InvokeAsync(() => older.SetResult(olderFails
+            ? ApiResult<PagedList<HotkeyDto>>.Failure(ApiResultStatus.NetworkError, null)
+            : ApiResult<PagedList<HotkeyDto>>.Ok(Page() with { UnfilteredTotalCount = 1 })));
+        await cut.InvokeAsync(() => { });
+
+        Mobile().Should().Contain("newest");
+        cut.FindAll(".mobile-branch .empty-list, .mobile-branch .mud-alert").Should().BeEmpty();
+        cut.Find(".page-count.count-of-mobile-list").TextContent.Trim().Should().Be("1 total");
+    }
 }

@@ -53,6 +53,9 @@ public sealed class EntityChipsTests : BunitContext, IAsyncLifetime
         cut.Markup.Should().Contain("All profiles");
         cut.Markup.Should().NotContain(">Any<");
         cut.Markup.Should().NotContain("Work");
+
+        // Backlog 259: a narrow cell cuts the words off, and hover shows them.
+        cut.Find(".entity-chip").GetAttribute("title").Should().Be("All profiles");
     }
 
     // Backlog 210: an item with no profile showed an empty Profiles cell. Backlog 259: a category

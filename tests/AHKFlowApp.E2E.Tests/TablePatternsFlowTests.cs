@@ -287,11 +287,23 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         await page.SetViewportSizeAsync(1280, 500);
         await Assertions.Expect(hint).ToBeVisibleAsync();
 
-        // The user leaves the page while the box is open.
+        // A key on a link closes the box, and then the page goes away.
         await page.Locator("a.mud-nav-link", new() { HasTextString = "Hotkeys" }).FocusAsync();
         await page.Keyboard.PressAsync("Enter");
         await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("Hotkeys");
         await Assertions.Expect(box).ToHaveCountAsync(0);
+
+        // The browser's own buttons leave the page without a click, so here the box is still open.
+        await page.GoBackAsync();
+        await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("Hotstrings");
+        await button.FocusAsync();
+        await page.Keyboard.PressAsync("Space");
+        await Assertions.Expect(box).ToHaveCountAsync(1);
+        await page.WaitForFunctionAsync("() => ahkFlowMoreChips.open.size === 1");
+        await page.GoForwardAsync();
+        await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("Hotkeys");
+        await Assertions.Expect(box).ToHaveCountAsync(0);
+        await page.WaitForFunctionAsync("() => ahkFlowMoreChips.open.size === 0");
         await Assertions.Expect(page.Locator("#blazor-error-ui")).ToBeHiddenAsync();
     }
 
@@ -334,6 +346,11 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         await Assertions.Expect(longName).ToHaveTextAsync(new Regex("^a{100}$"));
         (await longName.EvaluateAsync<bool>("el => el.scrollWidth > el.clientWidth"))
             .Should().BeTrue("a name of 100 characters does not fit, so it must end in an ellipsis");
+        await Assertions.Expect(longName).ToHaveCSSAsync("text-overflow", "ellipsis");
+        await Assertions.Expect(longName).ToHaveCSSAsync("overflow", "hidden");
+        await Assertions.Expect(longName).ToHaveCSSAsync("white-space", "nowrap");
+        await Assertions.Expect(Row(page, LongName).Locator(".entity-chip").First).ToHaveAttributeAsync("title", new string('a', 100));
+        await Assertions.Expect(Row(page, LongName).Locator(".more-chips-button")).ToHaveTextAsync("+2");
 
         ILocator[] texts =
         [
@@ -531,7 +548,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
             Hotstring(ManyProfiles).WithProfiles(extra).WithCategories(categories),
             Hotstring(EveryProfile),
             Hotstring(NoProfile).WithProfiles().WithDateTimeFormat("yyyy-MM-dd").WithDateOffset(1, DateOffsetUnit.Days),
-            Hotstring(LongName).WithProfiles(work, longName),
+            Hotstring(LongName).WithProfiles(longName, three[0], three[1]),
             .. Enumerable.Range(5, 4).Select(number => Hotstring($"row{number}").WithProfiles(three).WithCategories(categories)),
         ];
 
