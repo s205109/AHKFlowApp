@@ -58,27 +58,27 @@ Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
 
 ## Acceptance criteria
 
-- [ ] On Hotstrings and Hotkeys, the mobile list shows the rows, the page buttons, the error and the header
+- [x] On Hotstrings and Hotkeys, the mobile list shows the rows, the page buttons, the error and the header
       count of its newest load, also when an older load answers last. The loading bar stays until the newest
       load ends.
-- [ ] On Hotstrings and Hotkeys, a page that the user picks in the mobile list while a search still loads stays the
+- [x] On Hotstrings and Hotkeys, a page that the user picks in the mobile list while a search still loads stays the
       page that the list shows.
-- [ ] On Hotstrings and Hotkeys, the mobile list shows no answer from before a change once that change is confirmed.
+- [x] On Hotstrings and Hotkeys, the mobile list shows no answer from before a change once that change is confirmed.
       It loads again after the change, also when a click on a sort header stops the reload of the table.
-- [ ] On Hotstrings and Hotkeys, the Reload button stays off until the table and the mobile list have both ended
+- [x] On Hotstrings and Hotkeys, the Reload button stays off until the table and the mobile list have both ended
       their newest load, whichever ends last. It does not come on between the two. Then it is on.
       The first load of the page counts too, and on Hotkeys the wait for the shortcut notices is part of a load.
-- [ ] On Hotkeys, the shortcut notices in the mobile list belong to the rows that it shows.
-- [ ] On Hotstrings and Hotkeys, an answer to a request that started before a change is never read from the
+- [x] On Hotkeys, the shortcut notices in the mobile list belong to the rows that it shows.
+- [x] On Hotstrings and Hotkeys, an answer to a request that started before a change is never read from the
       request cache after that change.
-- [ ] After two quick Restores in the Recycle Bin, neither row comes back into the list, whichever load
+- [x] After two quick Restores in the Recycle Bin, neither row comes back into the list, whichever load
       answers last.
-- [ ] Profiles shows the answer of its newest load, whichever load answers last.
-- [ ] A Reload on Known shortcuts that started before a change does not bring back the state from before that
+- [x] Profiles shows the answer of its newest load, whichever load answers last.
+- [x] A Reload on Known shortcuts that started before a change does not bring back the state from before that
       change. This also holds for a new record.
-- [ ] A warning on Known shortcuts that is silenced while a new record is being saved stays silenced on the
+- [x] A warning on Known shortcuts that is silenced while a new record is being saved stays silenced on the
       screen after the save.
-- [ ] Each of the five lists has a component test that gives two answers in reverse order. Each test fails
+- [x] Each of the five lists has a component test that gives two answers in reverse order. Each test fails
       without the fix.
 
 ## Out of scope
