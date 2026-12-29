@@ -82,6 +82,8 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
             (await RenderedContrast.OfAsync(toast)).Should().BeGreaterThanOrEqualTo(4.5, $"the text on a {theme} toast");
             await Assertions.Expect(icon).ToHaveCSSAsync("color", success);
             (await RenderedContrast.OfAsync(icon)).Should().BeGreaterThanOrEqualTo(3, $"the icon on a {theme} toast");
+            // As in the kit: the icon, the padding and the border give the height, not the Close button.
+            (await toast.BoundingBoxAsync())!.Height.Should().BeApproximately(46, 0.5f, $"a one-line {theme} toast");
 
             (await SpaceBesideAsync(toast)).Should().Equal([20, 20], "the space at the right and below at 1280px");
             await page.SetViewportSizeAsync(375, 812);

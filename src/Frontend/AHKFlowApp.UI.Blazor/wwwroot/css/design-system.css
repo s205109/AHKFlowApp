@@ -1242,12 +1242,23 @@ button.skip-link:focus {
     color: var(--mud-palette-drawer-icon);
 }
 
+/* As in the kit: a button of 24px that does not make the toast higher. MudBlazor adds 8px before it with a class
+   that uses !important, on top of the 12px between the parts. */
+.mud-snackbar .mud-snackbar-close-button {
+    margin-block: -3px;
+    margin-inline-start: 0 !important;
+}
+
+.mud-snackbar .mud-snackbar-close-button .mud-icon-root {
+    font-size: 18px;
+}
+
 /* The area to tap is 44px. The negative margin keeps the toast as high as before. */
 @media (any-pointer: coarse) {
     .mud-snackbar .mud-snackbar-close-button {
         width: 44px;
         height: 44px;
-        margin-block: -9px;
+        margin-block: -12px;
         margin-inline-end: -9px;
     }
 }
