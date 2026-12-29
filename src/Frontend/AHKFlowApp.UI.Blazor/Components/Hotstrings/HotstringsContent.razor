@@ -50,9 +50,9 @@
                           Clearable="true" Immediate="true" />
         </MudStack>
 
-            @if (_loadError is not null)
+            @if (_tableError is not null)
             {
-                <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
+                <MudAlert Severity="Severity.Error" Class="mb-3">@_tableError</MudAlert>
             }
 
             <CategoryFilterChips Categories="_categoryOptions"
@@ -192,18 +192,7 @@
                     </TemplateColumn>
                 </Columns>
                 <NoRecordsContent>
-                    @if (HasActiveFilters)
-                    {
-                        <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="pa-4">
-                            <MudText>No hotstrings match these filters.</MudText>
-                            <MudButton Variant="Variant.Text" Color="Color.Primary" Class="clear-filters"
-                                       OnClick="ClearFiltersAsync">Clear filters</MudButton>
-                        </MudStack>
-                    }
-                    else
-                    {
-                        <MudText>No hotstrings yet.</MudText>
-                    }
+                    <EmptyListMessage Items="hotstrings" Reason="_tableEmptyReason" OnClearFilters="ClearFiltersAsync" />
                 </NoRecordsContent>
                 <PagerContent>
                     <MudDataGridPager T="HotstringEditModel" PageSizeOptions="UserPreferences.AllowedRowsPerPage" />
@@ -243,9 +232,9 @@
                                  SelectedIds="_selectedCategoryIds"
                                  SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
-            @if (_loadError is not null)
+            @if (_mobileError is not null)
             {
-                <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
+                <MudAlert Severity="Severity.Error" Class="mb-3">@_mobileError</MudAlert>
             }
 
             @if (_loading)
@@ -256,7 +245,7 @@
             <HotstringMobileList Items="_mobileItems"
                                  Profiles="_profiles"
                                  Categories="_categories"
-                                 HasActiveFilters="HasActiveFilters"
+                                 EmptyReason="_mobileEmptyReason"
                                  OnClearFilters="ClearFiltersAsync"
                                  Loading="_loading"
                                  OnEdit="OpenEditDialogAsync"
@@ -307,9 +296,16 @@
     private IReadOnlyList<Guid> _selectedCategoryIds = [];
     private HotstringKind? _selectedKind;
     private bool _loading;
-    private string? _loadError;
+
+    // The table and the mobile list are both in the page, and each loads by itself. With one shared
+    // error, a good load of the one would hide the failed load of the other.
+    private string? _tableError;
+    private string? _mobileError;
+
+    // Why the last good load has no rows. Null before the first load and after a failed one.
+    private EmptyListReason? _tableEmptyReason;
+    private EmptyListReason? _mobileEmptyReason;
     private string _search = "";
-    private bool _hasColumnFilters;
     private int _rowsPerPage = UserPreferences.Default.RowsPerPage;
     private readonly CancellationTokenSource _cts = new();
 
@@ -347,7 +343,7 @@
     private async Task<GridData<HotstringEditModel>> LoadServerData(GridState<HotstringEditModel> state, CancellationToken ct)
     {
         _loading = true;
-        _loadError = null;
+        _tableError = null;
 
         (string? sortField, bool sortDescending) = GetSort(state);
 
@@ -356,9 +352,10 @@
         string? triggerFilter = StringFilter(state, "trigger");
         string? replacementFilter = StringFilter(state, "replacement");
         string? descriptionFilter = StringFilter(state, "description");
-        _hasColumnFilters = !string.IsNullOrWhiteSpace(triggerFilter)
+        EmptyListReason emptyReason = EmptyReason(hasColumnFilter:
+            !string.IsNullOrWhiteSpace(triggerFilter)
             || !string.IsNullOrWhiteSpace(replacementFilter)
-            || !string.IsNullOrWhiteSpace(descriptionFilter);
+            || !string.IsNullOrWhiteSpace(descriptionFilter));
 
         ApiResult<PagedList<HotstringDto>> result = await ListAsync(
             new HotstringListRequest(
@@ -378,12 +375,14 @@
 
         if (!result.IsSuccess)
         {
-            _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _tableError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
             return new GridData<HotstringEditModel> { Items = [], TotalItems = 0 };
         }
 
+        _tableEmptyReason = emptyReason;
         await TableCountChanged.InvokeAsync(new(result.Value!.TotalCount, result.Value.UnfilteredTotalCount));
 
         List<HotstringEditModel> items = [.. result.Value.Items.Select(MapItem)];
@@ -648,7 +647,10 @@
     private async Task LoadMobileAsync()
     {
         _loading = true;
-        _loadError = null;
+        _mobileError = null;
+
+        // The filters in the columns belong to the table. The request of this list does not send them.
+        EmptyListReason emptyReason = EmptyReason(hasColumnFilter: false);
 
         ApiResult<PagedList<HotstringDto>> result = await ListAsync(
             new HotstringListRequest(
@@ -663,15 +665,17 @@
 
         if (!result.IsSuccess)
         {
-            _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _mobileError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _mobileItems = [];
             _mobileTotalPages = 0;
+            _mobileEmptyReason = null;
             await MobileCountChanged.InvokeAsync(null);
             return;
         }
 
         _mobileItems = [.. result.Value!.Items.Select(HotstringEditModel.FromDto)];
         _mobileTotalPages = (int)Math.Ceiling((double)result.Value.TotalCount / _mobilePageSize);
+        _mobileEmptyReason = emptyReason;
         await MobileCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
     }
 
@@ -924,14 +928,9 @@
         await LoadMobileAsync();
     }
 
-    // Separates "you have no hotstrings" from "your filters matched nothing" — the two empty
-    // states need different copy, and only the second one can offer a way out. Column filters
-    // count too: they reach the API, so they can produce an empty result on their own.
-    private bool HasActiveFilters =>
-        !string.IsNullOrWhiteSpace(_search)
-        || _selectedKind is not null
-        || _selectedCategoryIds.Count > 0
-        || _hasColumnFilters;
+    private EmptyListReason EmptyReason(bool hasColumnFilter) => EmptyListMessage.ReasonFor(
+        hasSearch: !string.IsNullOrWhiteSpace(_search),
+        hasFilter: _selectedKind is not null || _selectedCategoryIds.Count > 0 || hasColumnFilter);
 
     private async Task ClearFiltersAsync()
     {
@@ -939,7 +938,6 @@
         _selectedKind = null;
         _selectedCategoryIds = [];
         _grid?.FilterDefinitions.Clear();
-        _hasColumnFilters = false;
         if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
         await LoadMobileAsync();

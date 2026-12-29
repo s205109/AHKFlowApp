@@ -48,9 +48,9 @@
                       Clearable="true" Immediate="true" />
     </MudStack>
 
-    @if (_loadError is not null)
+    @if (_tableError is not null)
     {
-        <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
+        <MudAlert Severity="Severity.Error" Class="mb-3">@_tableError</MudAlert>
     }
 
     <CategoryFilterChips Categories="_categoryOptions"
@@ -203,18 +203,7 @@
             </TemplateColumn>
         </Columns>
         <NoRecordsContent>
-            @if (HasActiveFilters)
-            {
-                <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="pa-4">
-                    <MudText>No hotkeys match these filters.</MudText>
-                    <MudButton Variant="Variant.Text" Color="Color.Primary" Class="clear-filters"
-                               OnClick="ClearFiltersAsync">Clear filters</MudButton>
-                </MudStack>
-            }
-            else
-            {
-                <MudText>No hotkeys yet.</MudText>
-            }
+            <EmptyListMessage Items="hotkeys" Reason="_tableEmptyReason" OnClearFilters="ClearFiltersAsync" />
         </NoRecordsContent>
         <PagerContent>
             <MudDataGridPager T="HotkeyEditModel" PageSizeOptions="UserPreferences.AllowedRowsPerPage" />
@@ -257,16 +246,16 @@
                              SelectedIds="_selectedCategoryIds"
                              SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
-        @if (_loadError is not null)
+        @if (_mobileError is not null)
         {
-            <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_mobileError</MudAlert>
         }
 
         <HotkeyMobileList Items="_mobileItems"
                          ShortcutNotices="_mobileNotices"
                          Profiles="_profiles"
                          Categories="_categories"
-                         HasActiveFilters="HasActiveFilters"
+                         EmptyReason="_mobileEmptyReason"
                          OnClearFilters="ClearFiltersAsync"
                          Loading="_loading"
                          OnEdit="OpenEditDialogAsync"
@@ -314,9 +303,16 @@
     private IReadOnlyList<Guid> _selectedCategoryIds = [];
     private HotkeyActionKind? _selectedAction;
     private bool _loading;
-    private string? _loadError;
+
+    // The table and the mobile list are both in the page, and each loads by itself. With one shared
+    // error, a good load of the one would hide the failed load of the other.
+    private string? _tableError;
+    private string? _mobileError;
+
+    // Why the last good load has no rows. Null before the first load and after a failed one.
+    private EmptyListReason? _tableEmptyReason;
+    private EmptyListReason? _mobileEmptyReason;
     private string _search = "";
-    private bool _hasColumnFilters;
     private int _rowsPerPage = UserPreferences.Default.RowsPerPage;
     private readonly CancellationTokenSource _cts = new();
 
@@ -394,7 +390,7 @@
     private async Task<GridData<HotkeyEditModel>> LoadServerData(GridState<HotkeyEditModel> state, CancellationToken ct)
     {
         _loading = true;
-        _loadError = null;
+        _tableError = null;
 
         (string? sortField, bool sortDescending) = GetSort(state);
 
@@ -402,8 +398,9 @@
         // empty state can tell "no hotkeys" from "no matches" for these too.
         string? descriptionFilter = StringFilter(state, "description");
         string? keyFilter = StringFilter(state, "key");
-        _hasColumnFilters = !string.IsNullOrWhiteSpace(descriptionFilter)
-            || !string.IsNullOrWhiteSpace(keyFilter);
+        EmptyListReason emptyReason = EmptyReason(hasColumnFilter:
+            !string.IsNullOrWhiteSpace(descriptionFilter)
+            || !string.IsNullOrWhiteSpace(keyFilter));
 
         ApiResult<PagedList<HotkeyDto>> result = await ListAsync(
             new HotkeyListRequest(
@@ -422,8 +419,9 @@
 
         if (!result.IsSuccess)
         {
-            _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _tableError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _gridNotices = new Dictionary<string, string>();
+            _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
             return new GridData<HotkeyEditModel> { Items = [], TotalItems = 0 };
@@ -436,6 +434,7 @@
         _gridNotices = await KnownShortcutNotices.BuildAsync(items, KeyCatalog, KnownShortcuts, Logger, ct);
 
         ClearEditingIfMissing(items);
+        _tableEmptyReason = emptyReason;
         await TableCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
 
         return new GridData<HotkeyEditModel> { Items = items, TotalItems = result.Value.TotalCount };
@@ -658,7 +657,10 @@
     private async Task LoadMobileAsync()
     {
         _loading = true;
-        _loadError = null;
+        _mobileError = null;
+
+        // The filters in the columns belong to the table. The request of this list does not send them.
+        EmptyListReason emptyReason = EmptyReason(hasColumnFilter: false);
 
         ApiResult<PagedList<HotkeyDto>> result = await ListAsync(
             new HotkeyListRequest(
@@ -673,10 +675,11 @@
 
         if (!result.IsSuccess)
         {
-            _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _mobileError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _mobileItems = [];
             _mobileNotices = new Dictionary<string, string>();
             _mobileTotalPages = 0;
+            _mobileEmptyReason = null;
             await MobileCountChanged.InvokeAsync(null);
             return;
         }
@@ -686,6 +689,7 @@
 
         // Report before the wait below. A newer load can finish during it, and the count of this
         // load would then stand beside the rows of the newer one.
+        _mobileEmptyReason = emptyReason;
         await MobileCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
 
         // This path is awaited from an event handler or from OnInitializedAsync, so the render
@@ -925,14 +929,9 @@
         await LoadMobileAsync();
     }
 
-    // Separates "you have no hotkeys" from "your filters matched nothing" - the two empty states
-    // need different copy, and only the second one can offer a way out. Column filters count too:
-    // they reach the API, so they can produce an empty result on their own.
-    private bool HasActiveFilters =>
-        !string.IsNullOrWhiteSpace(_search)
-        || _selectedAction is not null
-        || _selectedCategoryIds.Count > 0
-        || _hasColumnFilters;
+    private EmptyListReason EmptyReason(bool hasColumnFilter) => EmptyListMessage.ReasonFor(
+        hasSearch: !string.IsNullOrWhiteSpace(_search),
+        hasFilter: _selectedAction is not null || _selectedCategoryIds.Count > 0 || hasColumnFilter);
 
     private async Task ClearFiltersAsync()
     {
@@ -940,7 +939,6 @@
         _selectedAction = null;
         _selectedCategoryIds = [];
         _grid?.FilterDefinitions.Clear();
-        _hasColumnFilters = false;
         if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
         await LoadMobileAsync();

@@ -966,6 +966,10 @@ button.skip-link:focus {
     }
 }
 
+.empty-list .mud-typography {
+    color: var(--mud-palette-text-secondary);
+}
+
 /* The chips of a profile or a category cell (backlog 259). One line, unless every name shows. */
 .entity-chips {
     display: flex;

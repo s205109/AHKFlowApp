@@ -140,6 +140,29 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.Markup.Should().Contain("Unable to reach the API");
     }
 
+    // Backlog 259. The table and the mobile list shared one error, and each load cleared it first. So a
+    // failed table looked like an empty account when the mobile list loaded well after it. The mobile
+    // list always asks for 10 rows, which tells the two requests apart.
+    [Fact]
+    public void Page_TableLoadFails_MobileLoadIsGood_ShowsTheErrorAndNoEmptyText()
+    {
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
+        StubListFailure(ApiResultStatus.NetworkError);
+        _api.ListAsync(Arg.Is<HotstringListRequest>(request => request.PageSize == 10), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<PagedList<HotstringDto>>.Ok(Page()));
+
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".mobile-branch .empty-list").TextContent.Should().Contain("No hotstrings yet. Add one to get started.");
+            cut.FindAll(".desktop-branch .mud-alert").Should().ContainSingle();
+            cut.FindAll(".desktop-branch .empty-list").Should().BeEmpty();
+            cut.FindAll(".mobile-branch .mud-alert").Should().BeEmpty();
+        });
+    }
+
     [Fact]
     public void Page_AddButton_StartsDraftGridEdit()
     {

@@ -282,6 +282,29 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         cut.Markup.Should().Contain("Unable to reach the API");
     }
 
+    // Backlog 259. The table and the mobile list shared one error, and each load cleared it first. So a
+    // failed table looked like an empty account when the mobile list loaded well after it. The mobile
+    // list always asks for 10 rows, which tells the two requests apart.
+    [Fact]
+    public void Page_TableLoadFails_MobileLoadIsGood_ShowsTheErrorAndNoEmptyText()
+    {
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
+        StubListFailure(ApiResultStatus.NetworkError);
+        _api.ListAsync(Arg.Is<HotkeyListRequest>(request => request.PageSize == 10), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<PagedList<HotkeyDto>>.Ok(Page()));
+
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".mobile-branch .empty-list").TextContent.Should().Contain("No hotkeys yet. Add one to get started.");
+            cut.FindAll(".desktop-branch .mud-alert").Should().ContainSingle();
+            cut.FindAll(".desktop-branch .empty-list").Should().BeEmpty();
+            cut.FindAll(".mobile-branch .mud-alert").Should().BeEmpty();
+        });
+    }
+
     [Fact]
     public void Page_AddButton_OpensCreateDialog()
     {
@@ -869,7 +892,7 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
 
         cut.WaitForAssertion(() =>
         {
-            cut.Markup.Should().Contain("No hotkeys match these filters.");
+            cut.Markup.Should().Contain("No hotkeys match the active filters.");
             // Scoped to the grid: this test is about the desktop empty state, and the mobile list
             // renders an empty state of its own.
             cut.Find(".hotkeys-grid").InnerHtml.Should().NotContain("No hotkeys yet.");
