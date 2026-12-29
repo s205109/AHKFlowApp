@@ -1,0 +1,81 @@
+# 260 - Older list load can overwrite a newer one
+
+## Metadata
+
+- **Epic**: Frontend platform
+- **Type**: Bug
+- **Interfaces**: UI
+- **Difficulty**: moderate
+- **Stage**: 1-pickup
+
+## Summary
+
+Five lists in the web app can start a second load before the first one ends. Nothing checks which answer
+is newer. When the older answer comes last, it replaces the newer rows and the count in the page header.
+After this item, only the newest load of a list may change what the list shows.
+
+## User story
+
+As an owner, I want a list to show the answer to my last action, so that I never read or change rows that
+belong to an earlier search, page or reload.
+
+## Evidence
+
+Reported in GitHub issue 544, and read in the source on `main` at `142461ae`.
+
+- **Mobile list of Hotstrings and of Hotkeys.** A load uses the token of the whole component, so a new load
+  does not stop the old one. After the wait it writes the rows without a check. Two quick clicks on the page
+  buttons are enough.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:673`, "_mobileItems = [.. result.Value!.Items.Select(HotstringEditModel.FromDto)];") <!-- citation-check:ignore: backlog 259 and this item change this method -->
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:684`, "_mobileItems = [.. result.Value!.Items.Select(HotkeyEditModel.FromDto)];") <!-- citation-check:ignore: backlog 259 and this item change this method -->
+- **Shortcut notices of the mobile list of Hotkeys.** They are written after a second wait. So an older load
+  can put its notices beside the rows of a newer one.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:693`, "_mobileNotices = await KnownShortcutNotices.BuildAsync(") <!-- citation-check:ignore: backlog 259 and this item change this method -->
+- **Request cache of both pages.** `ClearListCache()` empties the cache after a change. A request that started
+  before it still writes its old answer into the cache when it ends.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:896`, "_cachedListPage = result.Value;") <!-- citation-check:ignore: backlog 259 and this item change this file -->
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:814`, "_cachedListPage = result.Value;") <!-- citation-check:ignore: backlog 259 and this item change this file -->
+- **Recycle Bin.** The busy check is for one row. Two Restores of different rows run two loads.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/RecycleBin/RecycleBinContent.razor:156`, "if (!_busy.Add(key))") <!-- citation-check:ignore: this item changes this file -->
+- **Profiles.** Add, Cancel, Save and Delete each reload the list, and none of them waits for a reload that
+  already runs.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Profiles/ProfilesContent.razor:221`, "_profiles = [.. result.Value!];") <!-- citation-check:ignore: backlog 259 and this item change this file -->
+- **Known shortcuts.** The issue does not name this one. Reload stops while a change runs. But a change does
+  not stop while Reload runs, because its buttons read only `_busy`. The comment there says that two answers
+  can never arrive out of order, and that is not true.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutsContent.razor:187`, "reason: one read and one write at a time means two answers can never arrive out of order.") <!-- citation-check:ignore: this item changes this comment -->
+
+## Acceptance criteria
+
+- [ ] On Hotstrings and Hotkeys, the mobile list shows the rows, the page buttons, the error and the header
+      count of its newest load, also when an older load answers last. The loading bar stays until the newest
+      load ends.
+- [ ] On Hotkeys, the shortcut notices in the mobile list belong to the rows that it shows.
+- [ ] On Hotstrings and Hotkeys, an answer to a request that started before a change is never read from the
+      request cache after that change.
+- [ ] After two quick Restores in the Recycle Bin, neither row comes back into the list, whichever load
+      answers last.
+- [ ] Profiles shows the answer of its newest load, whichever load answers last.
+- [ ] A Reload on Known shortcuts that started before a change does not bring back the state from before that
+      change. This also holds for a new record, where the page shows the list that the save returns.
+- [ ] Each of the five lists has a component test that gives two answers in reverse order. Each test fails
+      without the fix.
+
+## Out of scope
+
+- The desktop tables of Hotstrings and Hotkeys, and the table of Categories. MudBlazor 9.3.0 cancels the token
+  of the old load there.
+- Downloads. Only its Reload button starts a second load, and that button is off while a load runs.
+- The one loading flag that the table and the mobile list of Hotstrings and Hotkeys share.
+- A change on the desktop table whose reload is stopped by a click on a sort header. The mobile list then does
+  not load again. That is a load that never starts, and not an old answer that wins.
+- Fewer requests to the API. An old request still runs to its end.
+
+## Notes / dependencies
+
+- GitHub issue 544. The pull request closes it.
+- Backlog 259 changes the same load methods on Hotstrings, Hotkeys and Profiles. The code of this item starts
+  after the pull request of 259 is merged.
+- Design: none. The item changes no look and no text.
+- Spec: none — moderate, and the cause is known
+- Plan: none — not written yet
