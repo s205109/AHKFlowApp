@@ -2,3 +2,7 @@
 
 - Task 1: done at 680b90b8. Tests: none, only pictures and docs. Deferrals: none.
 - Task 2: done at b4a49bcf. Tests: 1334 component tests and 5 browser tests passed. The new tests failed first. Deferrals: none.
+- Task 3: done at fd0479b6. Tests: 13 sign-in and shell browser tests and `SetupEntraApp.Tests.ps1` in both PowerShells passed. The new tests failed first. Deferrals: none.
+  Timing for `baselineSeconds` (0.68, 0.63 and 0.58 s), checks before and after:
+  - `Done: on mains power (battery status 2); CPU 7 % average over 7 samples in 10.5 s, limit 20 %; top process names by CPU during the sample, of those still running: com.docker.backend 1.6 %, MsMpEng 1.2 %, pwsh 0.5 %, svchost 0.4 %, System 0.3 %; commit charge 29 of 35.9 GB; free memory 11 GB; 11 claude processes; power scheme Balanced. Start time: 2026-12-29T16:43:04.0451365+00:00`
+  - `Done: no power source change since 2026-12-29T16:43:04.0451365+00:00; on mains power (battery status 2); CPU 11.6 % average over 7 samples in 10.4 s, limit 20 %; top process names by CPU during the sample, of those still running: MsMpEng 1.6 %, Memory Compression 0.9 %, System 0.5 %, pwsh 0.4 %, claude 0.4 %; commit charge 29.2 of 35.9 GB; free memory 11 GB; 11 claude processes; power scheme Balanced.`
