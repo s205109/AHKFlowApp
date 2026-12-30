@@ -123,6 +123,11 @@ public sealed class KnownShortcutsDesignFlowTests(StackFixtureD fixture) : IAsyn
             text.Y.Should().BeLessThan(box.Y);
             (text.Y + text.Height).Should().BeGreaterThan(box.Y);
 
+            // Without the focus the label has the muted ink of the text under the field, as in the kit.
+            string muted = await field.Locator(".mud-input-helper-text").EvaluateAsync<string>("e => getComputedStyle(e).color");
+            await Assertions.Expect(label).ToHaveCSSAsync("color", muted);
+            (await RenderedContrast.OfAsync(label)).Should().BeGreaterThanOrEqualTo(4.5, theme);
+
             await usedBy.FocusAsync();
             await Assertions.Expect(border).ToHaveCSSAsync("outline-style", "solid");
             await Assertions.Expect(border).ToHaveCSSAsync("outline-width", "2px");
