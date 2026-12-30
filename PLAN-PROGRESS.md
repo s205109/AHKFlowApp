@@ -32,3 +32,14 @@ Claude review round 1, finding 1, required, data loss. HotstringsContent.razor:4
 - Verify: RowInEdit_OnTheSecondPage_StaysAfterAFailedLoad, on Hotstrings, Hotkeys and Categories.
 - Document: the plan names the new test. The changelog text already says that the row stays.
 - Gate green at 002686eb.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Claude review round 2, finding 3, required, data loss. HotstringsContent.razor:420 keeps page 2 for a new unsaved row, but that row belongs to page 1, so the next good load drops it. Finding 4, optional: a row of page 1 in edit, then Next with a failed load, then a good Reload, also drops the row.
+```
+
+**Recovery task:** Task 7: keep the page after a failed load only when the row in edit belongs to that page
+
