@@ -80,3 +80,4 @@ Claude review round 4, finding 6, required, correctness. HotkeysContent.razor:45
 - Simplify: one method per page, EndEditOfDeleted, for all three ways to delete.
 - Verify: HotkeyInEdit_KeptAfterAFailedLoad_IsGoneAfterItsDelete and the same test for a hotstring.
 - Document: the plan names the new tests. Nothing else to document.
+- Gate green at 63bd31c8.
