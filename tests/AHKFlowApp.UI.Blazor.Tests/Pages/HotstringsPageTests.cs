@@ -2016,7 +2016,6 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
     [Theory]
     [InlineData(true, "other row")]
     [InlineData(true, "other row under its dialog")]
-    [InlineData(true, "new row")]
     [InlineData(false, "other row")]
     [InlineData(false, "other row under its dialog")]
     [InlineData(false, "new row")]
@@ -2043,14 +2042,11 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         }
         await cut.InvokeAsync(() => cut.Find("button.commit-edit").Click());
 
+        await cut.InvokeAsync(() => cut.FindAll("button.edit")[^1].Click());
         if (next == "new row")
         {
             await cut.InvokeAsync(() => cut.Find("button.cancel-edit").Click());
             StartDraftEdit(cut);
-        }
-        else
-        {
-            await cut.InvokeAsync(() => cut.FindAll("button.edit")[^1].Click());
         }
         cut.Find("input[data-test=\"trigger-input\"]").Input("typed");
         if (underDialog)
@@ -2066,6 +2062,93 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         }
 
         cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("typed");
+    }
+
+    // Text that the user types after Save, or a dialog opened after it, would be lost when the answer comes.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task Save_WhileItsAnswerIsUnderWay_LocksTheRow(bool newRow, bool succeeds)
+    {
+        HotstringDto row = Row("first") with { AppliesToAllProfiles = false };
+        StubList(Page(row));
+        TaskCompletionSource<ApiResult<HotstringDto>> answer = new();
+        _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        _api.UpdateAsync(row.Id, Arg.Any<UpdateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+        cut.WaitForElement("button.edit");
+        if (newRow)
+            StartDraftEdit(cut);
+        else
+            cut.Find("button.edit").Click();
+        FillRequiredFields(cut, "typed");
+        string[] all = ControlsThatAreOn(cut);
+        all.Should().Contain(["trigger-input", "replacement-input", "description-input", "applies-to-all-checkbox", "category-select", "commit-edit", "cancel-edit", "promote-edit"]);
+        all.Contains("profile-select").Should().Be(!newRow, "a new row applies to all profiles");
+
+        await cut.InvokeAsync(() => cut.Find("button.commit-edit").Click());
+
+        ControlsThatAreOn(cut).Should().BeEmpty("the row is being saved");
+
+        await cut.InvokeAsync(() => answer.SetResult(succeeds
+            ? ApiResult<HotstringDto>.Ok(row)
+            : ApiResult<HotstringDto>.Failure(ApiResultStatus.NetworkError, null)));
+
+        if (succeeds)
+        {
+            cut.FindAll("button.commit-edit").Should().BeEmpty("the edit has ended");
+            return;
+        }
+
+        ControlsThatAreOn(cut).Should().BeEquivalentTo(all, "the user can try again");
+        cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("typed");
+    }
+
+    // The table still has the old row until it has loaded again. An edit of that row would show the old text.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Edit_OnARowThatIsBeingSaved_IsOffUntilTheTableHasLoadedAgain(bool newRow)
+    {
+        HotstringDto row = Row("first"), other = Row("other");
+        StubList(Page(row, other));
+        TaskCompletionSource<ApiResult<HotstringDto>> answer = new();
+        _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        _api.UpdateAsync(row.Id, Arg.Any<UpdateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+        cut.WaitForElement("button.edit");
+        if (newRow)
+            StartDraftEdit(cut);
+        else
+            cut.Find("button.edit").Click();
+        FillRequiredFields(cut, "typed");
+        await cut.InvokeAsync(() => cut.Find("button.commit-edit").Click());
+        // The row comes first in the table, before the other one.
+        bool EditIsOn() => !cut.FindAll("button.edit")[0].HasAttribute("disabled");
+
+        await cut.InvokeAsync(() => cut.Find("button[aria-label=\"Edit other\"]").Click());
+        EditIsOn().Should().BeFalse("the save is under way");
+        await cut.InvokeAsync(() => cut.Find("button.reload-hotstrings").Click());
+        EditIsOn().Should().BeFalse("the table has another object for the row, with the old text");
+
+        TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> table = HoldPage(1);
+        await cut.InvokeAsync(() => answer.SetResult(ApiResult<HotstringDto>.Ok(row with { Trigger = "typed" })));
+        EditIsOn().Should().BeFalse("the table does not have the saved row yet");
+
+        await cut.InvokeAsync(() => table.SetResult(ApiResult<PagedList<HotstringDto>>.Ok(Page(row with { Trigger = "typed" }, other))));
+        cut.WaitForAssertion(() => EditIsOn().Should().BeTrue());
+    }
+
+    // The names of the controls in the row in edit that the user can use.
+    private static string[] ControlsThatAreOn(IRenderedComponent<Hotstrings> cut)
+    {
+        string[] names = ["trigger-input", "replacement-input", "description-input", "applies-to-all-checkbox", "profile-select", "category-select"];
+        return [.. names.Where(name => cut.FindAll($".desktop-branch [data-test=\"{name}\"]").Any(IsOn)),
+            .. new[] { "commit-edit", "cancel-edit", "promote-edit" }.Where(name => cut.FindAll($".desktop-branch button.{name}").Any(IsOn))];
+
+        static bool IsOn(AngleSharp.Dom.IElement element) => !element.HasAttribute("disabled");
     }
 
     // Outside review of backlog 263. The full text of a long replacement comes late, after a newer action.

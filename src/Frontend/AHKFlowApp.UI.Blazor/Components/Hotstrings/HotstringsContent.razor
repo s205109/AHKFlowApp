@@ -82,7 +82,7 @@
                                               Validation="@(new Func<string, string?>(ValidateTrigger))"
                                               Error="@(_commitAttempted && ValidateTrigger(context.Item.Trigger) is not null)"
                                               ErrorText="@(_commitAttempted ? ValidateTrigger(context.Item.Trigger) : null)"
-                                              Immediate="true" MaxLength="50"
+                                              Immediate="true" MaxLength="50" Disabled="@IsSaving(context.Item)"
                                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "trigger-input", ["aria-label"] = "Trigger" })" />
                             }
                             else
@@ -100,7 +100,7 @@
                                               Error="@(_commitAttempted && context.Item.ValidateReplacement(context.Item.Replacement) is not null)"
                                               ErrorText="@(_commitAttempted ? context.Item.ValidateReplacement(context.Item.Replacement) : null)"
                                               Lines="3"
-                                              Immediate="true" MaxLength="@context.Item.ReplacementMaxLength"
+                                              Immediate="true" MaxLength="@context.Item.ReplacementMaxLength" Disabled="@IsSaving(context.Item)"
                                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "replacement-input", ["aria-label"] = "Replacement" })" />
                             }
                             else if (context.Item.Kind == HotstringKind.DateTime)
@@ -126,7 +126,7 @@
                             @if (IsEditing(context.Item))
                             {
                                 <MudTextField @bind-Value="context.Item.Description"
-                                              Immediate="true" MaxLength="200"
+                                              Immediate="true" MaxLength="200" Disabled="@IsSaving(context.Item)"
                                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "description-input", ["aria-label"] = "Description" })" />
                             }
                             else
@@ -329,6 +329,9 @@
     private HotstringEditModel? _promotedItem;
     // Edit, Add and "More options" each take a number. The full text for an older click must not start its edit.
     private readonly LoadSequence _editClicks = new();
+    // The rows that are being saved. Each is locked until the table has loaded the saved row. Without the lock,
+    // the answer would end an edit in which the user has typed more, or whose dialog is open.
+    private readonly List<HotstringEditModel> _saving = [];
 
     // The fetch that fills _profiles and _categories. A dialog keeps the lists it is given when it
     // opens, so every dialog that takes them waits for this task first.
@@ -523,6 +526,10 @@
     // so the table keeps it, also when an answer does not have it.
     private bool EditIsPromoted => _editingItem is not null && ReferenceEquals(_editingItem, _promotedItem);
 
+    // Also by id, because the table can have loaded another object for the row.
+    private bool IsSaving(HotstringEditModel item) =>
+        _saving.Any(saving => ReferenceEquals(saving, item) || (item.Id is not null && saving.Id == item.Id));
+
     private string GetRowClass(HotstringEditModel item, int _)
     {
         List<string> classes = [];
@@ -601,7 +608,19 @@
             return;
 
         _commitAttempted = false;
+        _saving.Add(item);
+        try
+        {
+            await SaveInlineAsync(item);
+        }
+        finally
+        {
+            _saving.Remove(item);
+        }
+    }
 
+    private async Task SaveInlineAsync(HotstringEditModel item)
+    {
         if (item.Id is null)
         {
             ApiResult<HotstringDto> result = await Api.CreateAsync(item.ToCreateDto(), _cts.Token);
@@ -1052,14 +1071,14 @@
     private RenderFragment RenderProfileEditor(HotstringEditModel edit) => @<MudStack Spacing="1">
         <MudCheckBox T="bool" Value="edit.AppliesToAllProfiles"
                      ValueChanged="value => SetAppliesToAllProfiles(edit, value)"
-                     Label="All profiles"
+                     Label="All profiles" Disabled="@IsSaving(edit)"
                      UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "applies-to-all-checkbox" })" />
         @if (!edit.AppliesToAllProfiles)
         {
             <EntityMultiSelect Options="_profileOptions"
                                SelectedIds="edit.ProfileIds"
                                SelectedIdsChanged="@(ids => edit.ProfileIds = [.. ids])"
-                               Dense="true" Placeholder="Select profiles"
+                               Dense="true" Placeholder="Select profiles" Disabled="@IsSaving(edit)"
                                DataTest="profile-select" AriaLabel="Profiles" />
         }
     </MudStack>;
@@ -1076,7 +1095,7 @@
         @<EntityMultiSelect Options="_categoryOptions"
                             SelectedIds="edit.CategoryIds"
                             SelectedIdsChanged="@(ids => edit.CategoryIds = [.. ids])"
-                            Dense="true" Placeholder="Select categories"
+                            Dense="true" Placeholder="Select categories" Disabled="@IsSaving(edit)"
                             Compact="true"
                             DataTest="category-select" AriaLabel="Categories" />;
 
@@ -1130,19 +1149,20 @@
             @if (IsEditing(item))
             {
                 <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
-                               Color="Color.Success" OnClick="() => CommitEditAsync(item)" Disabled="@EditIsPromoted"
+                               Color="Color.Success" OnClick="() => CommitEditAsync(item)" Disabled="@(EditIsPromoted || IsSaving(item))"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(item)}" })" />
                 <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
-                               Color="Color.Default" OnClick="CancelEditAsync"
+                               Color="Color.Default" OnClick="CancelEditAsync" Disabled="@IsSaving(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Cancel editing {RowName(item)}" })" />
                 <MudIconButton Class="promote-edit" Icon="@Icons.Material.Outlined.Tune"
-                               OnClick="() => PromoteInlineRowAsync(item)" Disabled="@_dialogOpen"
+                               OnClick="() => PromoteInlineRowAsync(item)" Disabled="@(_dialogOpen || IsSaving(item))"
                                UserAttributes="@(new Dictionary<string, object?> { ["title"] = "More options / change kind", ["aria-label"] = "More options / change kind" })" />
             }
             else
             {
                 <MudIconButton Class="edit" Icon="@Icons.Material.Outlined.Edit"
                                OnClick="() => (item.IsInlineEditable ? StartEditAsync(item) : OpenEditDialogAsync(item))"
+                               Disabled="@IsSaving(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(item)}" })" />
                 <MudIconButton Class="show-history" Icon="@Icons.Material.Outlined.History"
                                OnClick="() => ShowHistoryAsync(item)"

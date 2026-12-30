@@ -46,7 +46,8 @@ This changelog starts forward-only. Existing releases before this file was intro
 - The full editor of a hotstring row no longer waits for the table to load. Before, a search in that moment could stop the editor from opening, and what you typed was lost.
 - A quick Save right after you click Edit on a hotstring with a long replacement no longer stores a text that is cut off.
 - A hotstring with a long replacement that loads slowly after you click Edit no longer takes the place of a row that you started to edit after that click.
-- When saving a hotstring row takes long, the page no longer closes another row that you started to edit in the meantime.
+- A hotstring row is locked while the app saves it, so a slow save no longer throws away text that you type after you click Save.
+- A slow save of a hotstring row no longer closes another row that you started to edit in the meantime, as long as that row stays on the same page of the table.
 - The icon of the selected kind is easy to see when you edit a hotstring. The icons in that row now have the color of their text.
 - The list on the Hotstrings page and the Hotkeys page stays in place while the page loads. The category filters above it used to appear late and push the list down, so a click could land on the wrong row. The filters now stay on one line. Scroll sideways to reach the ones that do not fit.
 - A Raw hotkey or Raw hotstring with a `#` directive after the end of a block comment, such as `*/ #SingleInstance Force`, is refused. It used to be saved, and the directive then changed the whole script.

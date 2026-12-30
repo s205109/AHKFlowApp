@@ -40,6 +40,7 @@ have to close it and open it again.
 - The order of list loads. Backlog 260 covers it.
 - The five-second waits in the browser tests.
 - A dialog that is already open and gets newer lists.
+- Save on Hotkeys. A late answer to Save can end the edit of another row there too. That is older than this item.
 
 ## Notes / dependencies
 
@@ -60,7 +61,7 @@ have to close it and open it again.
 - Known limit: after Cancel in the dialog of a row, that row is an ordinary row in edit again. When the user
   moved the table before, and that answer comes late and does not have the row, the edit ends. Every row in edit
   on this page works that way.
-- Known limit, also on `main`: a click on Edit in a row that was saved as new a moment ago, before the table has
-  loaded again, starts an edit that ends when the table has loaded. The time for it is one request, so it stays.
+- Known limit, also on `main`: after a save the table loads again. When that moves another row in edit to the next
+  page, the edit of that row ends and its typed text is lost. A row that waits for its dialog is safe.
 - Spec: none — the cause is known.
 - Plan: `docs/superpowers/plans/2026-12-30-early-click-on-add-opens-a-dialog-without-profiles-plan-263.md`
