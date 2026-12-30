@@ -30,6 +30,9 @@ have to close it and open it again.
       Hotstrings.
 - [ ] When the request for the profiles or the categories fails, the dialog still opens.
 - [ ] A component test per page holds the preferences back, clicks Add, and fails without the fix.
+- [ ] On Hotstrings, no other edit can start while a row that is being edited waits for its dialog. Cancel in that
+      dialog brings the row back with its typed text.
+- [ ] Leaving one of the two pages while the preferences load gives no error.
 - [ ] `CHANGELOG.md` has a line about the fix, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
