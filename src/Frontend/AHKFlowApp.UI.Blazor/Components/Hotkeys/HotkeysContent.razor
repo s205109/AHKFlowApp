@@ -312,7 +312,10 @@
     // The table and the mobile list are both in the page, and each loads by itself. With one shared
     // error, a good load of the one would hide the failed load of the other.
     private string? _tableError;
-    private int _loadedPage; // The page of the last good load. A saved row in edit is a row of that page.
+
+    // The row that was in edit when a load failed. The user typed its text, and MudDataGrid 9.3.0 goes to its first
+    // page after a failed load. So this row stays in the table, on every page, until the edit ends.
+    private HotkeyEditModel? _keptItem;
     private string? _mobileError;
 
     // Why the last good load has no rows. Null before the first load and after a failed one.
@@ -436,13 +439,8 @@
             _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
-            if (_editingItem is null)
-                return new GridData<HotkeyEditModel> { Items = [], TotalItems = 0 };
-
-            // The user typed the text of a row in edit, so that row stays. With a total of 1, MudDataGrid 9.3.0
-            // goes to its first page and loads again. So it may do that only when the row is not of this page.
-            bool rowIsOfThisPage = state.Page == _loadedPage;
-            return new GridData<HotkeyEditModel> { Items = [_editingItem], TotalItems = rowIsOfThisPage ? state.Page * state.PageSize + 1 : 1 };
+            _keptItem = _editingItem;
+            return new GridData<HotkeyEditModel> { Items = _editingItem is not null ? [_editingItem] : [], TotalItems = 0 };
         }
 
         // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its
@@ -456,13 +454,15 @@
 
         List<HotkeyEditModel> items = [.. result.Value.Items.Select(MapItem)];
 
+        if (_editingItem is not null && ReferenceEquals(_editingItem, _keptItem) && !items.Contains(_editingItem))
+            items.Insert(0, _editingItem);
+
         // Built inside the await the grid is already in, so the cells have their notices by the
         // time this returns and no extra StateHasChanged is needed.
         _gridNotices = await KnownShortcutNotices.BuildAsync(items, KeyCatalog, KnownShortcuts, Logger, ct);
         _tableLoading = false;
 
         ClearEditingIfMissing(items);
-        _loadedPage = state.Page;
         _tableEmptyReason = emptyReason;
         await TableCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
         // The page does not render by itself when the table ends last, and Reload would stay off.

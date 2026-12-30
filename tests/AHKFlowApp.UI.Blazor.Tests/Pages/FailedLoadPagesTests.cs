@@ -127,29 +127,36 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
             cut.FindAll(field).Select(element => ValueOf(element)).Should().Contain("My long text"));
     }
 
-    // A table that is told of too few rows goes to its first page and loads again. The row in edit is not there.
+    // After a failed load the table can go to its first page and load again. The row in edit is not there.
+    // With leaves, the third page fails instead of the page of the row.
     [Theory]
-    [InlineData(typeof(Hotstrings), "button.edit", "textarea[data-test=replacement-input]", "button.reload-hotstrings")]
-    [InlineData(typeof(Hotkeys), "button.start-edit", "input[data-test=description-input]", "button.reload-hotkeys")]
-    [InlineData(typeof(Categories), "button.start-edit", "input[data-test=category-name-input]", "button.add-category")]
-    public async Task RowInEdit_OnTheSecondPage_StaysAfterAFailedLoad(Type page, string start, string field, string load)
+    [InlineData(typeof(Hotstrings), "button.edit", "textarea[data-test=replacement-input]", "button.reload-hotstrings", false)]
+    [InlineData(typeof(Hotstrings), "button.edit", "textarea[data-test=replacement-input]", "button.reload-hotstrings", true)]
+    [InlineData(typeof(Hotkeys), "button.start-edit", "input[data-test=description-input]", "button.reload-hotkeys", false)]
+    [InlineData(typeof(Hotkeys), "button.start-edit", "input[data-test=description-input]", "button.reload-hotkeys", true)]
+    [InlineData(typeof(Categories), "button.start-edit", "input[data-test=category-name-input]", "button.add-category", false)]
+    public async Task RowInEdit_OnTheSecondPage_StaysAfterAFailedLoad(
+        Type page, string start, string field, string load, bool leaves)
     {
-        bool secondPageFails = false;
+        int failingPage = 0;
         AnswerEveryLoad(null);
-        AnswerByPage(() => secondPageFails);
+        AnswerByPage(number => number == failingPage);
         IRenderedComponent<IComponent> cut = RenderPage(page);
         cut.WaitForElement("button.delete");
-        await cut.InvokeAsync(() => GoToTheSecondPage(cut, page));
+        await cut.InvokeAsync(() => GoToTheNextPage(cut, page));
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("row of page 2"));
         await ClickAsync(start);
         cut.WaitForElement(field);
         await cut.InvokeAsync(() => cut.Find(field).Input("My long text"));
 
-        secondPageFails = true;
-        await ClickAsync(load);
+        failingPage = leaves ? 3 : 2;
+        if (leaves)
+            await cut.InvokeAsync(() => GoToTheNextPage(cut, page));
+        else
+            await ClickAsync(load);
         AssertStillInEdit();
 
-        secondPageFails = false;
+        failingPage = 0;
         // Reload on Categories ends an edit on purpose, and Add is off while its new row is there.
         if (page != typeof(Categories))
             await ClickAsync(load);
@@ -170,13 +177,13 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
     {
         bool secondPageFails = false;
         AnswerEveryLoad(null);
-        AnswerByPage(() => secondPageFails);
+        AnswerByPage(number => number == 2 && secondPageFails);
         IRenderedComponent<IComponent> cut = RenderPage(page);
         cut.WaitForElement("button.delete");
 
         if (newRow)
         {
-            await cut.InvokeAsync(() => GoToTheSecondPage(cut, page));
+            await cut.InvokeAsync(() => GoToTheNextPage(cut, page));
             cut.WaitForAssertion(() => cut.Markup.Should().Contain("row of page 2"));
             // Reload loads the mobile list last. So the second page is no longer in the cache, and Add asks for it.
             await ClickAsync(reload);
@@ -190,7 +197,7 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
         if (!newRow)
         {
             secondPageFails = true;
-            await cut.InvokeAsync(() => GoToTheSecondPage(cut, page));
+            await cut.InvokeAsync(() => GoToTheNextPage(cut, page));
         }
 
         AssertStillInEdit();
@@ -204,7 +211,7 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
             cut.FindAll(field).Select(element => ValueOf(element)).Should().Contain("My long text"));
     }
 
-    private static void GoToTheSecondPage(IRenderedComponent<IComponent> cut, Type page)
+    private static void GoToTheNextPage(IRenderedComponent<IComponent> cut, Type page)
     {
         if (page == typeof(Hotstrings))
             cut.FindComponent<MudDataGrid<HotstringEditModel>>().Instance.NavigateTo(MudBlazor.Page.Next);
@@ -214,13 +221,13 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
             cut.FindComponent<MudTable<CategoryDto>>().Instance.NavigateTo(MudBlazor.Page.Next);
     }
 
-    // Each page has one row, and the list is long enough for a second page.
-    private void AnswerByPage(Func<bool> secondPageFails)
+    // Each page has one row, and the list is long enough for more pages.
+    private void AnswerByPage(Func<int, bool> fails)
     {
-        Guid[] ids = [Guid.NewGuid(), Guid.NewGuid()];
-        ApiResult<PagedList<T>> Answer<T>(int page, Func<Guid, string, T> row) => page == 2 && secondPageFails()
+        Guid[] ids = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
+        ApiResult<PagedList<T>> Answer<T>(int page, Func<Guid, string, T> row) => fails(page)
             ? ApiResult<PagedList<T>>.Failure(ApiResultStatus.SessionExpired, null)
-            : ApiResult<PagedList<T>>.Ok(new([row(ids[page - 1], $"row of page {page}")], page, 100, 200, 2, page == 1, page > 1));
+            : ApiResult<PagedList<T>>.Ok(new([row(ids[page - 1], $"row of page {page}")], page, 100, 200, 3, page < 3, page > 1));
 
         _hotstrings.ListAsync(default!, default).ReturnsForAnyArgs(call => Answer(call.Arg<HotstringListRequest>().Page,
             (id, text) => new HotstringDto(id, [], true, "btw", text, null, true, true, Now, Now)));

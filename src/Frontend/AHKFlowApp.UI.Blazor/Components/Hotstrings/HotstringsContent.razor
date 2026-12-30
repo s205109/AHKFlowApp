@@ -300,7 +300,10 @@
     // The table and the mobile list are both in the page, and each loads by itself. With one shared
     // error, a good load of the one would hide the failed load of the other.
     private string? _tableError;
-    private int _loadedPage; // The page of the last good load. A saved row in edit is a row of that page.
+
+    // The row that was in edit when a load failed. The user typed its text, and MudDataGrid 9.3.0 goes to its first
+    // page after a failed load. So this row stays in the table, on every page, until the edit ends.
+    private HotstringEditModel? _keptItem;
     private string? _mobileError;
 
     // Why the last good load has no rows. Null before the first load and after a failed one.
@@ -414,14 +417,8 @@
             _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
-            if (_editingItem is null)
-                return new GridData<HotstringEditModel> { Items = [], TotalItems = 0 };
-
-            // The user typed the text of a row in edit, so that row stays. With a total of 1, MudDataGrid 9.3.0
-            // goes to its first page and loads again. So it may do that only when the row is not of this page.
-            // A new row is always of the first page.
-            bool rowIsOfThisPage = _editingItem.Id is not null && state.Page == _loadedPage;
-            return new GridData<HotstringEditModel> { Items = [_editingItem], TotalItems = rowIsOfThisPage ? state.Page * state.PageSize + 1 : 1 };
+            _keptItem = _editingItem;
+            return new GridData<HotstringEditModel> { Items = _editingItem is not null ? [_editingItem] : [], TotalItems = 0 };
         }
 
         // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its
@@ -442,11 +439,10 @@
         if (state.Page == 0 && _pendingCreate is not null)
             items.Insert(0, _pendingCreate);
 
-        if (EditIsPromoted && !items.Contains(_editingItem!))
-            items.Insert(0, _editingItem!);
+        if (_editingItem is not null && (EditIsPromoted || ReferenceEquals(_editingItem, _keptItem)) && !items.Contains(_editingItem))
+            items.Insert(0, _editingItem);
 
         ClearEditingIfMissing(items);
-        _loadedPage = state.Page;
 
         int totalItems = result.Value.TotalCount + (_pendingCreate is not null ? 1 : 0);
         return new GridData<HotstringEditModel> { Items = items, TotalItems = totalItems };
