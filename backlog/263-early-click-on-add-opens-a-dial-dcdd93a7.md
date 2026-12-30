@@ -57,7 +57,8 @@ have to close it and open it again.
 - On the desktop, Add on Hotstrings starts a new row in the table and no dialog. That row reads the lists of the
   page, so it gets them when they arrive.
 - Builds on backlog 260, which changed the same two files and is merged (pull request 546).
-- Design: needs none. This corrects a fault, and the look of the pages and the dialogs stays the same.
+- Design: needs none. This corrects a fault, and the look of the pages and the dialogs stays the same. The one
+  exception is a hotstring row that is being saved: its fields and buttons are off, in the normal look of MudBlazor.
 - Known limit: after Cancel in the dialog of a row, that row is an ordinary row in edit again. When the user
   moved the table before, and that answer comes late and does not have the row, the edit ends. Every row in edit
   on this page works that way.
