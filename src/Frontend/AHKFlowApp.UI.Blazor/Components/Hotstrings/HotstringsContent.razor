@@ -326,6 +326,7 @@
     // Goes up each time the cache is emptied, so a request from before that cannot fill it again.
     private int _cacheGeneration;
     private bool _dialogOpen;
+    private HotstringEditModel? _promotedItem;
 
     // The fetch that fills _profiles and _categories. A dialog keeps the lists it is given when it
     // opens, so every dialog that takes them waits for this task first.
@@ -413,7 +414,7 @@
             _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
-            return new GridData<HotstringEditModel> { Items = [], TotalItems = 0 };
+            return new GridData<HotstringEditModel> { Items = EditIsPromoted ? [_editingItem!] : [], TotalItems = 0 };
         }
 
         // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its
@@ -433,6 +434,9 @@
 
         if (state.Page == 0 && _pendingCreate is not null)
             items.Insert(0, _pendingCreate);
+
+        if (EditIsPromoted && !items.Contains(_editingItem!))
+            items.Insert(0, _editingItem!);
 
         ClearEditingIfMissing(items);
 
@@ -499,13 +503,13 @@
             ? _editingItem
             : HotstringEditModel.FromDto(dto);
 
-    private bool IsEditing(HotstringEditModel item) =>
-        _editingItem switch
-        {
-            null => false,
-            { Id: Guid editingId } when item.Id.HasValue => item.Id == editingId,
-            _ => ReferenceEquals(_editingItem, item),
-        };
+    // Not by id. While the table loads the full text of a row, it still holds an object with the cut-off text,
+    // and Save must not send that one.
+    private bool IsEditing(HotstringEditModel item) => ReferenceEquals(_editingItem, item);
+
+    // True while the dialog of the row in edit is coming or open. Cancel in that dialog must find the row again,
+    // so the table keeps it, also when an answer does not have it.
+    private bool EditIsPromoted => _editingItem is not null && ReferenceEquals(_editingItem, _promotedItem);
 
     private string GetRowClass(HotstringEditModel item, int _)
     {
@@ -545,7 +549,7 @@
             ? await LoadEditableItemAsync(item)
             : item;
         // Checked after the wait. A row that waits for its dialog must stay the row in edit.
-        if (editable is null || _dialogOpen)
+        if (editable is null || EditIsPromoted)
             return;
 
         _editingItem = editable;
@@ -809,7 +813,7 @@
     /// <summary>
     /// Promotes an inline-editing row (draft or existing) to the full <see cref="HotstringEditDialog"/>,
     /// carrying over everything typed inline. The dialog is seeded with a clone so the inline model is
-    /// untouched until save. The row stays in its edit state under the dialog, so a cancel loses nothing;
+    /// untouched until save. The row stays in edit, and in the table, under the dialog, so a cancel loses nothing;
     /// on save the dialog's normal create/update path runs, the inline edit ends and the grid reloads.
     /// </summary>
     private async Task PromoteInlineRowAsync(HotstringEditModel item)
@@ -818,12 +822,13 @@
             return;
 
         _dialogOpen = true;
+        _promotedItem = item;
         try
         {
             await _referenceData;
 
-            // The user can end the edit during the wait, with Cancel in the row or by moving the table past it.
-            if (!ReferenceEquals(item, _editingItem))
+            // The user can end the edit during the wait, with Cancel in the row.
+            if (!EditIsPromoted)
                 return;
 
             bool isDraft = ReferenceEquals(item, _pendingCreate);
@@ -851,6 +856,7 @@
         }
         finally
         {
+            _promotedItem = null;
             _dialogOpen = false;
         }
     }
@@ -1107,7 +1113,7 @@
             @if (IsEditing(item))
             {
                 <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
-                               Color="Color.Success" OnClick="() => CommitEditAsync(item)" Disabled="@_dialogOpen"
+                               Color="Color.Success" OnClick="() => CommitEditAsync(item)" Disabled="@EditIsPromoted"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(item)}" })" />
                 <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
                                Color="Color.Default" OnClick="CancelEditAsync"
