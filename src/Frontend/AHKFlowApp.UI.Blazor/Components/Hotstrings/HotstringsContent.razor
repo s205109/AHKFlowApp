@@ -327,6 +327,8 @@
     private int _cacheGeneration;
     private bool _dialogOpen;
     private HotstringEditModel? _promotedItem;
+    // Edit, Add and "More options" each take a number. The full text for an older click must not start its edit.
+    private readonly LoadSequence _editClicks = new();
 
     // The fetch that fills _profiles and _categories. A dialog keeps the lists it is given when it
     // opens, so every dialog that takes them waits for this task first.
@@ -534,6 +536,7 @@
 
     private async Task StartAddAsync()
     {
+        _editClicks.Start();
         _pendingCreate = new HotstringEditModel();
         _editingItem = _pendingCreate;
         _commitAttempted = false;
@@ -544,12 +547,16 @@
 
     private async Task StartEditAsync(HotstringEditModel item)
     {
+        // A row that waits for its dialog must stay the row in edit. A row that is opening already needs no second click.
+        if (EditIsPromoted || (_editingItem is not null && _editingItem.Id == item.Id))
+            return;
+
+        int click = _editClicks.Start();
         bool requiresGridReload = item.ReplacementIsTruncated;
         HotstringEditModel? editable = requiresGridReload
             ? await LoadEditableItemAsync(item)
             : item;
-        // Checked after the wait. A row that waits for its dialog must stay the row in edit.
-        if (editable is null || EditIsPromoted)
+        if (editable is null || !_editClicks.IsNewest(click))
             return;
 
         _editingItem = editable;
@@ -565,6 +572,7 @@
             _pendingCreate = null;
 
         _editingItem = null;
+        _promotedItem = null;
         _commitAttempted = false;
 
         if (_grid is not null)
@@ -684,6 +692,9 @@
                 result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotstring", "hotstrings");
             Snackbar.Add(message, Severity.Success);
             _selected = [];
+            // The table would keep a deleted row that waits for its dialog.
+            if (_editingItem?.Id is { } editingId && ids.Contains(editingId))
+                _editingItem = null;
             await ReloadAllAsync();
         }
         else
@@ -822,6 +833,7 @@
             return;
 
         _dialogOpen = true;
+        _editClicks.Start();
         _promotedItem = item;
         try
         {
