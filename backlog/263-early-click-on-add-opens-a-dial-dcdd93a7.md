@@ -22,18 +22,18 @@ have to close it and open it again.
 
 ## Acceptance criteria
 
-- [ ] On Hotkeys, a click on Add before the preferences have arrived opens a dialog that has the profiles and
+- [x] On Hotkeys, a click on Add before the preferences have arrived opens a dialog that has the profiles and
       the categories.
-- [ ] On Hotstrings, a click on Add before the preferences, the profiles or the categories have arrived opens a
+- [x] On Hotstrings, a click on Add before the preferences, the profiles or the categories have arrived opens a
       dialog that has the profiles and the categories.
-- [ ] Every other dialog on the two pages that is given these lists has them too, such as edit, and import on
+- [x] Every other dialog on the two pages that is given these lists has them too, such as edit, and import on
       Hotstrings.
-- [ ] When the request for the profiles or the categories fails, the dialog still opens.
-- [ ] A component test per page holds the preferences back, clicks Add, and fails without the fix.
-- [ ] On Hotstrings, no other edit can start while a row that is being edited waits for its dialog. Cancel in that
+- [x] When the request for the profiles or the categories fails, the dialog still opens.
+- [x] A component test per page holds the preferences back, clicks Add, and fails without the fix.
+- [x] On Hotstrings, no other edit can start while a row that is being edited waits for its dialog. Cancel in that
       dialog brings the row back with its typed text.
-- [ ] Leaving one of the two pages while the preferences load gives no error.
-- [ ] `CHANGELOG.md` has a line about the fix, and `wwwroot/changelog.json` agrees with it.
+- [x] Leaving one of the two pages while the preferences load gives no error.
+- [x] `CHANGELOG.md` has a line about the fix, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
@@ -48,14 +48,13 @@ have to close it and open it again.
   open, and the warning never came. This fault explains that failure, but the run does not prove it.
 - Proved on 2026-12-29 with a temporary component test. It held the preferences back and clicked Add on Hotkeys.
   The dialog opened at once, with the page file of the 260 branch and with the page file of `main`.
-- Cause on Hotkeys: the dialog waits for a task, but that task counts as finished until the page starts the
-  request:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:357`, "private Task _referenceData = Task.CompletedTask;")
-  The page starts it only after the preferences have arrived:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:365`, "UserPreferences prefs = await Preferences.GetAsync();")
-- Cause on Hotstrings, from reading and not yet tested: there is no wait at all. The page loads the profiles
-  after the preferences, and the dialogs take the lists as they are at the click:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:339`, "ApiResult<IReadOnlyList<ProfileDto>> profilesResult = await ProfilesApi.ListAsync(_cts.Token);")
+- Cause on Hotkeys: the dialog waited for the task `_referenceData`, but that task counted as finished until the
+  page started the request. The page started it only after the preferences had arrived.
+- Cause on Hotstrings: there was no wait at all. The page loaded the profiles after the preferences, and the
+  dialogs took the lists as they were at the click. The component test
+  `Dialog_WhenOpenedBeforeTheListsArrive_WaitsForTheirAnswers` proves it: without the fix it fails on both pages.
+- On the desktop, Add on Hotstrings starts a new row in the table and no dialog. That row reads the lists of the
+  page, so it gets them when they arrive.
 - Builds on backlog 260, which changed the same two files and is merged (pull request 546).
 - Design: needs none. This corrects a fault, and the look of the pages and the dialogs stays the same.
 - Spec: none — the cause is known.
