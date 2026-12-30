@@ -63,3 +63,4 @@ Claude review round 3, finding 5, required, data loss. HotstringsContent.razor:4
 - Simplify: one rule, the kept row, took the place of the page numbers in the total.
 - Verify: RowInEdit_OnTheSecondPage_StaysAfterAFailedLoad and RowInEdit_OfTheFirstPage_StaysWhenTheSecondPageFails. Four cases of the first fail without the rule.
 - Document: nothing to document. The item already says that the row stays.
+- Merged origin/main (265) at 6dd343f4. Tests: pass, all 1449 UI tests, with the tests of 265.
