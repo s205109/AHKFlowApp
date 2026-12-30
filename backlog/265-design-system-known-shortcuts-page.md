@@ -21,19 +21,24 @@ list quickly and use the same kinds of fields and buttons on every page.
 
 ## Acceptance criteria
 
-The spec adds the criteria for the look of a field and its label, the height of a row, the look of a combination, the
-text of a search without a result, and the place of the errors in the Add panel.
-
 - [ ] The text under the title has muted ink and is at most 760px wide.
 - [ ] From 960px the search field is at the right of the toolbar and at most 360px wide. Below 960px it has the full
       width.
+- [ ] The search field and the four fields of the Add panel have a border on all sides and are 40px high. The text is
+      14px, and 16px below 600px. With the focus a field has a blue border and the blue ring.
+- [ ] The label of a field stands in capitals in the border, also when the field is empty. The ring does not run through
+      it.
 - [ ] The title of the Add panel is 20px with weight 500. The four checkboxes go on to a next line when there is no
       room.
 - [ ] "Yours" is a soft green chip with green text. "Built in" and "Silenced" are soft neutral chips with muted ink.
 - [ ] A button in a row is 36px with an icon of 20px. On a touch screen it reacts in an area of 44 by 44px.
+- [ ] A row of the table with one line of text is 45px high, including its line. The header row is 40px high.
+- [ ] A combination shows in code font without a box, in the table and on the cards.
 - [ ] The columns of the table have fixed widths. A text of 60 or 200 characters without a space breaks inside its
       cell, and the table does not get wider than its panel.
 - [ ] After a failed load the error takes the place of the table and its pager.
+- [ ] A search that finds nothing says "No known shortcuts match your search.", in the table and in the cards. This text
+      does not show while a load runs or after a failed load.
 - [ ] The page buttons under the cards are centered, and the current page is solid green.
 - [ ] Every new color has a contrast of at least 4.5:1 for text and 3:1 for the focus ring, in light and dark, also on
       a row under the mouse.
@@ -48,6 +53,9 @@ text of a search without a result, and the place of the errors in the Add panel.
 - The warnings about known shortcuts on the Hotkeys page and in its dialog. App item A5 covers them.
 - The path warning. App items A5, A6 and A7 cover it.
 - The message for an expired session. Backlog 258 covers it.
+- The height of normal buttons, the keyboard focus around the Add panel, and errors at each field of that panel. Each is an
+  item of its own.
+- The fields and the rows of the other pages. App items A5 to A8 add the shared classes there.
 - A new copy of `DESIGN.md`. The changes since the copy are not about this page. App item A5 takes the new copy.
 - A MudBlazor upgrade.
 
@@ -58,5 +66,6 @@ text of a search without a result, and the place of the errors in the Add panel.
 - Based on `main` at `7a6725ce`, which holds backlog 257, 259 and 262 (A3).
 - Backlog 168 owns the focus ring and the button names. Its acceptance criteria stay true.
 - Backlog 259 made the soft neutral chip and the capitals of a field label. This item uses them.
-- Spec: none — the design stage writes it.
+- The owner answered the questions of the design stage on 2026-12-30.
+- Spec: `docs/superpowers/specs/2026-12-30-design-system-known-shortcuts-page-design-265.md`
 - Plan: none — the plan stage writes it.
