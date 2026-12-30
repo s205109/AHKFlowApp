@@ -76,3 +76,7 @@ Claude review round 4, finding 6, required, correctness. HotkeysContent.razor:45
 
 **Recovery task:** Task 9: every delete that works ends the edit of the deleted row, on Hotstrings and Hotkeys
 
+- Task 9: done at 765aa0c5. Tests: 5 of 6 new cases failed first, now pass, all 1455 UI tests. Deferrals: none.
+- Simplify: one method per page, EndEditOfDeleted, for all three ways to delete.
+- Verify: HotkeyInEdit_KeptAfterAFailedLoad_IsGoneAfterItsDelete and the same test for a hotstring.
+- Document: the plan names the new tests. Nothing else to document.
