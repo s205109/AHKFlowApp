@@ -48,3 +48,14 @@ Claude review round 2, finding 3, required, data loss. HotstringsContent.razor:4
 - Verify: RowInEdit_OfTheFirstPage_StaysWhenTheSecondPageFails, on Hotstrings and Hotkeys.
 - Document: the plan names the new test. Nothing else to document.
 - Gate green at 1828b1c7.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Claude review round 3, finding 5, required, data loss. HotstringsContent.razor:423 and HotkeysContent.razor:444. A row of page 2 is in edit and page 3 fails. The table goes to page 1, and a good load there drops the row. Findings 1, 3, 4 and 5 all come from choosing a page through the total.
+```
+
+**Recovery task:** Task 8: after a failed load, a good load on any page keeps the row in edit, proven with a random-order test
+
