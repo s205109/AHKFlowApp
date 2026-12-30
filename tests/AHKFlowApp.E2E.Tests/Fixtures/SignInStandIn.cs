@@ -12,16 +12,10 @@ namespace AHKFlowApp.E2E.Tests.Fixtures;
 internal static class SignInStandIn
 {
     /// <summary>
-    /// Call this before the context opens its first page. Without a user, the app is signed out.
-    /// <paramref name="userAfterLogIn"/> is the user that a login gives. It lasts until the app loads again.
-    /// With <paramref name="stateStaysUnknown"/> the app never learns who the user is. With
-    /// <paramref name="firstLogInFails"/> only the first login fails. With <paramref name="logInWaits"/> a login
-    /// waits until the test calls <c>finishLogIn()</c> in the page. A logout leaves the app and comes back to
-    /// the address that Microsoft sends a user to, so the app loads again, as in real use.
+    /// Gives the app the settings of a real login, and leaves the login script of the package alone. The address in
+    /// the settings does not exist, so nothing goes to Microsoft. Call this before the context opens its first page.
     /// </summary>
-    public static async Task UseAsync(IBrowserContext context, string appUrl, (string Name, string Address)? user,
-        (string Name, string Address)? userAfterLogIn = null, bool stateStaysUnknown = false,
-        bool firstLogInFails = false, bool logInWaits = false)
+    public static Task UseRealScriptAsync(IBrowserContext context, string appUrl)
     {
         string settings = JsonSerializer.Serialize(new
         {
@@ -34,6 +28,22 @@ internal static class SignInStandIn
                 ClientId = "22222222-2222-2222-2222-222222222222",
             },
         });
+        return context.RouteAsync("**/appsettings*.json*",
+            route => route.FulfillAsync(new() { ContentType = "application/json", Body = settings }));
+    }
+
+    /// <summary>
+    /// Call this before the context opens its first page. Without a user, the app is signed out.
+    /// <paramref name="userAfterLogIn"/> is the user that a login gives. It lasts until the app loads again.
+    /// With <paramref name="stateStaysUnknown"/> the app never learns who the user is. With
+    /// <paramref name="firstLogInFails"/> only the first login fails. With <paramref name="logInWaits"/> a login
+    /// waits until the test calls <c>finishLogIn()</c> in the page. A logout leaves the app and comes back to
+    /// the address that Microsoft sends a user to, so the app loads again, as in real use.
+    /// </summary>
+    public static async Task UseAsync(IBrowserContext context, string appUrl, (string Name, string Address)? user,
+        (string Name, string Address)? userAfterLogIn = null, bool stateStaysUnknown = false,
+        bool firstLogInFails = false, bool logInWaits = false)
+    {
         string signedInUser = ToScript(user);
         string userOfTheLogin = ToScript(userAfterLogIn);
         string answerForUser = stateStaysUnknown ? "new Promise(() => {})" : "done(user)";
@@ -69,8 +79,7 @@ internal static class SignInStandIn
             };
             """;
 
-        await context.RouteAsync("**/appsettings*.json*",
-            route => route.FulfillAsync(new() { ContentType = "application/json", Body = settings }));
+        await UseRealScriptAsync(context, appUrl);
         await context.RouteAsync("**/AuthenticationService.js*",
             route => route.FulfillAsync(new() { ContentType = "application/javascript", Body = script }));
     }

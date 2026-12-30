@@ -74,6 +74,55 @@ public sealed class SignInGateFlowTests(StackFixtureB fixture) : IAsyncLifetime
         await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}/");
     }
 
+    /// <summary>
+    /// Backlog 264. The login script of the package runs here, because the other tests replace it. Two starts at the
+    /// same time used up the saved state, and the page then stayed on the callback address.
+    /// </summary>
+    [Fact]
+    public async Task LogoutCallback_WithTheRealLoginScript_EndsOnHome()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(
+            new() { ViewportSize = new() { Width = 1440, Height = 900 } });
+        await SignInStandIn.UseRealScriptAsync(ctx, fixture.Spa.BaseUrl);
+        // What a logout saves before it goes to Microsoft.
+        await ctx.AddInitScriptAsync(
+            $$"""
+            sessionStorage.setItem('Microsoft.Authentication.WebAssembly.Msal.AuthorizeService.logout-test',
+                JSON.stringify({ returnUrl: '{{fixture.Spa.BaseUrl}}/' }));
+            """);
+
+        IPage page = await FirstPageLoad.OpenAsync(ctx,
+            $"{fixture.Spa.BaseUrl}/authentication/logout-callback?state=logout-test");
+
+        await Assertions.Expect(page.Locator(".mud-snackbar")).ToHaveTextAsync("Signed out.");
+        await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}/");
+    }
+
+    /// <summary>Backlog 264. A start that failed must not stay for the whole visit.</summary>
+    [Fact]
+    public async Task LoginStart_WhenCalledAtTheSameTime_RunsOnceAndAgainAfterAFailure()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync();
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/");
+
+        string starts = await page.EvaluateAsync<string>(
+            """
+            async () => {
+                const response = await fetch('/js/shareLoginStart.js');
+                if (!response.ok) return 'no script';
+                let starts = 0;
+                const init = async () => { if (++starts === 1) throw new Error('The first start fails.'); };
+                const stand = { AuthenticationService: { init } };
+                new Function('window', await response.text())(stand);
+                const callTwice = () => Promise.allSettled([1, 2].map(() => stand.AuthenticationService.init()));
+                const answers = [...await callTwice(), ...await callTwice()].map(answer => answer.status);
+                return `${starts} starts: ${answers.join(', ')}`;
+            }
+            """);
+
+        starts.Should().Be("2 starts: rejected, rejected, fulfilled, fulfilled");
+    }
+
     /// <summary>The router must not hold a page with a gate back while it waits for the login state.</summary>
     [Fact]
     public async Task GatedPage_WhileTheLoginStateIsUnknown_ShowsItsTitleAndAnEmptyPanel()

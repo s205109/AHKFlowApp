@@ -20,11 +20,11 @@ As an owner, I want a logout to end on Home on every environment, so that I know
 
 ## Acceptance criteria
 
-- [ ] In an app that does not run as Development, the logout callback goes to Home and shows "Signed out.".
-- [ ] A browser test proves this with the login script of the package, not with its stand-in. It fails without the fix.
-- [ ] The app calls the real `AuthenticationService.init` once, however many parts of the app ask for it at the same time.
-- [ ] After a failed start, the next call tries again.
-- [ ] `CHANGELOG.md` has a line about the fix, and `wwwroot/changelog.json` agrees with it.
+- [x] In an app that does not run as Development, the logout callback goes to Home and shows "Signed out.".
+- [x] A browser test proves this with the login script of the package, not with its stand-in. It fails without the fix.
+- [x] The app calls the real `AuthenticationService.init` once, however many parts of the app ask for it at the same time.
+- [x] After a failed start, the next call tries again.
+- [x] `CHANGELOG.md` has a line about the fix, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
