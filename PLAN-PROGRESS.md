@@ -22,3 +22,5 @@ Claude review 6554097301 at b0f3cccd, finding 1 (required, data loss): a promote
 - Task 5: done at 7340c773. The row stays in its edit state under the dialog, and the promotion does not reload the table any more. This replaces Task 4 and the guard on Add from Task 1. Optional finding 2 is gone with it, because no wait for the table is left. The new test for finding 3 clicks Edit before the promotion. Tests: 1378 component tests passed. Three new cases failed first, and each part taken out by itself makes at least one test fail. Deferrals: none.
 - Closing step 1 (simplify): done inline, without subagents. The fix takes out more code than it adds. `ReloadTableAsync` is gone, because it had one caller again. Nothing else to simplify.
 - Closing step 3 (document): `CHANGELOG.md`, `changelog.json` and the plan changed. All 8 boxes of the item are still true. Nothing more to document.
+- Closing step 2 (verify): the artifact is the component tests. All 127 browser tests passed at 331f6b6e.
+- Gate green at 331f6b6e: build, format, PowerShell suites, Coverage (lines 94.9 %, branches 82 %) and the whitespace check.
