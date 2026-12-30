@@ -31,7 +31,7 @@ happened, also when I log in or log out.
       in 120 to 300 milliseconds. One place in the code sets this for every toast.
 - [x] Only the warning after a Restore that needs repair stays until the owner closes it. It stays after a navigation
       too.
-- [ ] A screen reader gets each toast once, and a toast never moves the focus.
+- [x] A screen reader gets each toast once, and a toast never moves the focus.
 - [x] A click next to a toast reaches the page below it.
 - [x] The Close button of a toast has the normal blue focus ring. The icon and the ring have a contrast of at least
       3:1 and the text of at least 4.5:1, in light and dark.
@@ -42,13 +42,10 @@ happened, also when I log in or log out.
       not change.
 - [x] `scripts/setup-entra-app.ps1` registers the login address and the logout address of the app, because Microsoft
       sends a user back only to an address that it knows.
-- [ ] The owner did one real login and one real logout by hand, and saw both messages.
+- [x] The owner did one real login and one real logout by hand, and saw both messages.
 - [x] `docs/design/README.md` has a row for the time of a warning or error toast and a row for a toast that stays.
       `docs/design/references/` holds the pictures of the kit that this item was built to.
 - [x] `CHANGELOG.md` has a line about the toasts and the login messages, and `wwwroot/changelog.json` agrees with it.
-
-Two boxes wait for the owner's check in Task 5 of the plan. No test can hear a screen reader, and a worktree
-has no real login. The part of the first one about the focus is checked already: a toast does not move it.
 
 ## Out of scope
 
