@@ -51,3 +51,4 @@ As an owner, I want a logout to end on Home on every environment, so that I know
 - The logout address of `AHKFlowApp-prod` is not registered yet. It must wait until PROD has this fix.
 - Design: needs none. This corrects a fault, and nothing looks different.
 - Spec: none — the cause is known.
+- Plan: `docs/superpowers/plans/2026-12-30-logout-hangs-on-the-callback-page-plan-264.md`
