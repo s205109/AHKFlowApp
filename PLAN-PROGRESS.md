@@ -47,3 +47,4 @@ Claude review round 2, finding 3, required, data loss. HotstringsContent.razor:4
 - Simplify: nothing to simplify.
 - Verify: RowInEdit_OfTheFirstPage_StaysWhenTheSecondPageFails, on Hotstrings and Hotkeys.
 - Document: the plan names the new test. Nothing else to document.
+- Gate green at 1828b1c7.
