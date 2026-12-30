@@ -11,3 +11,4 @@
 - Closing step 1 (simplify): done inline, without subagents, as the owner asked. One correction: a missing space in `tests/powershell-suites.json`.
 - Closing step 2 (verify): all 127 browser tests pass at 0a4340a4, 0 failed, with `main` merged in (backlog 260). The owner did the real login, the logout and the screen reader check.
 - Closing step 3 (document): the frontend `CLAUDE.md`, `CHANGELOG.md`, `docs/design/README.md` and `docs/deployment/entra-setup.md` changed in Tasks 1, 3 and 4. All 15 boxes are true. Nothing more to document.
+- Gate green at bf8f595a: build 0 warnings, format, 78 PowerShell suites with 0 reused, coverage (line 94.9%, branch 81.9%) with all 127 browser tests in it, `git diff --check origin/main...HEAD`. 19 suites were slower than their time budget, which only warns.
