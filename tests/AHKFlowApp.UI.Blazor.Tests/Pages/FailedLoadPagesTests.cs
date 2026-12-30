@@ -1,6 +1,9 @@
+using AHKFlowApp.UI.Blazor.Components.Hotkeys;
+using AHKFlowApp.UI.Blazor.Components.Hotstrings;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
+using AHKFlowApp.UI.Blazor.Tests.Components.Common;
 using AHKFlowApp.UI.Blazor.Validation;
 using Bunit;
 using FluentAssertions;
@@ -209,6 +212,71 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
         Task ClickAsync(string selector) => cut.InvokeAsync(() => cut.Find(selector).Click());
         void AssertStillInEdit() => cut.WaitForAssertion(() =>
             cut.FindAll(field).Select(element => ValueOf(element)).Should().Contain("My long text"));
+    }
+
+    // The rule that keeps the row must not bring a deleted row back.
+    [Theory]
+    [InlineData("bulk")]
+    [InlineData("mobile")]
+    [InlineData("mobile bulk")]
+    public async Task HotkeyInEdit_KeptAfterAFailedLoad_IsGoneAfterItsDelete(string way)
+    {
+        Services.AddSingleton(DeleteConfirmationStub.Answering(true));
+        _hotkeys.DeleteAsync(default, default).ReturnsForAnyArgs(ApiResult.Ok());
+        _hotkeys.BulkDeleteAsync(default!, default).ReturnsForAnyArgs(ApiResult<BulkDeleteResultDto>.Ok(new(1, [])));
+        AnswerEveryLoad(null);
+        IRenderedComponent<IComponent> cut = RenderPage(typeof(Hotkeys));
+        await cut.InvokeAsync(() => cut.WaitForElement("button.start-edit").Click());
+        AnswerEveryLoad(ApiResultStatus.NetworkError);
+        await cut.InvokeAsync(() => cut.Find("button.reload-hotkeys").Click());
+        cut.WaitForElement("input[data-test=description-input]");
+
+        HotkeyEditModel row = cut.FindComponent<MudDataGrid<HotkeyEditModel>>().Instance.FilteredItems.Single();
+        _hotkeys.ListAsync(default!, default).ReturnsForAnyArgs(ApiResult<PagedList<HotkeyDto>>.Ok(new([], 1, 10, 0, 0, false, false)));
+        HotkeyMobileList mobile = cut.FindComponent<HotkeyMobileList>().Instance;
+        if (way == "mobile")
+            await cut.InvokeAsync(() => mobile.OnDelete.InvokeAsync(row));
+        else if (way == "mobile bulk")
+            await cut.InvokeAsync(() => mobile.OnBulkDelete.InvokeAsync([row.Id!.Value]));
+        else
+        {
+            await cut.InvokeAsync(() => cut.FindComponent<HotkeysContent>().Instance.OnSelectedItemsChanged([row]));
+            await cut.InvokeAsync(() => cut.WaitForElement("button.bulk-delete-hotkeys").Click());
+        }
+
+        cut.WaitForAssertion(() => cut.FindAll("input[data-test=description-input]").Should().BeEmpty());
+    }
+
+    [Theory]
+    [InlineData("bulk")]
+    [InlineData("mobile")]
+    [InlineData("mobile bulk")]
+    public async Task HotstringInEdit_KeptAfterAFailedLoad_IsGoneAfterItsDelete(string way)
+    {
+        Services.AddSingleton(DeleteConfirmationStub.Answering(true));
+        _hotstrings.DeleteAsync(default, default).ReturnsForAnyArgs(ApiResult.Ok());
+        _hotstrings.BulkDeleteAsync(default!, default).ReturnsForAnyArgs(ApiResult<BulkDeleteResultDto>.Ok(new(1, [])));
+        AnswerEveryLoad(null);
+        IRenderedComponent<IComponent> cut = RenderPage(typeof(Hotstrings));
+        await cut.InvokeAsync(() => cut.WaitForElement("button.edit").Click());
+        AnswerEveryLoad(ApiResultStatus.NetworkError);
+        await cut.InvokeAsync(() => cut.Find("button.reload-hotstrings").Click());
+        cut.WaitForElement("textarea[data-test=replacement-input]");
+
+        HotstringEditModel row = cut.FindComponent<MudDataGrid<HotstringEditModel>>().Instance.FilteredItems.Single();
+        _hotstrings.ListAsync(default!, default).ReturnsForAnyArgs(ApiResult<PagedList<HotstringDto>>.Ok(new([], 1, 10, 0, 0, false, false)));
+        HotstringMobileList mobile = cut.FindComponent<HotstringMobileList>().Instance;
+        if (way == "mobile")
+            await cut.InvokeAsync(() => mobile.OnDelete.InvokeAsync(row));
+        else if (way == "mobile bulk")
+            await cut.InvokeAsync(() => mobile.OnBulkDelete.InvokeAsync([row.Id!.Value]));
+        else
+        {
+            await cut.InvokeAsync(() => cut.FindComponent<HotstringsContent>().Instance.OnSelectedItemsChanged([row]));
+            await cut.InvokeAsync(() => cut.WaitForElement("button.bulk-delete-hotstrings").Click());
+        }
+
+        cut.WaitForAssertion(() => cut.FindAll("textarea[data-test=replacement-input]").Should().BeEmpty());
     }
 
     private static void GoToTheNextPage(IRenderedComponent<IComponent> cut, Type page)

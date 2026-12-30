@@ -604,6 +604,17 @@
         else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
     }
 
+    // The table keeps a row in edit that waits for its dialog, or that was in edit when a load failed. It must not
+    // keep a deleted one.
+    private void EndEditOfDeleted(IReadOnlyCollection<Guid> ids)
+    {
+        if (_editingItem?.Id is not { } editingId || !ids.Contains(editingId))
+            return;
+
+        _editingItem = null;
+        _commitAttempted = false;
+    }
+
     private async Task DeleteAsync(HotkeyEditModel item)
     {
         if (item.Id is not { } id)
@@ -618,6 +629,7 @@
         if (result.IsSuccess)
         {
             Snackbar.Add("Hotkey deleted.", Severity.Success);
+            EndEditOfDeleted([id]);
             await ReloadAllAsync();
         }
         else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
@@ -674,6 +686,7 @@
                 result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotkey", "hotkeys");
             Snackbar.Add(message, Severity.Success);
             _selected = [];
+            EndEditOfDeleted(ids);
 
             // Same reason as CommitEditAsync: the mobile branch would keep the deleted rows.
             await ReloadAllAsync();
@@ -837,6 +850,7 @@
                 BulkDeleteWording.ResultMessage(
                     result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotkey", "hotkeys"),
                 Severity.Success);
+            EndEditOfDeleted(ids);
             await ReloadAllAsync();
         }
         else

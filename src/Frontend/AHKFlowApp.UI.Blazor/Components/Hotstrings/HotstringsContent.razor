@@ -647,6 +647,17 @@
         }
     }
 
+    // The table keeps a row in edit that waits for its dialog, or that was in edit when a load failed. It must not
+    // keep a deleted one.
+    private void EndEditOfDeleted(IReadOnlyCollection<Guid> ids)
+    {
+        if (_editingItem?.Id is not { } editingId || !ids.Contains(editingId))
+            return;
+
+        EndEdit(_editingItem);
+        _commitAttempted = false;
+    }
+
     private async Task DeleteAsync(HotstringEditModel item)
     {
         if (item.Id is not { } id)
@@ -661,6 +672,7 @@
         if (result.IsSuccess)
         {
             Snackbar.Add("Hotstring deleted.", Severity.Success);
+            EndEditOfDeleted([id]);
             await ReloadAllAsync();
         }
         else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
@@ -717,9 +729,7 @@
                 result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotstring", "hotstrings");
             Snackbar.Add(message, Severity.Success);
             _selected = [];
-            // The table would keep a deleted row that waits for its dialog.
-            if (_editingItem?.Id is { } editingId && ids.Contains(editingId))
-                EndEdit(_editingItem);
+            EndEditOfDeleted(ids);
             await ReloadAllAsync();
         }
         else
@@ -963,6 +973,7 @@
                 BulkDeleteWording.ResultMessage(
                     result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotstring", "hotstrings"),
                 Severity.Success);
+            EndEditOfDeleted(ids);
             await ReloadAllAsync();
         }
         else
