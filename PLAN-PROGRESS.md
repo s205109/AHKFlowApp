@@ -5,5 +5,5 @@
 - Task 3: done at 10b5fbf5. Tests: the changelog check and the citation check passed. Deferrals: none.
 - Task 4, found while reading the diff: done at bcfac121. A search during the table reload of a promoted row stopped the dialog, and the typed row was lost. This is older than the branch. It is fixed here, because it is the same method and the item promises that the row keeps its text. Tests: 1375 component tests passed. The new test failed first. Deferrals: none.
 - Closing step 1 (simplify): done inline, without subagents. The two places that reload the table and survive a newer load now share `ReloadTableAsync`. Nothing else to simplify.
-- Closing step 2 (verify): the artifact is the new component tests. The 8 browser tests of `ShortcutWarningFlowTests`, with the one that failed in CI, passed before Task 4. The Gate runs all browser tests again on the final revision.
+- Closing step 2 (verify): the artifact is the new component tests. The 8 browser tests of `ShortcutWarningFlowTests`, with the one that failed in CI, passed before Task 4. The Gate has no browser tests, so all browser tests run once more on the final revision, next to the Gate.
 - Closing step 3 (document): `CHANGELOG.md`, `changelog.json` and the item changed. All 8 boxes are true. Nothing more to document.
