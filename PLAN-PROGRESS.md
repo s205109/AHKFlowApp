@@ -29,3 +29,14 @@ Claude review round 1 of 84825ebd, finding 1 (required, correctness): when /auth
 - Closing step 2 (verify): both fixes seen in the running app, as R1 and R2 say. The Gate runs all browser tests.
 - Closing step 3 (document): a row in `docs/design/README.md` and a sentence in the item. All 15 boxes are true.
 - Gate green at a624852f: build 0 warnings, format, 78 PowerShell suites (77 run, 1 reused), coverage (line 94.9%, branch 81.9%) with the browser tests in it, `git diff --check origin/main...HEAD`.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Outside review of 4361219f. Finding 1 (required, data loss): with a stand-in for az that answers nothing, null or text that is not JSON with exit code 0, setup-entra-app.ps1 replaces the list, and a custom address is gone without an error. Finding 2 (required, correctness): while 'Signing you in...' covers the app, Tab reaches 15 hidden controls before 'Back to home', and Enter on the hidden Settings link opens that page.
+```
+
+**Recovery task:** R3: setup-entra-app.ps1 updates the addresses only after it read a JSON list, with the unreadable answers in SetupEntraApp.Tests.ps1. R4: the app behind 'Signing you in...' is hidden, so the keyboard and a screen reader do not reach it, with a check in the browser test of the waiting login.
+
