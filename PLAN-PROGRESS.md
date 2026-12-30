@@ -45,3 +45,5 @@ Outside review of 4361219f. Finding 1 (required, data loss): with a stand-in for
 - Closing step 1 (simplify): done inline, nothing to simplify.
 - Closing step 2 (verify): the tests of R3 and R4. Before the fix, the browser showed 15 hidden Tab stops.
 - Closing step 3 (document): nothing to document. The behaviour that the item describes did not change. All 15 boxes are true.
+- Gate at 964b4114: build 0 warnings, format, PowerShell suites and `git diff --check origin/main...HEAD` green. The first coverage run failed on 1 of 127 browser tests, `WhileTheProfileListIsStillLoading_TheCreateDialogStillWarns`. The second run on the same commit is green (line 94.9%, branch 81.9%).
+  Cause of the failure: an older bug on `main`. `HotkeysContent.razor` waits for the preferences before it starts to load the profiles, and Add already works then, so the dialog can open without profiles. Proven with both requests held back. This branch changes no hotkeys file, so the bug is not fixed here.
