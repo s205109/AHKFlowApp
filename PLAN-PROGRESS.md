@@ -38,3 +38,5 @@ Claude review 6554349559 at 890d0295, finding 1 (required, criterion 6): a table
 - Task 6: done at 83de4b32. The table keeps the promoted row while its dialog is coming or open, also when an answer does not have the row or the load fails. Finding 2: only the promoted row blocks another edit. Finding 3: a row is in edit by its object, not by its id. A temporary test showed that Save sent the cut-off text before. Tests: 1383 component tests passed. Seven new cases failed first, and each part taken out by itself makes at least one test fail. Deferrals: none.
 - Closing step 1 (simplify): done inline, without subagents. An extra row count for the pager is gone, because no test needed it and the total is what the server said. Nothing else to simplify.
 - Closing step 3 (document): `CHANGELOG.md`, `changelog.json` and the plan changed. All 8 boxes of the item are true. Nothing more to document.
+- Closing step 2 (verify): the artifact is the component tests. All 127 browser tests passed at bdc73f2d.
+- Gate green at bdc73f2d: build, format, PowerShell suites, Coverage (lines 94.9 %, branches 81.9 %) and the whitespace check.
