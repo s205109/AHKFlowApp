@@ -62,4 +62,4 @@ know why a page stopped working and what to do.
 - Builds on the toasts of backlog 262, which is done.
 - A worktree has no real login. So the owner checks one real expired session by hand.
 - Spec: `docs/superpowers/specs/2026-12-30-message-for-an-expired-session-design-258.md`
-- Plan: none — the Plan stage writes it.
+- Plan: `docs/superpowers/plans/2026-12-30-message-for-an-expired-session-plan-258.md`
