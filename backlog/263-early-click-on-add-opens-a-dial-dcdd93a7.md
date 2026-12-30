@@ -56,4 +56,4 @@ have to close it and open it again.
 - Builds on backlog 260, which changed the same two files and is merged (pull request 546).
 - Design: needs none. This corrects a fault, and the look of the pages and the dialogs stays the same.
 - Spec: none — the cause is known.
-- Plan: none — the item is not started.
+- Plan: `docs/superpowers/plans/2026-12-30-early-click-on-add-opens-a-dialog-without-profiles-plan-263.md`
