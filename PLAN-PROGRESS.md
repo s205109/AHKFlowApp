@@ -1,3 +1,4 @@
 - Task 1: done at d27efce0. Tests: pass, all 1422 UI tests. Deferrals: none.
 - Task 2: done at 5238dcfc. Tests: pass, all 1436 UI tests and 27 browser tests. Deferrals: none.
 - Task 3: done at d0cfa1ff. Tests: changelog and citation checks pass, toast looked at in 12 pictures. Deferrals: none.
+- Task 4: done at 62555f24. Tests: the owner did all six steps, all as expected. Deferrals: none.
