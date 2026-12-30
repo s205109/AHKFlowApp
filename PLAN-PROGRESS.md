@@ -23,3 +23,8 @@ Claude review round 1 of 84825ebd, finding 1 (required, correctness): when /auth
 
 **Recovery task:** R1: 'Signing you in…' gets a 'Back to home' button after 10 seconds, with a component test for the time and a check in the browser. R2 (finding 2, optional, same pass): the focus ring of the Close button is inside the button on a touch screen, because the toast cuts off what is outside it.
 
+- R1: done at c30dc9ab. Tests: `SigningInTests` failed first and passes now. In the browser, with the login script of the package, the button shows after 10 seconds and goes to Home.
+- R2: done at 09853bad. Tests: none new, it is only visual. A picture with touch shows the whole ring at 44 x 44px in a 46px toast. Without touch nothing changed.
+- Closing step 1 (simplify): done inline, nothing to simplify.
+- Closing step 2 (verify): both fixes seen in the running app, as R1 and R2 say. The Gate runs all browser tests.
+- Closing step 3 (document): a row in `docs/design/README.md` and a sentence in the item. All 15 boxes are true.
