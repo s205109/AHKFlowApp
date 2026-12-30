@@ -42,8 +42,12 @@ As an owner, I want a logout to end on Home on every environment, so that I know
   the logout page asks for the second.
 - Proof: the app, published as the TEST deploy does it, with the real script of the package and a saved state. The logout
   callback stayed in 3 of 3 runs, with three calls of `init` that overlap. With one shared call it went to Home in 3 of 3.
-- From reading the package, a login loses its saved state the same way. The user is then logged in, but goes to Home and
-  not back to the page they were on. The fix covers that too. Only a real login can show it.
+- A login loses its saved state the same way. The user is then logged in, but goes to Home and not back to the page they
+  were on. The fix covers that too. Here only a real login can show it.
+- Microsoft knows the fault: `https://github.com/dotnet/aspnetcore/issues/68136`. It is in the package from 10.0.8. The
+  fix, pull request 69726 there, is only in version 12 so far. An update for 10.0 is open. 10.0.16 is the newest 10.0
+  version on 2026-12-30, and it has the fault. This item does the same as that fix, in a script of our own.
+- The script can go when the package has the fix. The browser test of this item then passes without the script.
 - The logout address of `AHKFlowApp-prod` is not registered yet. It must wait until PROD has this fix.
 - Design: needs none. This corrects a fault, and nothing looks different.
 - Spec: none — the cause is known.
