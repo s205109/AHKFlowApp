@@ -27,3 +27,7 @@ Claude review round 1, finding 1, required, data loss. HotstringsContent.razor:4
 
 **Recovery task:** Task 6: a row in edit on page 2 stays after a failed load, on Hotstrings, Hotkeys and Categories
 
+- Task 6: done at 92edd839. Tests: 3 new cases failed first, now pass, all 1439 UI tests. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: RowInEdit_OnTheSecondPage_StaysAfterAFailedLoad, on Hotstrings, Hotkeys and Categories.
+- Document: the plan names the new test. The changelog text already says that the row stays.
