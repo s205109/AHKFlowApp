@@ -56,6 +56,9 @@ public sealed class SignInGateFlowTests(StackFixtureB fixture) : IAsyncLifetime
         // Backlog 262. The whole window says that a login runs.
         await Assertions.Expect(page.GetByRole(AriaRole.Progressbar, new() { Name = "Signing you in…", Exact = true }))
             .ToBeVisibleAsync();
+        // It covers the app, so the keyboard must not reach a control behind it, such as the menu.
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await Assertions.Expect(page.Locator(".mud-layout :focus")).ToHaveCountAsync(0);
         await page.EvaluateAsync("finishLogIn()");
         await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}/authentication/login-failed");
 

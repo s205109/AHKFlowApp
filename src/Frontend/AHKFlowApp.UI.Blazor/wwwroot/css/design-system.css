@@ -1289,8 +1289,14 @@ button.skip-link:focus {
     color: var(--mud-palette-error);
 }
 
-/* While a login runs (backlog 262). It covers the whole window, also the menu. */
+/* While a login runs (backlog 262). It covers the whole window, also the menu. The app behind it is hidden, so
+   the keyboard and a screen reader do not reach it. */
+.mud-layout:has(.signing-in) {
+    visibility: hidden;
+}
+
 .signing-in {
+    visibility: visible;
     position: fixed;
     inset: 0;
     z-index: var(--mud-zindex-dialog);
