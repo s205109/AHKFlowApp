@@ -72,3 +72,14 @@ Claude review 6558436204 at a904dcfc, finding 1 (required, criterion 6, data los
 - Closing step 3 (document): `CHANGELOG.md`, `changelog.json`, the plan and the item changed. The item has two known limits now. All 8 boxes of the item are true. Nothing more to document.
 - Closing step 2 (verify): the artifact is the component tests. All 127 browser tests passed at a584dd8f.
 - Gate green at a584dd8f: build, format, PowerShell suites, Coverage (lines 94.9 %, branches 82 %) and the whitespace check.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Claude review 6558995502 at 113689d6, finding 1 (required, criterion 6, data loss, regression of this pull request): after Save on a row, the user can still type in it and open its dialog. The late answer to that Save ends the edit under the dialog, so Cancel in the dialog does not bring the typed text back (HotstringsContent.razor, CommitEditAsync). The reviewer proved it with a component test for a new row and for an existing row. Both pass on main.
+```
+
+**Recovery task:** Task 9: a row that is being saved is locked until the table has the saved row. Its fields, Save, Cancel, More options and Edit are off. A failed save turns them on again. This also fixes optional finding 3. Optional finding 2 is older and stays, as a known limit with an exact changelog line. The temporary random test runs again, now also with checks on a row that is being saved.
+
