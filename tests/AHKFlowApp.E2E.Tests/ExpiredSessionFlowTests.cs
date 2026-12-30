@@ -51,16 +51,25 @@ public sealed class ExpiredSessionFlowTests(StackFixtureD fixture) : IAsyncLifet
         await Assertions.Expect(page.Locator("#main-content .mud-alert, #main-content .empty-list")).ToHaveCountAsync(0);
         await Assertions.Expect(toast).ToHaveCountAsync(1);
 
-        // A tab from yesterday: the app starts, and the session is over already.
-        await page.ReloadAsync();
-        await Assertions.Expect(toast).ToHaveCountAsync(1, new() { Timeout = FirstPageLoad.TimeoutMs });
-
         await logIn.ClickAsync();
         await Assertions.Expect(toast.Filter(new() { HasText = "Signed in as Anna Vries." })).ToBeVisibleAsync();
         await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}/categories");
         await Assertions.Expect(page.Locator("button.start-edit").First).ToBeVisibleAsync();
         // The message is gone, and the requests after the login do not bring it back.
         await Assertions.Expect(toast).ToHaveCountAsync(1);
+    }
+
+    // A tab from yesterday.
+    [Fact]
+    public async Task ExpiredSession_BeforeTheAppStarts_ShowsTheMessage()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync();
+        await SignInStandIn.UseAsync(ctx, fixture.Spa.BaseUrl, user: User, sessionIsExpired: true);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/categories");
+
+        await Assertions.Expect(LogInOf(page)).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".mud-snackbar")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator("#main-content .mud-alert, #main-content .empty-list")).ToHaveCountAsync(0);
     }
 
     [Fact]
