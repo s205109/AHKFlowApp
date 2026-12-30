@@ -43,3 +43,7 @@ Claude review round 2, finding 3, required, data loss. HotstringsContent.razor:4
 
 **Recovery task:** Task 7: keep the page after a failed load only when the row in edit belongs to that page
 
+- Task 7: done at 5c794c53. Tests: 3 new cases failed first, now pass, all 1442 UI tests. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: RowInEdit_OfTheFirstPage_StaysWhenTheSecondPageFails, on Hotstrings and Hotkeys.
+- Document: the plan names the new test. Nothing else to document.
