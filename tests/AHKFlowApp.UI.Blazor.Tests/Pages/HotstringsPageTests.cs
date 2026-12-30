@@ -1677,6 +1677,31 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         await ending.Should().NotThrowAsync();
     }
 
+    // Backlog 263. The page goes on after its preferences arrive, also when the user has left it.
+    [Fact]
+    public async Task LeavingThePage_WhileThePreferencesLoad_EndsWithoutAnError()
+    {
+        TaskCompletionSource<UserPreferences> answer = new();
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(_ => new ValueTask<UserPreferences>(answer.Task));
+        StubList(Answer(200, "row1").Value!);
+        RenderPage();
+        var token = (CancellationToken)_profilesApi.ReceivedCalls().First().GetArguments()[0]!;
+        // From inside the renderer. From outside, bUnit 2.7.2 closes nothing while the renderer is busy.
+        await Renderer.Dispatcher.InvokeAsync(DisposeComponentsAsync);
+        token.IsCancellationRequested.Should().BeTrue("the page is closed");
+        _api.ClearReceivedCalls();
+
+        await Renderer.Dispatcher.InvokeAsync(() => answer.SetResult(UserPreferences.Default));
+        // Each wait in the page puts one more turn in the queue of the renderer.
+        for (int turn = 0; turn < 10; turn++)
+            await Renderer.Dispatcher.InvokeAsync(() => { });
+
+        Exception? error = Renderer.UnhandledException.IsCompleted ? await Renderer.UnhandledException : null;
+        error.Should().BeNull();
+        _api.ReceivedCalls().Should().BeEmpty();
+    }
+
     private TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> HoldMobileList()
     {
         TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> answer = new();

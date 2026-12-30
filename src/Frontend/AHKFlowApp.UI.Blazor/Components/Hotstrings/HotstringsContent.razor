@@ -346,6 +346,10 @@
 
         await _referenceData;
 
+        // The user has left the page. The token of a disposed source cannot be read.
+        if (_cts.IsCancellationRequested)
+            return;
+
         await LoadMobileAsync();
     }
 
