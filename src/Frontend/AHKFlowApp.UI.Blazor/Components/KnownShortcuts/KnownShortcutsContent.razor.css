@@ -6,6 +6,21 @@
     display: none;
 }
 
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+/* MudBlazor's own margin would make the toolbar higher. */
+.toolbar ::deep .search-known-shortcuts {
+    flex: none;
+    width: 360px;
+    margin: 0 0 0 auto;
+}
+
 @media (max-width: 959.95px) {
     .desktop-branch {
         display: none;
@@ -13,5 +28,9 @@
 
     .mobile-branch {
         display: block;
+    }
+
+    .toolbar ::deep .search-known-shortcuts {
+        width: 100%;
     }
 }

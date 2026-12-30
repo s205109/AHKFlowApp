@@ -13,6 +13,9 @@
                  Required="@Required" RequiredError="@RequiredError"
                  Error="@Error" ErrorText="@ErrorText"
                  HelperText="@HelperText"
+                 Variant="@(Bordered ? Variant.Outlined : Variant.Text)"
+                 Margin="@(Bordered ? Margin.Dense : Margin.None)"
+                 ShrinkLabel="@Bordered" Class="@(Bordered ? "bordered-field" : null)"
                  UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = DataTest, ["aria-label"] = AriaLabel })">
     <ItemTemplate>
         @* Results arrive ordered by group, so groups cluster; this label is what tells the
@@ -57,6 +60,10 @@
     [Parameter] public string? ErrorText { get; set; }
     [Parameter] public string? HelperText { get; set; }
     [Parameter] public bool Dense { get; set; }
+
+    /// <summary>Gives the picker the look of the class <c>bordered-field</c> in design-system.css.</summary>
+    [Parameter] public bool Bordered { get; set; }
+
     [Parameter] public string DataTest { get; set; } = "key-picker";
 
     private Task OnValueChanged(string? value) => ValueChanged.InvokeAsync(value);

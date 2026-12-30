@@ -880,8 +880,9 @@ kbd {
      the class selected-row: ink, because the blue has only 2.8:1 on the green of such a row.
    - Offset: 2px outside a button. 2px inside a nav link and a menu entry, because the drawer and
      the menu cut off anything outside them. Also inside the Close button of a toast on a touch screen.
-   - Not covered: text fields and selects keep MudBlazor's 2px underline or border. The skip
-     link's target, #main-content, is not a control.
+   - Not covered: text fields and selects keep MudBlazor's 2px underline or border. A field with
+     the class bordered-field is the exception: it has the ring 2px outside its box, also after a
+     mouse click. The skip link's target, #main-content, is not a control.
    - The rules use :focus-visible, so a mouse click shows no ring.
    - MudBlazor.min.css sets outline: none on a, button and .mud-button-root. These rules win by
      specificity and because this file loads later. */
@@ -1307,4 +1308,41 @@ button.skip-link:focus {
     gap: 14px;
     background-color: var(--mud-palette-background);
     color: var(--mud-palette-text-secondary);
+}
+
+/* A field of one line with a border on all sides (backlog 265). The class goes on the field, together with
+   Variant.Outlined, Margin.Dense and ShrinkLabel. It holds the border, the height, the text, the label and the ring. */
+.bordered-field .mud-input.mud-input-outlined {
+    border-radius: 4px;
+    background: var(--mud-palette-surface);
+    font-size: 14px;
+    /* With MudBlazor's 10.5px above and below, this makes the field 40px high. */
+    line-height: 19px;
+}
+
+.bordered-field .mud-input > input.mud-input-root::placeholder {
+    color: var(--mud-palette-drawer-icon);
+    opacity: 1;
+}
+
+/* The ring runs through the place of the label, so the label has the color of the panel behind it. */
+.bordered-field .mud-input-label.mud-input-label-outlined {
+    background: var(--mud-palette-surface);
+}
+
+.bordered-field .mud-input:focus-within ~ label.mud-input-label.mud-input-label-inputcontrol {
+    color: var(--mud-palette-secondary);
+}
+
+.bordered-field .mud-input.mud-input-outlined:focus-within > .mud-input-outlined-border {
+    border-width: 1px;
+    border-color: var(--ahk-focus-ring);
+    outline: 2px solid var(--ahk-focus-ring);
+    outline-offset: 2px;
+}
+
+@media (max-width: 599.98px) {
+    .bordered-field .mud-input.mud-input-outlined {
+        font-size: 16px;
+    }
 }

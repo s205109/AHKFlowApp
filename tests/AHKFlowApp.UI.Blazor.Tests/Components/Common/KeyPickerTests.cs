@@ -51,6 +51,22 @@ public sealed class KeyPickerTests : BunitContext, IAsyncLifetime
         return Render<KeyPicker>(parameters);
     }
 
+    // Hotkeys uses this picker in its dialog and in a row in edit. The look of Known shortcuts must not
+    // reach them.
+    [Theory]
+    [InlineData(false, "mud-input-text")]
+    [InlineData(true, "mud-input-outlined")]
+    public void Look_HasABorderOnlyWhenThePageAsksForIt(bool bordered, string expected)
+    {
+        SetupCatalog();
+        IRenderedComponent<KeyPicker> cut = RenderPicker(p => p
+            .Add(x => x.Label, "Key")
+            .Add(x => x.Bordered, bordered));
+
+        cut.Find(".mud-input").ClassList.Should().Contain(expected);
+        cut.FindAll(".bordered-field").Should().HaveCount(bordered ? 1 : 0);
+    }
+
     [Fact]
     public async Task SearchAsync_ReturnsOnlyKeysForTheConfiguredRole()
     {
