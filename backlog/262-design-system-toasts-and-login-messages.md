@@ -58,6 +58,13 @@ happened, also when I log in or log out.
 - A MudBlazor upgrade.
 - The CLI and the API.
 
+## Known limits
+
+- `scripts/setup-entra-app.ps1` checks that `az` answers with a list, and not what is in the list. When `az` reports
+  success and gives a false list, such as `[null]` or `[""]`, the update removes the addresses that are missing from it.
+  The Outside review of pull request 548 found this. The owner accepted it on 2026-12-30. Microsoft documents the field as
+  a list of texts, and a false list with a wrong address would pass a check of the texts too.
+
 ## Notes / dependencies
 
 - Builds on design system backlog 001 and 011, which are done. This is the last of three parts of app item A3 of the
