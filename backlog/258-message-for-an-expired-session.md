@@ -35,7 +35,7 @@ know why a page stopped working and what to do.
 - [x] A row in edit stays on the screen with its text, after a failed save and after a failed load. Only "Reload" on
       Categories still drops it, as today.
 - [x] A 401 for a request that had a token keeps the text and the severity of today.
-- [ ] The owner checked by hand, after a real login, a session that was ended on purpose, and logged in again.
+- [x] The owner checked by hand, after a real login, a session that was ended on purpose, and logged in again.
 - [x] `docs/design/README.md` has a row for the button in a toast.
 - [x] `CHANGELOG.md` has a line about the message, and `wwwroot/changelog.json` agrees with it.
 
