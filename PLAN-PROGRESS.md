@@ -40,3 +40,8 @@ Outside review of 4361219f. Finding 1 (required, data loss): with a stand-in for
 
 **Recovery task:** R3: setup-entra-app.ps1 updates the addresses only after it read a JSON list, with the unreadable answers in SetupEntraApp.Tests.ps1. R4: the app behind 'Signing you in...' is hidden, so the keyboard and a screen reader do not reach it, with a check in the browser test of the waiting login.
 
+- R3: done at 3bc25324. Tests: `SetupEntraApp.Tests.ps1` has five unreadable answers. It failed first, and passes in both PowerShells. The real answer of `AHKFlowApp-dev` is accepted.
+- R4: done at e412f9d6. Tests: `LogIn_AgainAfterAFailedLogin_GoesHome` presses Shift+Tab while the login waits. It failed first. All 5 login tests pass.
+- Closing step 1 (simplify): done inline, nothing to simplify.
+- Closing step 2 (verify): the tests of R3 and R4. Before the fix, the browser showed 15 hidden Tab stops.
+- Closing step 3 (document): nothing to document. The behaviour that the item describes did not change. All 15 boxes are true.
