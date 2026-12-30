@@ -48,10 +48,7 @@
                       Clearable="true" Immediate="true" />
     </MudStack>
 
-    @if (_tableError is not null)
-    {
-        <MudAlert Severity="Severity.Error" Class="mb-3">@_tableError</MudAlert>
-    }
+    <ErrorAlert Text="@_tableError" Class="mb-3" />
 
     <CategoryFilterChips Categories="_categoryOptions"
                          SelectedIds="_selectedCategoryIds"
@@ -246,10 +243,7 @@
                              SelectedIds="_selectedCategoryIds"
                              SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
-        @if (_mobileError is not null)
-        {
-            <MudAlert Severity="Severity.Error" Class="mb-3">@_mobileError</MudAlert>
-        }
+        <ErrorAlert Text="@_mobileError" Class="mb-3" />
 
         @if (Loading)
         {

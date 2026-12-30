@@ -7,7 +7,7 @@
    fields worth reading. *@
 @if (LoadError is not null)
 {
-    <MudAlert Severity="Severity.Error" Class="ma-2">@LoadError</MudAlert>
+    <ErrorAlert Text="@LoadError" Class="ma-2" />
 }
 else
 {

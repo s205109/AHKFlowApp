@@ -20,10 +20,7 @@
         </MudButton>
     </MudStack>
 
-    @if (_loadError is not null)
-    {
-        <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
-    }
+    <ErrorAlert Text="@_loadError" Class="mb-3" />
 
     <MudTable T="ProfileDto" Items="_profiles" Dense="true" Hover="true" Loading="_loading">
         <HeaderContent>
@@ -149,7 +146,7 @@
                                     }
                                     else if (preview.Error is not null)
                                     {
-                                        <MudAlert Severity="Severity.Error">@preview.Error</MudAlert>
+                                        <ErrorAlert Text="@preview.Error" />
                                     }
                                     else if (preview.Preview is not null)
                                     {

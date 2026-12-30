@@ -1242,6 +1242,15 @@ button.skip-link:focus {
     color: var(--mud-palette-drawer-icon);
 }
 
+/* MudBlazor gives the button the text color of the toast. This selector is as strong as MudBlazor's, and weaker than
+   the rules for hover, focus and press of a text button, so those still work. */
+.mud-snackbar-content-action > button.mud-button-text-primary {
+    min-width: 0;
+    padding-inline: 8px;
+    color: var(--mud-palette-primary);
+    white-space: nowrap;
+}
+
 /* As in the kit: a button of 24px that does not make the toast higher. MudBlazor adds 8px before it with a class
    that uses !important, on top of the 12px between the parts. */
 .mud-snackbar .mud-snackbar-close-button {
@@ -1260,6 +1269,12 @@ button.skip-link:focus {
         height: 44px;
         margin-block: -12px;
         margin-inline-end: -9px;
+    }
+
+    .mud-snackbar .mud-snackbar-action-button {
+        min-width: 44px;
+        min-height: 44px;
+        margin-block: -12px;
     }
 
     /* The toast cuts off what is outside it, and this button is almost as high as the toast. */

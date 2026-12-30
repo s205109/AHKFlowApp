@@ -58,10 +58,7 @@
                     <MudSelectItem Value="@ShortcutScope.Foreground">Only while that program is in front</MudSelectItem>
                     <MudSelectItem Value="@ShortcutScope.Global">Anywhere in Windows</MudSelectItem>
                 </MudSelect>
-                @if (_formError is not null)
-                {
-                    <MudAlert Severity="Severity.Error" Class="mb-2">@_formError</MudAlert>
-                }
+                <ErrorAlert Text="@_formError" Class="mb-2" />
                 <MudStack Row="true" Spacing="2">
                     <MudButton Class="commit-edit" Variant="Variant.Filled" Color="Color.Primary"
                                OnClick="CommitAddAsync" Disabled="@_saving">
@@ -108,7 +105,7 @@
         <NoRecordsContent>
             @if (_loadError is not null)
             {
-                <MudAlert Severity="Severity.Error">@_loadError</MudAlert>
+                <ErrorAlert Text="@_loadError" />
             }
             else
             {

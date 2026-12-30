@@ -318,10 +318,7 @@
                                SelectedIdsChanged="ids => Item.CategoryIds = [.. ids]"
                                DataTest="category-select" />
 
-            @if (_error is not null)
-            {
-                <MudAlert Severity="Severity.Error">@_error</MudAlert>
-            }
+            <ErrorAlert Text="@_error" />
         </MudStack>
         </MudForm>
     </DialogContent>

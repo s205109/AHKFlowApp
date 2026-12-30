@@ -55,10 +55,13 @@ internal static class SignInStandIn
             const logOut = 'logOutState';
             let user = sessionStorage.getItem(logOut) ? null : {{signedInUser}};
             let failingLogIns = {{failingLogIns}};
+            // As in real use, a reload keeps the state, and only a login ends it.
+            const expired = 'sessionExpired';
+            window.expireSession = () => sessionStorage.setItem(expired, 'true');
             window.AuthenticationService = {
                 init: () => done(),
                 getUser: () => {{answerForUser}},
-                getAccessToken: () => done({
+                getAccessToken: () => done(sessionStorage.getItem(expired) ? { status: 'requiresRedirect' } : {
                     status: 'success',
                     token: { value: 'x', grantedScopes: [], expires: '2099-01-01T00:00:00Z' },
                 }),
@@ -67,6 +70,7 @@ internal static class SignInStandIn
                     {{waitForTheTest}}
                     if (failingLogIns-- > 0) return done({ status: 'failure', errorMessage: 'The first login fails.' });
                     user = {{userOfTheLogin}} ?? user;
+                    sessionStorage.removeItem(expired);
                     return done({ status: 'success', state: context.state });
                 },
                 completeSignIn: () => done({ status: 'success' }),
@@ -82,6 +86,11 @@ internal static class SignInStandIn
         await UseRealScriptAsync(context, appUrl);
         await context.RouteAsync("**/AuthenticationService.js*",
             route => route.FulfillAsync(new() { ContentType = "application/javascript", Body = script }));
+        // The API of these tests accepts every request. The real one refuses a request without a token, except for Health.
+        await context.RouteAsync("**/api/v1/**", route => route.Request.Headers.ContainsKey("authorization")
+            || route.Request.Url.EndsWith("/api/v1/health", StringComparison.Ordinal)
+            ? route.ContinueAsync()
+            : route.FulfillAsync(new() { Status = 401 }));
     }
 
     private static string ToScript((string Name, string Address)? user) =>

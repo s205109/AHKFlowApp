@@ -65,6 +65,7 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
             foreach (Type page in new[] { typeof(UI.Blazor.Pages.Home), typeof(Hotstrings), typeof(Hotkeys), typeof(Categories),
                 typeof(Profiles), typeof(Downloads), typeof(RecycleBin), typeof(KnownShortcuts) })
             {
+                cases.Add(page, ApiResultStatus.SessionExpired);
                 cases.Add(page, ApiResultStatus.NetworkError);
             }
 
@@ -80,10 +81,11 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
 
         IRenderedComponent<IComponent> cut = RenderPage(page);
 
+        bool showsAnError = failure != ApiResultStatus.SessionExpired;
         cut.WaitForAssertion(() =>
         {
             cut.FindAll(".mud-skeleton, .mud-progress-linear, .mud-progress-circular, .mud-table-loading").Should().BeEmpty();
-            cut.FindAll(".mud-alert").Should().NotBeEmpty();
+            cut.FindAll(".mud-alert").Any().Should().Be(showsAnError);
         });
         cut.Markup.Should().NotContainAny(" yet", "No deleted items", "No known shortcuts");
     }
