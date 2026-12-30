@@ -828,8 +828,7 @@
             _editingItem = null;
             if (isDraft)
                 _pendingCreate = null;
-            if (_grid is not null)
-                await _grid.ReloadServerData();
+            await ReloadTableAsync();
 
             await _referenceData;
 
@@ -963,14 +962,7 @@
         // The table ends first and renders the page, so this has to be on before that.
         _mobileLoading = true;
 
-        try
-        {
-            if (_grid is not null) await _grid.ReloadServerData();
-        }
-        catch (OperationCanceledException) when (!_cts.IsCancellationRequested)
-        {
-            // A newer load of the table stopped this one. The mobile list still needs its answer.
-        }
+        await ReloadTableAsync();
 
         // MudBlazor does not cancel the request of the table when the user leaves the page. There is
         // no list to load any more, and the token of a disposed source cannot be read.
@@ -979,6 +971,19 @@
 
         if (_mobileLoads.IsNewest(load))
             await LoadMobileAsync();
+    }
+
+    private async Task ReloadTableAsync()
+    {
+        try
+        {
+            if (_grid is not null) await _grid.ReloadServerData();
+        }
+        catch (OperationCanceledException) when (!_cts.IsCancellationRequested)
+        {
+            // A newer load of the table stopped this one. The caller still has work to do, such as
+            // loading the mobile list or opening the dialog of a row.
+        }
     }
 
     private async Task<ApiResult<PagedList<HotstringDto>>> ListAsync(HotstringListRequest request, CancellationToken ct)

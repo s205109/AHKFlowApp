@@ -1896,4 +1896,36 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         dialogs.WaitForElement(".hotstring-edit-dialog button.cancel-edit").Click();
         cut.WaitForElement("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("first");
     }
+
+    // Backlog 263. The row was gone with its text, and no dialog came.
+    [Fact]
+    public async Task Promote_WhenASearchStopsTheReloadOfTheTable_StillOpensTheDialog()
+    {
+        // The mobile list always asks for 10 rows. With 25 in the table, the two do not share an answer.
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
+        StubList(Page(Row("other")));
+        Render<MudPopoverProvider>();
+        IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
+        IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
+        StartDraftEdit(cut);
+        cut.Find("input[data-test=\"trigger-input\"]").Input("first");
+        // The mobile list answers last, so its answer is the one in the cache and the table has to ask again.
+        await SearchFor(cut, "x");
+        // Like the real client, this request ends as cancelled when the table stops it.
+        TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> table = new();
+        _api.ListAsync(Arg.Is<HotstringListRequest>(request => request.Search == "x"), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                CancellationToken token = call.Arg<CancellationToken>();
+                token.Register(() => table.TrySetCanceled(token));
+                return table.Task;
+            });
+
+        await cut.InvokeAsync(() => cut.Find("button.promote-edit").Click());
+        await SearchFor(cut, "y");
+
+        table.Task.IsCanceled.Should().BeTrue();
+        dialogs.WaitForComponent<HotstringEditDialog>().Instance.Item.Trigger.Should().Be("first");
+    }
 }
