@@ -12,3 +12,14 @@
 - Closing step 2 (verify): all 127 browser tests pass at 0a4340a4, 0 failed, with `main` merged in (backlog 260). The owner did the real login, the logout and the screen reader check.
 - Closing step 3 (document): the frontend `CLAUDE.md`, `CHANGELOG.md`, `docs/design/README.md` and `docs/deployment/entra-setup.md` changed in Tasks 1, 3 and 4. All 15 boxes are true. Nothing more to document.
 - Gate green at bf8f595a: build 0 warnings, format, 78 PowerShell suites with 0 reused, coverage (line 94.9%, branch 81.9%) with all 127 browser tests in it, `git diff --check origin/main...HEAD`. 19 suites were slower than their time budget, which only warns.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Claude review round 1 of 84825ebd, finding 1 (required, correctness): when /authentication/login-callback opens while no login is running, 'Signing you in…' stays and covers the whole window. Seen in the browser with the login script of the package: after 12 s the page is still there, 'Log in' in the bar is covered, and the layer has no button.
+```
+
+**Recovery task:** R1: 'Signing you in…' gets a 'Back to home' button after 10 seconds, with a component test for the time and a check in the browser. R2 (finding 2, optional, same pass): the focus ring of the Close button is inside the button on a touch screen, because the toast cuts off what is outside it.
+
