@@ -71,7 +71,7 @@
             }
             else
             {
-                <RecentActivityCard Items="@(_stats?.RecentActivity ?? Array.Empty<RecentActivityItemDto>())"
+                <RecentActivityCard Items="@_stats?.RecentActivity"
                                     UtcNow="@DateTimeOffset.UtcNow" />
             }
         </MudItem>
@@ -91,7 +91,8 @@
         {
             _stats = result.Value;
         }
-        else
+        // The toast of the layout says that the session expired.
+        else if (result.Status is not ApiResultStatus.SessionExpired)
         {
             _errorMessage = "We couldn't load your dashboard data. Please try again later.";
         }

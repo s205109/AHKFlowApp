@@ -48,10 +48,7 @@
                       Clearable="true" Immediate="true" />
     </MudStack>
 
-    @if (_tableError is not null)
-    {
-        <MudAlert Severity="Severity.Error" Class="mb-3">@_tableError</MudAlert>
-    }
+    <ErrorAlert Text="@_tableError" Class="mb-3" />
 
     <CategoryFilterChips Categories="_categoryOptions"
                          SelectedIds="_selectedCategoryIds"
@@ -246,10 +243,7 @@
                              SelectedIds="_selectedCategoryIds"
                              SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
-        @if (_mobileError is not null)
-        {
-            <MudAlert Severity="Severity.Error" Class="mb-3">@_mobileError</MudAlert>
-        }
+        <ErrorAlert Text="@_mobileError" Class="mb-3" />
 
         @if (Loading)
         {
@@ -318,6 +312,10 @@
     // The table and the mobile list are both in the page, and each loads by itself. With one shared
     // error, a good load of the one would hide the failed load of the other.
     private string? _tableError;
+
+    // The row that was in edit when a load failed. The user typed its text, and MudDataGrid 9.3.0 goes to its first
+    // page after a failed load. So this row stays in the table, on every page, until the edit ends.
+    private HotkeyEditModel? _keptItem;
     private string? _mobileError;
 
     // Why the last good load has no rows. Null before the first load and after a failed one.
@@ -441,7 +439,8 @@
             _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
-            return new GridData<HotkeyEditModel> { Items = [], TotalItems = 0 };
+            _keptItem = _editingItem;
+            return new GridData<HotkeyEditModel> { Items = _editingItem is not null ? [_editingItem] : [], TotalItems = 0 };
         }
 
         // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its
@@ -454,6 +453,9 @@
         }
 
         List<HotkeyEditModel> items = [.. result.Value.Items.Select(MapItem)];
+
+        if (_editingItem is not null && ReferenceEquals(_editingItem, _keptItem) && !items.Contains(_editingItem))
+            items.Insert(0, _editingItem);
 
         // Built inside the await the grid is already in, so the cells have their notices by the
         // time this returns and no extra StateHasChanged is needed.
@@ -602,6 +604,17 @@
         else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
     }
 
+    // The table keeps a row in edit that waits for its dialog, or that was in edit when a load failed. It must not
+    // keep a deleted one.
+    private void EndEditOfDeleted(IReadOnlyCollection<Guid> ids)
+    {
+        if (_editingItem?.Id is not { } editingId || !ids.Contains(editingId))
+            return;
+
+        _editingItem = null;
+        _commitAttempted = false;
+    }
+
     private async Task DeleteAsync(HotkeyEditModel item)
     {
         if (item.Id is not { } id)
@@ -616,6 +629,7 @@
         if (result.IsSuccess)
         {
             Snackbar.Add("Hotkey deleted.", Severity.Success);
+            EndEditOfDeleted([id]);
             await ReloadAllAsync();
         }
         else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
@@ -672,6 +686,7 @@
                 result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotkey", "hotkeys");
             Snackbar.Add(message, Severity.Success);
             _selected = [];
+            EndEditOfDeleted(ids);
 
             // Same reason as CommitEditAsync: the mobile branch would keep the deleted rows.
             await ReloadAllAsync();
@@ -835,6 +850,7 @@
                 BulkDeleteWording.ResultMessage(
                     result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotkey", "hotkeys"),
                 Severity.Success);
+            EndEditOfDeleted(ids);
             await ReloadAllAsync();
         }
         else

@@ -201,6 +201,10 @@ _Avoid_: style guide, theme, mockup, brand guide
 What a signed-out user sees in place of the content of a page that holds account data. It says that the user is not signed in, why the page needs an account, and offers "Log in". The page keeps its title.
 _Avoid_: login wall, login prompt, auth guard
 
+**Expired session**:
+The state in which the app still knows who the user is, but the login can no longer be renewed without the user. So the API refuses every request for account data until the user logs in again. A user who never logged in, or who logged out, is signed out and has no expired session.
+_Avoid_: timeout, logged out, invalid token
+
 ### Process
 
 These terms name how work moves through this repository, not what the app does. The process

@@ -37,28 +37,34 @@ internal static class SignInStandIn
     /// <paramref name="userAfterLogIn"/> is the user that a login gives. It lasts until the app loads again.
     /// With <paramref name="stateStaysUnknown"/> the app never learns who the user is. With
     /// <paramref name="firstLogInFails"/> only the first login fails. With <paramref name="logInWaits"/> a login
-    /// waits until the test calls <c>finishLogIn()</c> in the page. A logout leaves the app and comes back to
+    /// waits until the test calls <c>finishLogIn()</c> in the page. With <paramref name="sessionIsExpired"/> the
+    /// session is over before the app starts. A logout leaves the app and comes back to
     /// the address that Microsoft sends a user to, so the app loads again, as in real use.
     /// </summary>
     public static async Task UseAsync(IBrowserContext context, string appUrl, (string Name, string Address)? user,
         (string Name, string Address)? userAfterLogIn = null, bool stateStaysUnknown = false,
-        bool firstLogInFails = false, bool logInWaits = false)
+        bool firstLogInFails = false, bool logInWaits = false, bool sessionIsExpired = false)
     {
         string signedInUser = ToScript(user);
         string userOfTheLogin = ToScript(userAfterLogIn);
         string answerForUser = stateStaysUnknown ? "new Promise(() => {})" : "done(user)";
         int failingLogIns = firstLogInFails ? 1 : 0;
         string waitForTheTest = logInWaits ? "await new Promise(resolve => window.finishLogIn = resolve);" : "";
+        string expireAtTheStart = sessionIsExpired ? "window.expireSession();" : "";
         string script =
             $$"""
             const done = value => Promise.resolve(value);
             const logOut = 'logOutState';
             let user = sessionStorage.getItem(logOut) ? null : {{signedInUser}};
             let failingLogIns = {{failingLogIns}};
+            // As in real use, a reload keeps the state, and only a login ends it.
+            const expired = 'sessionExpired';
+            window.expireSession = () => sessionStorage.setItem(expired, 'true');
+            {{expireAtTheStart}}
             window.AuthenticationService = {
                 init: () => done(),
                 getUser: () => {{answerForUser}},
-                getAccessToken: () => done({
+                getAccessToken: () => done(sessionStorage.getItem(expired) ? { status: 'requiresRedirect' } : {
                     status: 'success',
                     token: { value: 'x', grantedScopes: [], expires: '2099-01-01T00:00:00Z' },
                 }),
@@ -67,6 +73,7 @@ internal static class SignInStandIn
                     {{waitForTheTest}}
                     if (failingLogIns-- > 0) return done({ status: 'failure', errorMessage: 'The first login fails.' });
                     user = {{userOfTheLogin}} ?? user;
+                    sessionStorage.removeItem(expired);
                     return done({ status: 'success', state: context.state });
                 },
                 completeSignIn: () => done({ status: 'success' }),
@@ -82,6 +89,11 @@ internal static class SignInStandIn
         await UseRealScriptAsync(context, appUrl);
         await context.RouteAsync("**/AuthenticationService.js*",
             route => route.FulfillAsync(new() { ContentType = "application/javascript", Body = script }));
+        // The API of these tests accepts every request. The real one refuses a request without a token, except for Health.
+        await context.RouteAsync("**/api/v1/**", route => route.Request.Headers.ContainsKey("authorization")
+            || route.Request.Url.EndsWith("/api/v1/health", StringComparison.Ordinal)
+            ? route.ContinueAsync()
+            : route.FulfillAsync(new() { Status = 401 }));
     }
 
     private static string ToScript((string Name, string Address)? user) =>

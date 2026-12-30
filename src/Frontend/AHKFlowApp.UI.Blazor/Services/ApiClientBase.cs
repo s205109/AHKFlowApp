@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using AHKFlowApp.UI.Blazor.Auth;
 using AHKFlowApp.UI.Blazor.DTOs;
 using Polly;
 
@@ -22,7 +23,7 @@ public abstract class ApiClientBase(HttpClient httpClient)
                 return value is null ? ApiResult<T>.Failure(ApiResultStatus.ServerError, null) : ApiResult<T>.Ok(value);
             }
             ApiProblemDetails? problem = await TryReadProblem(resp, ct);
-            return ApiResult<T>.Failure(MapStatus(resp.StatusCode), problem);
+            return ApiResult<T>.Failure(MapStatus(req, resp), problem);
         }
         catch (Exception ex) when (IsNoAnswer(ex, ct)) { return ApiResult<T>.Failure(ApiResultStatus.NetworkError, null); }
     }
@@ -39,7 +40,7 @@ public abstract class ApiClientBase(HttpClient httpClient)
             using HttpResponseMessage resp = await HttpClient.SendAsync(req, ct);
             if (resp.StatusCode == HttpStatusCode.NoContent) return ApiResult.Ok();
             ApiProblemDetails? problem = await TryReadProblem(resp, ct);
-            return ApiResult.Failure(MapStatus(resp.StatusCode), problem);
+            return ApiResult.Failure(MapStatus(req, resp), problem);
         }
         catch (Exception ex) when (IsNoAnswer(ex, ct)) { return ApiResult.Failure(ApiResultStatus.NetworkError, null); }
     }
@@ -60,8 +61,9 @@ public abstract class ApiClientBase(HttpClient httpClient)
         catch (Exception ex) when (ex is JsonException or NotSupportedException or IOException) { return null; }
     }
 
-    protected static ApiResultStatus MapStatus(HttpStatusCode code) => code switch
+    protected static ApiResultStatus MapStatus(HttpRequestMessage request, HttpResponseMessage response) => response.StatusCode switch
     {
+        HttpStatusCode.Unauthorized when ExpiredSession.WasReportedFor(request) => ApiResultStatus.SessionExpired,
         HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity => ApiResultStatus.Validation,
         HttpStatusCode.NotFound => ApiResultStatus.NotFound,
         HttpStatusCode.Conflict => ApiResultStatus.Conflict,

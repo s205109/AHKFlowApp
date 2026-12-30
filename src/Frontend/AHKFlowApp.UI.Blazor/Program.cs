@@ -56,6 +56,7 @@ builder.Services.AddMudServices(options =>
 });
 // Registered after AddMudServices, so it replaces MudBlazor's own toast service.
 builder.Services.AddScoped<ISnackbar, AppSnackbar>();
+builder.Services.AddSingleton<ExpiredSession>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IFileSaver, JsFileSaver>();
 builder.Services.AddScoped<ProfileScriptDownloader>();

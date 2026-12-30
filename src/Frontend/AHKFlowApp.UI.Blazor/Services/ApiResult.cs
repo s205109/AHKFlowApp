@@ -2,7 +2,7 @@ using AHKFlowApp.UI.Blazor.DTOs;
 
 namespace AHKFlowApp.UI.Blazor.Services;
 
-public enum ApiResultStatus { Ok, Validation, NotFound, Conflict, Unauthorized, Forbidden, ServerError, NetworkError }
+public enum ApiResultStatus { Ok, Validation, NotFound, Conflict, Unauthorized, SessionExpired, Forbidden, ServerError, NetworkError }
 
 public sealed record ApiResult<T>(bool IsSuccess, ApiResultStatus Status, T? Value, ApiProblemDetails? Problem)
 {

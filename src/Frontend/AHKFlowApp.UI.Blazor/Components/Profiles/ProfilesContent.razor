@@ -20,10 +20,7 @@
         </MudButton>
     </MudStack>
 
-    @if (_loadError is not null)
-    {
-        <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
-    }
+    <ErrorAlert Text="@_loadError" Class="mb-3" />
 
     <MudTable T="ProfileDto" Items="_profiles" Dense="true" Hover="true" Loading="_loading">
         <HeaderContent>
@@ -149,7 +146,7 @@
                                     }
                                     else if (preview.Error is not null)
                                     {
-                                        <MudAlert Severity="Severity.Error">@preview.Error</MudAlert>
+                                        <ErrorAlert Text="@preview.Error" />
                                     }
                                     else if (preview.Preview is not null)
                                     {
@@ -221,19 +218,24 @@
         if (!result.IsSuccess)
         {
             _loadError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
-            _profiles = [];
+            _profiles = [.. _profiles.Where(profile => profile.Id != Guid.Empty && _editing.ContainsKey(profile.Id))];
+            AddNewRow();
             await CountChanged.InvokeAsync(null);
             return;
         }
 
         _profiles = [.. result.Value!];
-        if (_editing.ContainsKey(Guid.Empty))
-        {
-            _profiles.Insert(0, new ProfileDto(Guid.Empty, "", false, "", "", DateTimeOffset.MinValue, DateTimeOffset.MinValue));
-        }
+        AddNewRow();
 
         // The number of the API. The row that is not saved yet does not count.
         await CountChanged.InvokeAsync(ListCount.All(result.Value!.Count));
+    }
+
+    // The row of a profile that is not saved yet.
+    private void AddNewRow()
+    {
+        if (_editing.ContainsKey(Guid.Empty))
+            _profiles.Insert(0, new ProfileDto(Guid.Empty, "", false, "", "", DateTimeOffset.MinValue, DateTimeOffset.MinValue));
     }
 
     private async Task StartAddAsync()
