@@ -71,7 +71,7 @@
             }
             else
             {
-                <RecentActivityCard Items="@(_stats?.RecentActivity ?? Array.Empty<RecentActivityItemDto>())"
+                <RecentActivityCard Items="@_stats?.RecentActivity"
                                     UtcNow="@DateTimeOffset.UtcNow" />
             }
         </MudItem>

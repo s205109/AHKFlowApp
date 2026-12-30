@@ -1,0 +1,175 @@
+using AHKFlowApp.UI.Blazor.DTOs;
+using AHKFlowApp.UI.Blazor.Pages;
+using AHKFlowApp.UI.Blazor.Services;
+using Bunit;
+using FluentAssertions;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using MudBlazor;
+using MudBlazor.Services;
+using NSubstitute;
+using Xunit;
+
+namespace AHKFlowApp.UI.Blazor.Tests.Pages;
+
+/// <summary>Backlog 258. What a page shows after a failed load, and what it keeps.</summary>
+public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 30, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly IHotstringsApiClient _hotstrings = Substitute.For<IHotstringsApiClient>();
+    private readonly IHotkeysApiClient _hotkeys = Substitute.For<IHotkeysApiClient>();
+    private readonly IProfilesApiClient _profiles = Substitute.For<IProfilesApiClient>();
+    private readonly ICategoriesApiClient _categories = Substitute.For<ICategoriesApiClient>();
+    private readonly IKnownShortcutsApiClient _shortcuts = Substitute.For<IKnownShortcutsApiClient>();
+    private readonly IDashboardApiClient _dashboard = Substitute.For<IDashboardApiClient>();
+
+    public FailedLoadPagesTests()
+    {
+        Services.AddPageSignIn();
+        Services.AddMudServices();
+        Services.AddSingleton(_hotstrings);
+        Services.AddSingleton(_hotkeys);
+        Services.AddSingleton(_profiles);
+        Services.AddSingleton(_categories);
+        Services.AddSingleton(_shortcuts);
+        Services.AddSingleton(_dashboard);
+        Services.AddSingleton(Substitute.For<IDownloadsApiClient>());
+        IKnownShortcutCatalog catalog = Substitute.For<IKnownShortcutCatalog>();
+        catalog.GetAsync(Arg.Any<CancellationToken>()).Returns(new KnownShortcutCatalogDto([]));
+        Services.AddSingleton(catalog);
+        IHotkeyKeyCatalog keys = Substitute.For<IHotkeyKeyCatalog>();
+        keys.IsValidKey(Arg.Any<string>()).Returns(true);
+        keys.ForRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult<IReadOnlyList<HotkeyKeyDto>>([]));
+        Services.AddSingleton(keys);
+        Services.AddSingleton(Substitute.For<IFileSaver>());
+        IUserPreferencesService preferences = Substitute.For<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(UserPreferences.Default);
+        Services.AddSingleton(preferences);
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
+        Services.AddSingleton<ProfileScriptDownloader>();
+        JSInterop.Mode = JSRuntimeMode.Loose;
+    }
+
+    Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
+
+    async Task IAsyncLifetime.DisposeAsync() => await DisposeAsync();
+
+    public static TheoryData<Type, ApiResultStatus> PagesAndFailures
+    {
+        get
+        {
+            TheoryData<Type, ApiResultStatus> cases = [];
+            foreach (Type page in new[] { typeof(UI.Blazor.Pages.Home), typeof(Hotstrings), typeof(Hotkeys), typeof(Categories),
+                typeof(Profiles), typeof(Downloads), typeof(RecycleBin), typeof(KnownShortcuts) })
+            {
+                cases.Add(page, ApiResultStatus.NetworkError);
+            }
+
+            return cases;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(PagesAndFailures))]
+    public void Page_AfterAFailedLoad_NeverLooksEmpty(Type page, ApiResultStatus failure)
+    {
+        AnswerEveryLoad(failure);
+
+        IRenderedComponent<IComponent> cut = RenderPage(page);
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.FindAll(".mud-skeleton, .mud-progress-linear, .mud-progress-circular, .mud-table-loading").Should().BeEmpty();
+            cut.FindAll(".mud-alert").Should().NotBeEmpty();
+        });
+        cut.Markup.Should().NotContainAny(" yet", "No deleted items", "No known shortcuts");
+    }
+
+    [Theory]
+    [InlineData(typeof(Hotstrings), "button.edit", "textarea[data-test=replacement-input]", "button.reload-hotstrings")]
+    [InlineData(typeof(Hotstrings), "button.add-hotstring", "textarea[data-test=replacement-input]", "button.reload-hotstrings")]
+    [InlineData(typeof(Hotkeys), "button.start-edit", "input[data-test=description-input]", "button.reload-hotkeys")]
+    [InlineData(typeof(Categories), "button.start-edit", "input[data-test=category-name-input]", "button.add-category")]
+    [InlineData(typeof(Categories), "button.add-category", "input[data-test=category-name-input]", null)]
+    [InlineData(typeof(Profiles), "button.start-edit", "input[data-test=profile-name-input]", "button.reload-profiles")]
+    [InlineData(typeof(Profiles), "button.add-profile", "input[data-test=profile-name-input]", "button.reload-profiles")]
+    public async Task RowInEdit_AfterAFailedSaveAndAFailedLoad_StaysWithItsText(
+        Type page, string start, string field, string? reload)
+    {
+        AnswerEveryLoad(null);
+        IRenderedComponent<IComponent> cut = RenderPage(page);
+        cut.WaitForElement("button.delete");
+
+        // From here every request fails. "Add" loads the table again.
+        AnswerEveryLoad(ApiResultStatus.NetworkError);
+        await ClickAsync(start);
+        cut.WaitForElement(field);
+        await cut.InvokeAsync(() => cut.Find(field).Input("My long text"));
+        bool hasATrigger = cut.FindAll("input[data-test=trigger-input]").Count > 0;
+        if (hasATrigger)
+            await cut.InvokeAsync(() => cut.Find("input[data-test=trigger-input]").Input("btw"));
+
+        await ClickAsync("button.commit-edit");
+        AssertStillInEdit();
+
+        if (reload is not null)
+            await ClickAsync(reload);
+        AssertStillInEdit();
+
+        Task ClickAsync(string selector) => cut.InvokeAsync(() => cut.Find(selector).Click());
+        void AssertStillInEdit() => cut.WaitForAssertion(() =>
+            cut.FindAll(field).Select(element => ValueOf(element)).Should().Contain("My long text"));
+    }
+
+    private static string? ValueOf(AngleSharp.Dom.IElement element) =>
+        element.GetAttribute("value") is { Length: > 0 } value ? value : element.TextContent;
+
+    private IRenderedComponent<IComponent> RenderPage(Type page)
+    {
+        Render<MudPopoverProvider>();
+        Render<MudDialogProvider>();
+        return Render(builder =>
+        {
+            builder.OpenComponent<CascadingValue<Task<AuthenticationState>>>(0);
+            builder.AddComponentParameter(1, "Value", PageSignIn.SignedIn);
+            builder.AddComponentParameter(2, "ChildContent", (RenderFragment)(child =>
+            {
+                child.OpenComponent(0, page);
+                child.CloseComponent();
+            }));
+            builder.CloseComponent();
+        });
+    }
+
+    // Null answers each load well, with one row.
+    private void AnswerEveryLoad(ApiResultStatus? failure)
+    {
+        ApiResult<T> Answer<T>(T value) => failure is { } status ? ApiResult<T>.Failure(status, null) : ApiResult<T>.Ok(value);
+        PagedList<T> Page<T>(T item) => new([item], 1, 10, 1, 1, false, false);
+
+        ProfileDto profile = new(Guid.NewGuid(), "Work", false, "", "", Now, Now);
+        CategoryDto category = new(Guid.NewGuid(), "Mail", Now, Now);
+        HotstringDto hotstring = new(Guid.NewGuid(), [], true, "btw", "by the way", null, true, true, Now, Now);
+        HotkeyDto hotkey = new(Guid.NewGuid(), [], true, "Open terminal", "n", true, false, false, false,
+            HotkeyActionKind.Run, null, null, "wt.exe", RunTargetKind.Application, null, null, null, null, null, Now, Now);
+
+        _profiles.ListAsync(default).ReturnsForAnyArgs(Answer<IReadOnlyList<ProfileDto>>([profile]));
+        _profiles.CreateAsync(default!, default).ReturnsForAnyArgs(Answer(profile));
+        _profiles.UpdateAsync(default, default!, default).ReturnsForAnyArgs(Answer(profile));
+        _categories.ListAsync(default!, default).ReturnsForAnyArgs(Answer(Page(category)));
+        _categories.CreateAsync(default!, default).ReturnsForAnyArgs(Answer(category));
+        _categories.UpdateAsync(default, default!, default).ReturnsForAnyArgs(Answer(category));
+        _hotstrings.ListAsync(default!, default).ReturnsForAnyArgs(Answer(Page(hotstring)));
+        _hotstrings.CreateAsync(default!, default).ReturnsForAnyArgs(Answer(hotstring));
+        _hotstrings.UpdateAsync(default, default!, default).ReturnsForAnyArgs(Answer(hotstring));
+        _hotstrings.ListDeletedAsync(default).ReturnsForAnyArgs(Answer<DeletedHotstringDto[]>([]));
+        _hotkeys.ListAsync(default!, default).ReturnsForAnyArgs(Answer(Page(hotkey)));
+        _hotkeys.UpdateAsync(default, default!, default).ReturnsForAnyArgs(Answer(hotkey));
+        _hotkeys.ListDeletedAsync(default).ReturnsForAnyArgs(Answer<DeletedHotkeyDto[]>([]));
+        _shortcuts.ListManagedAsync(default).ReturnsForAnyArgs(Answer(new ManagedKnownShortcutCatalogDto([])));
+        _dashboard.GetStatsAsync(default).ReturnsForAnyArgs(ApiResult<DashboardStatsDto>.Failure(failure ?? ApiResultStatus.ServerError, null));
+    }
+}

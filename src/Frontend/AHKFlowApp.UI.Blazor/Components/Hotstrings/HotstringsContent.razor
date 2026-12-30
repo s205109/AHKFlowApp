@@ -419,7 +419,7 @@
             _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
-            return new GridData<HotstringEditModel> { Items = EditIsPromoted ? [_editingItem!] : [], TotalItems = 0 };
+            return new GridData<HotstringEditModel> { Items = _editingItem is not null ? [_editingItem] : [], TotalItems = 0 };
         }
 
         // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its

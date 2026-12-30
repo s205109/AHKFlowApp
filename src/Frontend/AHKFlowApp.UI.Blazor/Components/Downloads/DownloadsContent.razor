@@ -21,10 +21,7 @@
         </MudButton>
     </MudStack>
 
-    @if (_loadError is not null)
-    {
-        <MudAlert Severity="Severity.Error" Class="mb-3">@_loadError</MudAlert>
-    }
+    <ErrorAlert Text="@_loadError" Class="mb-3" />
 
     <MudTable T="ProfileDto" Items="_profiles" Dense="true" Hover="true" Loading="_loading">
         <HeaderContent>
@@ -44,7 +41,12 @@
                 </MudButton>
             </MudTd>
         </RowTemplate>
-        <NoRecordsContent><MudText>No profiles yet.</MudText></NoRecordsContent>
+        <NoRecordsContent>
+            @if (_loadError is null)
+            {
+                <MudText>No profiles yet.</MudText>
+            }
+        </NoRecordsContent>
     </MudTable>
 </MudPaper>
 
