@@ -300,6 +300,7 @@
     // The table and the mobile list are both in the page, and each loads by itself. With one shared
     // error, a good load of the one would hide the failed load of the other.
     private string? _tableError;
+    private int _loadedPage; // The page of the last good load. A saved row in edit is a row of that page.
     private string? _mobileError;
 
     // Why the last good load has no rows. Null before the first load and after a failed one.
@@ -413,11 +414,14 @@
             _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
-            // The user typed the text of a row in edit, so that row stays. With a lower total, MudDataGrid 9.3.0
-            // goes to its first page and loads again, and the row is not there.
-            return _editingItem is null
-                ? new GridData<HotstringEditModel> { Items = [], TotalItems = 0 }
-                : new GridData<HotstringEditModel> { Items = [_editingItem], TotalItems = state.Page * state.PageSize + 1 };
+            if (_editingItem is null)
+                return new GridData<HotstringEditModel> { Items = [], TotalItems = 0 };
+
+            // The user typed the text of a row in edit, so that row stays. With a total of 1, MudDataGrid 9.3.0
+            // goes to its first page and loads again. So it may do that only when the row is not of this page.
+            // A new row is always of the first page.
+            bool rowIsOfThisPage = _editingItem.Id is not null && state.Page == _loadedPage;
+            return new GridData<HotstringEditModel> { Items = [_editingItem], TotalItems = rowIsOfThisPage ? state.Page * state.PageSize + 1 : 1 };
         }
 
         // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its
@@ -442,6 +446,7 @@
             items.Insert(0, _editingItem!);
 
         ClearEditingIfMissing(items);
+        _loadedPage = state.Page;
 
         int totalItems = result.Value.TotalCount + (_pendingCreate is not null ? 1 : 0);
         return new GridData<HotstringEditModel> { Items = items, TotalItems = totalItems };

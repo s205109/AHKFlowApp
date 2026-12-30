@@ -160,6 +160,50 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
             cut.FindAll(field).Select(element => ValueOf(element)).Should().Contain("My long text"));
     }
 
+    // The second page fails, and the row in edit belongs to the first page: a saved row of that page, or a new row.
+    [Theory]
+    [InlineData(typeof(Hotstrings), "button.edit", "textarea[data-test=replacement-input]", "button.reload-hotstrings", false)]
+    [InlineData(typeof(Hotkeys), "button.start-edit", "input[data-test=description-input]", "button.reload-hotkeys", false)]
+    [InlineData(typeof(Hotstrings), "button.add-hotstring", "textarea[data-test=replacement-input]", "button.reload-hotstrings", true)]
+    public async Task RowInEdit_OfTheFirstPage_StaysWhenTheSecondPageFails(
+        Type page, string start, string field, string reload, bool newRow)
+    {
+        bool secondPageFails = false;
+        AnswerEveryLoad(null);
+        AnswerByPage(() => secondPageFails);
+        IRenderedComponent<IComponent> cut = RenderPage(page);
+        cut.WaitForElement("button.delete");
+
+        if (newRow)
+        {
+            await cut.InvokeAsync(() => GoToTheSecondPage(cut, page));
+            cut.WaitForAssertion(() => cut.Markup.Should().Contain("row of page 2"));
+            // Reload loads the mobile list last. So the second page is no longer in the cache, and Add asks for it.
+            await ClickAsync(reload);
+            secondPageFails = true;
+        }
+
+        await ClickAsync(start);
+        cut.WaitForElement(field);
+        await cut.InvokeAsync(() => cut.Find(field).Input("My long text"));
+
+        if (!newRow)
+        {
+            secondPageFails = true;
+            await cut.InvokeAsync(() => GoToTheSecondPage(cut, page));
+        }
+
+        AssertStillInEdit();
+
+        secondPageFails = false;
+        await ClickAsync(reload);
+        AssertStillInEdit();
+
+        Task ClickAsync(string selector) => cut.InvokeAsync(() => cut.Find(selector).Click());
+        void AssertStillInEdit() => cut.WaitForAssertion(() =>
+            cut.FindAll(field).Select(element => ValueOf(element)).Should().Contain("My long text"));
+    }
+
     private static void GoToTheSecondPage(IRenderedComponent<IComponent> cut, Type page)
     {
         if (page == typeof(Hotstrings))
