@@ -40,3 +40,14 @@ Claude review 6554349559 at 890d0295, finding 1 (required, criterion 6): a table
 - Closing step 3 (document): `CHANGELOG.md`, `changelog.json` and the plan changed. All 8 boxes of the item are true. Nothing more to document.
 - Closing step 2 (verify): the artifact is the component tests. All 127 browser tests passed at bdc73f2d.
 - Gate green at bdc73f2d: build, format, PowerShell suites, Coverage (lines 94.9 %, branches 81.9 %) and the whitespace check.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Outside review round 4 at 445f016f, finding 1 (required, concurrency and data loss): the full text for an older Edit click arrives after Cancel in the dialog and replaces the row that came back (HotstringsContent.razor:552). A temporary test showed it: the field changed from 'first' to 'other'.
+```
+
+**Recovery task:** Task 7: Edit, Add and More options each take a number, and a late full text starts an edit only when its number is the newest. With it: optional findings 1 to 3 of Claude round 3 (second click on Edit, deleted row in edit, Cancel then Edit on the same row).
+
