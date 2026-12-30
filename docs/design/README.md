@@ -32,7 +32,7 @@ Do not put the design's value back without the reason in the last column. The co
 |---|---|---|---|
 | Small info text, dark | No text value | `#79A8DC` | The base info color reads 3.32:1 on a card. |
 | Small success text, dark | `#5FB84A` | `#7FCB6B` | Health shows this text on striped rows. The design's value reads 4.33:1 there, and this lighter step 5.46:1. |
-| Text in a field | 14px in a field of 40px high | 16px, in MudBlazor's own field | The size and the height belong together. They come with the page items. Below 600px both use 16px. |
+| Text in a field, on every page but Known shortcuts | 14px in a field of 40px high | 16px, in MudBlazor's own field | Backlog 265 made the class `bordered-field`. Each other page gets it with its own item. Below 600px both use 16px. |
 | Template panel on Profiles | A gray panel | No gray background | The outlined green button in it reads 4.49:1 on `#EEF1EC`. |
 | Focus ring in the app bar | Blue everywhere | The bar's text color | Backlog 168 chose it and 247 kept it. A test checks it. This work does not change it. |
 | Corners of a menu link, the menu button, the theme button and "Log in" | 4px, and a circle for an icon button | 8px | The kit uses 8px for these (`AppShell.jsx`, `ThemeToggle.jsx`). The spec takes the look of the kit. |
@@ -44,3 +44,7 @@ Do not put the design's value back without the reason in the last column. The co
 | A toast that stays | Does not count toward the 3 | Counts | MudBlazor counts every toast. |
 | A toast that appears | It fades and moves 6px | It fades | MudBlazor has no such move. |
 | A login that takes long | Only the ring and "Signing you in…" | After 10 seconds also a "Back to home" button | The ring covers the whole app, and it stays when Microsoft sends a user back while no login is running. |
+| Label of a field | The kit has it above the box, in normal case | In the border, in capitals | `DESIGN.md` asks for capitals. The border is MudBlazor's own place for it. |
+| Space above and below in a cell | 6px | 4px | With a button of 36px, 6px makes a row 49px high. |
+| Widths of the columns on Known shortcuts, below 1280px | One set for every window | A second, tighter set | With the kit's widths a usual row is 69px high at 960px. |
+| Errors of the Add panel on Known shortcuts | At each field | Together in one alert | It changes what the page does. An item of its own covers it. |

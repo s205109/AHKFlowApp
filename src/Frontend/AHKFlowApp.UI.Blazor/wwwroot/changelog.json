@@ -39,7 +39,8 @@
             "Pages have a maximum width, so text and forms are easier to read on a wide screen. Every page starts at the same place.",
             "Every page has the same header. On six pages it also shows how many items you have, such as \"3 of 12\" while a filter is on. When you are not signed in, a page with your data says so and has a \"Log in\" button. After you log in, you are back on the page where you were.",
             "The tables of hotstrings and hotkeys are easier to read. A row shows one profile and one category, and a button such as \"+2\" shows the rest. An empty table says why it is empty and what you can do. The filter buttons of the columns also show in a narrow window.",
-            "Short messages show at the bottom right, away from your work. A warning or an error stays for 8 seconds, so you have time to read it. The app also says when you are signed in or signed out, and a logout brings you back to Home."
+            "Short messages show at the bottom right, away from your work. A warning or an error stays for 8 seconds, so you have time to read it. The app also says when you are signed in or signed out, and a logout brings you back to Home.",
+            "The Known shortcuts page is easier to read. Rows are lower, long text stays inside its column, and each field has a border. A search that finds nothing says so. When the list does not load, the error takes its place."
           ]
         },
         {
