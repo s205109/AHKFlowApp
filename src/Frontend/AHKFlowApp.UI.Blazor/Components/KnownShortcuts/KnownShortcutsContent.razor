@@ -145,7 +145,8 @@
                                  OnDelete="DeleteAsync" />
         @if (MobileTotalPages > 1)
         {
-            <MudPagination Class="d-flex justify-center mt-2" Count="MobileTotalPages" Selected="_mobilePage"
+            @* pl-0: app.css pads every ul at the left, and MudPagination is a ul. *@
+            <MudPagination Class="d-flex justify-center pl-0 mt-2" Count="MobileTotalPages" Selected="_mobilePage"
                            SelectedChanged="OnMobilePageChanged" />
         }
     </div>
