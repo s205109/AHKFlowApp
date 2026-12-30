@@ -28,3 +28,4 @@ Claude review round 1 of 84825ebd, finding 1 (required, correctness): when /auth
 - Closing step 1 (simplify): done inline, nothing to simplify.
 - Closing step 2 (verify): both fixes seen in the running app, as R1 and R2 say. The Gate runs all browser tests.
 - Closing step 3 (document): a row in `docs/design/README.md` and a sentence in the item. All 15 boxes are true.
+- Gate green at a624852f: build 0 warnings, format, 78 PowerShell suites (77 run, 1 reused), coverage (line 94.9%, branch 81.9%) with the browser tests in it, `git diff --check origin/main...HEAD`.
