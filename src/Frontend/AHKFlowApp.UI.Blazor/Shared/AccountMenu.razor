@@ -36,7 +36,7 @@
             else
             {
                 <MudMenuItem role="button" Icon="@Icons.Material.Outlined.Logout"
-                             OnClick="@(() => Navigation.NavigateToLogout("authentication/logout"))">Log out</MudMenuItem>
+                             OnClick="@(() => Navigation.NavigateToLogout("authentication/logout", Navigation.BaseUri))">Log out</MudMenuItem>
             }
         </MudMenu>
     </MudTooltip>

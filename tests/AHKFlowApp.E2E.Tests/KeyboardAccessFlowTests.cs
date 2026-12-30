@@ -47,33 +47,61 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await AssertRingsAsync(page, row, ringColour: "rgb(86, 166, 214)", barColour: "rgb(230, 233, 228)");
     }
 
-    // Backlog 247. A toast has a filled background, and the blue ring reads as low as 1.08:1 on it.
-    // So the ring takes the toast's own text color. The test above has no toast on its page.
+    // Backlog 262. A toast has the surface color, so the ring is the normal blue one, and only the icon has the
+    // color of the status. The box around the toasts is the live region, never the toast itself.
     [Fact]
-    public async Task FocusRing_OnAToast_HasTheToastsTextColor()
+    public async Task Toast_InBothThemesAndAtBothWidths_IsReadableInItsPlace()
     {
         await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/settings");
         ILocator toast = page.Locator(".mud-snackbar", new() { HasTextString = "Settings saved." });
         ILocator close = toast.Locator("button");
+        await Assertions.Expect(page.Locator("#mud-snackbar-container[role=log][aria-live=polite]")).ToHaveCountAsync(1);
 
-        foreach (string theme in new[] { "light", "dark" })
+        ILocator icon = toast.Locator(".mud-snackbar-icon");
+
+        foreach ((string theme, string ring, string success) in new[]
         {
-            await Assertions.Expect(page.Locator("[data-theme]")).ToHaveAttributeAsync("data-theme", theme);
+            ("light", "rgb(59, 143, 194)", "rgb(61, 139, 46)"),
+            ("dark", "rgb(86, 166, 214)", "rgb(95, 184, 74)"),
+        })
+        {
             await page.Locator("button.save-settings").ClickAsync();
-            await close.WaitForAsync();
+            // Save writes the theme that the form loaded, which is light. So the theme changes after it.
+            if (theme == "dark")
+                await page.Locator("header button.dark-mode-toggle").ClickAsync();
+            await Assertions.Expect(page.Locator("[data-theme]")).ToHaveAttributeAsync("data-theme", theme);
+            // The mouse on a toast keeps it on the page.
+            await toast.HoverAsync();
+            await Assertions.Expect(page.Locator(".mud-snackbar[role], .mud-snackbar[aria-live]")).ToHaveCountAsync(0);
 
             // A Tab press puts the browser in keyboard mode, so FocusAsync matches :focus-visible.
             await page.Keyboard.PressAsync("Tab");
-            string textColor = await toast.EvaluateAsync<string>("element => getComputedStyle(element).color");
-            await AssertRingAsync(close, null, textColor, offset: "2px");
-            (await RenderedContrast.OfAsync(toast)).Should().BeGreaterThanOrEqualTo(3, $"the ring on a {theme} toast");
+            await AssertRingAsync(close, null, ring, offset: "2px");
+            (await RenderedContrast.RingOfAsync(close)).Should().BeGreaterThanOrEqualTo(3, $"the ring on a {theme} toast");
+            (await RenderedContrast.OfAsync(toast)).Should().BeGreaterThanOrEqualTo(4.5, $"the text on a {theme} toast");
+            await Assertions.Expect(icon).ToHaveCSSAsync("color", success);
+            (await RenderedContrast.OfAsync(icon)).Should().BeGreaterThanOrEqualTo(3, $"the icon on a {theme} toast");
+            // As in the kit: the icon, the padding and the border give the height, not the Close button.
+            (await toast.BoundingBoxAsync())!.Height.Should().BeApproximately(46, 0.5f, $"a one-line {theme} toast");
+
+            (await SpaceBesideAsync(toast)).Should().Equal([20, 20], "the space at the right and below at 1280px");
+            await page.SetViewportSizeAsync(375, 812);
+            (await SpaceBesideAsync(toast)).Should().Equal([88, 92], "the space at the right and below at 375px");
+            await page.SetViewportSizeAsync(1280, 800);
 
             await close.ClickAsync();
             await Assertions.Expect(toast).ToHaveCountAsync(0);
-            await page.Locator("header button.dark-mode-toggle").ClickAsync();
         }
     }
+
+    private static Task<double[]> SpaceBesideAsync(ILocator element) => element.EvaluateAsync<double[]>(
+        """
+        element => {
+            const box = element.getBoundingClientRect();
+            return [document.documentElement.clientWidth - box.right, window.innerHeight - box.bottom];
+        }
+        """);
 
     // Backlog 168. Without a skip link, page content starts at the fourteenth Tab press. The app
     // bar names are checked after the Tab checks, because their clicks move focus.

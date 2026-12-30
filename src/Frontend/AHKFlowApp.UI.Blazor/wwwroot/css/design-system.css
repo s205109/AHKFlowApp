@@ -697,22 +697,18 @@ kbd {
 
 /* White on these three palette colors reads less than 4.5:1 in light. Error has its own fill in dark
    too, because the dark palette's error color is a pale text color. */
-[data-theme="light"] .mud-alert-filled-success,
 [data-theme="light"] .mud-chip-filled.mud-chip-color-success {
     background-color: #235C18;
 }
 
-[data-theme="light"] .mud-alert-filled-warning,
 [data-theme="light"] .mud-chip-filled.mud-chip-color-warning {
     background-color: #8F6007;
 }
 
-[data-theme="light"] .mud-alert-filled-error,
 [data-theme="light"] .mud-chip-filled.mud-chip-color-error {
     background-color: #882B25;
 }
 
-[data-theme="dark"] .mud-alert-filled-error,
 [data-theme="dark"] .mud-chip-filled.mud-chip-color-error {
     background-color: #9E332C;
 }
@@ -880,11 +876,10 @@ kbd {
    - Covered: nav links, the entries of the account menu, and every MudBlazor button, including the
      buttons that hold a checkbox or a switch. Also the "No profile" chip, which shows its reason
      on focus.
-   - Colour: --ahk-focus-ring. In the app bar and in a toast: their own text colour, because the
-     blue reads as low as 1.08:1 on a toast. In a row with the class selected-row: ink, because the
-     blue has only 2.8:1 on the green of such a row.
+   - Colour: --ahk-focus-ring, also in a toast. In the app bar: its own text colour. In a row with
+     the class selected-row: ink, because the blue has only 2.8:1 on the green of such a row.
    - Offset: 2px outside a button. 2px inside a nav link and a menu entry, because the drawer and
-     the menu cut off anything outside them.
+     the menu cut off anything outside them. Also inside the Close button of a toast on a touch screen.
    - Not covered: text fields and selects keep MudBlazor's 2px underline or border. The skip
      link's target, #main-content, is not a control.
    - The rules use :focus-visible, so a mouse click shows no ring.
@@ -904,8 +899,7 @@ a.mud-nav-link:focus-visible,
     outline-offset: -2px;
 }
 
-.mud-appbar .mud-button-root:focus-visible,
-.mud-snackbar .mud-button-root:focus-visible {
+.mud-appbar .mud-button-root:focus-visible {
     outline-color: currentColor;
 }
 
@@ -1189,4 +1183,128 @@ button.skip-link:focus {
 /* The reason of "No profile" wraps at 320px, as in the kit. Without a width it runs to the edge of the window. */
 .mud-tooltip.no-profile-tooltip-text {
     width: min(320px, calc(100vw - 16px));
+}
+
+/* Toasts (backlog 262). Services/AppSnackbar.cs has the times, the limit and the variant. MudBlazor puts
+   its own box at 24px from the edges, and a toast there is never less than 288px wide. */
+#mud-snackbar-container {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    right: 20px;
+    bottom: 20px;
+}
+
+.mud-snackbar {
+    gap: 12px;
+    min-width: 280px;
+    max-width: 420px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--ahk-border);
+    box-shadow: var(--mud-elevation-8);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+/* Beside the round buttons of the mobile lists, which take the 88px at the right. */
+@media (max-width: 959.95px) {
+    #mud-snackbar-container {
+        gap: 8px;
+        left: 16px;
+        right: 88px;
+        bottom: 92px;
+    }
+
+    .mud-snackbar {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+.mud-snackbar .mud-snackbar-icon,
+.mud-snackbar .mud-snackbar-content-message {
+    padding: 0;
+}
+
+.mud-snackbar .mud-snackbar-icon {
+    margin: 0;
+    opacity: 1;
+}
+
+.mud-snackbar .mud-snackbar-content-action {
+    margin-inline-end: -3px;
+    padding: 0;
+}
+
+.mud-snackbar .mud-snackbar-content-action > .mud-snackbar-close-button {
+    color: var(--mud-palette-drawer-icon);
+}
+
+/* As in the kit: a button of 24px that does not make the toast higher. MudBlazor adds 8px before it with a class
+   that uses !important, on top of the 12px between the parts. */
+.mud-snackbar .mud-snackbar-close-button {
+    margin-block: -3px;
+    margin-inline-start: 0 !important;
+}
+
+.mud-snackbar .mud-snackbar-close-button .mud-icon-root {
+    font-size: 18px;
+}
+
+/* The area to tap is 44px. The negative margin keeps the toast as high as before. */
+@media (any-pointer: coarse) {
+    .mud-snackbar .mud-snackbar-close-button {
+        width: 44px;
+        height: 44px;
+        margin-block: -12px;
+        margin-inline-end: -9px;
+    }
+
+    /* The toast cuts off what is outside it, and this button is almost as high as the toast. */
+    .mud-snackbar .mud-snackbar-close-button:focus-visible {
+        outline-offset: -2px;
+    }
+}
+
+.mud-alert-text-success .mud-snackbar-icon {
+    color: var(--mud-palette-success);
+}
+
+.mud-alert-text-info .mud-snackbar-icon {
+    color: var(--mud-palette-info);
+}
+
+.mud-alert-text-warning .mud-snackbar-icon {
+    color: var(--mud-palette-warning);
+}
+
+/* The palette's warning color reads less than 3:1 on white. */
+[data-theme="light"] .mud-alert-text-warning .mud-snackbar-icon {
+    color: var(--mud-palette-warning-darken);
+}
+
+.mud-alert-text-error .mud-snackbar-icon {
+    color: var(--mud-palette-error);
+}
+
+/* While a login runs (backlog 262). It covers the whole window, also the menu. The app behind it is hidden, so
+   the keyboard and a screen reader do not reach it. */
+.mud-layout:has(.signing-in) {
+    visibility: hidden;
+}
+
+.signing-in {
+    visibility: visible;
+    position: fixed;
+    inset: 0;
+    z-index: var(--mud-zindex-dialog);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background-color: var(--mud-palette-background);
+    color: var(--mud-palette-text-secondary);
 }

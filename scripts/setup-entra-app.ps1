@@ -134,7 +134,8 @@ if ($SwaHostname) {
     $redirectUris += "https://$SwaHostname/authentication/login-callback"
 }
 
-$logoutUris = $redirectUris -replace 'login-callback', 'logout-callback'
+# Microsoft sends a user back only to a registered address, also after a logout.
+$redirectUris += $redirectUris -replace 'login-callback', 'logout-callback'
 
 # ---------------------------------------------------------------------------
 # Set identifier URI and redirect URIs
@@ -143,6 +144,16 @@ az ad app update `
     --id $objectId `
     --identifier-uris "api://$appId" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "az ad app update failed (exit $LASTEXITCODE)" }
+
+# The update replaces the whole list, so it takes every address along that is there already. Only a JSON list counts as
+# an answer, and an empty one is fine. Anything else stops the script, because it must not look like an empty list.
+$registeredJson = (az ad app show --id $objectId --query 'spa.redirectUris' -o json) -join ''
+if ($LASTEXITCODE -ne 0) { throw "az ad app show failed (exit $LASTEXITCODE)" }
+if ($registeredJson -notmatch '^\s*\[.*\]\s*$') {
+    throw 'az ad app show did not give the list of redirect addresses. The addresses were not changed. Run the script again.'
+}
+$registeredUris = $registeredJson | ConvertFrom-Json
+$redirectUris += @($registeredUris) | Where-Object { $_ -and $_ -notin $redirectUris }
 
 $spaJson = @{ spa = @{ redirectUris = $redirectUris } } | ConvertTo-Json -Depth 5 -Compress
 Invoke-GraphPatch -ObjectId $objectId -JsonBody $spaJson

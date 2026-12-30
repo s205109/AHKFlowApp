@@ -31,6 +31,7 @@ public sealed class SignInGateFlowTests(StackFixtureB fixture) : IAsyncLifetime
 
         await page.Locator(logInIsIn).GetByRole(AriaRole.Button, new() { Name = "Log in", Exact = true }).ClickAsync();
 
+        await Assertions.Expect(page.Locator(".mud-snackbar")).ToHaveTextAsync("Signed in as Anna Vries.");
         await Assertions.Expect(page.Locator("header").GetByRole(AriaRole.Button, new() { Name = "Account", Exact = true }))
             .ToBeVisibleAsync();
         await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}{end}");
@@ -47,14 +48,27 @@ public sealed class SignInGateFlowTests(StackFixtureB fixture) : IAsyncLifetime
     {
         await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(
             new() { ViewportSize = new() { Width = 1440, Height = 900 } });
-        await SignInStandIn.UseAsync(ctx, fixture.Spa.BaseUrl, user: null, userAfterLogIn: User, firstLogInFails: true);
+        await SignInStandIn.UseAsync(ctx, fixture.Spa.BaseUrl, user: null, userAfterLogIn: User with { Name = " " },
+            firstLogInFails: true, logInWaits: true);
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/categories");
 
         await page.Locator(".sign-in-gate").GetByRole(AriaRole.Button, new() { Name = "Log in", Exact = true }).ClickAsync();
+        // Backlog 262. The whole window says that a login runs.
+        await Assertions.Expect(page.GetByRole(AriaRole.Progressbar, new() { Name = "Signing you in…", Exact = true }))
+            .ToBeVisibleAsync();
+        // It covers the app, so the keyboard must not reach a control behind it, such as the menu.
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await Assertions.Expect(page.Locator(".mud-layout :focus")).ToHaveCountAsync(0);
+        await page.EvaluateAsync("finishLogIn()");
         await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}/authentication/login-failed");
 
+        await page.EvaluateAsync("delete window.finishLogIn");
         await page.Locator("header").GetByRole(AriaRole.Button, new() { Name = "Log in", Exact = true }).ClickAsync();
+        await page.WaitForFunctionAsync("() => window.finishLogIn !== undefined");
+        await page.EvaluateAsync("finishLogIn()");
 
+        // This user has no name.
+        await Assertions.Expect(page.Locator(".mud-snackbar")).ToHaveTextAsync("Signed in.");
         await Assertions.Expect(page.Locator("header").GetByRole(AriaRole.Button, new() { Name = "Account", Exact = true }))
             .ToBeVisibleAsync();
         await Assertions.Expect(page).ToHaveURLAsync($"{fixture.Spa.BaseUrl}/");

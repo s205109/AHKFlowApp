@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using AHKFlowApp.Application.DTOs;
 using AHKFlowApp.Domain.Enums;
 using AHKFlowApp.E2E.Tests.Fixtures;
+using FluentAssertions;
 using Microsoft.Playwright;
 using Xunit;
 
@@ -42,6 +43,8 @@ public sealed class ProfileDeleteFlowTests(StackFixtureB fixture) : IAsyncLifeti
 
             await Assertions.Expect(page.Locator(".mud-snackbar"))
                 .ToContainTextAsync("Profile deleted. 1 hotstring and 1 hotkey now apply to no profile.");
+            // Backlog 262. The warning color of the palette has only 2.9:1 on a light toast.
+            (await RenderedContrast.OfAsync(page.Locator(".mud-snackbar-icon"))).Should().BeGreaterThanOrEqualTo(3);
         }
 
         // The reload is a First page load in a fresh browser context, so the grid reads only

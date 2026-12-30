@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.Http.Resilience;
+using MudBlazor;
 using MudBlazor.Services;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
@@ -53,6 +54,8 @@ builder.Services.AddMudServices(options =>
     options.PopoverOptions.FlipMargin = 8;
     options.PopoverOptions.OverflowPadding = 8;
 });
+// Registered after AddMudServices, so it replaces MudBlazor's own toast service.
+builder.Services.AddScoped<ISnackbar, AppSnackbar>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IFileSaver, JsFileSaver>();
 builder.Services.AddScoped<ProfileScriptDownloader>();

@@ -3,10 +3,15 @@
 @using Microsoft.AspNetCore.Components.WebAssembly.Hosting
 @inject IWebAssemblyHostEnvironment HostEnvironment
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthenticationState
+@inject ISnackbar Snackbar
 
 @* The view keeps the request of its first login, with the page to return to. The key gives each
    step a new view, so a retry after a failed login uses its own request. *@
-<RemoteAuthenticatorView @key="Action" Action="@Action">
+<RemoteAuthenticatorView @key="Action" Action="@Action" OnLogInSucceeded="SaySignedInAsync"
+                         OnLogOutSucceeded="SaySignedOut">
+    <LoggingIn><SigningIn /></LoggingIn>
+    <CompletingLoggingIn><SigningIn /></CompletingLoggingIn>
     <LogInFailed Context="errorMessage">
         <MudPaper Class="pa-6" Elevation="2">
             <MudText Typo="Typo.h3" HtmlTag="h1" GutterBottom="true">Sign-in failed</MudText>
@@ -45,4 +50,15 @@
 @code {
     [Parameter]
     public string? Action { get; set; }
+
+    // Blazor calls these two just before it goes to the return page. That does not load the app again, so the
+    // toast stays. At a login the user is already known.
+    private async Task SaySignedInAsync()
+    {
+        AuthenticationState state = await AuthenticationState.GetAuthenticationStateAsync();
+        string? name = state.User.Identity?.Name;
+        Snackbar.Add(string.IsNullOrWhiteSpace(name) ? "Signed in." : $"Signed in as {name}.", Severity.Success);
+    }
+
+    private void SaySignedOut() => Snackbar.Add("Signed out.", Severity.Success);
 }
