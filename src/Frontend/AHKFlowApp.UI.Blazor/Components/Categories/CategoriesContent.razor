@@ -113,9 +113,10 @@
         if (!result.IsSuccess)
         {
             await CountChanged.InvokeAsync(null);
-            // The user typed the text of a row in edit, so that row stays.
+            // The user typed the text of a row in edit, so that row stays. With a lower total, MudTable 9.3.0
+            // goes to its first page and loads again, and the row is not there.
             _rows = [.. _rows.Where(row => _editing.ContainsKey(row.Id))];
-            return WithDraft(_rows.Count);
+            return WithDraft(_rows.Count == 0 ? 0 : state.Page * state.PageSize + _rows.Count);
         }
 
         _rows = [.. result.Value!.Items];

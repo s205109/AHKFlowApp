@@ -413,7 +413,11 @@
             _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
-            return new GridData<HotstringEditModel> { Items = _editingItem is not null ? [_editingItem] : [], TotalItems = 0 };
+            // The user typed the text of a row in edit, so that row stays. With a lower total, MudDataGrid 9.3.0
+            // goes to its first page and loads again, and the row is not there.
+            return _editingItem is null
+                ? new GridData<HotstringEditModel> { Items = [], TotalItems = 0 }
+                : new GridData<HotstringEditModel> { Items = [_editingItem], TotalItems = state.Page * state.PageSize + 1 };
         }
 
         // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its

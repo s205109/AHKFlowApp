@@ -1,6 +1,7 @@
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
+using AHKFlowApp.UI.Blazor.Validation;
 using Bunit;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
@@ -124,6 +125,66 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
         Task ClickAsync(string selector) => cut.InvokeAsync(() => cut.Find(selector).Click());
         void AssertStillInEdit() => cut.WaitForAssertion(() =>
             cut.FindAll(field).Select(element => ValueOf(element)).Should().Contain("My long text"));
+    }
+
+    // A table that is told of too few rows goes to its first page and loads again. The row in edit is not there.
+    [Theory]
+    [InlineData(typeof(Hotstrings), "button.edit", "textarea[data-test=replacement-input]", "button.reload-hotstrings")]
+    [InlineData(typeof(Hotkeys), "button.start-edit", "input[data-test=description-input]", "button.reload-hotkeys")]
+    [InlineData(typeof(Categories), "button.start-edit", "input[data-test=category-name-input]", "button.add-category")]
+    public async Task RowInEdit_OnTheSecondPage_StaysAfterAFailedLoad(Type page, string start, string field, string load)
+    {
+        bool secondPageFails = false;
+        AnswerEveryLoad(null);
+        AnswerByPage(() => secondPageFails);
+        IRenderedComponent<IComponent> cut = RenderPage(page);
+        cut.WaitForElement("button.delete");
+        await cut.InvokeAsync(() => GoToTheSecondPage(cut, page));
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("row of page 2"));
+        await ClickAsync(start);
+        cut.WaitForElement(field);
+        await cut.InvokeAsync(() => cut.Find(field).Input("My long text"));
+
+        secondPageFails = true;
+        await ClickAsync(load);
+        AssertStillInEdit();
+
+        secondPageFails = false;
+        // Reload on Categories ends an edit on purpose, and Add is off while its new row is there.
+        if (page != typeof(Categories))
+            await ClickAsync(load);
+        AssertStillInEdit();
+
+        Task ClickAsync(string selector) => cut.InvokeAsync(() => cut.Find(selector).Click());
+        void AssertStillInEdit() => cut.WaitForAssertion(() =>
+            cut.FindAll(field).Select(element => ValueOf(element)).Should().Contain("My long text"));
+    }
+
+    private static void GoToTheSecondPage(IRenderedComponent<IComponent> cut, Type page)
+    {
+        if (page == typeof(Hotstrings))
+            cut.FindComponent<MudDataGrid<HotstringEditModel>>().Instance.NavigateTo(MudBlazor.Page.Next);
+        else if (page == typeof(Hotkeys))
+            cut.FindComponent<MudDataGrid<HotkeyEditModel>>().Instance.NavigateTo(MudBlazor.Page.Next);
+        else
+            cut.FindComponent<MudTable<CategoryDto>>().Instance.NavigateTo(MudBlazor.Page.Next);
+    }
+
+    // Each page has one row, and the list is long enough for a second page.
+    private void AnswerByPage(Func<bool> secondPageFails)
+    {
+        Guid[] ids = [Guid.NewGuid(), Guid.NewGuid()];
+        ApiResult<PagedList<T>> Answer<T>(int page, Func<Guid, string, T> row) => page == 2 && secondPageFails()
+            ? ApiResult<PagedList<T>>.Failure(ApiResultStatus.SessionExpired, null)
+            : ApiResult<PagedList<T>>.Ok(new([row(ids[page - 1], $"row of page {page}")], page, 100, 200, 2, page == 1, page > 1));
+
+        _hotstrings.ListAsync(default!, default).ReturnsForAnyArgs(call => Answer(call.Arg<HotstringListRequest>().Page,
+            (id, text) => new HotstringDto(id, [], true, "btw", text, null, true, true, Now, Now)));
+        _hotkeys.ListAsync(default!, default).ReturnsForAnyArgs(call => Answer(call.Arg<HotkeyListRequest>().Page,
+            (id, text) => new HotkeyDto(id, [], true, text, "n", true, false, false, false,
+                HotkeyActionKind.Run, null, null, "wt.exe", RunTargetKind.Application, null, null, null, null, null, Now, Now)));
+        _categories.ListAsync(default!, default).ReturnsForAnyArgs(call => Answer(call.Arg<CategoryListRequest>().Page,
+            (id, text) => new CategoryDto(id, text, Now, Now)));
     }
 
     private static string? ValueOf(AngleSharp.Dom.IElement element) =>
