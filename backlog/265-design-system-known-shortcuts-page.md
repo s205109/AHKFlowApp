@@ -27,21 +27,23 @@ list quickly and use the same kinds of fields and buttons on every page.
 - [ ] The search field and the four fields of the Add panel have a border on all sides and are 40px high. The text is
       14px, and 16px below 600px. With the focus a field has a blue border and the blue ring.
 - [ ] The label of a field stands in capitals in the border, also when the field is empty. The ring does not run through
-      it.
+      it. On focus the label is blue.
 - [ ] The title of the Add panel is 20px with weight 500. The four checkboxes go on to a next line when there is no
       room.
 - [ ] "Yours" is a soft green chip with green text. "Built in" and "Silenced" are soft neutral chips with muted ink.
 - [ ] A button in a row is 36px with an icon of 20px. On a touch screen it reacts in an area of 44 by 44px.
-- [ ] A row of the table with one line of text is 45px high, including its line. The header row is 40px high.
+- [ ] A row of the table with one line of text is 45px high, including its line. The header row is 40px high
+      when its names take one line.
 - [ ] A combination shows in code font without a box, in the table and on the cards.
 - [ ] The columns of the table have fixed widths. A text of 60 or 200 characters without a space breaks inside its
-      cell, and the table does not get wider than its panel.
-- [ ] After a failed load the error takes the place of the table and its pager.
+      cell, and the table does not get wider than its panel, also at 960px with the menu open.
+- [ ] After a failed load the error shows once, in place of the table, the cards and their page buttons. Reload stays, and
+      it keeps the text of the search.
 - [ ] A search that finds nothing says "No known shortcuts match your search.", in the table and in the cards. This text
-      does not show while a load runs or after a failed load.
+      does not show while a load runs, after a failed load, or when the search holds only spaces.
 - [ ] The page buttons under the cards are centered, and the current page is solid green.
 - [ ] Every new color has a contrast of at least 4.5:1 for text and 3:1 for the focus ring, in light and dark, also on
-      a row under the mouse.
+      a row under the mouse. That includes the label on focus and the placeholder.
 - [ ] No other page changes its look, and neither does the key picker on the Hotkeys page and in its dialog.
 - [ ] `docs/design/references/` holds the pictures of the kit that this item was built to. `docs/design/README.md` has a
       row for each place where the page differs from the design on purpose.
