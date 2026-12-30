@@ -67,3 +67,6 @@ Claude review 6558436204 at a904dcfc, finding 1 (required, criterion 6, data los
 
 **Recovery task:** Task 8: one method ends an edit, and it ends only the edit of the row it is given. With it: optional finding 2 (a deleted row can no longer become the promoted row). Before the next review, a temporary test tries many random orders of clicks and answers.
 
+- Task 8: done at 4a2131c7. One method, `EndEdit`, ends an edit, and only the edit of the row it is given. Tests: 1396 component tests passed. Of the seven new cases, five failed before the fix. The two others were added after it, and fail when their part is taken out. A temporary test with random orders of clicks and answers found 35 faults in 132 runs at 7340c773 and 8 in 128 runs at 83de4b32. At the fixed code it found none in 793 runs. Five reports there were rows that the user had deleted. Deferrals: optional finding 3 of round 5 is declined, because the user gets an error message and loses nothing.
+- Closing step 1 (simplify): done inline, without subagents. Six ways to end an edit became one method. Nothing else to simplify.
+- Closing step 3 (document): `CHANGELOG.md`, `changelog.json`, the plan and the item changed. The item has two known limits now. All 8 boxes of the item are true. Nothing more to document.
