@@ -16,3 +16,14 @@
 - Verify: ExpiredSessionFlowTests in the browser, 4 of 4. No app code changed after the check with a real login.
 - Document: the plan names the new test. Nothing else to document.
 - Gate green at aa860d7f.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Claude review round 1, finding 1, required, data loss. HotstringsContent.razor:416 and HotkeysContent.razor:438 return TotalItems = 0 after a failed load. MudDataGrid 9.3.0 then goes to page 1 and loads again, and ClearEditingIfMissing drops the row in edit of page 2. Finding 2, optional: CategoriesContent.razor:118 has the same jump.
+```
+
+**Recovery task:** Task 6: a row in edit on page 2 stays after a failed load, on Hotstrings, Hotkeys and Categories
+
