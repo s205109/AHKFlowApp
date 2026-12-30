@@ -28,10 +28,13 @@ know why a page stopped working and what to do.
 - [ ] A user who never logged in still sees the sign-in gate, and never this message.
 - [ ] Several requests that fail for this reason at the same time show the message once. After the user closed it,
       the next one shows it again.
-- [ ] The place that shows an error today stays empty in this case. It never says that there is no data, such as
-      "No profiles yet."
-- [ ] An open dialog and a row in edit stay open with their text. "Log in" works above an open dialog.
-- [ ] A 401 for a request with a valid token keeps the text and the severity of today.
+- [ ] The place that shows an error today stays empty in this case.
+- [ ] After a failed load no list says that it is empty, such as "No profiles yet." on Downloads and "No activity yet"
+      on Home. The numbers on Home belong to A8.
+- [ ] An open dialog stays open with its text. "Log in" works above it.
+- [ ] A row in edit stays on the screen with its text, after a failed save and after a failed load. Only "Reload" on
+      Categories still drops it, as today.
+- [ ] A 401 for a request that had a token keeps the text and the severity of today.
 - [ ] The owner checked one real expired session by hand.
 - [ ] `docs/design/README.md` has a row for the button in a toast.
 - [ ] `CHANGELOG.md` has a line about the message, and `wwwroot/changelog.json` agrees with it.
@@ -42,6 +45,7 @@ know why a page stopped working and what to do.
 - The sign-in gate. Backlog 257 made it.
 - A longer session, or a new way to renew it.
 - The CLI, which has its own login.
+- The numbers on Home without data. App item A8 covers them.
 
 ## Notes / dependencies
 
@@ -49,7 +53,7 @@ know why a page stopped working and what to do.
   becomes its own item (question 9 in the spec of 257).
 - Builds on the design system: "Signed-out states" in `docs/design/DESIGN.md` has the text and the severity.
 - What the code does today, from reading:
-  - Without a valid token the request goes out without one. The API then answers 401:
+  - When Blazor gives no token, the request goes out without one. The API then answers 401:
     (`src/Frontend/AHKFlowApp.UI.Blazor/Auth/ApiAuthorizationMessageHandler.cs:24`, "if (tokenResult.TryGetToken(out AccessToken? token))")
   - Each page turns that answer into the same text as for a user who never logged in:
     (`src/Frontend/AHKFlowApp.UI.Blazor/Services/ApiErrorMessageFactory.cs:19`, "ApiResultStatus.Unauthorized =>")
