@@ -5,3 +5,13 @@
 - Simplify: nothing to simplify.
 - Verify: ExpiredSessionFlowTests in the browser, 3 of 3, and the owner's check with a real login.
 - Document: design table, frontend CLAUDE.md, changelog and CONTEXT.md updated, all boxes ticked.
+
+## Gate red at 7a855e84 (2026-12-30)
+
+- Coverage: `FirstPageLoadAdoptionTests.NoTestOpensAPageItself` failed. `ExpiredSessionFlowTests` called `ReloadAsync`, which ADR 0017 forbids.
+- Recovery task: Task 5: open the app with an ended session through `FirstPageLoad.OpenAsync`, in a test of its own.
+
+- Task 5: done at 8d3d10a1. Tests: pass, all 133 browser tests. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: ExpiredSessionFlowTests in the browser, 4 of 4. No app code changed after the check with a real login.
+- Document: the plan names the new test. Nothing else to document.
