@@ -54,3 +54,5 @@ Outside review round 4 at 445f016f, finding 1 (required, concurrency and data lo
 - Task 7: done at 04edf26e. Edit, Add and "More options" each take a number, and a late full text starts an edit only when its number is the newest. Claude round 3: a second click on Edit is ignored, "Delete selected" ends the edit of a deleted row, and Cancel in the row ends its promotion. Tests: 1389 component tests passed. Seven new cases failed first, one of them on a mistake in this fix. Each part taken out by itself makes at least one test fail. Deferrals: none.
 - Closing step 1 (simplify): done inline, without subagents. The check after the wait is one check now, not two. The two other delete methods stay as they are, because the table does not offer them for a row in edit. Nothing else to simplify.
 - Closing step 3 (document): `CHANGELOG.md`, `changelog.json` and the plan changed. All 8 boxes of the item are true. Nothing more to document.
+- Closing step 2 (verify): the artifact is the component tests. All 127 browser tests passed at 4421d7f1.
+- Gate green at 4421d7f1: build, format, PowerShell suites, Coverage (lines 94.9 %, branches 81.9 %) and the whitespace check.
