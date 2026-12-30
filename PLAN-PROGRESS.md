@@ -1,1 +1,2 @@
 - Task 1: done at d27efce0. Tests: pass, all 1422 UI tests. Deferrals: none.
+- Task 2: done at 5238dcfc. Tests: pass, all 1436 UI tests and 27 browser tests. Deferrals: none.
