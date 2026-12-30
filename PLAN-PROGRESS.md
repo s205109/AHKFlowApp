@@ -2,3 +2,6 @@
 - Task 2: done at cc4f6c15. Tests: pass, all 1409 UI tests and 17 browser tests. Deferrals: none.
 - Task 3: done at 8c3956ff. Tests: pass, all 1412 UI tests. Deferrals: none.
 - Task 4: done at 70e3ce75. Tests: pass, 18 browser tests of this page after the pager fix c6870d50. Gate follows the closing steps. Deferrals: none.
+- Simplify: the touch-area script and the long-record seed are now shared test fixtures (50cbef25). Done by this session, because the review agents hit the spend limit.
+- Verify: pass. KnownShortcutsDesignFlowTests and the page tests cover the change. All 135 browser tests pass. The page was compared by eye with the kit pictures; that gave the fixes c6870d50 and ac2d81db.
+- Document: every acceptance box is ticked. Design README rows, kit pictures, CHANGELOG, changelog.json and the frontend CLAUDE.md are updated.
