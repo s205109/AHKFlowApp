@@ -80,22 +80,31 @@
     }
 
     <div class="desktop-branch">
-    <MudTable T="KnownShortcutUseRow" Items="_rows" Filter="MatchesSearch" Dense="true" Hover="true" Loading="_loading">
+    <MudTable T="KnownShortcutUseRow" Items="_rows" Filter="MatchesSearch" Dense="true" Hover="true" Loading="_loading"
+              Class="roomy-table">
+        <ColGroup>
+            <col class="col-combination" />
+            <col class="col-used-by" />
+            <col />
+            <col class="col-scope" />
+            <col class="col-source" />
+            <col class="col-actions" />
+        </ColGroup>
         <HeaderContent>
             <MudTh>Combination</MudTh>
             <MudTh>Used by</MudTh>
             <MudTh>What it does</MudTh>
             <MudTh>Where it applies</MudTh>
             <MudTh>Source</MudTh>
-            <MudTh Style="width:120px">Actions</MudTh>
+            <MudTh>Actions</MudTh>
         </HeaderContent>
         <RowTemplate>
             @* One row per use, never per combination: a browser combination holds a Chrome use
                and an Edge use, and each is silenced on its own. The Combination cell repeats. *@
             <MudTd DataLabel="Combination">
-                <span data-test="known-shortcut-row"
+                <code data-test="known-shortcut-row"
                       data-shortcut-id="@context.ShortcutId"
-                      data-used-by="@context.Use.UsedBy">@context.ComboLabel</span>
+                      data-used-by="@context.Use.UsedBy">@context.ComboLabel</code>
             </MudTd>
             <MudTd DataLabel="Used by">@context.Use.UsedBy</MudTd>
             <MudTd DataLabel="What it does">@context.Use.Does</MudTd>

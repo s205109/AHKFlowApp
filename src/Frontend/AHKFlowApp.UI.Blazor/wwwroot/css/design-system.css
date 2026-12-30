@@ -1346,3 +1346,24 @@ button.skip-link:focus {
         font-size: 16px;
     }
 }
+
+/* The heights of a table (backlog 265). A row is 44px and its line, the header 40px. */
+.roomy-table .mud-table-row .mud-table-cell {
+    height: 45px;
+    padding: 4px 16px;
+}
+
+.roomy-table .mud-table-head .mud-table-row .mud-table-cell {
+    height: 40px;
+}
+
+/* The owner's own record on Known shortcuts (backlog 265). */
+.mud-chip.entity-chip-own {
+    background-color: var(--ahk-brand-wash);
+    color: var(--ahk-brand-text);
+}
+
+/* The wash is see-through in dark. This is the same green, mixed with the surface. */
+[data-theme="dark"] .mud-chip.entity-chip-own {
+    background-color: color-mix(in srgb, var(--ahk-chart-bar) 14%, var(--mud-palette-surface));
+}
