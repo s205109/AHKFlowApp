@@ -24,3 +24,14 @@ Claude review 6554097301 at b0f3cccd, finding 1 (required, data loss): a promote
 - Closing step 3 (document): `CHANGELOG.md`, `changelog.json` and the plan changed. All 8 boxes of the item are still true. Nothing more to document.
 - Closing step 2 (verify): the artifact is the component tests. All 127 browser tests passed at 331f6b6e.
 - Gate green at 331f6b6e: build, format, PowerShell suites, Coverage (lines 94.9 %, branches 82 %) and the whitespace check.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Claude review 6554349559 at 890d0295, finding 1 (required, criterion 6): a table answer that arrives while the dialog of a promoted row is open still drops the row and its typed text (HotstringsContent.razor:437 and :826).
+```
+
+**Recovery task:** Task 6: the table keeps the promoted row while its dialog is coming or open. With it: optional findings 2 (Cancel in the row frees the other rows) and 3 (no edit on the old object of a cut-off row).
+
