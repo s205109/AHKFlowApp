@@ -1,3 +1,4 @@
 - Task 1: done at 6e21ade0. Tests: pass, all 1409 UI tests and the 1 new browser test. Deferrals: none.
 - Task 2: done at cc4f6c15. Tests: pass, all 1409 UI tests and 17 browser tests. Deferrals: none.
-- Task 3: done at 8c3956f8. Tests: pass, all 1412 UI tests. Deferrals: none.
+- Task 3: done at 8c3956ff. Tests: pass, all 1412 UI tests. Deferrals: none.
+- Task 4: done at 70e3ce75. Tests: pass, 18 browser tests of this page after the pager fix c6870d50. Gate follows the closing steps. Deferrals: none.
