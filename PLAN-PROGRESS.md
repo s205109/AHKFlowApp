@@ -15,3 +15,4 @@
 - Simplify: nothing to simplify.
 - Verify: ExpiredSessionFlowTests in the browser, 4 of 4. No app code changed after the check with a real login.
 - Document: the plan names the new test. Nothing else to document.
+- Gate green at aa860d7f.
