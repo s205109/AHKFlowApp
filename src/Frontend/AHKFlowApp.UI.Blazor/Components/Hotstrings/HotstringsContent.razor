@@ -460,11 +460,21 @@
         if (visible)
             return;
 
-        if (ReferenceEquals(_editingItem, _pendingCreate))
+        EndEdit(_editingItem);
+        _commitAttempted = false;
+    }
+
+    // Ends the edit of this row only. The answer to a save can come when another row is in edit already.
+    private void EndEdit(HotstringEditModel item)
+    {
+        if (ReferenceEquals(_pendingCreate, item))
             _pendingCreate = null;
 
+        if (!ReferenceEquals(_editingItem, item))
+            return;
+
         _editingItem = null;
-        _commitAttempted = false;
+        _promotedItem = null;
     }
 
     private static (string? SortField, bool SortDescending) GetSort(GridState<HotstringEditModel> state)
@@ -568,11 +578,9 @@
 
     private async Task CancelEditAsync()
     {
-        if (ReferenceEquals(_editingItem, _pendingCreate))
-            _pendingCreate = null;
+        if (_editingItem is not null)
+            EndEdit(_editingItem);
 
-        _editingItem = null;
-        _promotedItem = null;
         _commitAttempted = false;
 
         if (_grid is not null)
@@ -599,8 +607,7 @@
             ApiResult<HotstringDto> result = await Api.CreateAsync(item.ToCreateDto(), _cts.Token);
             if (result.IsSuccess)
             {
-                _pendingCreate = null;
-                _editingItem = null;
+                EndEdit(item);
                 Snackbar.Add("Hotstring created.", Severity.Success);
 
                 // Both branches are in the DOM at once, so reloading the grid alone leaves the mobile
@@ -614,7 +621,7 @@
             ApiResult<HotstringDto> result = await Api.UpdateAsync(item.Id.Value, item.ToUpdateDto(), _cts.Token);
             if (result.IsSuccess)
             {
-                _editingItem = null;
+                EndEdit(item);
                 Snackbar.Add("Hotstring updated.", Severity.Success);
                 await ReloadAllAsync();
             }
@@ -694,7 +701,7 @@
             _selected = [];
             // The table would keep a deleted row that waits for its dialog.
             if (_editingItem?.Id is { } editingId && ids.Contains(editingId))
-                _editingItem = null;
+                EndEdit(_editingItem);
             await ReloadAllAsync();
         }
         else
@@ -859,9 +866,7 @@
             _commitAttempted = false;
             if (result?.Canceled == false)
             {
-                _editingItem = null;
-                if (isDraft)
-                    _pendingCreate = null;
+                EndEdit(item);
                 Snackbar.Add(isDraft ? "Hotstring created." : "Hotstring updated.", Severity.Success);
                 await ReloadAllAsync();
             }

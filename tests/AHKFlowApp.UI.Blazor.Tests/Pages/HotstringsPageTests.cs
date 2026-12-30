@@ -1981,8 +1981,10 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("other");
     }
 
-    [Fact]
-    public async Task Promote_WhenTheRowIsDeletedBeforeTheDialogOpens_OpensNoDialog()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Promote_WhenTheRowIsDeletedBeforeTheDialogOpens_OpensNoDialog(bool editItAgain)
     {
         TaskCompletionSource<ApiResult<IReadOnlyList<ProfileDto>>> profiles = new();
         _profilesApi.ListAsync(Arg.Any<CancellationToken>()).Returns(profiles.Task);
@@ -1998,13 +2000,72 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
 
         await cut.InvokeAsync(() => cut.FindComponent<HotstringsContent>().Instance.OnSelectedItemsChanged([HotstringEditModel.FromDto(row)]));
         cut.WaitForElement("button.bulk-delete-hotstrings").Click();
-        StubList(Page());
+        TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> table = HoldPage(1);
+        if (!editItAgain)
+            table.SetResult(ApiResult<PagedList<HotstringDto>>.Ok(Page()));
         dialogs.WaitForElement("button.confirm-delete").Click();
         cut.WaitForAssertion(() => cut.FindAll("button.promote-edit").Should().BeEmpty("the row is deleted"));
+        if (editItAgain)
+            await cut.InvokeAsync(() => cut.Find("button.edit").Click());
         await cut.InvokeAsync(() => profiles.SetResult(ApiResult<IReadOnlyList<ProfileDto>>.Ok([])));
 
         cut.WaitForAssertion(() => cut.Find("button.import-hotstrings").HasAttribute("disabled").Should().BeFalse());
         dialogs.HasComponent<HotstringEditDialog>().Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true, "other row")]
+    [InlineData(true, "other row under its dialog")]
+    [InlineData(true, "new row")]
+    [InlineData(false, "other row")]
+    [InlineData(false, "other row under its dialog")]
+    [InlineData(false, "new row")]
+    public async Task Save_WhenItsAnswerComesAfterAnotherEditStarted_KeepsThatEdit(bool saveNewRow, string next)
+    {
+        bool underDialog = next == "other row under its dialog";
+        HotstringDto saved = Row("saved");
+        StubList(Page(saved, Row("other")));
+        TaskCompletionSource<ApiResult<HotstringDto>> answer = new();
+        _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        _api.UpdateAsync(saved.Id, Arg.Any<UpdateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        Render<MudPopoverProvider>();
+        IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
+        IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
+        cut.WaitForElement("button.edit");
+        if (saveNewRow)
+        {
+            StartDraftEdit(cut);
+            FillRequiredFields(cut);
+        }
+        else
+        {
+            cut.Find("button.edit").Click();
+        }
+        await cut.InvokeAsync(() => cut.Find("button.commit-edit").Click());
+
+        if (next == "new row")
+        {
+            await cut.InvokeAsync(() => cut.Find("button.cancel-edit").Click());
+            StartDraftEdit(cut);
+        }
+        else
+        {
+            await cut.InvokeAsync(() => cut.FindAll("button.edit")[^1].Click());
+        }
+        cut.Find("input[data-test=\"trigger-input\"]").Input("typed");
+        if (underDialog)
+        {
+            await cut.InvokeAsync(() => cut.Find("button.promote-edit").Click());
+            dialogs.WaitForElement(".hotstring-edit-dialog button.cancel-edit");
+        }
+        await cut.InvokeAsync(() => answer.SetResult(ApiResult<HotstringDto>.Ok(saved)));
+        if (underDialog)
+        {
+            dialogs.Find(".hotstring-edit-dialog button.cancel-edit").Click();
+            dialogs.WaitForAssertion(() => dialogs.HasComponent<HotstringEditDialog>().Should().BeFalse());
+        }
+
+        cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("typed");
     }
 
     // Outside review of backlog 263. The full text of a long replacement comes late, after a newer action.

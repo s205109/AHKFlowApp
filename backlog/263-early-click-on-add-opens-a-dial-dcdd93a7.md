@@ -57,5 +57,10 @@ have to close it and open it again.
   page, so it gets them when they arrive.
 - Builds on backlog 260, which changed the same two files and is merged (pull request 546).
 - Design: needs none. This corrects a fault, and the look of the pages and the dialogs stays the same.
+- Known limit: after Cancel in the dialog of a row, that row is an ordinary row in edit again. When the user
+  moved the table before, and that answer comes late and does not have the row, the edit ends. Every row in edit
+  on this page works that way.
+- Known limit, also on `main`: a click on Edit in a row that was saved as new a moment ago, before the table has
+  loaded again, starts an edit that ends when the table has loaded. The time for it is one request, so it stays.
 - Spec: none — the cause is known.
 - Plan: `docs/superpowers/plans/2026-12-30-early-click-on-add-opens-a-dialog-without-profiles-plan-263.md`
