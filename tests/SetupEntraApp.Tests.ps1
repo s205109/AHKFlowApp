@@ -25,6 +25,7 @@ function global:az {
         'staticwebapp show*' { $global:LASTEXITCODE = 1; return }
         'ad app show*spa.redirectUris*' {
             if ($global:azReadFails) { $global:LASTEXITCODE = 1; return }
+            if ($null -ne $global:azAnswer -and $global:azUpdates -eq 0) { return $global:azAnswer }
             return (ConvertTo-Json @($global:azUris) -Compress)
         }
         'ad app show*publicClient.redirectUris*' { return '["http://localhost"]' }
@@ -72,10 +73,22 @@ try {
     catch { $message = $_.Exception.Message }
     if ($message -notlike 'az ad app show failed*') { throw "A failed read must stop the script. Message: $message" }
     Assert-Equal @('0') @("$global:azUpdates") 'a failed read changes nothing'
+
+    # az says that it succeeded, but the answer is not a list. Azure CLI prints [] for an empty list, and nothing for a
+    # value that is not there.
+    $global:azReadFails = $false
+    foreach ($answer in '', 'null', 'not json', '{"a":1}', '["https://app.exam') {
+        $global:azAnswer = $answer
+        $message = $null
+        try { Invoke-Setup @($other) @{ Environment = 'prod'; SwaHostname = 'app.example.com' } }
+        catch { $message = $_.Exception.Message }
+        if (-not $message) { throw "The answer '$answer' must stop the script." }
+        Assert-Equal @('0') @("$global:azUpdates") "the answer '$answer' changes nothing"
+    }
 }
 finally {
     Remove-Item function:global:az
-    Remove-Variable azUris, azUpdates, azReadFails -Scope Global -ErrorAction SilentlyContinue
+    Remove-Variable azUris, azUpdates, azReadFails, azAnswer -Scope Global -ErrorAction SilentlyContinue
 }
 
 Write-Host 'SetupEntraApp.Tests.ps1 passed.'

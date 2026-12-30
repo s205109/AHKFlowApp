@@ -145,11 +145,14 @@ az ad app update `
     --identifier-uris "api://$appId" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "az ad app update failed (exit $LASTEXITCODE)" }
 
-# The update replaces the whole list, so it takes every address along that is there already. A read that fails stops the
-# script, because it must not look like an empty list.
-$registeredJson = az ad app show --id $objectId --query 'spa.redirectUris' -o json
+# The update replaces the whole list, so it takes every address along that is there already. Only a JSON list counts as
+# an answer, and an empty one is fine. Anything else stops the script, because it must not look like an empty list.
+$registeredJson = (az ad app show --id $objectId --query 'spa.redirectUris' -o json) -join ''
 if ($LASTEXITCODE -ne 0) { throw "az ad app show failed (exit $LASTEXITCODE)" }
-$registeredUris = ConvertFrom-JsonSafe $registeredJson
+if ($registeredJson -notmatch '^\s*\[.*\]\s*$') {
+    throw 'az ad app show did not give the list of redirect addresses. The addresses were not changed. Run the script again.'
+}
+$registeredUris = $registeredJson | ConvertFrom-Json
 $redirectUris += @($registeredUris) | Where-Object { $_ -and $_ -notin $redirectUris }
 
 $spaJson = @{ spa = @{ redirectUris = $redirectUris } } | ConvertTo-Json -Depth 5 -Compress
