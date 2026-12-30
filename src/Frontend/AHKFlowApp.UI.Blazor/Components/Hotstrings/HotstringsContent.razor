@@ -10,7 +10,7 @@
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
             <MudButton Class="add-hotstring" Variant="Variant.Filled" Color="Color.Primary"
                        StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
-                       Disabled="@(_pendingCreate is not null || _editingItem is not null)">
+                       Disabled="@(_pendingCreate is not null || _editingItem is not null || _dialogOpen)">
                 Add
             </MudButton>
             <MudButton Class="reload-hotstrings" Variant="Variant.Filled" Color="Color.Secondary"
@@ -327,8 +327,16 @@
     private int _cacheGeneration;
     private bool _dialogOpen;
 
+    // The fetch that fills _profiles and _categories. A dialog keeps the lists it is given when it
+    // opens, so every dialog that takes them waits for this task first.
+    private Task _referenceData = Task.CompletedTask;
+
     protected override async Task OnInitializedAsync()
     {
+        // First, before any wait. The page renders at the first wait, and from then on the user can
+        // open a dialog. A dialog waits for this task, so the task must be running by then.
+        _referenceData = LoadReferenceDataAsync();
+
         // The header can still hold the counts of an earlier sign-in.
         await TableCountChanged.InvokeAsync(null);
         await MobileCountChanged.InvokeAsync(null);
@@ -336,17 +344,29 @@
         UserPreferences prefs = await Preferences.GetAsync();
         _rowsPerPage = prefs.RowsPerPage;
 
-        ApiResult<IReadOnlyList<ProfileDto>> profilesResult = await ProfilesApi.ListAsync(_cts.Token);
+        await _referenceData;
+
+        await LoadMobileAsync();
+    }
+
+    private async Task LoadReferenceDataAsync()
+    {
+        // The two requests do not need each other, so they go out together.
+        Task<ApiResult<IReadOnlyList<ProfileDto>>> profilesTask = ProfilesApi.ListAsync(_cts.Token);
+        Task<ApiResult<PagedList<CategoryDto>>> catTask =
+            CategoriesApi.ListAsync(new CategoryListRequest(PageSize: 200), _cts.Token);
+
+        await Task.WhenAll(profilesTask, catTask);
+
+        ApiResult<IReadOnlyList<ProfileDto>> profilesResult = await profilesTask;
         if (profilesResult.IsSuccess)
             _profiles = profilesResult.Value ?? [];
 
-        ApiResult<PagedList<CategoryDto>> catResult = await CategoriesApi.ListAsync(new CategoryListRequest(PageSize: 200), _cts.Token);
+        ApiResult<PagedList<CategoryDto>> catResult = await catTask;
         if (catResult.IsSuccess) _categories = catResult.Value?.Items ?? [];
 
         _profileOptions = [.. _profiles.Select(p => new EntityOption(p.Id, p.Name))];
         _categoryOptions = [.. _categories.Select(c => new EntityOption(c.Id, c.Name))];
-
-        await LoadMobileAsync();
     }
 
     private async Task<GridData<HotstringEditModel>> LoadServerData(GridState<HotstringEditModel> state, CancellationToken ct)
@@ -520,7 +540,8 @@
         HotstringEditModel? editable = requiresGridReload
             ? await LoadEditableItemAsync(item)
             : item;
-        if (editable is null)
+        // A row that waits for its dialog comes back on Cancel, in place of any edit that started since.
+        if (editable is null || _dialogOpen)
             return;
 
         _editingItem = editable;
@@ -726,6 +747,8 @@
         _dialogOpen = true;
         try
         {
+            await _referenceData;
+
             DialogParameters parameters = new()
             {
                 [nameof(HotstringEditDialog.Item)] = new HotstringEditModel(),
@@ -758,6 +781,8 @@
         _dialogOpen = true;
         try
         {
+            await _referenceData;
+
             DialogParameters parameters = new()
             {
                 [nameof(HotstringImportDialog.Profiles)] = _profiles,
@@ -788,19 +813,22 @@
         if (_dialogOpen)
             return;
 
-        bool isDraft = ReferenceEquals(item, _pendingCreate);
-        HotstringEditModel seed = item.Clone();
-
-        // Leave the inline edit while the dialog is open so the row renders read-only underneath.
-        _editingItem = null;
-        if (isDraft)
-            _pendingCreate = null;
-        if (_grid is not null)
-            await _grid.ReloadServerData();
-
+        // Before the first wait, so that no other edit can start while this row waits for its dialog.
         _dialogOpen = true;
         try
         {
+            bool isDraft = ReferenceEquals(item, _pendingCreate);
+            HotstringEditModel seed = item.Clone();
+
+            // Leave the inline edit while the dialog is open so the row renders read-only underneath.
+            _editingItem = null;
+            if (isDraft)
+                _pendingCreate = null;
+            if (_grid is not null)
+                await _grid.ReloadServerData();
+
+            await _referenceData;
+
             DialogParameters parameters = new()
             {
                 [nameof(HotstringEditDialog.Item)] = seed,
@@ -853,6 +881,8 @@
             HotstringEditModel? editable = await LoadEditableItemAsync(item);
             if (editable is null)
                 return;
+
+            await _referenceData;
 
             DialogParameters parameters = new()
             {

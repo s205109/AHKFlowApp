@@ -1774,4 +1774,101 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.FindAll(".mobile-branch .empty-list, .mobile-branch .mud-alert").Should().BeEmpty();
         cut.Find(".page-count.count-of-mobile-list").TextContent.Trim().Should().Be("1 total");
     }
+
+    // Backlog 263. A dialog keeps the lists it is given when it opens. A click before the lists arrived gave
+    // it empty ones, because the page asked for them only after the preferences. Here those never arrive.
+    [Theory]
+    [InlineData("button.add-hotstring-fab", true, true)]
+    [InlineData("button.add-hotstring-fab", true, true, true)]
+    [InlineData("button.add-hotstring-fab", true, false)]
+    [InlineData("button.add-hotstring-fab", false, true)]
+    [InlineData("button.add-hotstring-fab", false, false)]
+    [InlineData("button.import-hotstrings", true, true)]
+    [InlineData("button.edit", true, true)]
+    [InlineData("button.promote-edit", true, true)]
+    public async Task Dialog_WhenOpenedBeforeTheListsArrive_WaitsForTheirAnswers(
+        string opener, bool profilesLoad, bool categoriesLoad, bool categoriesFirst = false)
+    {
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => new ValueTask<UserPreferences>(new TaskCompletionSource<UserPreferences>().Task));
+        TaskCompletionSource<ApiResult<IReadOnlyList<ProfileDto>>> profiles = new();
+        _profilesApi.ListAsync(Arg.Any<CancellationToken>()).Returns(profiles.Task);
+        TaskCompletionSource<ApiResult<PagedList<CategoryDto>>> categories = new();
+        _categoriesApi.ListAsync(Arg.Any<CategoryListRequest>(), Arg.Any<CancellationToken>()).Returns(categories.Task);
+        // Edit opens the dialog for a Raw row.
+        StubList(Page(Row() with { Kind = HotstringKind.Raw }));
+        ProfileDto profile = new(Guid.NewGuid(), "Work", false, "", "", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        CategoryDto category = new(Guid.NewGuid(), "Office", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        List<Action> answers =
+        [
+            () => profiles.SetResult(profilesLoad
+                ? ApiResult<IReadOnlyList<ProfileDto>>.Ok([profile])
+                : ApiResult<IReadOnlyList<ProfileDto>>.Failure(ApiResultStatus.NetworkError, null)),
+            () => categories.SetResult(categoriesLoad
+                ? ApiResult<PagedList<CategoryDto>>.Ok(new([category], 1, 200, 1, 1, false, false))
+                : ApiResult<PagedList<CategoryDto>>.Failure(ApiResultStatus.NetworkError, null)),
+        ];
+        if (categoriesFirst)
+            answers.Reverse();
+
+        Render<MudPopoverProvider>();
+        IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
+        IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
+        if (opener == "button.promote-edit")
+            StartDraftEdit(cut);
+        cut.WaitForElement(opener);
+        await cut.InvokeAsync(() => cut.Find(opener).Click());
+        foreach (Action answer in answers)
+        {
+            dialogs.HasComponent<MudDialog>().Should().BeFalse();
+            await cut.InvokeAsync(answer);
+        }
+
+        if (opener == "button.import-hotstrings")
+        {
+            dialogs.WaitForComponent<HotstringImportDialog>().Instance.Profiles.Should().Equal(profile);
+            return;
+        }
+
+        HotstringEditDialog dialog = dialogs.WaitForComponent<HotstringEditDialog>().Instance;
+        dialog.Profiles.Should().Equal(profilesLoad ? [profile] : []);
+        dialog.Categories.Should().Equal(categoriesLoad ? [category] : []);
+    }
+
+    // Backlog 263. A row leaves its edit state before its dialog opens. An edit that started in that wait was
+    // lost, because Cancel in the dialog puts the first row back in its place.
+    [Fact]
+    public async Task Promote_WhileTheRowWaitsForItsDialog_LetsNoOtherEditStart()
+    {
+        // The mobile list always asks for 10 rows. With 25 in the table, the two do not share an answer.
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
+        TaskCompletionSource<ApiResult<IReadOnlyList<ProfileDto>>> profiles = new();
+        _profilesApi.ListAsync(Arg.Any<CancellationToken>()).Returns(profiles.Task);
+        StubList(Page(Row("other")));
+        Render<MudPopoverProvider>();
+        IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
+        IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
+        StartDraftEdit(cut);
+        cut.Find("input[data-test=\"trigger-input\"]").Input("first");
+        // The mobile list answers last, so its answer is the one in the cache and the table has to ask again.
+        await SearchFor(cut, "x");
+        TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> table = HoldPage(1);
+        bool IsOff(string button) => cut.Find(button).HasAttribute("disabled");
+
+        await cut.InvokeAsync(() => cut.Find("button.promote-edit").Click());
+        IsOff("button.reload-hotstrings").Should().BeTrue("the table loads");
+        IsOff("button.add-hotstring").Should().BeTrue("the row waits for the table");
+
+        await cut.InvokeAsync(() => table.SetResult(ApiResult<PagedList<HotstringDto>>.Ok(Page(Row("other")))));
+        IsOff("button.reload-hotstrings").Should().BeFalse("the table has its answer");
+        IsOff("button.add-hotstring").Should().BeTrue("the row waits for the profiles");
+        await cut.InvokeAsync(() => cut.Find("button.edit").Click());
+        cut.FindAll("input[data-test=\"trigger-input\"]").Should().BeEmpty();
+
+        await cut.InvokeAsync(() => profiles.SetResult(ApiResult<IReadOnlyList<ProfileDto>>.Ok([])));
+        dialogs.WaitForElement(".hotstring-edit-dialog button.cancel-edit").Click();
+        cut.WaitForElement("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("first");
+    }
 }

@@ -352,12 +352,15 @@
 
     // The fetch that fills _profiles and _categories. Both dialog openers copy those lists into
     // dialog parameters, and a dialog keeps the copy it was given, so opening one before this task
-    // finishes would leave it with empty lists for the rest of its life. Completed until
-    // OnInitializedAsync starts the fetch.
+    // finishes would leave it with empty lists for the rest of its life.
     private Task _referenceData = Task.CompletedTask;
 
     protected override async Task OnInitializedAsync()
     {
+        // First, before any wait. The page renders at the first wait, and from then on the user can
+        // open a dialog. A dialog waits for this task, so the task must be running by then.
+        _referenceData = LoadReferenceDataAsync();
+
         // The header can still hold the counts of an earlier sign-in.
         await TableCountChanged.InvokeAsync(null);
         await MobileCountChanged.InvokeAsync(null);
@@ -365,10 +368,6 @@
         UserPreferences prefs = await Preferences.GetAsync();
         _rowsPerPage = prefs.RowsPerPage;
 
-        // Held in a field so the dialog openers can wait for it. The grid loads its rows from
-        // its own request, so a page whose rows arrive first re-renders with the Add button
-        // enabled while these lists are still in flight.
-        _referenceData = LoadReferenceDataAsync();
         await _referenceData;
 
         await LoadMobileAsync();

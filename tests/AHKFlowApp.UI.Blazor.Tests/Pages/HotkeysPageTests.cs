@@ -1522,4 +1522,52 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         cut.FindAll(".mobile-branch .empty-list, .mobile-branch .mud-alert").Should().BeEmpty();
         cut.Find(".page-count.count-of-mobile-list").TextContent.Trim().Should().Be("1 total");
     }
+
+    // Backlog 263. A dialog keeps the lists it is given when it opens. A click before the lists arrived gave
+    // it empty ones, because the page asked for them only after the preferences. Here those never arrive.
+    [Theory]
+    [InlineData("button.add-hotkey-fab", true, true)]
+    [InlineData("button.add-hotkey-fab", true, true, true)]
+    [InlineData("button.add-hotkey-fab", true, false)]
+    [InlineData("button.add-hotkey-fab", false, true)]
+    [InlineData("button.add-hotkey-fab", false, false)]
+    [InlineData("button.open-full-editor", true, true)]
+    public async Task Dialog_WhenOpenedBeforeTheListsArrive_WaitsForTheirAnswers(
+        string opener, bool profilesLoad, bool categoriesLoad, bool categoriesFirst = false)
+    {
+        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
+        preferences.GetAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => new ValueTask<UserPreferences>(new TaskCompletionSource<UserPreferences>().Task));
+        TaskCompletionSource<ApiResult<IReadOnlyList<ProfileDto>>> profiles = new();
+        _profilesApi.ListAsync(Arg.Any<CancellationToken>()).Returns(profiles.Task);
+        TaskCompletionSource<ApiResult<PagedList<CategoryDto>>> categories = new();
+        _categoriesApi.ListAsync(Arg.Any<CategoryListRequest>(), Arg.Any<CancellationToken>()).Returns(categories.Task);
+        StubList(Page(OneRunHotkey()));
+        ProfileDto profile = MakeProfile();
+        CategoryDto category = new(Guid.NewGuid(), "Office", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        List<Action> answers =
+        [
+            () => profiles.SetResult(profilesLoad
+                ? ApiResult<IReadOnlyList<ProfileDto>>.Ok([profile])
+                : ApiResult<IReadOnlyList<ProfileDto>>.Failure(ApiResultStatus.NetworkError, null)),
+            () => categories.SetResult(categoriesLoad
+                ? ApiResult<PagedList<CategoryDto>>.Ok(new([category], 1, 200, 1, 1, false, false))
+                : ApiResult<PagedList<CategoryDto>>.Failure(ApiResultStatus.NetworkError, null)),
+        ];
+        if (categoriesFirst)
+            answers.Reverse();
+
+        IRenderedComponent<Hotkeys> cut = RenderPage();
+        cut.WaitForElement(opener);
+        await cut.InvokeAsync(() => cut.Find(opener).Click());
+        foreach (Action answer in answers)
+        {
+            DialogProvider.HasComponent<HotkeyEditDialog>().Should().BeFalse();
+            await cut.InvokeAsync(answer);
+        }
+
+        HotkeyEditDialog dialog = DialogProvider.WaitForComponent<HotkeyEditDialog>().Instance;
+        dialog.Profiles.Should().Equal(profilesLoad ? [profile] : []);
+        dialog.Categories.Should().Equal(categoriesLoad ? [category] : []);
+    }
 }
