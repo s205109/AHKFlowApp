@@ -179,6 +179,45 @@ public sealed class HotstringsMobileFlowTests(StackFixtureB fixture) : IAsyncLif
             + $"clientWidth {metrics.ClientWidth}), so this row proves nothing about truncation.");
     }
 
+    [Fact]
+    public async Task QuickPageChanges_WhenTheOlderAnswerComesLast_KeepTheRowsOfTheLastPage()
+    {
+        for (int i = 1; i <= 25; i++)
+            await SeedHotstringAsync(fixture, $"row{i:00}", $"text {i:00}");
+
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(NarrowPhoneViewport);
+
+        // Hold the answer for page 2, so the answer for page 3 comes first.
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await ctx.RouteAsync("**/api/v1/hotstrings?page=2&**", async route =>
+        {
+            await release.Task;
+            await route.ContinueAsync();
+        });
+
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+        ILocator rows = page.Locator(".mobile-branch tr.mobile-row");
+        await Assertions.Expect(rows).ToHaveCountAsync(10);
+
+        ILocator pager = page.Locator(".mobile-branch .mud-pagination");
+        Task<IRequest> olderLoad = page.WaitForRequestFinishedAsync(new()
+        {
+            Predicate = request => request.Url.Contains("/hotstrings?page=2&"),
+        });
+        await pager.Locator("button", new() { HasTextString = "2" }).ClickAsync();
+        await pager.Locator("button", new() { HasTextString = "3" }).ClickAsync();
+        await Assertions.Expect(rows).ToHaveCountAsync(5);
+        string[] lastPage = [.. await rows.AllInnerTextsAsync()];
+
+        release.SetResult();
+        await olderLoad;
+        // Nothing on the screen may change now, so there is nothing to wait for. Give the app time
+        // to show the older answer, which it did within this time before the fix.
+        await page.WaitForTimeoutAsync(1_000);
+
+        Assert.Equal(lastPage, await rows.AllInnerTextsAsync());
+    }
+
     private static async Task SeedHotstringAsync(StackFixture fixture, string trigger, string replacement)
     {
         await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();

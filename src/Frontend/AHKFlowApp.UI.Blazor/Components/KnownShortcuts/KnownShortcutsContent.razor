@@ -159,6 +159,7 @@
     private DraftModel _draft = new();
     private string? _search;
     private string? _loadError;
+    private readonly LoadSequence _loads = new();
     private string? _formError;
     private bool _adding;
     private bool _loading;
@@ -183,8 +184,8 @@
     private void OnSearchChanged() => _mobilePage = 1;
 
     // True while a write is in flight. Every action button reads it, so a second write cannot
-    // start before the first one has reloaded the list. Reload watches _loading for the same
-    // reason: one read and one write at a time means two answers can never arrive out of order.
+    // start before the first one has reloaded the list. A write can still start while a Reload
+    // runs, so _loads drops the answer of that Reload when it comes last.
     private bool _busy;
 
     private readonly CancellationTokenSource _cts = new();
@@ -193,10 +194,14 @@
 
     private async Task LoadAsync()
     {
+        int load = _loads.Start();
         _loading = true;
         _loadError = null;
 
         ApiResult<ManagedKnownShortcutCatalogDto> result = await Api.ListManagedAsync(_cts.Token);
+
+        if (!_loads.IsNewest(load))
+            return;
 
         _loading = false;
 
@@ -283,9 +288,10 @@
         _adding = false;
         Snackbar.Add("Shortcut recorded.", Severity.Success);
 
-        // Create returns the whole merged list, so this one needs no extra round trip.
-        Flatten(result.Value!);
+        // Create answers with the whole list, but another change can end while the save runs. That
+        // answer is then too old to show, so load the list, as every other change does.
         Catalog.Invalidate();
+        await LoadAsync();
     }
 
     private async Task DeleteAsync(KnownShortcutUseRow row)

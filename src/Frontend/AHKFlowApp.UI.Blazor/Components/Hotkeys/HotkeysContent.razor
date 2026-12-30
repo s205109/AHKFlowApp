@@ -15,7 +15,7 @@
         </MudButton>
         <MudButton Class="reload-hotkeys" Variant="Variant.Filled" Color="Color.Secondary"
                    StartIcon="@Icons.Material.Outlined.Refresh" OnClick="ReloadAsync"
-                   Disabled="@_loading">
+                   Disabled="@Loading">
             Reload
         </MudButton>
         @if (_selected.Count > 0)
@@ -216,7 +216,7 @@
     <MudPaper Class="pa-2 mobile-shell">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
             <MudIconButton Class="reload-hotkeys-mobile" Icon="@Icons.Material.Outlined.Refresh"
-                           OnClick="ReloadAsync" Disabled="@_loading"
+                           OnClick="ReloadAsync" Disabled="@Loading"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Reload hotkeys" })" />
             <MudSpacer />
         </MudStack>
@@ -251,13 +251,18 @@
             <MudAlert Severity="Severity.Error" Class="mb-3">@_mobileError</MudAlert>
         }
 
+        @if (Loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+        }
+
         <HotkeyMobileList Items="_mobileItems"
                          ShortcutNotices="_mobileNotices"
                          Profiles="_profiles"
                          Categories="_categories"
                          EmptyReason="_mobileEmptyReason"
                          OnClearFilters="ClearFiltersAsync"
-                         Loading="_loading"
+                         Loading="Loading"
                          OnEdit="OpenEditDialogAsync"
                          OnDelete="DeleteAsync"
                          OnBulkDelete="MobileBulkDeleteAsync" />
@@ -302,7 +307,13 @@
     private IReadOnlyList<EntityOption> _categoryOptions = [];
     private IReadOnlyList<Guid> _selectedCategoryIds = [];
     private HotkeyActionKind? _selectedAction;
-    private bool _loading;
+
+    // The table and the mobile list can load at the same time. With one shared flag, the first of the
+    // two to end would clear it while the other still loads.
+    private bool _tableLoading;
+    // On from the start. The first load of the mobile list waits for the profiles and categories.
+    private bool _mobileLoading = true;
+    private bool Loading => _tableLoading || _mobileLoading;
 
     // The table and the mobile list are both in the page, and each loads by itself. With one shared
     // error, a good load of the one would hide the failed load of the other.
@@ -331,10 +342,12 @@
     private int _mobilePage = 1;
     private readonly int _mobilePageSize = 10;
     private int _mobileTotalPages;
-    private int _lastMobileLoad;
+    private readonly LoadSequence _mobileLoads = new();
     private HotkeyListRequest? _cachedListRequest;
     // Same-request cache only; every mutation path must reload through ReloadAllAsync, which clears it.
     private PagedList<HotkeyDto>? _cachedListPage;
+    // Goes up each time the cache is emptied, so a request from before that cannot fill it again.
+    private int _cacheGeneration;
     private bool _dialogOpen;
 
     // The fetch that fills _profiles and _categories. Both dialog openers copy those lists into
@@ -390,8 +403,9 @@
 
     private async Task<GridData<HotkeyEditModel>> LoadServerData(GridState<HotkeyEditModel> state, CancellationToken ct)
     {
-        _loading = true;
+        _tableLoading = true;
         _tableError = null;
+        await InvokeAsync(StateHasChanged);
 
         (string? sortField, bool sortDescending) = GetSort(state);
 
@@ -416,10 +430,9 @@
                 CategoryIds: _selectedCategoryIds.Count > 0 ? _selectedCategoryIds : null),
             ct);
 
-        _loading = false;
-
         if (!result.IsSuccess)
         {
+            _tableLoading = false;
             _tableError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _gridNotices = new Dictionary<string, string>();
             _tableEmptyReason = null;
@@ -432,6 +445,7 @@
         // first page and loads again, but not when this page starts right after the last row. So count one less.
         if (result.Value!.TotalCount > 0 && state.Page * state.PageSize >= result.Value.TotalCount)
         {
+            _tableLoading = false;
             _tableEmptyReason = null;
             return new GridData<HotkeyEditModel> { Items = [], TotalItems = result.Value.TotalCount - 1 };
         }
@@ -441,10 +455,13 @@
         // Built inside the await the grid is already in, so the cells have their notices by the
         // time this returns and no extra StateHasChanged is needed.
         _gridNotices = await KnownShortcutNotices.BuildAsync(items, KeyCatalog, KnownShortcuts, Logger, ct);
+        _tableLoading = false;
 
         ClearEditingIfMissing(items);
         _tableEmptyReason = emptyReason;
         await TableCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
+        // The page does not render by itself when the table ends last, and Reload would stay off.
+        await InvokeAsync(StateHasChanged);
 
         return new GridData<HotkeyEditModel> { Items = items, TotalItems = result.Value.TotalCount };
     }
@@ -511,9 +528,8 @@
 
     private async Task OnSearchChangedAsync()
     {
-        if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
-        await LoadMobileAsync();
+        await ReloadListsAsync();
     }
 
     // A new hotkey must pick its action kind, which the grid cannot express, so Add always
@@ -665,10 +681,10 @@
 
     private async Task LoadMobileAsync()
     {
-        // A newer load does not cancel an older one. So only the last one that started may change the list.
-        int load = ++_lastMobileLoad;
-        _loading = true;
+        int load = _mobileLoads.Start();
+        _mobileLoading = true;
         _mobileError = null;
+        StateHasChanged();
 
         // The filters in the columns belong to the table. The request of this list does not send them.
         EmptyListReason emptyReason = EmptyReason(hasColumnFilter: false);
@@ -682,13 +698,12 @@
                 CategoryIds: _selectedCategoryIds.Count > 0 ? _selectedCategoryIds : null),
             _cts.Token);
 
-        if (load != _lastMobileLoad)
+        if (!_mobileLoads.IsNewest(load))
             return;
-
-        _loading = false;
 
         if (!result.IsSuccess)
         {
+            _mobileLoading = false;
             _mobileError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _mobileItems = [];
             _mobileNotices = new Dictionary<string, string>();
@@ -698,29 +713,30 @@
             return;
         }
 
-        _mobileTotalPages = (int)Math.Ceiling((double)result.Value!.TotalCount / _mobilePageSize);
+        int totalPages = (int)Math.Ceiling((double)result.Value!.TotalCount / _mobilePageSize);
 
         // The rows of this page are gone, but the list is not empty.
-        if (_mobileTotalPages > 0 && _mobilePage > _mobileTotalPages)
+        if (totalPages > 0 && _mobilePage > totalPages)
         {
-            _mobilePage = _mobileTotalPages;
+            _mobilePage = totalPages;
             await LoadMobileAsync();
             return;
         }
 
-        _mobileItems = [.. result.Value.Items.Select(HotkeyEditModel.FromDto)];
+        List<HotkeyEditModel> items = [.. result.Value.Items.Select(HotkeyEditModel.FromDto)];
+        IReadOnlyDictionary<string, string> notices = await KnownShortcutNotices.BuildAsync(
+            items, KeyCatalog, KnownShortcuts, Logger, _cts.Token);
 
-        // Report before the wait below. A newer load can finish during it, and the count of this
-        // load would then stand beside the rows of the newer one.
+        // A newer load can start during that wait too. Everything below changes together.
+        if (!_mobileLoads.IsNewest(load))
+            return;
+
+        _mobileLoading = false;
+        _mobileItems = items;
+        _mobileNotices = notices;
+        _mobileTotalPages = totalPages;
         _mobileEmptyReason = emptyReason;
         await MobileCountChanged.InvokeAsync(new(result.Value.TotalCount, result.Value.UnfilteredTotalCount));
-
-        // This path is awaited from an event handler or from OnInitializedAsync, so the render
-        // that follows already picks the notices up. No extra StateHasChanged is needed.
-        IReadOnlyDictionary<string, string> notices = await KnownShortcutNotices.BuildAsync(
-            _mobileItems, KeyCatalog, KnownShortcuts, Logger, _cts.Token);
-        if (load == _lastMobileLoad)
-            _mobileNotices = notices;
     }
 
     private async Task OnMobilePageChangedAsync(int page)
@@ -827,8 +843,34 @@
     private async Task ReloadAllAsync()
     {
         ClearListCache();
-        if (_grid is not null) await _grid.ReloadServerData();
-        await LoadMobileAsync();
+        await ReloadListsAsync();
+    }
+
+    // The table goes first, because the mobile list can often read the same answer from the cache.
+    private async Task ReloadListsAsync()
+    {
+        // Take the number before the wait. From here on, an older load of the mobile list must not
+        // show its answer, and a page that the user picks during the wait must win.
+        int load = _mobileLoads.Start();
+        // The table ends first and renders the page, so this has to be on before that.
+        _mobileLoading = true;
+
+        try
+        {
+            if (_grid is not null) await _grid.ReloadServerData();
+        }
+        catch (OperationCanceledException) when (!_cts.IsCancellationRequested)
+        {
+            // A newer load of the table stopped this one. The mobile list still needs its answer.
+        }
+
+        // MudBlazor does not cancel the request of the table when the user leaves the page. There is
+        // no list to load any more, and the token of a disposed source cannot be read.
+        if (_cts.IsCancellationRequested)
+            return;
+
+        if (_mobileLoads.IsNewest(load))
+            await LoadMobileAsync();
     }
 
     private async Task<ApiResult<PagedList<HotkeyDto>>> ListAsync(HotkeyListRequest request, CancellationToken ct)
@@ -836,7 +878,11 @@
         if (_cachedListRequest == request && _cachedListPage is not null)
             return ApiResult<PagedList<HotkeyDto>>.Ok(_cachedListPage);
 
+        int generation = _cacheGeneration;
         ApiResult<PagedList<HotkeyDto>> result = await Api.ListAsync(request, ct);
+        if (generation != _cacheGeneration)
+            return result;
+
         if (result.IsSuccess)
         {
             _cachedListRequest = request;
@@ -852,6 +898,7 @@
 
     private void ClearListCache()
     {
+        _cacheGeneration++;
         _cachedListRequest = null;
         _cachedListPage = null;
     }
@@ -942,16 +989,14 @@
     private async Task OnCategoryFilterChangedAsync(IReadOnlyCollection<Guid> ids)
     {
         _selectedCategoryIds = [.. ids];
-        if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
-        await LoadMobileAsync();
+        await ReloadListsAsync();
     }
 
     private async Task OnActionFilterChangedAsync()
     {
-        if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
-        await LoadMobileAsync();
+        await ReloadListsAsync();
     }
 
     private EmptyListReason EmptyReason(bool hasColumnFilter) => EmptyListMessage.ReasonFor(
@@ -964,9 +1009,8 @@
         _selectedAction = null;
         _selectedCategoryIds = [];
         _grid?.FilterDefinitions.Clear();
-        if (_grid is not null) await _grid.ReloadServerData();
         _mobilePage = 1;
-        await LoadMobileAsync();
+        await ReloadListsAsync();
     }
 
     private RenderFragment RenderActions(HotkeyEditModel item) => @<text>
