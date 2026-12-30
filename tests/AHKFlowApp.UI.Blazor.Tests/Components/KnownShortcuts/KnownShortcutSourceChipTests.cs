@@ -25,16 +25,19 @@ public sealed class KnownShortcutSourceChipTests : BunitContext, IAsyncLifetime
 
     [Theory]
     // A silenced use reads "Silenced" whatever it came from — that state is what matters.
-    [InlineData(ShortcutRecordOrigin.BuiltIn, true, "Silenced")]
-    [InlineData(ShortcutRecordOrigin.Owner, true, "Silenced")]
-    [InlineData(ShortcutRecordOrigin.Owner, false, "Yours")]
-    [InlineData(ShortcutRecordOrigin.BuiltIn, false, "Built in")]
-    public void Chip_SaysWhereTheRowCameFrom(ShortcutRecordOrigin origin, bool ignored, string expected)
+    [InlineData(ShortcutRecordOrigin.BuiltIn, true, "Silenced", "entity-chip-category")]
+    [InlineData(ShortcutRecordOrigin.Owner, true, "Silenced", "entity-chip-category")]
+    [InlineData(ShortcutRecordOrigin.Owner, false, "Yours", "entity-chip-own")]
+    [InlineData(ShortcutRecordOrigin.BuiltIn, false, "Built in", "entity-chip-category")]
+    public void Chip_SaysWhereTheRowCameFrom(
+        ShortcutRecordOrigin origin, bool ignored, string expected, string look)
     {
         IRenderedComponent<KnownShortcutSourceChip> cut =
             Render<KnownShortcutSourceChip>(p => p.Add(c => c.Use, Use(origin, ignored)));
 
         cut.Find("[data-test=\"known-shortcut-source-chip\"]").TextContent.Trim()
             .Should().Be(expected);
+        cut.Find("[data-test=\"known-shortcut-source-chip\"]").ClassList
+            .Should().Contain(["entity-chip", look]);
     }
 }

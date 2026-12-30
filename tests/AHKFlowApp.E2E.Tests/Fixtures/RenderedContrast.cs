@@ -32,14 +32,17 @@ internal static class RenderedContrast
             const over = (top, below) => [0, 1, 2].map(i => top[i] * top[3] + below[i] * (1 - top[3]));
 
             const layers = [];
-            for (const node of property === 'color' ? chain : chain.slice(1)) {
+            for (const node of property === 'outlineColor' ? chain.slice(1) : chain) {
                 const color = parse(getComputedStyle(node).backgroundColor);
                 layers.push(color);
                 if (color[3] === 1) break;
             }
 
             const behind = layers.reduceRight((below, layer) => over(layer, below), [255, 255, 255]);
-            const front = over(parse(getComputedStyle(element)[property]), behind);
+            const placeholder = getComputedStyle(element, '::placeholder');
+            const top = parse(property === 'placeholder' ? placeholder.color : getComputedStyle(element)[property]);
+            if (property === 'placeholder') top[3] *= +placeholder.opacity;
+            const front = over(top, behind);
 
             const luminance = color => {
                 const [r, g, b] = color.map(value => value / 255)
@@ -53,6 +56,9 @@ internal static class RenderedContrast
 
     /// <summary>The WCAG contrast of the element's text against what is behind it.</summary>
     internal static Task<double> OfAsync(ILocator element) => element.EvaluateAsync<double>(Measure, "color");
+
+    /// <summary>The WCAG contrast of the field's placeholder against what is behind it.</summary>
+    internal static Task<double> OfPlaceholderAsync(ILocator field) => field.EvaluateAsync<double>(Measure, "placeholder");
 
     /// <summary>The WCAG contrast of the element's focus ring against what is behind the element.</summary>
     internal static Task<double> RingOfAsync(ILocator element) => element.EvaluateAsync<double>(Measure, "outlineColor");

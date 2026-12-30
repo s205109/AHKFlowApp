@@ -1,0 +1,45 @@
+# 268 - Add panel shows errors at each field
+
+## Metadata
+
+- **Epic**: Design system adoption
+- **Type**: Feature
+- **Interfaces**: UI
+- **Difficulty**: to-be-determined
+- **Stage**: 0-intake
+
+## Summary
+
+The Add panel of Known shortcuts puts all errors together in one red alert above Save. The design system wants each error at
+its own field.
+
+## User story
+
+As an owner, I want each error next to the field that it is about, so that I see at once what to change.
+
+## Acceptance criteria
+
+- [ ] After Save, an error about Key, Used by or What it does shows under its own field, and the field has the error look of
+      the design system.
+- [ ] An error that belongs to no field, such as a duplicate or a lost connection, still shows in the alert above Save.
+- [ ] The error of a field goes away when the owner changes that field.
+- [ ] A screen reader gets the error of a field together with the field.
+- [ ] `docs/design/README.md` no longer lists the errors of this panel as a difference.
+- [ ] `CHANGELOG.md` has a line about the errors, and `wwwroot/changelog.json` agrees with it.
+
+## Out of scope
+
+- The rules for a new record and their words. The API decides them.
+- The other forms of the app.
+
+## Notes / dependencies
+
+- Builds on design system backlog 002, which is done. `docs/design/DESIGN.md`, "Inputs", has the look of an error. The kit
+  still shows one alert here, so its page needs the same change.
+- Today one method joins the messages of all fields to one text
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Services/ApiErrorMessageFactory.cs:13`, "string.Join("). The answer of the API holds the
+  name of the field with each message.
+- Based on backlog 265, which gives the fields their new look.
+- The owner decided on 2026-12-30, in the design stage of backlog 265, that this is an item of its own.
+- Spec: none — the design stage decides if one is needed.
+- Plan: none — the plan stage writes it.
