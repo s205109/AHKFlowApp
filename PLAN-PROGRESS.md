@@ -2,3 +2,6 @@
 - Task 2: done at 5238dcfc. Tests: pass, all 1436 UI tests and 27 browser tests. Deferrals: none.
 - Task 3: done at d0cfa1ff. Tests: changelog and citation checks pass, toast looked at in 12 pictures. Deferrals: none.
 - Task 4: done at 62555f24. Tests: the owner did all six steps, all as expected. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: ExpiredSessionFlowTests in the browser, 3 of 3, and the owner's check with a real login.
+- Document: design table, frontend CLAUDE.md, changelog and CONTEXT.md updated, all boxes ticked.
