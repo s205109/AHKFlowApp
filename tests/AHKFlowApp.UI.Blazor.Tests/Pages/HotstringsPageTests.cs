@@ -1861,71 +1861,96 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         dialog.Categories.Should().Equal(categoriesLoad ? [category] : []);
     }
 
-    // Backlog 263. A row leaves its edit state before its dialog opens. An edit that started in that wait was
-    // lost, because Cancel in the dialog puts the first row back in its place.
+    // Backlog 263. The row left its edit state before its dialog opened. Its text was lost when another edit
+    // started in that wait, or when the table moved.
     [Fact]
-    public async Task Promote_WhileTheRowWaitsForItsDialog_LetsNoOtherEditStart()
+    public async Task Promote_WhileTheRowWaitsForItsDialog_KeepsItAsTheOnlyEdit()
     {
-        // The mobile list always asks for 10 rows. With 25 in the table, the two do not share an answer.
-        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
-        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
         TaskCompletionSource<ApiResult<IReadOnlyList<ProfileDto>>> profiles = new();
         _profilesApi.ListAsync(Arg.Any<CancellationToken>()).Returns(profiles.Task);
-        StubList(Page(Row("other")));
+        HotstringDto other = Row("other") with { ReplacementIsTruncated = true };
+        TaskCompletionSource<ApiResult<HotstringDto>> fullText = new();
+        _api.GetAsync(other.Id, Arg.Any<CancellationToken>()).Returns(fullText.Task);
+        StubList(Page(other));
         Render<MudPopoverProvider>();
         IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
         IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
         StartDraftEdit(cut);
         cut.Find("input[data-test=\"trigger-input\"]").Input("first");
-        // The mobile list answers last, so its answer is the one in the cache and the table has to ask again.
-        await SearchFor(cut, "x");
-        TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> table = HoldPage(1);
-        bool IsOff(string button) => cut.Find(button).HasAttribute("disabled");
+        string? TextInEdit() => cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value");
 
-        await cut.InvokeAsync(() => cut.Find("button.promote-edit").Click());
-        IsOff("button.reload-hotstrings").Should().BeTrue("the table loads");
-        IsOff("button.add-hotstring").Should().BeTrue("the row waits for the table");
-
-        await cut.InvokeAsync(() => table.SetResult(ApiResult<PagedList<HotstringDto>>.Ok(Page(Row("other")))));
-        IsOff("button.reload-hotstrings").Should().BeFalse("the table has its answer");
-        IsOff("button.add-hotstring").Should().BeTrue("the row waits for the profiles");
+        // This click comes before the promotion, but the full text of its row comes after it.
         await cut.InvokeAsync(() => cut.Find("button.edit").Click());
-        cut.FindAll("input[data-test=\"trigger-input\"]").Should().BeEmpty();
+        await cut.InvokeAsync(() => cut.Find("button.promote-edit").Click());
+        await cut.InvokeAsync(() => fullText.SetResult(ApiResult<HotstringDto>.Ok(other with { ReplacementIsTruncated = false })));
+        TextInEdit().Should().Be("first");
+        await cut.InvokeAsync(() => cut.Find("button.edit").Click());
+        TextInEdit().Should().Be("first");
+        cut.Find("button.commit-edit").HasAttribute("disabled").Should().BeTrue("a save now could store the row twice");
 
         await cut.InvokeAsync(() => profiles.SetResult(ApiResult<IReadOnlyList<ProfileDto>>.Ok([])));
         dialogs.WaitForElement(".hotstring-edit-dialog button.cancel-edit").Click();
-        cut.WaitForElement("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("first");
+        dialogs.WaitForAssertion(() => dialogs.HasComponent<HotstringEditDialog>().Should().BeFalse());
+        TextInEdit().Should().Be("first");
+        cut.Find("button.commit-edit").HasAttribute("disabled").Should().BeFalse();
     }
 
-    // Backlog 263. The row was gone with its text, and no dialog came.
-    [Fact]
-    public async Task Promote_WhenASearchStopsTheReloadOfTheTable_StillOpensTheDialog()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Promote_WhenTheEditEndsBeforeTheDialogOpens_OpensNoDialog(bool byCancel)
     {
-        // The mobile list always asks for 10 rows. With 25 in the table, the two do not share an answer.
-        IUserPreferencesService preferences = Services.GetRequiredService<IUserPreferencesService>();
-        preferences.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
-        StubList(Page(Row("other")));
+        TaskCompletionSource<ApiResult<IReadOnlyList<ProfileDto>>> profiles = new();
+        _profilesApi.ListAsync(Arg.Any<CancellationToken>()).Returns(profiles.Task);
+        StubList(Page(Row()));
+        _api.ListAsync(Arg.Is<HotstringListRequest>(request => request.Search == "nothing like it"), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<PagedList<HotstringDto>>.Ok(Page()));
         Render<MudPopoverProvider>();
         IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
         IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
-        StartDraftEdit(cut);
-        cut.Find("input[data-test=\"trigger-input\"]").Input("first");
-        // The mobile list answers last, so its answer is the one in the cache and the table has to ask again.
-        await SearchFor(cut, "x");
-        // Like the real client, this request ends as cancelled when the table stops it.
-        TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> table = new();
-        _api.ListAsync(Arg.Is<HotstringListRequest>(request => request.Search == "x"), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                CancellationToken token = call.Arg<CancellationToken>();
-                token.Register(() => table.TrySetCanceled(token));
-                return table.Task;
-            });
+        cut.WaitForElement("button.edit").Click();
+        await cut.InvokeAsync(() => cut.WaitForElement("button.promote-edit").Click());
 
-        await cut.InvokeAsync(() => cut.Find("button.promote-edit").Click());
-        await SearchFor(cut, "y");
+        if (byCancel)
+            await cut.InvokeAsync(() => cut.Find("button.cancel-edit").Click());
+        else
+            await SearchFor(cut, "nothing like it");
+        cut.FindAll("input[data-test=\"trigger-input\"]").Should().BeEmpty();
+        await cut.InvokeAsync(() => profiles.SetResult(ApiResult<IReadOnlyList<ProfileDto>>.Ok([])));
 
-        table.Task.IsCanceled.Should().BeTrue();
-        dialogs.WaitForComponent<HotstringEditDialog>().Instance.Item.Trigger.Should().Be("first");
+        // Import is on again when the promotion has ended. Before that, a dialog could still come.
+        cut.WaitForAssertion(() => cut.Find("button.import-hotstrings").HasAttribute("disabled").Should().BeFalse());
+        dialogs.HasComponent<HotstringEditDialog>().Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Promote_WhenTheDialogSaves_EndsTheEditOfTheRow(bool newRow)
+    {
+        HotstringDto row = Row();
+        StubList(newRow ? Page() : Page(row));
+        _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<HotstringDto>.Ok(row));
+        _api.UpdateAsync(row.Id, Arg.Any<UpdateHotstringDto>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<HotstringDto>.Ok(row));
+        Render<MudPopoverProvider>();
+        IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
+        IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
+        if (newRow)
+        {
+            StartDraftEdit(cut);
+            FillRequiredFields(cut);
+        }
+        else
+        {
+            cut.WaitForElement("button.edit").Click();
+        }
+
+        cut.WaitForElement("button.promote-edit").Click();
+        dialogs.WaitForElement(".hotstring-edit-dialog button.commit-edit").Click();
+
+        cut.WaitForAssertion(() => cut.Find("button.add-hotstring").HasAttribute("disabled").Should().BeFalse());
+        cut.FindAll("input[data-test=\"trigger-input\"]").Should().BeEmpty();
     }
 }

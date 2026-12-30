@@ -10,7 +10,7 @@
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
             <MudButton Class="add-hotstring" Variant="Variant.Filled" Color="Color.Primary"
                        StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
-                       Disabled="@(_pendingCreate is not null || _editingItem is not null || _dialogOpen)">
+                       Disabled="@(_pendingCreate is not null || _editingItem is not null)">
                 Add
             </MudButton>
             <MudButton Class="reload-hotstrings" Variant="Variant.Filled" Color="Color.Secondary"
@@ -544,7 +544,7 @@
         HotstringEditModel? editable = requiresGridReload
             ? await LoadEditableItemAsync(item)
             : item;
-        // A row that waits for its dialog comes back on Cancel, in place of any edit that started since.
+        // Checked after the wait. A row that waits for its dialog must stay the row in edit.
         if (editable is null || _dialogOpen)
             return;
 
@@ -809,32 +809,27 @@
     /// <summary>
     /// Promotes an inline-editing row (draft or existing) to the full <see cref="HotstringEditDialog"/>,
     /// carrying over everything typed inline. The dialog is seeded with a clone so the inline model is
-    /// untouched until save. On cancel the inline edit state is restored with its values; on save the
-    /// dialog's normal create/update path runs and the grid reloads.
+    /// untouched until save. The row stays in its edit state under the dialog, so a cancel loses nothing;
+    /// on save the dialog's normal create/update path runs, the inline edit ends and the grid reloads.
     /// </summary>
     private async Task PromoteInlineRowAsync(HotstringEditModel item)
     {
         if (_dialogOpen)
             return;
 
-        // Before the first wait, so that no other edit can start while this row waits for its dialog.
         _dialogOpen = true;
         try
         {
-            bool isDraft = ReferenceEquals(item, _pendingCreate);
-            HotstringEditModel seed = item.Clone();
-
-            // Leave the inline edit while the dialog is open so the row renders read-only underneath.
-            _editingItem = null;
-            if (isDraft)
-                _pendingCreate = null;
-            await ReloadTableAsync();
-
             await _referenceData;
 
+            // The user can end the edit during the wait, with Cancel in the row or by moving the table past it.
+            if (!ReferenceEquals(item, _editingItem))
+                return;
+
+            bool isDraft = ReferenceEquals(item, _pendingCreate);
             DialogParameters parameters = new()
             {
-                [nameof(HotstringEditDialog.Item)] = seed,
+                [nameof(HotstringEditDialog.Item)] = item.Clone(),
                 [nameof(HotstringEditDialog.Profiles)] = _profiles,
                 [nameof(HotstringEditDialog.Categories)] = _categories,
             };
@@ -844,26 +839,14 @@
                 new DialogOptions { FullScreen = true, CloseButton = false });
 
             DialogResult? result = await dialog.Result;
+            _commitAttempted = false;
             if (result?.Canceled == false)
             {
+                _editingItem = null;
+                if (isDraft)
+                    _pendingCreate = null;
                 Snackbar.Add(isDraft ? "Hotstring created." : "Hotstring updated.", Severity.Success);
                 await ReloadAllAsync();
-            }
-            else
-            {
-                // Cancel restores the inline edit with the values it carried before promotion.
-                if (isDraft)
-                {
-                    _pendingCreate = item;
-                    _editingItem = _pendingCreate;
-                }
-                else
-                {
-                    _editingItem = item;
-                }
-                _commitAttempted = false;
-                if (_grid is not null)
-                    await _grid.ReloadServerData();
             }
         }
         finally
@@ -962,7 +945,14 @@
         // The table ends first and renders the page, so this has to be on before that.
         _mobileLoading = true;
 
-        await ReloadTableAsync();
+        try
+        {
+            if (_grid is not null) await _grid.ReloadServerData();
+        }
+        catch (OperationCanceledException) when (!_cts.IsCancellationRequested)
+        {
+            // A newer load of the table stopped this one. The mobile list still needs its answer.
+        }
 
         // MudBlazor does not cancel the request of the table when the user leaves the page. There is
         // no list to load any more, and the token of a disposed source cannot be read.
@@ -971,19 +961,6 @@
 
         if (_mobileLoads.IsNewest(load))
             await LoadMobileAsync();
-    }
-
-    private async Task ReloadTableAsync()
-    {
-        try
-        {
-            if (_grid is not null) await _grid.ReloadServerData();
-        }
-        catch (OperationCanceledException) when (!_cts.IsCancellationRequested)
-        {
-            // A newer load of the table stopped this one. The caller still has work to do, such as
-            // loading the mobile list or opening the dialog of a row.
-        }
     }
 
     private async Task<ApiResult<PagedList<HotstringDto>>> ListAsync(HotstringListRequest request, CancellationToken ct)
@@ -1130,13 +1107,13 @@
             @if (IsEditing(item))
             {
                 <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
-                               Color="Color.Success" OnClick="() => CommitEditAsync(item)"
+                               Color="Color.Success" OnClick="() => CommitEditAsync(item)" Disabled="@_dialogOpen"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(item)}" })" />
                 <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
                                Color="Color.Default" OnClick="CancelEditAsync"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Cancel editing {RowName(item)}" })" />
                 <MudIconButton Class="promote-edit" Icon="@Icons.Material.Outlined.Tune"
-                               OnClick="() => PromoteInlineRowAsync(item)"
+                               OnClick="() => PromoteInlineRowAsync(item)" Disabled="@_dialogOpen"
                                UserAttributes="@(new Dictionary<string, object?> { ["title"] = "More options / change kind", ["aria-label"] = "More options / change kind" })" />
             }
             else
