@@ -35,3 +35,6 @@ Claude review 6554349559 at 890d0295, finding 1 (required, criterion 6): a table
 
 **Recovery task:** Task 6: the table keeps the promoted row while its dialog is coming or open. With it: optional findings 2 (Cancel in the row frees the other rows) and 3 (no edit on the old object of a cut-off row).
 
+- Task 6: done at 83de4b32. The table keeps the promoted row while its dialog is coming or open, also when an answer does not have the row or the load fails. Finding 2: only the promoted row blocks another edit. Finding 3: a row is in edit by its object, not by its id. A temporary test showed that Save sent the cut-off text before. Tests: 1383 component tests passed. Seven new cases failed first, and each part taken out by itself makes at least one test fail. Deferrals: none.
+- Closing step 1 (simplify): done inline, without subagents. An extra row count for the pager is gone, because no test needed it and the total is what the server said. Nothing else to simplify.
+- Closing step 3 (document): `CHANGELOG.md`, `changelog.json` and the plan changed. All 8 boxes of the item are true. Nothing more to document.
