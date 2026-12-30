@@ -31,3 +31,4 @@ Claude review round 1, finding 1, required, data loss. HotstringsContent.razor:4
 - Simplify: nothing to simplify.
 - Verify: RowInEdit_OnTheSecondPage_StaysAfterAFailedLoad, on Hotstrings, Hotkeys and Categories.
 - Document: the plan names the new test. The changelog text already says that the row stays.
+- Gate green at 002686eb.
