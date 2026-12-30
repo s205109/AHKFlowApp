@@ -8,3 +8,14 @@
 - Closing step 2 (verify): the artifact is the new component tests. The 8 browser tests of `ShortcutWarningFlowTests`, with the one that failed in CI, passed before Task 4. The Gate has no browser tests, so all browser tests ran once more on the final revision: 127 of 127 passed at 84d19ffc.
 - Closing step 3 (document): `CHANGELOG.md`, `changelog.json` and the item changed. All 8 boxes are true. Nothing more to document.
 - Gate green at 84d19ffc: build, format, PowerShell suites, Coverage (lines 94.9 %, branches 81.9 %) and the whitespace check.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Claude review 6554097301 at b0f3cccd, finding 1 (required, data loss): a promoted row leaves its edit state before its dialog opens, so a page change or a search in that wait loses the typed text (HotstringsContent.razor:443, ClearEditingIfMissing).
+```
+
+**Recovery task:** Task 5: the promoted row keeps its edit state until its dialog saves. With it: optional findings 2 (no dialog after the user left) and 3 (test for an Edit click from before the promotion).
+
