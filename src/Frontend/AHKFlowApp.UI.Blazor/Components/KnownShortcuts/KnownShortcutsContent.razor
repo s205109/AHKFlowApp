@@ -4,13 +4,13 @@
 @using MudBlazor
 @implements IDisposable
 
-<MudText Typo="Typo.body2" Class="mb-3">
+<MudText Typo="Typo.body2" Class="mb-3 mud-text-secondary reading-width">
     These are the shortcuts AHKFlowApp warns you about when you pick the same keys for a hotkey.
     Add the ones your own programs use. Silence any warning you do not want.
 </MudText>
 
 <MudPaper Class="pa-4">
-    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
+    <div class="toolbar">
         <MudButton Class="add-known-shortcut" Variant="Variant.Filled" Color="Color.Primary"
                    StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAdd"
                    Disabled="@(_adding || _busy)">
@@ -23,21 +23,22 @@
         </MudButton>
         <MudTextField T="string" @bind-Value="_search" @bind-Value:after="OnSearchChanged"
                       Immediate="true" Clearable="true"
+                      Class="bordered-field search-known-shortcuts" Variant="Variant.Outlined" Margin="Margin.Dense"
                       Placeholder="Search" Adornment="Adornment.Start"
                       AdornmentIcon="@Icons.Material.Outlined.Search"
                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "known-shortcut-search" })" />
-    </MudStack>
+    </div>
 
     @if (_adding)
     {
         <MudPaper Class="pa-4 mb-4" Outlined="true">
-            <MudText Typo="Typo.subtitle1" GutterBottom="true">Record a shortcut you know about</MudText>
+            <MudText Typo="Typo.h4" HtmlTag="h2" Class="mb-3">Record a shortcut you know about</MudText>
             <MudStack Spacing="4">
-                <KeyPicker Role="HotkeyKey" Label="Key"
+                <KeyPicker Role="HotkeyKey" Label="Key" Bordered="true"
                            Value="@_draft.Key" ValueChanged="@(v => _draft.Key = v ?? "")"
                            HelperText="Pick a key, or type a vk/sc code such as vk1B."
                            DataTest="known-shortcut-key-picker" />
-                <MudStack Row="true" Spacing="2">
+                <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
                     <MudCheckBox @bind-Value="_draft.Ctrl" T="bool" Label="Ctrl"
                                  UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "ctrl-checkbox" })" />
                     <MudCheckBox @bind-Value="_draft.Alt" T="bool" Label="Alt"
@@ -48,12 +49,15 @@
                                  UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "win-checkbox" })" />
                 </MudStack>
                 <MudTextField @bind-Value="_draft.UsedBy" Label="Used by" MaxLength="60" Immediate="true"
+                              Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                               HelperText="What uses these keys, for example Visual Studio."
                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "known-shortcut-usedby-input" })" />
                 <MudTextField @bind-Value="_draft.Does" Label="What it does" MaxLength="200" Immediate="true"
+                              Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                               HelperText="Start with a lowercase verb, for example open the settings window."
                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "known-shortcut-does-input" })" />
                 <MudSelect @bind-Value="_draft.Scope" T="ShortcutScope" Label="Where it applies"
+                           Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                            UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "known-shortcut-scope-select" })">
                     <MudSelectItem Value="@ShortcutScope.Foreground">Only while that program is in front</MudSelectItem>
                     <MudSelectItem Value="@ShortcutScope.Global">Anywhere in Windows</MudSelectItem>
@@ -75,23 +79,38 @@
         </MudPaper>
     }
 
+    @if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error">@_loadError</MudAlert>
+    }
+    else
+    {
     <div class="desktop-branch">
-    <MudTable T="KnownShortcutUseRow" Items="_rows" Filter="MatchesSearch" Dense="true" Hover="true" Loading="_loading">
+    <MudTable T="KnownShortcutUseRow" Items="_rows" Filter="MatchesSearch" Dense="true" Hover="true" Loading="_loading"
+              Class="roomy-table" @bind-RowsPerPage="_rowsPerPage">
+        <ColGroup>
+            <col class="col-combination" />
+            <col class="col-used-by" />
+            <col />
+            <col class="col-scope" />
+            <col class="col-source" />
+            <col class="col-actions" />
+        </ColGroup>
         <HeaderContent>
             <MudTh>Combination</MudTh>
             <MudTh>Used by</MudTh>
             <MudTh>What it does</MudTh>
             <MudTh>Where it applies</MudTh>
             <MudTh>Source</MudTh>
-            <MudTh Style="width:120px">Actions</MudTh>
+            <MudTh>Actions</MudTh>
         </HeaderContent>
         <RowTemplate>
             @* One row per use, never per combination: a browser combination holds a Chrome use
                and an Edge use, and each is silenced on its own. The Combination cell repeats. *@
             <MudTd DataLabel="Combination">
-                <span data-test="known-shortcut-row"
+                <code data-test="known-shortcut-row"
                       data-shortcut-id="@context.ShortcutId"
-                      data-used-by="@context.Use.UsedBy">@context.ComboLabel</span>
+                      data-used-by="@context.Use.UsedBy">@context.ComboLabel</code>
             </MudTd>
             <MudTd DataLabel="Used by">@context.Use.UsedBy</MudTd>
             <MudTd DataLabel="What it does">@context.Use.Does</MudTd>
@@ -106,13 +125,11 @@
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>
-            @if (_loadError is not null)
+            @if (EmptyText is not null)
             {
-                <MudAlert Severity="Severity.Error">@_loadError</MudAlert>
-            }
-            else
-            {
-                <MudText>No known shortcuts.</MudText>
+                <div class="empty-list py-3">
+                    <MudText Typo="Typo.body2" Align="Align.Start">@EmptyText</MudText>
+                </div>
             }
         </NoRecordsContent>
         <PagerContent>
@@ -123,15 +140,17 @@
 
     <div class="mobile-branch">
         <KnownShortcutMobileList Items="MobilePageRows" Busy="_busy" Loading="_loading"
-                                 LoadError="@_loadError"
+                                 EmptyText="@EmptyText"
                                  OnIgnore="IgnoreAsync" OnRestore="RestoreAsync"
                                  OnDelete="DeleteAsync" />
         @if (MobileTotalPages > 1)
         {
-            <MudPagination Class="mt-2" Count="MobileTotalPages" Selected="_mobilePage"
+            @* pl-0: app.css pads every ul at the left, and MudPagination is a ul. *@
+            <MudPagination Class="d-flex justify-center pl-0 mt-2" Count="MobileTotalPages" Selected="_mobilePage"
                            SelectedChanged="OnMobilePageChanged" />
         }
     </div>
+    }
 </MudPaper>
 
 @code {
@@ -164,6 +183,13 @@
     private bool _adding;
     private bool _loading;
     private bool _saving;
+    private int _rowsPerPage = 25;
+
+    // Null while a load runs, because a list that did not load yet must not look empty.
+    private string? EmptyText =>
+        _loading ? null
+        : string.IsNullOrWhiteSpace(_search) ? "No known shortcuts."
+        : "No known shortcuts match your search.";
 
     // The desktop table pages itself at 25. The card list has no pager of its own, so the page
     // slices the filtered rows for it. Searching resets to the first page, or a term that matches

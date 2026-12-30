@@ -6,6 +6,74 @@
     display: none;
 }
 
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+/* MudBlazor's own margin would make the toolbar higher. */
+.toolbar ::deep .search-known-shortcuts {
+    flex: none;
+    width: 360px;
+    margin: 0 0 0 auto;
+}
+
+/* The col elements set the widths, and a long text breaks inside them. Do not add table-layout: fixed.
+   MudBlazor's empty row and loading row span 1000 columns, and then "What it does" has no width. */
+.desktop-branch ::deep .mud-table-cell {
+    overflow-wrap: anywhere;
+}
+
+.col-combination {
+    width: 128px;
+}
+
+.col-used-by {
+    width: 96px;
+}
+
+.col-scope {
+    width: 112px;
+}
+
+.col-source {
+    width: 104px;
+}
+
+.col-actions {
+    width: 92px;
+}
+
+/* The widths of the design kit. In a smaller window they leave too little for "What it does". */
+@media (min-width: 1280px) {
+    .col-combination {
+        width: 150px;
+    }
+
+    .col-used-by {
+        width: 17%;
+    }
+
+    .col-scope {
+        width: 14%;
+    }
+
+    .col-actions {
+        width: 120px;
+    }
+}
+
+/* The combination is plain code font here, without the box of other code. */
+.desktop-branch code {
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow-wrap: anywhere;
+}
+
 @media (max-width: 959.95px) {
     .desktop-branch {
         display: none;
@@ -13,5 +81,9 @@
 
     .mobile-branch {
         display: block;
+    }
+
+    .toolbar ::deep .search-known-shortcuts {
+        width: 100%;
     }
 }

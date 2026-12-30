@@ -1,4 +1,6 @@
 ﻿using System.Security.Claims;
+using AHKFlowApp.UI.Blazor.Components.Common;
+using AHKFlowApp.UI.Blazor.Components.KnownShortcuts;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
@@ -300,14 +302,96 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public void FailedLoad_ShowsAnErrorAndAnEmptyTable()
+    public async Task FailedReload_ShowsOneErrorInPlaceOfTheList_AndTheNextReloadBringsItBack()
     {
+        // 60 rows match the search, so there is a second page of 50.
+        ManagedKnownShortcutDto[] shortcuts =
+            [.. Enumerable.Range(1, 60).Select(i => Shortcut($"owner.{i}", $"F{i}", OwnerUse(Guid.NewGuid())))];
+        StubList([BrowserShortcut(), .. shortcuts]);
+        IRenderedComponent<KnownShortcuts> page = RenderPage();
+        page.Find("[data-test=\"known-shortcut-search\"]").Input("notes");
+        await page.InvokeAsync(() => Table().SetRowsPerPage(50));
+        await page.InvokeAsync(() => Table().NavigateTo(Page.Next));
+        page.WaitForAssertion(() => DesktopRows().Should().HaveCount(10, "the second page holds the last 10 of 60"));
+
         StubListFailure();
+        page.Find("button.reload-known-shortcuts").Click();
+
+        page.WaitForAssertion(() =>
+        {
+            page.FindAll("div.mud-alert").Should().ContainSingle("one error serves the table and the cards");
+            page.FindAll(".desktop-branch, .mobile-branch").Should().BeEmpty();
+        });
+
+        StubList([BrowserShortcut(), .. shortcuts]);
+        page.Find("button.reload-known-shortcuts").Click();
+
+        page.WaitForAssertion(() =>
+        {
+            page.FindAll("div.mud-alert").Should().BeEmpty();
+            page.Find("[data-test=\"known-shortcut-search\"]").GetAttribute("value").Should().Be("notes");
+            Table().CurrentPage.Should().Be(0, "the table starts at its first page again");
+            DesktopRows().Should().HaveCount(50, "the 50 rows per page stay");
+            DesktopRows().Should().OnlyContain(row => row.GetAttribute("data-used-by") == "My notes tool");
+        });
+
+        IReadOnlyList<IElement> DesktopRows() => page.FindAll(".desktop-branch [data-test=\"known-shortcut-row\"]");
+        MudTable<KnownShortcutUseRow> Table() => page.FindComponent<MudTable<KnownShortcutUseRow>>().Instance;
+    }
+
+    [Fact]
+    public async Task FailedReload_WhileTheAddPanelIsOpen_KeepsWhatTheOwnerTyped()
+    {
+        StubList(BrowserShortcut());
+        IRenderedComponent<KnownShortcuts> page = RenderPage();
+        OpenAddForm(page);
+        await page.InvokeAsync(() => page.FindComponent<KeyPicker>().Instance.ValueChanged.InvokeAsync("F7"));
+        page.Find("[data-test=\"ctrl-checkbox\"]").Change(true);
+        page.Find("[data-test=\"known-shortcut-usedby-input\"]").Input("My notes tool");
+        page.Find("[data-test=\"known-shortcut-does-input\"]").Input("open my notes");
+
+        StubListFailure();
+        page.Find("button.reload-known-shortcuts").Click();
+        page.WaitForAssertion(() =>
+        {
+            page.FindAll("div.mud-alert").Should().ContainSingle();
+            TheDraftIsStillThere();
+        });
+
+        StubList(BrowserShortcut());
+        page.Find("button.reload-known-shortcuts").Click();
+        page.WaitForAssertion(() =>
+        {
+            page.FindAll("div.mud-alert").Should().BeEmpty();
+            TheDraftIsStillThere();
+        });
+
+        void TheDraftIsStillThere()
+        {
+            page.FindComponent<KeyPicker>().Instance.Value.Should().Be("F7");
+            page.FindAll("[data-test$=\"-checkbox\"]").Select(box => box.HasAttribute("checked"))
+                .Should().Equal([true, false, false, false], "only Ctrl is on");
+            page.Find("[data-test=\"known-shortcut-usedby-input\"]").GetAttribute("value").Should().Be("My notes tool");
+            page.Find("[data-test=\"known-shortcut-does-input\"]").GetAttribute("value").Should().Be("open my notes");
+        }
+    }
+
+    [Theory]
+    [InlineData("", "No known shortcuts.")]
+    [InlineData("   ", "No known shortcuts.")]
+    [InlineData("nothing has this text", "No known shortcuts match your search.")]
+    public void AnEmptyList_SaysWhy_InBothBranches(string search, string expected)
+    {
+        StubList();
 
         IRenderedComponent<KnownShortcuts> page = RenderPage();
+        page.Find("[data-test=\"known-shortcut-search\"]").Input(search);
 
-        page.FindAll(".desktop-branch [data-test=\"known-shortcut-row\"]").Should().BeEmpty();
-        page.FindAll("div.mud-alert").Should().NotBeEmpty();
+        page.WaitForAssertion(() =>
+        {
+            page.Find(".desktop-branch .empty-list").TextContent.Trim().Should().Be(expected);
+            page.Find(".mobile-branch .empty-list").TextContent.Trim().Should().Be(expected);
+        });
     }
 
     [Theory]
@@ -429,7 +513,7 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public void WhileAReadIsInFlight_ReloadIsDisabled()
+    public void WhileAReadIsInFlight_ReloadIsDisabled_AndTheListDoesNotLookEmpty()
     {
         // A second read cannot start while the first is out.
         TaskCompletionSource<ApiResult<ManagedKnownShortcutCatalogDto>> pending = new();
@@ -438,6 +522,7 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
         IRenderedComponent<KnownShortcuts> page = RenderPage();
 
         page.Find("button.reload-known-shortcuts").HasAttribute("disabled").Should().BeTrue();
+        page.FindAll(".empty-list").Should().BeEmpty();
 
         pending.SetResult(ApiResult<ManagedKnownShortcutCatalogDto>.Ok(
             new ManagedKnownShortcutCatalogDto([BrowserShortcut()])));

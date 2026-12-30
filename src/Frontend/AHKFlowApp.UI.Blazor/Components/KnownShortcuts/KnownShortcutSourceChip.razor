@@ -6,13 +6,13 @@
    and it is the state the bell beside it agrees with. *@
 @if (Use.IsIgnored)
 {
-    <MudChip T="string" Size="Size.Small" Color="Color.Default"
+    <MudChip T="string" Size="Size.Small" Class="entity-chip entity-chip-category"
              UserAttributes="@ChipAttributes">Silenced</MudChip>
 }
 else
 {
     <MudChip T="string" Size="Size.Small"
-             Color="@(Use.Origin == ShortcutRecordOrigin.Owner ? Color.Primary : Color.Default)"
+             Class="@(Use.Origin == ShortcutRecordOrigin.Owner ? "entity-chip entity-chip-own" : "entity-chip entity-chip-category")"
              UserAttributes="@ChipAttributes">
         @(Use.Origin == ShortcutRecordOrigin.Owner ? "Yours" : "Built in")
     </MudChip>
