@@ -35,7 +35,7 @@ know why a page stopped working and what to do.
 - [ ] A row in edit stays on the screen with its text, after a failed save and after a failed load. Only "Reload" on
       Categories still drops it, as today.
 - [ ] A 401 for a request that had a token keeps the text and the severity of today.
-- [ ] The owner checked one real expired session by hand.
+- [ ] The owner checked by hand, after a real login, a session that was ended on purpose, and logged in again.
 - [ ] `docs/design/README.md` has a row for the button in a toast.
 - [ ] `CHANGELOG.md` has a line about the message, and `wwwroot/changelog.json` agrees with it.
 
@@ -60,6 +60,6 @@ know why a page stopped working and what to do.
 - The owner decided four questions on 2026-12-30: the message is a toast, an open dialog stays open, only a 401
   without a token counts, and a request in the background shows the message too. The spec has the details.
 - Builds on the toasts of backlog 262, which is done.
-- A worktree has no real login. So the owner checks one real expired session by hand.
+- A worktree has no real login. So the owner checks one session by hand, which ends on purpose after a real login.
 - Spec: `docs/superpowers/specs/2026-12-30-message-for-an-expired-session-design-258.md`
 - Plan: `docs/superpowers/plans/2026-12-30-message-for-an-expired-session-plan-258.md`
