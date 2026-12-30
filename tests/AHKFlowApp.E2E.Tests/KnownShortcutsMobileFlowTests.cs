@@ -1,7 +1,4 @@
 using AHKFlowApp.E2E.Tests.Fixtures;
-using AHKFlowApp.Infrastructure.Persistence;
-using AHKFlowApp.TestUtilities.Builders;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Xunit;
 
@@ -77,15 +74,14 @@ public sealed class KnownShortcutsMobileFlowTests(StackFixtureB fixture) : IAsyn
     public async Task PhoneViewport_LongOwnerText_DoesNotCreatePageHorizontalOverflow()
     {
         // The phone is the point of this page, so the phone is where overflow is proved. The row
-        // is seeded at the real limits and with no spaces to break on: 60 characters of UsedBy,
-        // 200 of Does, and every modifier on a long key name.
-        await SeedLongOwnerRecordAsync(fixture);
+        // is seeded at the real limits and with no spaces to break on.
+        await LongKnownShortcut.SeedAsync(fixture);
 
         await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(PhoneViewport);
 
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/known-shortcuts");
         await page.WaitForSelectorAsync("button.reload-known-shortcuts");
-        await page.FillAsync("input[data-test=\"known-shortcut-search\"]", LongUsedBy);
+        await page.FillAsync("input[data-test=\"known-shortcut-search\"]", LongKnownShortcut.UsedBy);
         await page.WaitForSelectorAsync(".mobile-branch .mobile-row");
 
         OverflowMetrics metrics = await page.EvaluateAsync<OverflowMetrics>(
@@ -108,26 +104,5 @@ public sealed class KnownShortcutsMobileFlowTests(StackFixtureB fixture) : IAsyn
 
         Assert.True(metrics.BodyOverflow <= 0, $"Body overflowed by {metrics.BodyOverflow}px.");
         Assert.True(metrics.DocumentOverflow <= 0, $"Document overflowed by {metrics.DocumentOverflow}px.");
-    }
-
-    // Exactly the column limits, and no spaces, so nothing can wrap on a word boundary:
-    // HasMaxLength(60) and HasMaxLength(200) in CustomKnownShortcutConfiguration.cs:15-16.
-    private static readonly string LongUsedBy = new('W', 60);
-
-    private static readonly string LongDoes = new('d', 200);
-
-    private static async Task SeedLongOwnerRecordAsync(StackFixtureB fixture)
-    {
-        await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();
-        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        db.CustomKnownShortcuts.Add(new CustomKnownShortcutBuilder()
-            .ForOwner(TestAuthHandler.TestOwnerOid)
-            .WithCombination("NumpadEnter", ctrl: true, alt: true, shift: true, win: true)
-            .UsedBy(LongUsedBy)
-            .Does(LongDoes)
-            .Build());
-
-        await db.SaveChangesAsync();
     }
 }

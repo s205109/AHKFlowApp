@@ -1,8 +1,5 @@
 using AHKFlowApp.E2E.Tests.Fixtures;
-using AHKFlowApp.Infrastructure.Persistence;
-using AHKFlowApp.TestUtilities.Builders;
 using FluentAssertions;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Xunit;
 
@@ -35,21 +32,6 @@ public sealed class KnownShortcutsDesignFlowTests(StackFixtureD fixture) : IAsyn
         }
         """;
 
-    // Walks from the center of the button to each side, as long as a finger there still hits it.
-    private const string MeasureTouchArea =
-        """
-        button => {
-            const r = button.getBoundingClientRect();
-            const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
-            const reach = (dx, dy) => {
-                let step = 0;
-                while (button.contains(document.elementFromPoint(x + dx * (step + 0.25), y + dy * (step + 0.25)))) step += 0.25;
-                return step;
-            };
-            return [reach(-1, 0) + reach(1, 0), reach(0, -1) + reach(0, 1)];
-        }
-        """;
-
     private sealed class TableMetrics
     {
         public double Overflow { get; init; }
@@ -74,7 +56,7 @@ public sealed class KnownShortcutsDesignFlowTests(StackFixtureD fixture) : IAsyn
     [InlineData(960, 45)]
     public async Task Table_WithTheLongestTexts_KeepsEveryColumnInView(int width, int head)
     {
-        await SeedLongRecordAsync();
+        await LongKnownShortcut.SeedAsync(fixture);
         await using IBrowserContext ctx = await NewContextAsync(width, 900);
         IPage page = await OpenAsync(ctx);
 
@@ -166,7 +148,7 @@ public sealed class KnownShortcutsDesignFlowTests(StackFixtureD fixture) : IAsyn
     [Fact]
     public async Task YoursChip_StaysReadable_AlsoOnARowUnderTheMouse()
     {
-        await SeedLongRecordAsync();
+        await LongKnownShortcut.SeedAsync(fixture);
         await using IBrowserContext ctx = await NewContextAsync(1440, 900);
         IPage page = await OpenAsync(ctx);
         await page.FillAsync(Search, "NumpadEnter");
@@ -199,7 +181,7 @@ public sealed class KnownShortcutsDesignFlowTests(StackFixtureD fixture) : IAsyn
         IPage page = await OpenAsync(ctx);
         ILocator button = page.Locator(".desktop-branch .use-action button").Nth(1);
 
-        double[] area = await button.EvaluateAsync<double[]>(MeasureTouchArea);
+        double[] area = await TouchArea.OfAsync(button);
         area.Should().OnlyContain(side => side >= 44, "a finger needs 44 by 44px, and this area is {0} by {1}px", area[0], area[1]);
         (await button.BoundingBoxAsync())!.Height.Should().BeApproximately(36, 0.1f);
         (await page.EvaluateAsync<TableMetrics>(MeasureTable)).LowestRow.Should().BeApproximately(45, 0.1);
@@ -236,19 +218,5 @@ public sealed class KnownShortcutsDesignFlowTests(StackFixtureD fixture) : IAsyn
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/known-shortcuts");
         await page.Locator(".desktop-branch button.ignore-use").First.WaitForAsync();
         return page;
-    }
-
-    // HasMaxLength(60) and HasMaxLength(200) in CustomKnownShortcutConfiguration.
-    private async Task SeedLongRecordAsync()
-    {
-        await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();
-        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        db.CustomKnownShortcuts.Add(new CustomKnownShortcutBuilder()
-            .ForOwner(TestAuthHandler.TestOwnerOid)
-            .WithCombination("NumpadEnter", ctrl: true, alt: true, shift: true, win: true)
-            .UsedBy(new string('W', 60))
-            .Does(new string('d', 200))
-            .Build());
-        await db.SaveChangesAsync();
     }
 }
