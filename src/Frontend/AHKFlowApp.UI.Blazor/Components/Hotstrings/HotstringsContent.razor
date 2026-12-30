@@ -82,7 +82,7 @@
                                               Validation="@(new Func<string, string?>(ValidateTrigger))"
                                               Error="@(_commitAttempted && ValidateTrigger(context.Item.Trigger) is not null)"
                                               ErrorText="@(_commitAttempted ? ValidateTrigger(context.Item.Trigger) : null)"
-                                              Immediate="true" MaxLength="50"
+                                              Immediate="true" MaxLength="50" Disabled="@IsSaving(context.Item)"
                                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "trigger-input", ["aria-label"] = "Trigger" })" />
                             }
                             else
@@ -100,7 +100,7 @@
                                               Error="@(_commitAttempted && context.Item.ValidateReplacement(context.Item.Replacement) is not null)"
                                               ErrorText="@(_commitAttempted ? context.Item.ValidateReplacement(context.Item.Replacement) : null)"
                                               Lines="3"
-                                              Immediate="true" MaxLength="@context.Item.ReplacementMaxLength"
+                                              Immediate="true" MaxLength="@context.Item.ReplacementMaxLength" Disabled="@IsSaving(context.Item)"
                                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "replacement-input", ["aria-label"] = "Replacement" })" />
                             }
                             else if (context.Item.Kind == HotstringKind.DateTime)
@@ -126,7 +126,7 @@
                             @if (IsEditing(context.Item))
                             {
                                 <MudTextField @bind-Value="context.Item.Description"
-                                              Immediate="true" MaxLength="200"
+                                              Immediate="true" MaxLength="200" Disabled="@IsSaving(context.Item)"
                                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "description-input", ["aria-label"] = "Description" })" />
                             }
                             else
@@ -326,9 +326,23 @@
     // Goes up each time the cache is emptied, so a request from before that cannot fill it again.
     private int _cacheGeneration;
     private bool _dialogOpen;
+    private HotstringEditModel? _promotedItem;
+    // Edit, Add and "More options" each take a number. The full text for an older click must not start its edit.
+    private readonly LoadSequence _editClicks = new();
+    // The rows that are being saved. Each is locked until the table has loaded the saved row. Without the lock,
+    // the answer would end an edit in which the user has typed more, or whose dialog is open.
+    private readonly List<HotstringEditModel> _saving = [];
+
+    // The fetch that fills _profiles and _categories. A dialog keeps the lists it is given when it
+    // opens, so every dialog that takes them waits for this task first.
+    private Task _referenceData = Task.CompletedTask;
 
     protected override async Task OnInitializedAsync()
     {
+        // First, before any wait. The page renders at the first wait, and from then on the user can
+        // open a dialog. A dialog waits for this task, so the task must be running by then.
+        _referenceData = LoadReferenceDataAsync();
+
         // The header can still hold the counts of an earlier sign-in.
         await TableCountChanged.InvokeAsync(null);
         await MobileCountChanged.InvokeAsync(null);
@@ -336,17 +350,33 @@
         UserPreferences prefs = await Preferences.GetAsync();
         _rowsPerPage = prefs.RowsPerPage;
 
-        ApiResult<IReadOnlyList<ProfileDto>> profilesResult = await ProfilesApi.ListAsync(_cts.Token);
+        await _referenceData;
+
+        // The user has left the page. The token of a disposed source cannot be read.
+        if (_cts.IsCancellationRequested)
+            return;
+
+        await LoadMobileAsync();
+    }
+
+    private async Task LoadReferenceDataAsync()
+    {
+        // The two requests do not need each other, so they go out together.
+        Task<ApiResult<IReadOnlyList<ProfileDto>>> profilesTask = ProfilesApi.ListAsync(_cts.Token);
+        Task<ApiResult<PagedList<CategoryDto>>> catTask =
+            CategoriesApi.ListAsync(new CategoryListRequest(PageSize: 200), _cts.Token);
+
+        await Task.WhenAll(profilesTask, catTask);
+
+        ApiResult<IReadOnlyList<ProfileDto>> profilesResult = await profilesTask;
         if (profilesResult.IsSuccess)
             _profiles = profilesResult.Value ?? [];
 
-        ApiResult<PagedList<CategoryDto>> catResult = await CategoriesApi.ListAsync(new CategoryListRequest(PageSize: 200), _cts.Token);
+        ApiResult<PagedList<CategoryDto>> catResult = await catTask;
         if (catResult.IsSuccess) _categories = catResult.Value?.Items ?? [];
 
         _profileOptions = [.. _profiles.Select(p => new EntityOption(p.Id, p.Name))];
         _categoryOptions = [.. _categories.Select(c => new EntityOption(c.Id, c.Name))];
-
-        await LoadMobileAsync();
     }
 
     private async Task<GridData<HotstringEditModel>> LoadServerData(GridState<HotstringEditModel> state, CancellationToken ct)
@@ -389,7 +419,7 @@
             _tableEmptyReason = null;
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
-            return new GridData<HotstringEditModel> { Items = [], TotalItems = 0 };
+            return new GridData<HotstringEditModel> { Items = EditIsPromoted ? [_editingItem!] : [], TotalItems = 0 };
         }
 
         // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its
@@ -409,6 +439,9 @@
 
         if (state.Page == 0 && _pendingCreate is not null)
             items.Insert(0, _pendingCreate);
+
+        if (EditIsPromoted && !items.Contains(_editingItem!))
+            items.Insert(0, _editingItem!);
 
         ClearEditingIfMissing(items);
 
@@ -430,11 +463,21 @@
         if (visible)
             return;
 
-        if (ReferenceEquals(_editingItem, _pendingCreate))
+        EndEdit(_editingItem);
+        _commitAttempted = false;
+    }
+
+    // Ends the edit of this row only. The answer to a save can come when another row is in edit already.
+    private void EndEdit(HotstringEditModel item)
+    {
+        if (ReferenceEquals(_pendingCreate, item))
             _pendingCreate = null;
 
+        if (!ReferenceEquals(_editingItem, item))
+            return;
+
         _editingItem = null;
-        _commitAttempted = false;
+        _promotedItem = null;
     }
 
     private static (string? SortField, bool SortDescending) GetSort(GridState<HotstringEditModel> state)
@@ -475,13 +518,17 @@
             ? _editingItem
             : HotstringEditModel.FromDto(dto);
 
-    private bool IsEditing(HotstringEditModel item) =>
-        _editingItem switch
-        {
-            null => false,
-            { Id: Guid editingId } when item.Id.HasValue => item.Id == editingId,
-            _ => ReferenceEquals(_editingItem, item),
-        };
+    // Not by id. While the table loads the full text of a row, it still holds an object with the cut-off text,
+    // and Save must not send that one.
+    private bool IsEditing(HotstringEditModel item) => ReferenceEquals(_editingItem, item);
+
+    // True while the dialog of the row in edit is coming or open. Cancel in that dialog must find the row again,
+    // so the table keeps it, also when an answer does not have it.
+    private bool EditIsPromoted => _editingItem is not null && ReferenceEquals(_editingItem, _promotedItem);
+
+    // Also by id, because the table can have loaded another object for the row.
+    private bool IsSaving(HotstringEditModel item) =>
+        _saving.Any(saving => ReferenceEquals(saving, item) || (item.Id is not null && saving.Id == item.Id));
 
     private string GetRowClass(HotstringEditModel item, int _)
     {
@@ -506,6 +553,7 @@
 
     private async Task StartAddAsync()
     {
+        _editClicks.Start();
         _pendingCreate = new HotstringEditModel();
         _editingItem = _pendingCreate;
         _commitAttempted = false;
@@ -516,11 +564,16 @@
 
     private async Task StartEditAsync(HotstringEditModel item)
     {
+        // A row that waits for its dialog must stay the row in edit. A row that is opening already needs no second click.
+        if (EditIsPromoted || (_editingItem is not null && _editingItem.Id == item.Id))
+            return;
+
+        int click = _editClicks.Start();
         bool requiresGridReload = item.ReplacementIsTruncated;
         HotstringEditModel? editable = requiresGridReload
             ? await LoadEditableItemAsync(item)
             : item;
-        if (editable is null)
+        if (editable is null || !_editClicks.IsNewest(click))
             return;
 
         _editingItem = editable;
@@ -532,10 +585,9 @@
 
     private async Task CancelEditAsync()
     {
-        if (ReferenceEquals(_editingItem, _pendingCreate))
-            _pendingCreate = null;
+        if (_editingItem is not null)
+            EndEdit(_editingItem);
 
-        _editingItem = null;
         _commitAttempted = false;
 
         if (_grid is not null)
@@ -556,14 +608,25 @@
             return;
 
         _commitAttempted = false;
+        _saving.Add(item);
+        try
+        {
+            await SaveInlineAsync(item);
+        }
+        finally
+        {
+            _saving.Remove(item);
+        }
+    }
 
+    private async Task SaveInlineAsync(HotstringEditModel item)
+    {
         if (item.Id is null)
         {
             ApiResult<HotstringDto> result = await Api.CreateAsync(item.ToCreateDto(), _cts.Token);
             if (result.IsSuccess)
             {
-                _pendingCreate = null;
-                _editingItem = null;
+                EndEdit(item);
                 Snackbar.Add("Hotstring created.", Severity.Success);
 
                 // Both branches are in the DOM at once, so reloading the grid alone leaves the mobile
@@ -577,7 +640,7 @@
             ApiResult<HotstringDto> result = await Api.UpdateAsync(item.Id.Value, item.ToUpdateDto(), _cts.Token);
             if (result.IsSuccess)
             {
-                _editingItem = null;
+                EndEdit(item);
                 Snackbar.Add("Hotstring updated.", Severity.Success);
                 await ReloadAllAsync();
             }
@@ -655,6 +718,9 @@
                 result.Value!.DeletedCount, result.Value.MissingIds.Count, "hotstring", "hotstrings");
             Snackbar.Add(message, Severity.Success);
             _selected = [];
+            // The table would keep a deleted row that waits for its dialog.
+            if (_editingItem?.Id is { } editingId && ids.Contains(editingId))
+                EndEdit(_editingItem);
             await ReloadAllAsync();
         }
         else
@@ -726,6 +792,8 @@
         _dialogOpen = true;
         try
         {
+            await _referenceData;
+
             DialogParameters parameters = new()
             {
                 [nameof(HotstringEditDialog.Item)] = new HotstringEditModel(),
@@ -758,6 +826,8 @@
         _dialogOpen = true;
         try
         {
+            await _referenceData;
+
             DialogParameters parameters = new()
             {
                 [nameof(HotstringImportDialog.Profiles)] = _profiles,
@@ -780,30 +850,29 @@
     /// <summary>
     /// Promotes an inline-editing row (draft or existing) to the full <see cref="HotstringEditDialog"/>,
     /// carrying over everything typed inline. The dialog is seeded with a clone so the inline model is
-    /// untouched until save. On cancel the inline edit state is restored with its values; on save the
-    /// dialog's normal create/update path runs and the grid reloads.
+    /// untouched until save. The row stays in edit, and in the table, under the dialog, so a cancel loses nothing;
+    /// on save the dialog's normal create/update path runs, the inline edit ends and the grid reloads.
     /// </summary>
     private async Task PromoteInlineRowAsync(HotstringEditModel item)
     {
         if (_dialogOpen)
             return;
 
-        bool isDraft = ReferenceEquals(item, _pendingCreate);
-        HotstringEditModel seed = item.Clone();
-
-        // Leave the inline edit while the dialog is open so the row renders read-only underneath.
-        _editingItem = null;
-        if (isDraft)
-            _pendingCreate = null;
-        if (_grid is not null)
-            await _grid.ReloadServerData();
-
         _dialogOpen = true;
+        _editClicks.Start();
+        _promotedItem = item;
         try
         {
+            await _referenceData;
+
+            // The user can end the edit during the wait, with Cancel in the row.
+            if (!EditIsPromoted)
+                return;
+
+            bool isDraft = ReferenceEquals(item, _pendingCreate);
             DialogParameters parameters = new()
             {
-                [nameof(HotstringEditDialog.Item)] = seed,
+                [nameof(HotstringEditDialog.Item)] = item.Clone(),
                 [nameof(HotstringEditDialog.Profiles)] = _profiles,
                 [nameof(HotstringEditDialog.Categories)] = _categories,
             };
@@ -813,30 +882,17 @@
                 new DialogOptions { FullScreen = true, CloseButton = false });
 
             DialogResult? result = await dialog.Result;
+            _commitAttempted = false;
             if (result?.Canceled == false)
             {
+                EndEdit(item);
                 Snackbar.Add(isDraft ? "Hotstring created." : "Hotstring updated.", Severity.Success);
                 await ReloadAllAsync();
-            }
-            else
-            {
-                // Cancel restores the inline edit with the values it carried before promotion.
-                if (isDraft)
-                {
-                    _pendingCreate = item;
-                    _editingItem = _pendingCreate;
-                }
-                else
-                {
-                    _editingItem = item;
-                }
-                _commitAttempted = false;
-                if (_grid is not null)
-                    await _grid.ReloadServerData();
             }
         }
         finally
         {
+            _promotedItem = null;
             _dialogOpen = false;
         }
     }
@@ -853,6 +909,8 @@
             HotstringEditModel? editable = await LoadEditableItemAsync(item);
             if (editable is null)
                 return;
+
+            await _referenceData;
 
             DialogParameters parameters = new()
             {
@@ -1013,14 +1071,14 @@
     private RenderFragment RenderProfileEditor(HotstringEditModel edit) => @<MudStack Spacing="1">
         <MudCheckBox T="bool" Value="edit.AppliesToAllProfiles"
                      ValueChanged="value => SetAppliesToAllProfiles(edit, value)"
-                     Label="All profiles"
+                     Label="All profiles" Disabled="@IsSaving(edit)"
                      UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "applies-to-all-checkbox" })" />
         @if (!edit.AppliesToAllProfiles)
         {
             <EntityMultiSelect Options="_profileOptions"
                                SelectedIds="edit.ProfileIds"
                                SelectedIdsChanged="@(ids => edit.ProfileIds = [.. ids])"
-                               Dense="true" Placeholder="Select profiles"
+                               Dense="true" Placeholder="Select profiles" Disabled="@IsSaving(edit)"
                                DataTest="profile-select" AriaLabel="Profiles" />
         }
     </MudStack>;
@@ -1037,7 +1095,7 @@
         @<EntityMultiSelect Options="_categoryOptions"
                             SelectedIds="edit.CategoryIds"
                             SelectedIdsChanged="@(ids => edit.CategoryIds = [.. ids])"
-                            Dense="true" Placeholder="Select categories"
+                            Dense="true" Placeholder="Select categories" Disabled="@IsSaving(edit)"
                             Compact="true"
                             DataTest="category-select" AriaLabel="Categories" />;
 
@@ -1091,19 +1149,20 @@
             @if (IsEditing(item))
             {
                 <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
-                               Color="Color.Success" OnClick="() => CommitEditAsync(item)"
+                               Color="Color.Success" OnClick="() => CommitEditAsync(item)" Disabled="@(EditIsPromoted || IsSaving(item))"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(item)}" })" />
                 <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
-                               Color="Color.Default" OnClick="CancelEditAsync"
+                               Color="Color.Default" OnClick="CancelEditAsync" Disabled="@IsSaving(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Cancel editing {RowName(item)}" })" />
                 <MudIconButton Class="promote-edit" Icon="@Icons.Material.Outlined.Tune"
-                               OnClick="() => PromoteInlineRowAsync(item)"
+                               OnClick="() => PromoteInlineRowAsync(item)" Disabled="@(_dialogOpen || IsSaving(item))"
                                UserAttributes="@(new Dictionary<string, object?> { ["title"] = "More options / change kind", ["aria-label"] = "More options / change kind" })" />
             }
             else
             {
                 <MudIconButton Class="edit" Icon="@Icons.Material.Outlined.Edit"
                                OnClick="() => (item.IsInlineEditable ? StartEditAsync(item) : OpenEditDialogAsync(item))"
+                               Disabled="@IsSaving(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(item)}" })" />
                 <MudIconButton Class="show-history" Icon="@Icons.Material.Outlined.History"
                                OnClick="() => ShowHistoryAsync(item)"
