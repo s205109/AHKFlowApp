@@ -36,6 +36,7 @@ happened, also when I log in or log out.
 - [x] The Close button of a toast has the normal blue focus ring. The icon and the ring have a contrast of at least
       3:1 and the text of at least 4.5:1, in light and dark.
 - [x] While a login runs, the page shows a progress ring in the middle with "Signing you in…" below it.
+      After 10 seconds it also shows a "Back to home" button.
 - [x] After a login a success toast says "Signed in as Sam Rivers.", with the name of the user. Without a name it says
       "Signed in.".
 - [x] After a logout the owner is on Home and a success toast says "Signed out.". The text after a failed login does

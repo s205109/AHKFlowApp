@@ -1,5 +1,37 @@
-@* Covers the whole window while a login runs. *@
+@implements IDisposable
+@inject TimeProvider Time
+
+@* Covers the whole window while a login runs. When Microsoft sends a user back and no login is running, Blazor
+   stays here. So after a while there is a way out. *@
 <div class="signing-in">
     <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" aria-labelledby="signing-in-text" />
     <MudText id="signing-in-text" Typo="Typo.body2">Signing you in…</MudText>
+    @if (_takesLong)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/">Back to home</MudButton>
+    }
 </div>
+
+@code {
+    private readonly CancellationTokenSource _cts = new();
+    private bool _takesLong;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(10), Time, _cts.Token);
+            _takesLong = true;
+        }
+        catch (OperationCanceledException)
+        {
+            // The login ended first.
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}

@@ -43,3 +43,4 @@ Do not put the design's value back without the reason in the last column. The co
 | Time of a warning or error toast | About 3 seconds | 8 seconds | It can hold several messages from the API, and no other place shows them. |
 | A toast that stays | Does not count toward the 3 | Counts | MudBlazor counts every toast. |
 | A toast that appears | It fades and moves 6px | It fades | MudBlazor has no such move. |
+| A login that takes long | Only the ring and "Signing you in…" | After 10 seconds also a "Back to home" button | The ring covers the whole app, and it stays when Microsoft sends a user back while no login is running. |
