@@ -65,3 +65,14 @@ Claude review round 3, finding 5, required, data loss. HotstringsContent.razor:4
 - Document: nothing to document. The item already says that the row stays.
 - Merged origin/main (265) at 6dd343f4. Tests: pass, all 1449 UI tests, with the tests of 265.
 - Gate green at 3db22882.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Claude review round 4, finding 6, required, correctness. HotkeysContent.razor:457 puts a kept row back after BulkDeleteAsync deleted it, because that method does not end the edit. DeleteAsync and MobileBulkDeleteAsync have the same gap on Hotstrings and Hotkeys.
+```
+
+**Recovery task:** Task 9: every delete that works ends the edit of the deleted row, on Hotstrings and Hotkeys
+
