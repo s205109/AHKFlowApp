@@ -79,9 +79,15 @@
         </MudPaper>
     }
 
+    @if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error">@_loadError</MudAlert>
+    }
+    else
+    {
     <div class="desktop-branch">
     <MudTable T="KnownShortcutUseRow" Items="_rows" Filter="MatchesSearch" Dense="true" Hover="true" Loading="_loading"
-              Class="roomy-table">
+              Class="roomy-table" @bind-RowsPerPage="_rowsPerPage">
         <ColGroup>
             <col class="col-combination" />
             <col class="col-used-by" />
@@ -119,13 +125,11 @@
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>
-            @if (_loadError is not null)
+            @if (EmptyText is not null)
             {
-                <MudAlert Severity="Severity.Error">@_loadError</MudAlert>
-            }
-            else
-            {
-                <MudText>No known shortcuts.</MudText>
+                <div class="empty-list py-3">
+                    <MudText Typo="Typo.body2" Align="Align.Start">@EmptyText</MudText>
+                </div>
             }
         </NoRecordsContent>
         <PagerContent>
@@ -136,15 +140,16 @@
 
     <div class="mobile-branch">
         <KnownShortcutMobileList Items="MobilePageRows" Busy="_busy" Loading="_loading"
-                                 LoadError="@_loadError"
+                                 EmptyText="@EmptyText"
                                  OnIgnore="IgnoreAsync" OnRestore="RestoreAsync"
                                  OnDelete="DeleteAsync" />
         @if (MobileTotalPages > 1)
         {
-            <MudPagination Class="mt-2" Count="MobileTotalPages" Selected="_mobilePage"
+            <MudPagination Class="d-flex justify-center mt-2" Count="MobileTotalPages" Selected="_mobilePage"
                            SelectedChanged="OnMobilePageChanged" />
         }
     </div>
+    }
 </MudPaper>
 
 @code {
@@ -177,6 +182,13 @@
     private bool _adding;
     private bool _loading;
     private bool _saving;
+    private int _rowsPerPage = 25;
+
+    // Null while a load runs, because a list that did not load yet must not look empty.
+    private string? EmptyText =>
+        _loading ? null
+        : string.IsNullOrWhiteSpace(_search) ? "No known shortcuts."
+        : "No known shortcuts match your search.";
 
     // The desktop table pages itself at 25. The card list has no pager of its own, so the page
     // slices the filtered rows for it. Searching resets to the first page, or a term that matches
