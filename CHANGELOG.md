@@ -42,6 +42,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 
 - A list always shows the answer to your last action. After two quick actions, such as two page changes or two restores, the older answer could come last and replace the newer one.
 - The Hotkeys list on a small screen shows a loading bar while it loads, as the Hotstrings list does.
+- A logout always ends on Home, and a login brings you back to the page you were on.
 - Leaving the Hotstrings page or the Hotkeys page while it loads no longer causes an error.
 - A quick click on Add, Edit or Import right after the Hotkeys page or the Hotstrings page opens no longer shows a dialog without your profiles and categories.
 - The full editor of a hotstring row no longer waits for the table to load. Before, a search in that moment could stop the editor from opening, and what you typed was lost.
