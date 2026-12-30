@@ -59,3 +59,7 @@ Claude review round 3, finding 5, required, data loss. HotstringsContent.razor:4
 
 **Recovery task:** Task 8: after a failed load, a good load on any page keeps the row in edit, proven with a random-order test
 
+- Task 8: done at 77a3e305. Tests: 2 new cases failed first, now pass, all 1444 UI tests. A temporary random-order test made 1701 checks after a failed load, and lost no text. Deferrals: none.
+- Simplify: one rule, the kept row, took the place of the page numbers in the total.
+- Verify: RowInEdit_OnTheSecondPage_StaysAfterAFailedLoad and RowInEdit_OfTheFirstPage_StaysWhenTheSecondPageFails. Four cases of the first fail without the rule.
+- Document: nothing to document. The item already says that the row stays.
