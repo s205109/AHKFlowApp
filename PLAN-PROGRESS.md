@@ -56,3 +56,14 @@ Outside review round 4 at 445f016f, finding 1 (required, concurrency and data lo
 - Closing step 3 (document): `CHANGELOG.md`, `changelog.json` and the plan changed. All 8 boxes of the item are true. Nothing more to document.
 - Closing step 2 (verify): the artifact is the component tests. All 127 browser tests passed at 4421d7f1.
 - Gate green at 4421d7f1: build, format, PowerShell suites, Coverage (lines 94.9 %, branches 81.9 %) and the whitespace check.
+
+## Failure edge to 4-execute (2026-12-30)
+
+**Red evidence:**
+
+```
+Claude review 6558436204 at a904dcfc, finding 1 (required, criterion 6, data loss, regression of this pull request): a late answer to Save on one row ends the edit of another row, also while that row is under its dialog (HotstringsContent.razor:602, :603 and :617).
+```
+
+**Recovery task:** Task 8: one method ends an edit, and it ends only the edit of the row it is given. With it: optional finding 2 (a deleted row can no longer become the promoted row). Before the next review, a temporary test tries many random orders of clicks and answers.
+
