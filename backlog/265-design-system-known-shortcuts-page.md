@@ -70,4 +70,4 @@ list quickly and use the same kinds of fields and buttons on every page.
 - Backlog 259 made the soft neutral chip and the capitals of a field label. This item uses them.
 - The owner answered the questions of the design stage on 2026-12-30.
 - Spec: `docs/superpowers/specs/2026-12-30-design-system-known-shortcuts-page-design-265.md`
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2026-12-30-design-system-known-shortcuts-page-plan-265.md`
