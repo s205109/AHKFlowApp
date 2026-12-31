@@ -38,6 +38,7 @@ As a user on a phone, I want the page buttons in the center under the cards, so 
 - The two classes that item 265 put on Known shortcuts bring a new fault here. With 5 pages at 375px, "Next page" is
   then under the round Add button. An equal space of 16px at both sides centers the buttons and keeps it free.
 - The plan has all measurements. It uses one shared rule for the three pages.
+- Follow-up: backlog 272. At some widths the round buttons cover "Next page" today, and they still do after this item.
 - Design: builds on item 265, which put the page buttons in the center under the cards.
 - Spec: none — the item is `moderate`. The plan holds the cause and the decisions.
 - Plan: `docs/superpowers/plans/2026-12-31-page-buttons-on-a-phone-plan-271.md`
