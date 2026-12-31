@@ -27,6 +27,8 @@ As a user who is logged in, I want to know when my settings did not reach my acc
 - [x] When a user who is not logged in saves, Settings says "Settings saved.", as today.
 - [x] With an expired session, this text and the message of backlog 258 do not contradict each other. Both show, and this
       text gives no reason.
+- [x] The exception to the five points above: when a newer save starts before an older one has its answer, Settings
+      shows only the answer of the newer save. This also counts after the user left Settings and came back.
 
 ## Out of scope
 

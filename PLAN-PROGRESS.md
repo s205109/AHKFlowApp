@@ -18,3 +18,7 @@ Review findings of round 1, one by the Claude reviewer and one by the Outside re
 
 **Recovery task:** Task R1: number the saves of Settings in a place that lives longer than the page, and show only the answer of the newest save.
 
+- Task R1: done at fe389865. Tests: 3 new cases with two saves that overlap failed first. Then 1467 component tests and 6 browser tests passed. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: SettingsPageTests.Save_WhileASaveOfAnEarlierVisitWaits_ShowsOnlyTheAnswerOfTheNewestSave failed before the fix and passes now. The browser tests of ExpiredSessionFlowTests pass with the new registration.
+- Document: one acceptance box added to the item and ticked, for the newest save. Nothing else to document.
