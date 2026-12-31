@@ -1,9 +1,15 @@
+using AHKFlowApp.UI.Blazor.Auth;
+using AHKFlowApp.UI.Blazor.DTOs;
+using AHKFlowApp.UI.Blazor.Layout;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
 using Bunit;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
@@ -15,6 +21,8 @@ public sealed class SettingsPageTests : BunitContext, IAsyncLifetime
 {
     private readonly IUserPreferencesService _prefs = Substitute.For<IUserPreferencesService>();
     private readonly IWebAssemblyHostEnvironment _env = Substitute.For<IWebAssemblyHostEnvironment>();
+    private readonly IPreferencesApiClient _account = Substitute.For<IPreferencesApiClient>();
+    private readonly ExpiredSession _session = new();
 
     public SettingsPageTests()
     {
@@ -43,21 +51,47 @@ public sealed class SettingsPageTests : BunitContext, IAsyncLifetime
         cut.Markup.Should().Contain("Default theme");
     }
 
-    [Fact]
-    public Task Page_SaveButton_CallsSetAsyncWithCurrentValues()
+    [Theory]
+    [InlineData(true, ApiResultStatus.Ok, "success", "Settings saved.")]
+    [InlineData(false, ApiResultStatus.Ok, "success", "Settings saved.")]
+    [InlineData(true, ApiResultStatus.NetworkError, "error",
+        "Your settings may not be saved in your account. Unable to reach the API. Check your connection and try again.")]
+    [InlineData(true, ApiResultStatus.Forbidden, "error",
+        "Your settings are not saved in your account. You do not have permission to perform this action.")]
+    [InlineData(true, ApiResultStatus.SessionExpired, "error",
+        "Your session expired. Log in again to continue.", "Your settings are not saved in your account.")]
+    public async Task Save_WithEachAnswerOfTheAccount_SaysWhatHappened(
+        bool signedIn, ApiResultStatus answer, string look, params string[] texts)
     {
-        _prefs.GetAsync(Arg.Any<CancellationToken>()).Returns(new UserPreferences(25, false));
-
-        Render<MudPopoverProvider>();
+        IRenderedComponent<ToastProvider> toasts = UseTheAccount(signedIn);
+        AnswerSave(answer);
         IRenderedComponent<Settings> cut = Render<Settings>();
-        cut.WaitForAssertion(() => cut.Find("button.save-settings"));
+        await cut.InvokeAsync(() => cut.FindComponent<MudSelect<int>>().Instance.ValueChanged.InvokeAsync(25));
+        await cut.InvokeAsync(() => cut.FindComponent<MudSelect<bool>>().Instance.ValueChanged.InvokeAsync(false));
 
         cut.Find("button.save-settings").Click();
 
-        cut.WaitForAssertion(() => _prefs.Received(1).SetAsync(
-            Arg.Is<UserPreferences>(p => p.RowsPerPage == 25 && !p.DarkMode),
-            Arg.Any<CancellationToken>()));
-        return Task.CompletedTask;
+        AssertShown(toasts, texts);
+        toasts.FindAll(".mud-snackbar")[^1].ClassList.Should().Contain($"mud-alert-text-{look}");
+        await _account.Received(signedIn ? 1 : 0)
+            .UpdateAsync(new UpdateUserPreferenceDto(25, false), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Save_AgainAfterAFailure_TakesTheOldAnswerAway()
+    {
+        IRenderedComponent<ToastProvider> toasts = UseTheAccount(signedIn: true);
+        AnswerSave(ApiResultStatus.ServerError);
+        IRenderedComponent<Settings> cut = Render<Settings>();
+        cut.Find("button.save-settings").Click();
+        AssertShown(toasts, "Your settings may not be saved in your account. An unexpected error occurred.");
+
+        AnswerSave(ApiResultStatus.Ok);
+        cut.Find("button.save-settings").Click();
+
+        AssertShown(toasts, "Settings saved.");
+        // The user changed nothing, so both saves send the values that the page loaded.
+        _account.Received(2).UpdateAsync(new UpdateUserPreferenceDto(50, true), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -70,4 +104,40 @@ public sealed class SettingsPageTests : BunitContext, IAsyncLifetime
 
         cut.WaitForAssertion(() => cut.Find("button.save-settings").Should().NotBeNull());
     }
+
+    // The real service and the real toasts. Only the login state and the API are doubles.
+    private IRenderedComponent<ToastProvider> UseTheAccount(bool signedIn)
+    {
+        AuthenticationStateProvider signIn = Substitute.For<AuthenticationStateProvider>();
+        signIn.GetAuthenticationStateAsync().Returns(signedIn ? PageSignIn.SignedIn : PageSignIn.SignedOut);
+        _account.GetAsync(Arg.Any<CancellationToken>())
+            .Returns(ApiResult<UserPreferenceDto>.Ok(new UserPreferenceDto(50, true)));
+        JSInterop.Setup<string?>("localStorage.getItem", "ahkflow.prefs.rowsPerPage").SetResult("50");
+        JSInterop.Setup<string?>("localStorage.getItem", "ahkflow.prefs.darkMode").SetResult("True");
+        Services.AddSingleton<IUserPreferencesService>(services => new HybridUserPreferencesService(
+            signIn, _account, new LocalStorageUserPreferencesService(services.GetRequiredService<IJSRuntime>())));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        Services.AddScoped<ISnackbar, AppSnackbar>();
+        Services.AddSingleton(_session);
+
+        Render<MudPopoverProvider>();
+        IRenderedComponent<ToastProvider> toasts = Render<ToastProvider>();
+        Render<ExpiredSessionToast>();
+        return toasts;
+    }
+
+    private void AnswerSave(ApiResultStatus status) =>
+        _account.UpdateAsync(Arg.Any<UpdateUserPreferenceDto>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            if (status == ApiResultStatus.SessionExpired)
+                _session.Report(new HttpRequestMessage());
+            UpdateUserPreferenceDto saved = call.Arg<UpdateUserPreferenceDto>();
+            return status == ApiResultStatus.Ok
+                ? ApiResult<UserPreferenceDto>.Ok(new UserPreferenceDto(saved.RowsPerPage, saved.DarkMode))
+                : ApiResult<UserPreferenceDto>.Failure(status, null);
+        });
+
+    private static void AssertShown(IRenderedComponent<ToastProvider> toasts, params string[] texts) =>
+        toasts.WaitForAssertion(() => toasts.FindAll(".mud-snackbar-content-message")
+            .Select(message => message.TextContent.Trim()).Should().Equal(texts));
 }

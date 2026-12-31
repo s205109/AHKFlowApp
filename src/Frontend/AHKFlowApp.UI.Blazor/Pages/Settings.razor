@@ -29,6 +29,9 @@
 </MudPaper>
 
 @code {
+    // One key for every answer of Save, so a new answer takes the place of the old one.
+    private const string SaveToast = "settings-save";
+
     [Inject] private IUserPreferencesService Preferences { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private IWebAssemblyHostEnvironment HostEnvironment { get; set; } = default!;
@@ -51,14 +54,29 @@
     private async Task SaveAsync()
     {
         _saving = true;
+        Snackbar.RemoveByKey(SaveToast);
         try
         {
-            await Preferences.SetAsync(new UserPreferences(_rowsPerPage, _darkMode));
-            Snackbar.Add("Settings saved.", Severity.Success);
+            ApiResult result = await Preferences.SetAsync(new UserPreferences(_rowsPerPage, _darkMode));
+            if (result.IsSuccess)
+            {
+                Snackbar.Add("Settings saved.", Severity.Success, key: SaveToast);
+            }
+            else
+            {
+                // Without an answer, or after an error on the server, the account can have the settings after all.
+                string message = result.Status is ApiResultStatus.NetworkError or ApiResultStatus.ServerError
+                    ? "Your settings may not be saved in your account."
+                    : "Your settings are not saved in your account.";
+                // The app already shows the new theme, so the page says this for an expired session too. The reason is
+                // then empty, because the toast of the layout gives it.
+                string reason = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+                Snackbar.Add($"{message} {reason}".TrimEnd(), Severity.Error, key: SaveToast);
+            }
         }
         catch
         {
-            Snackbar.Add("Failed to save settings.", Severity.Error);
+            Snackbar.Add("Failed to save settings.", Severity.Error, key: SaveToast);
             throw;
         }
         finally
