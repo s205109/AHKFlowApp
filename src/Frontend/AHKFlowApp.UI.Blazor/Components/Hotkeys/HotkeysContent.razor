@@ -293,6 +293,10 @@
 
     private MudDataGrid<HotkeyEditModel>? _grid;
     private HotkeyEditModel? _editingItem;
+
+    // The lines of the Send text field in the row. A browser takes the line breaks out of a field of one line.
+    // Set once per edit: another number of lines is another element, which loses the keyboard focus.
+    private int _textLines = 1;
     private HashSet<HotkeyEditModel> _selected = [];
     private bool _commitAttempted;
     private IReadOnlyList<ProfileDto> _profiles = [];
@@ -549,6 +553,7 @@
         if (item.IsInlineEditable(KeyCatalog))
         {
             _editingItem = item;
+            _textLines = item.Text.AsSpan().ContainsAny('\r', '\n') ? 3 : 1;
             _commitAttempted = false;
         }
         else
@@ -961,6 +966,7 @@
         else
         {
             <MudTextField T="string" @bind-Value="edit.Text" Immediate="true"
+                          Lines="@_textLines"
                           MaxLength="@HotkeyEditModel.TextMaxLength"
                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "text-input", ["aria-label"] = HotkeyActionDisplay.Label(edit.ActionKind) })" />
         }

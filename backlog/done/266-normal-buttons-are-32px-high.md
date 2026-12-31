@@ -6,7 +6,7 @@
 - **Type**: Bug
 - **Interfaces**: UI
 - **Difficulty**: moderate
-- **Stage**: 0-intake
+- **Stage**: 9-ship
 
 ## Summary
 
@@ -20,13 +20,13 @@ easier to hit.
 
 ## Acceptance criteria
 
-- [ ] A normal button with text is 36px high on every page and in every dialog: filled, outlined and text.
-- [ ] A small button is 30px high, or `docs/design/README.md` says why it is not.
-- [ ] The buttons that have a height of their own keep it: the bar, the "+2" button, the row buttons of Known shortcuts and
+- [x] A normal button with text is 36px high on every page and in every dialog: filled, outlined and text.
+- [x] A small button is 30px high, or `docs/design/README.md` says why it is not.
+- [x] The buttons that have a height of their own keep it: the bar, the "+2" button, the row buttons of Known shortcuts and
       the Close button of a toast.
-- [ ] No toolbar, dialog or row in edit gets a second line or a scrollbar because of the higher buttons, at 375, 768 and
+- [x] No toolbar, dialog or row in edit gets a second line or a scrollbar because of the higher buttons, at 375, 768 and
       1440px wide.
-- [ ] `CHANGELOG.md` has a line about the buttons, and `wwwroot/changelog.json` agrees with it.
+- [x] `CHANGELOG.md` has a line about the buttons, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
@@ -41,5 +41,9 @@ easier to hit.
 - Builds on design system backlog 001, which is done. `docs/design/DESIGN.md`, "Buttons", has the sizes: 30, 36 and 42px.
 - Found in the design stage of backlog 265. The owner decided on 2026-12-30 that it is an item of its own, and that it
   comes before app item A5.
+- The page buttons under a list on a phone stay 32px. They are a navigation control with sizes of its own, and not a normal
+  button. The plan review of 2026-12-31 approved it.
+- Known limit: no test checks that a small button grows when its label has two lines. The measurements show it, and the
+  comment at the rule in `design-system.css` says that the height is a minimum. The Outside review found this, as optional.
 - Spec: none — `DESIGN.md` gives the sizes.
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2026-12-31-normal-buttons-36px-high-plan-266.md`

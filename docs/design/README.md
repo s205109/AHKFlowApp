@@ -46,6 +46,7 @@ Do not put the design's value back without the reason in the last column. The co
 | A button in a toast | Only an alert has one | "Log in" in the toast for an expired session | The message must also show above an open dialog. |
 | A login that takes long | Only the ring and "Signing you in…" | After 10 seconds also a "Back to home" button | The ring covers the whole app, and it stays when Microsoft sends a user back while no login is running. |
 | Label of a field | The kit has it above the box, in normal case | In the border, in capitals | `DESIGN.md` asks for capitals. The border is MudBlazor's own place for it. |
+| Height of a small button | 30px | At least 30px | A label that wraps onto two lines makes the button taller, so the full text stays visible. |
 | Space above and below in a cell | 6px | 4px | With a button of 36px, 6px makes a row 49px high. |
 | Widths of the columns on Known shortcuts, below 1280px | One set for every window | A second, tighter set | With the kit's widths a usual row is 69px high at 960px. |
 | Errors of the Add panel on Known shortcuts | At each field | Together in one alert | It changes what the page does. An item of its own covers it. |

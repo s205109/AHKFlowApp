@@ -72,6 +72,35 @@ public sealed class ExpiredSessionFlowTests(StackFixtureD fixture) : IAsyncLifet
         await Assertions.Expect(page.Locator("#main-content .mud-alert, #main-content .empty-list")).ToHaveCountAsync(0);
     }
 
+    // Backlog 269. The new theme shows at once, so without the second message it looks as if the save worked.
+    [Fact]
+    public async Task SaveOnSettings_AfterTheSessionExpired_SaysThatTheAccountDoesNotHaveTheSettings()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync();
+        await SignInStandIn.UseAsync(ctx, fixture.Spa.BaseUrl, user: User);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/settings");
+        await Assertions.Expect(page.Locator("button.save-settings")).ToBeEnabledAsync();
+
+        // Every text that a toast shows from here on. "Settings saved." can close or get replaced before the test looks.
+        await page.EvaluateAsync(
+            """
+            () => {
+                window.toastTexts = new Set();
+                new MutationObserver(() => document.querySelectorAll('.mud-snackbar-content-message')
+                    .forEach(message => window.toastTexts.add(message.textContent.trim())))
+                    .observe(document.body, { childList: true, subtree: true, characterData: true });
+            }
+            """);
+        await page.EvaluateAsync("expireSession()");
+        await page.Locator("button.save-settings").ClickAsync();
+
+        ILocator messages = page.Locator(".mud-snackbar-content-message");
+        await Assertions.Expect(messages.Filter(new() { HasText = "Your settings are not saved in your account." })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("button.save-settings")).ToBeEnabledAsync();
+        (await page.EvaluateAsync<string[]>("[...window.toastTexts]")).Should().Equal(
+            "Your session expired. Log in again to continue.", "Your settings are not saved in your account.");
+    }
+
     [Fact]
     public async Task LogIn_AboveAnOpenDialog_TakesAClickAndSignsIn()
     {

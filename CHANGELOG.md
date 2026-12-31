@@ -39,9 +39,12 @@ This changelog starts forward-only. Existing releases before this file was intro
 - Short messages show at the bottom right, away from your work. A warning or an error stays for 8 seconds, so you have time to read it. The app also says when you are signed in or signed out, and a logout brings you back to Home.
 - When your session expires, the app says so and has a "Log in" button. After you log in, you are back on the same page. A row that you are editing stays on the screen when the list cannot load.
 - The Known shortcuts page is easier to read. Rows are lower, long text stays inside its column, and each field has a border. A search that finds nothing says so. When the list does not load, the error takes its place.
+- Buttons with text are a little higher, so they are easier to hit.
 
 ### Fixed
 
+- A Send text hotkey keeps its line breaks when you change the text in its row. Before, the app removed all of them.
+- Settings tells you when your settings are not saved in your account. It used to say "Settings saved." after every save.
 - Add on the Hotstrings page works on every page of the table. Before, it did nothing on page 2 and later.
 - A new hotstring row keeps its text when you go to another page of the table.
 - A list always shows the answer to your last action. After two quick actions, such as two page changes or two restores, the older answer could come last and replace the newer one.
