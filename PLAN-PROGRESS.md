@@ -1,0 +1,1 @@
+- Task 1: done at 642f757a. Tests: Buttons_HaveTheHeightOfTheDesign_AndSmallerOnesKeepTheirOwn failed first with 32 in place of 36, and passes now. A temporary test measured 100 states of the app at 375, 768 and 1440px wide with the real rule. Every height is right. Deferrals: none.
