@@ -2,3 +2,4 @@
 - Simplify: nothing to simplify. The branch adds one block of style rules and one test. The review angles ran inline, because the plan says to work without subagents.
 - Verify: DesignSystemFlowTests.Buttons_HaveTheHeightOfTheDesign_AndSmallerOnesKeepTheirOwn failed before the rule and passes now. The measurement of 100 states covers wrapping and scrollbars, which the test does not check.
 - Document: item boxes, plan steps, docs/design/README.md, CHANGELOG and changelog.json updated. Nothing else to document.
+- Gate green at 76d80591. The first run stopped in step 4, because the laptop had no free memory. Step 4 then ran again in full on the same revision.
