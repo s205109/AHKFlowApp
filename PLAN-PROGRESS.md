@@ -1,1 +1,2 @@
 - Task 1: ed492697; browser tests 13/13, UI tests 169/169 of the touched components; no deferrals
+- Task 2: b9e68ba4; browser tests 31/31, UI tests 329/329 with Hotkey in the name; no deferrals
