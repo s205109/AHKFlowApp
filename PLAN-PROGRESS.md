@@ -3,3 +3,18 @@
 - Verify: ExpiredSessionFlowTests.SaveOnSettings_AfterTheSessionExpired_SaysThatTheAccountDoesNotHaveTheSettings failed before the fix and passes now. SettingsPageTests covers the other answers of the account.
 - Document: item boxes, plan steps, CHANGELOG, changelog.json and the frontend CLAUDE.md updated. Nothing else to document.
 - Gate green at 91f3e541.
+
+## Failure edge to 4-execute (2026-12-31)
+
+**Red evidence:**
+
+```
+dotnet test tests/AHKFlowApp.UI.Blazor.Tests --filter FullyQualifiedName~Save_WhileASaveOfAnEarlierVisitWaits
+Failed: 2, Passed: 0.
+olderAnswersFirst True: expected the error of the newer save, found "Settings saved.".
+olderAnswersFirst False: expected no toast, found "Settings saved.".
+Review findings of round 1, one by the Claude reviewer and one by the Outside review: Settings shows the answer of a save that is not the newest one.
+```
+
+**Recovery task:** Task R1: number the saves of Settings in a place that lives longer than the page, and show only the answer of the newest save.
+
