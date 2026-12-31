@@ -20,12 +20,12 @@ what I wrote.
 
 ## Acceptance criteria
 
-- [ ] A Send text with line breaks shows its lines in the row in edit, in a field of three lines.
-- [ ] After a change to that text and a save, every line break that the owner did not remove is still in the stored text.
-- [ ] A Send text without a line break still shows in a field of one line.
-- [ ] The field keeps its number of lines and the keyboard focus while the owner types, also when they remove the last line
+- [x] A Send text with line breaks shows its lines in the row in edit, in a field of three lines.
+- [x] After a change to that text and a save, every line break that the owner did not remove is still in the stored text.
+- [x] A Send text without a line break still shows in a field of one line.
+- [x] The field keeps its number of lines and the keyboard focus while the owner types, also when they remove the last line
       break.
-- [ ] `CHANGELOG.md` has a line about the line breaks, and `wwwroot/changelog.json` agrees with it.
+- [x] `CHANGELOG.md` has a line about the line breaks, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
