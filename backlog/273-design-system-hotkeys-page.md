@@ -77,4 +77,4 @@ hotkey without learning a second kind of field, button or message.
 - Backlog 258 keeps the row in edit after a failed load. Its acceptance criteria stay true.
 - Backlog 168 owns the focus ring and the button names. Its acceptance criteria stay true.
 - Spec: `docs/superpowers/specs/2026-12-31-design-system-hotkeys-page-design-273.md`
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2026-12-31-design-system-hotkeys-page-plan-273.md`
