@@ -21,3 +21,4 @@ Review finding 1 of round 1, by the Claude reviewer: the test can read the heigh
 - Simplify: nothing to simplify. The fix changes one helper of two lines.
 - Verify: the three runs of Task R1. No app code changed after the first pass.
 - Document: nothing to document. The item boxes stay true. `main` with backlog 269 is merged in.
+- Gate green at 20a8ae30.
