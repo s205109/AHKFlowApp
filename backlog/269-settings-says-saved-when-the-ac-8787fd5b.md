@@ -42,5 +42,6 @@ As a user who is logged in, I want to know when my settings did not reach my acc
   (`src/Frontend/AHKFlowApp.UI.Blazor/Services/HybridUserPreferencesService.cs:39`, "await _localStorage.SetAsync(serverPrefs, ct);")
   So the text must not promise that the browser keeps them.
 - The design has only the text for a save that works: "Settings saved.", under the toasts in `docs/design/DESIGN.md`.
-- Spec: none — the Design stage writes it.
-- Plan: none — the Plan stage writes it.
+- Builds on the toasts of backlog 262 and on the message of backlog 258. Both are done.
+- Spec: none — the item is `moderate`, so the plan decides the text and the severity.
+- Plan: `docs/superpowers/plans/2026-12-31-settings-says-saved-when-the-account-save-failed-plan-269.md`
