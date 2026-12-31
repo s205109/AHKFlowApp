@@ -20,3 +20,7 @@ CI run 53049911041, job build-test: HotkeysDesignFlowTests.Table_AtEachWidth_Kee
 
 **Recovery task:** Recovery 1: from 960px to 1279px, give the space that the row buttons do not need to Hotkey and Action, and let the browser test measure with a wide code font on every machine.
 
+- Recovery 1: 30a29f69; from 960px to 1279px the columns have 20, 26, 28, 14 and 12%, with 132px for the row buttons; `Table_AtEachWidth` measures with a wide code font and failed before the fix, once on the window sign and once on `Ctrl+Alt+Right`; browser tests 19/19, UI tests 364/364; no deferrals
+- Simplify: nothing to simplify in the recovery
+- Verify: `Table_AtEachWidth` covers the combination and the window sign at 960, 1279, 1280 and 1440px; looked at 960px in light and dark, with the focus ring on a row button
+- Document: the row of the column widths in docs/design/README.md, and the spec
