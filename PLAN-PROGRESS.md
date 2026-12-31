@@ -17,3 +17,7 @@ Review finding 1 of round 1, by the Claude reviewer: the test can read the heigh
 
 **Recovery task:** Task R1: read the height without the scale of an animation, with offsetHeight.
 
+- Task R1: done at 96f7d3fe. Tests: Buttons_HaveTheHeightOfTheDesign_AndSmallerOnesKeepTheirOwn passes with the opening animation slowed to 3 seconds, still fails on the old style with 32 in place of 36, and passes on the new style. Deferrals: none.
+- Simplify: nothing to simplify. The fix changes one helper of two lines.
+- Verify: the three runs of Task R1. No app code changed after the first pass.
+- Document: nothing to document. The item boxes stay true. `main` with backlog 269 is merged in.
