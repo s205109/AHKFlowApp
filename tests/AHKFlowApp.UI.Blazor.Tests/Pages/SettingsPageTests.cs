@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AHKFlowApp.UI.Blazor.Auth;
 using AHKFlowApp.UI.Blazor.DTOs;
 using AHKFlowApp.UI.Blazor.Layout;
@@ -23,12 +24,14 @@ public sealed class SettingsPageTests : BunitContext, IAsyncLifetime
     private readonly IWebAssemblyHostEnvironment _env = Substitute.For<IWebAssemblyHostEnvironment>();
     private readonly IPreferencesApiClient _account = Substitute.For<IPreferencesApiClient>();
     private readonly ExpiredSession _session = new();
+    private readonly FakeTimeProvider _time = new();
 
     public SettingsPageTests()
     {
         _env.Environment.Returns("Production");
         Services.AddSingleton(_prefs);
         Services.AddSingleton(_env);
+        Services.AddSingleton<AHKFlowApp.UI.Blazor.Helpers.SettingsSaveOrder>();
         Services.AddSingleton<ISnackbar>(Substitute.For<ISnackbar>());
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -94,6 +97,57 @@ public sealed class SettingsPageTests : BunitContext, IAsyncLifetime
         _account.Received(2).UpdateAsync(new UpdateUserPreferenceDto(50, true), Arg.Any<CancellationToken>());
     }
 
+    // A save can still wait for its answer when the user leaves Settings, comes back and saves again.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task Save_WhileASaveOfAnEarlierVisitWaits_ShowsOnlyTheAnswerOfTheNewestSave(
+        bool olderAnswersFirst, bool olderThrows)
+    {
+        const string refused = "Your settings are not saved in your account. You do not have permission to perform this action.";
+        IRenderedComponent<ToastProvider> toasts = UseTheAccount(signedIn: true);
+        TaskCompletionSource<ApiResult<UserPreferenceDto>> older = new();
+        TaskCompletionSource<ApiResult<UserPreferenceDto>> newer = new();
+        _account.UpdateAsync(Arg.Any<UpdateUserPreferenceDto>(), Arg.Any<CancellationToken>())
+            .Returns(older.Task, newer.Task);
+        IRenderedComponent<Settings> earlierVisit = Render<Settings>();
+        earlierVisit.Find("button.save-settings").Click();
+        IRenderedComponent<Settings> visit = Render<Settings>();
+        visit.Find("button.save-settings").Click();
+
+        Task AnswerOlder() => AnswerAsync(earlierVisit, older, ApiResult<UserPreferenceDto>.Ok(new UserPreferenceDto(50, true)));
+        Task AnswerNewer() => AnswerAsync(visit, newer, ApiResult<UserPreferenceDto>.Failure(ApiResultStatus.Forbidden, null));
+
+        if (olderAnswersFirst)
+        {
+            await AnswerOlder();
+            await AnswerNewer();
+
+            AssertShown(toasts, refused);
+        }
+        else
+        {
+            await AnswerNewer();
+            AssertShown(toasts, refused);
+            Wait(toasts, TimeSpan.FromSeconds(10));
+            AssertShown(toasts);
+            if (olderThrows)
+            {
+                await earlierVisit.InvokeAsync(() => older.SetException(new JsonException("Not JSON")));
+                // The page passes the exception on, also for an old save.
+                (await Renderer.UnhandledException).Should().BeOfType<JsonException>();
+            }
+            else
+            {
+                await AnswerOlder();
+            }
+
+            // Not WaitForAssertion, which would throw the exception again.
+            toasts.FindAll(".mud-snackbar-content-message").Should().BeEmpty();
+        }
+    }
+
     [Fact]
     public void Page_HasSaveButton()
     {
@@ -116,7 +170,7 @@ public sealed class SettingsPageTests : BunitContext, IAsyncLifetime
         JSInterop.Setup<string?>("localStorage.getItem", "ahkflow.prefs.darkMode").SetResult("True");
         Services.AddSingleton<IUserPreferencesService>(services => new HybridUserPreferencesService(
             signIn, _account, new LocalStorageUserPreferencesService(services.GetRequiredService<IJSRuntime>())));
-        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        Services.AddSingleton<TimeProvider>(_time);
         Services.AddScoped<ISnackbar, AppSnackbar>();
         Services.AddSingleton(_session);
 
@@ -136,6 +190,25 @@ public sealed class SettingsPageTests : BunitContext, IAsyncLifetime
                 ? ApiResult<UserPreferenceDto>.Ok(new UserPreferenceDto(saved.RowsPerPage, saved.DarkMode))
                 : ApiResult<UserPreferenceDto>.Failure(status, null);
         });
+
+    // Sends the answer, and waits until the page that asked for it is ready again.
+    private static async Task AnswerAsync(IRenderedComponent<Settings> page,
+        TaskCompletionSource<ApiResult<UserPreferenceDto>> save, ApiResult<UserPreferenceDto> answer)
+    {
+        await page.InvokeAsync(() => save.SetResult(answer));
+        page.WaitForAssertion(() => page.Find("button.save-settings").HasAttribute("disabled").Should().BeFalse());
+    }
+
+    // The clock goes in small steps, because a toast starts its next timer during a step.
+    private void Wait(IRenderedComponent<ToastProvider> toasts, TimeSpan time)
+    {
+        for (TimeSpan passed = TimeSpan.Zero; passed < time; passed += TimeSpan.FromMilliseconds(200))
+        {
+            // The render gives a new toast its clock. bUnit renders on another thread.
+            toasts.WaitForState(() => true);
+            _time.Advance(TimeSpan.FromMilliseconds(200));
+        }
+    }
 
     private static void AssertShown(IRenderedComponent<ToastProvider> toasts, params string[] texts) =>
         toasts.WaitForAssertion(() => toasts.FindAll(".mud-snackbar-content-message")
