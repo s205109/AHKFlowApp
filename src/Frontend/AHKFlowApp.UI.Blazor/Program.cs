@@ -1,4 +1,5 @@
 using AHKFlowApp.UI.Blazor.Auth;
+using AHKFlowApp.UI.Blazor.Helpers;
 using AHKFlowApp.UI.Blazor.Services;
 using AHKFlowApp.UI.Blazor.Startup;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -57,6 +58,7 @@ builder.Services.AddMudServices(options =>
 // Registered after AddMudServices, so it replaces MudBlazor's own toast service.
 builder.Services.AddScoped<ISnackbar, AppSnackbar>();
 builder.Services.AddSingleton<ExpiredSession>();
+builder.Services.AddSingleton<SettingsSaveOrder>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IFileSaver, JsFileSaver>();
 builder.Services.AddScoped<ProfileScriptDownloader>();
