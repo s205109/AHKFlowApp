@@ -55,9 +55,11 @@ open the last card without a tap on Add or Import.
   | 5 | 430px | 0% | 20% |
   | 6 | 430px | 100% | 90% |
 
+- The plan has more measurements. On Hotkeys, the round Add button covers the last card too, for example 14% of it at 390px
+  with one page.
 - One change can give both lists the space. It differs in height, because Hotstrings has two round buttons.
 - The browser test of 271 taps "Next page" where 271 makes the overlap larger. This item can replace that test.
 - Based on backlog 271, which changes the same page buttons.
 - Needs no design-system item. It corrects a broken page.
 - Spec: none — the criteria say what must be free.
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2026-12-31-round-buttons-at-the-end-of-the-list-plan-272.md`
