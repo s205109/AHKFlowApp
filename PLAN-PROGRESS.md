@@ -2,3 +2,7 @@
 - Task 2: b9e68ba4; browser tests 31/31, UI tests 329/329 with Hotkey in the name; no deferrals
 - Task 3: 3a300d79; browser tests 33/33, UI tests 329/329 with Hotkey in the name; no deferrals
 - Task 4: a1f0db4d; browser tests 30/30, UI tests with Hotkey or FailedLoad in the name all pass; no deferrals
+- Task 5: e1955c38; docs, 18 kit pictures and the look beside the kit in both themes at 375, 768, 960, 1280 and 1440px; no deferrals
+- Simplify: 404a4672; one shared theme helper, one refused answer, one method less; browser tests 20/20, UI tests 59/59
+- Verify: `HotkeysDesignFlowTests` (6 tests, 10 cases) covers the page, the row in edit, the failed load, the phone list and touch; the look covers the rest
+- Document: all acceptance boxes ticked; DESIGN.md, docs/design/README.md, the frontend CLAUDE.md and the changelog changed in Task 5
