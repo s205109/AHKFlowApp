@@ -39,6 +39,15 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
         }
         """;
 
+    // The answer of an API that refuses to load the list.
+    private static readonly RouteFulfillOptions _refused = new()
+    {
+        Status = 400,
+        Body = "{}",
+        ContentType = "application/problem+json",
+        Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" },
+    };
+
     private sealed class TableMetrics
     {
         public double Overflow { get; init; }
@@ -111,7 +120,7 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
 
         foreach (string theme in new[] { "light", "dark" })
         {
-            await UseThemeAsync(page, theme);
+            await PageTheme.UseAsync(page, theme);
             foreach (ILocator chip in await chips.AllAsync())
                 (await RenderedContrast.OfAsync(chip)).Should().BeGreaterThanOrEqualTo(4.5, $"{await chip.InnerTextAsync()} in {theme}");
 
@@ -198,7 +207,7 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
 
         bool fails = true;
         await page.RouteAsync(url => url.Contains("/api/v1/hotkeys?", StringComparison.OrdinalIgnoreCase), route => fails
-            ? route.FulfillAsync(new() { Status = 400, Body = "{}", ContentType = "application/problem+json", Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" } })
+            ? route.FulfillAsync(_refused)
             : route.ContinueAsync());
         Task ReloadAsync(bool fail) { fails = fail; return page.ClickAsync("button.reload-hotkeys"); }
         async Task FilterDescriptionAsync(string text)
@@ -300,8 +309,7 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
         // The list goes with a failed load, so its select mode goes too.
         await page.ClickAsync("button.toggle-select-mode");
         await Assertions.Expect(add).ToHaveCountAsync(0);
-        await page.RouteAsync(url => url.Contains("/api/v1/hotkeys?", StringComparison.OrdinalIgnoreCase), route => route.FulfillAsync(
-            new() { Status = 400, Body = "{}", ContentType = "application/problem+json", Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" } }));
+        await page.RouteAsync(url => url.Contains("/api/v1/hotkeys?", StringComparison.OrdinalIgnoreCase), route => route.FulfillAsync(_refused));
         await page.ClickAsync("button.reload-hotkeys-mobile");
         await Assertions.Expect(page.Locator(".mobile-branch .mud-alert")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".mobile-branch .mobile-list")).ToHaveCountAsync(0);
@@ -353,13 +361,5 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
         await page.Locator($"{Table} button.open-full-editor").First.WaitForAsync();
         await page.EvaluateAsync("() => document.fonts.ready.then(() => true)");
         return page;
-    }
-
-    private static async Task UseThemeAsync(IPage page, string theme)
-    {
-        ILocator root = page.Locator("[data-theme]");
-        if (await root.GetAttributeAsync("data-theme") != theme)
-            await page.Locator("header button.dark-mode-toggle").ClickAsync();
-        await Assertions.Expect(root).ToHaveAttributeAsync("data-theme", theme);
     }
 }

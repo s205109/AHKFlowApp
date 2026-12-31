@@ -7,7 +7,7 @@
     <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Class="pa-2">
         <MudIconButton Class="toggle-select-mode"
                        Icon="@(_selectMode ? Icons.Material.Outlined.Close : Icons.Material.Outlined.CheckBox)"
-                       OnClick="ToggleSelectMode"
+                       OnClick="() => SetSelectModeAsync(!_selectMode)"
                        UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _selectMode ? "Exit select mode" : "Select hotkeys" })" />
         @* Always in the page, so a screen reader hears the first change of the text too. *@
         <MudText Typo="Typo.subtitle2"
@@ -136,7 +136,7 @@
     @if (_selectMode && _selectedIds.Count > 0)
     {
         <div class="select-action-bar">
-            <MudButton Variant="Variant.Text" OnClick="ToggleSelectMode">Cancel</MudButton>
+            <MudButton Variant="Variant.Text" OnClick="() => SetSelectModeAsync(false)">Cancel</MudButton>
             <MudButton Class="bulk-delete-hotkeys" Variant="Variant.Filled" Color="Color.Tertiary"
                        StartIcon="@Icons.Material.Outlined.DeleteSweep"
                        OnClick="RaiseBulkDelete">Delete @_selectedIds.Count</MudButton>
@@ -205,8 +205,6 @@
     {
         if (!_selectedIds.Add(id)) _selectedIds.Remove(id);
     }
-
-    private Task ToggleSelectMode() => SetSelectModeAsync(!_selectMode);
 
     private Task SetSelectModeAsync(bool on)
     {
