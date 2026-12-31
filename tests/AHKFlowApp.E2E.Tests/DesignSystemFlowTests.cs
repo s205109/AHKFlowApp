@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using AHKFlowApp.Application.DTOs;
 using AHKFlowApp.E2E.Tests.Fixtures;
+using AHKFlowApp.Infrastructure.Persistence;
+using AHKFlowApp.TestUtilities.Builders;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Xunit;
 
@@ -28,6 +31,19 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
                 button.className = `mud-button-root mud-button mud-button-${variant} mud-button-${kind} plain-${kind}`;
                 document.getElementById('main-content').append(button);
             }
+        }
+        """;
+
+    // Goes to the end of the page, and gives the distance from the center of the page to the center of the
+    // line of page buttons that is farthest from it.
+    private const string FarthestLineOffCenter =
+        """
+        pager => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            const boxes = [...pager.children].map(item => item.getBoundingClientRect());
+            const lines = [...Map.groupBy(boxes, box => Math.round(box.top)).values()];
+            const width = document.documentElement.clientWidth;
+            return Math.max(...lines.map(line => Math.abs(line[0].left + line.at(-1).right - width) / 2));
         }
         """;
 
@@ -260,6 +276,80 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         // The row could still show a record that is gone. The API cannot.
         ProfileDto[] profiles = (await client.GetFromJsonAsync<ProfileDto[]>("/api/v1/profiles"))!;
         profiles.Should().Contain(profile => profile.Name == name);
+    }
+
+    // Stops the page buttons from leaving the center: app.css gives every ul 32px at the left, and
+    // MudPagination is a ul. Also stops all of them from fitting on one line at this width, because
+    // "Next page" then ends under the round Add button.
+    [Theory]
+    [InlineData("hotstrings")]
+    [InlineData("hotkeys")]
+    [InlineData("known-shortcuts")]
+    public async Task PageButtons_OnAPhone_StandInTheCenterAndStayFree(string path)
+    {
+        await SeedRowsAsync(45);
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(
+            new() { ViewportSize = new() { Width = 375, Height = 812 } });
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/{path}");
+        ILocator pager = page.Locator(".mobile-branch .mud-pagination");
+
+        (await pager.EvaluateAsync<double>(FarthestLineOffCenter))
+            .Should().BeLessThan(1, "each line of page buttons is in the center");
+
+        double[] area = await TouchArea.OfAsync(NextPage(pager));
+        area.Should().OnlyContain(side => side >= 31, "nothing covers the middle of the button, and {0} by {1}px is free", area[0], area[1]);
+    }
+
+    // Stops the round Add button from taking the tap. At these sizes it stands over a part of "Next page".
+    [Theory]
+    [InlineData("hotstrings", 375, 35)]
+    [InlineData("hotstrings", 390, 35)]
+    [InlineData("hotstrings", 430, 45)]
+    [InlineData("hotkeys", 375, 35)]
+    [InlineData("hotkeys", 390, 35)]
+    [InlineData("hotkeys", 430, 45)]
+    public async Task NextPage_WhereTheAddButtonComesClose_StillTakesATap(string path, int width, int records)
+    {
+        await SeedRowsAsync(records);
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(
+            new() { ViewportSize = new() { Width = width, Height = 812 }, HasTouch = true });
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/{path}");
+        ILocator pager = page.Locator(".mobile-branch .mud-pagination");
+        ILocator next = NextPage(pager);
+        await next.WaitForAsync();
+        await page.EvaluateAsync("() => window.scrollTo(0, document.documentElement.scrollHeight)");
+        ILocator firstRow = page.Locator(".mobile-branch tr.mobile-row").First;
+        string rowOfPage1 = await firstRow.InnerTextAsync();
+
+        // A tap on the screen, as a finger does it. TapAsync of the button would scroll the page until
+        // nothing covers its middle, so it also passes when the Add button is over it.
+        LocatorBoundingBoxResult box = (await next.BoundingBoxAsync())!;
+        await page.Touchscreen.TapAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+
+        await Assertions.Expect(pager.Locator(".mud-pagination-item-selected")).ToHaveTextAsync("2");
+        await Assertions.Expect(firstRow).Not.ToHaveTextAsync(rowOfPage1, new() { UseInnerText = true });
+        await Assertions.Expect(page.Locator("[role=\"dialog\"]")).ToHaveCountAsync(0);
+    }
+
+    private static ILocator NextPage(ILocator pager) =>
+        pager.GetByRole(AriaRole.Button, new() { Name = "Next page" });
+
+    // The same number of hotstrings and of hotkeys. A phone shows 10 of them on a page.
+    private async Task SeedRowsAsync(int count)
+    {
+        await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        for (int i = 0; i < count; i++)
+        {
+            db.Hotstrings.Add(new HotstringBuilder().WithOwner(TestAuthHandler.TestOwnerOid)
+                .WithTrigger($"row{i:00}").WithReplacement($"text {i:00}").Build());
+            // Each hotkey needs its own key: F1 to F24, and then the same keys with Ctrl.
+            db.Hotkeys.Add(new HotkeyBuilder().WithOwner(TestAuthHandler.TestOwnerOid)
+                .WithDescription($"row {i:00}").WithKey($"F{(i % 24) + 1}").WithCtrl(i >= 24).Build());
+        }
+
+        await db.SaveChangesAsync();
     }
 
     private static async Task<IReadOnlyList<(ILocator Button, Look Look)>> ShowHotstringsButtonsAsync(IPage page)
