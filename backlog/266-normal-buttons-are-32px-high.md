@@ -42,4 +42,4 @@ easier to hit.
 - Found in the design stage of backlog 265. The owner decided on 2026-12-30 that it is an item of its own, and that it
   comes before app item A5.
 - Spec: none — `DESIGN.md` gives the sizes.
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2026-12-31-normal-buttons-36px-high-plan-266.md`
