@@ -362,8 +362,9 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
             page.Locator("[data-test=\"macro-toolbar\"] button", new() { HasTextString = "Enter" }), 30, "a small button");
     }
 
-    private static async Task AssertHeightAsync(ILocator element, float height, string what) =>
-        (await element.BoundingBoxAsync())!.Height.Should().BeApproximately(height, 0.1f, what);
+    // The height of the layout. BoundingBoxAsync also counts the scale of a dialog that is still opening.
+    private static async Task AssertHeightAsync(ILocator element, int height, string what) =>
+        (await element.EvaluateAsync<int>("element => element.offsetHeight")).Should().Be(height, what);
 
     // A desktop cell shows one profile, and a "+" button for the others.
     private async Task SeedRowWithTwoProfilesAsync()
