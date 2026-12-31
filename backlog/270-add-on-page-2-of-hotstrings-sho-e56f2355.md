@@ -20,11 +20,11 @@ to go back to page 1 first.
 
 ## Acceptance criteria
 
-- [ ] "Add" on page 2 or later of the Hotstrings table shows one new row in edit, at the top of that page.
-- [ ] "Add" on page 1 shows the new row at the top, as today.
-- [ ] A saved new row is in the list, and a cancelled new row is gone, also when "Add" was pressed on page 2.
-- [ ] The rule of backlog 258 still holds: a new row stays with its text after a failed load.
-- [ ] A new row stays with its text when the table shows another page, for example after a search.
+- [x] "Add" on page 2 or later of the Hotstrings table shows one new row in edit, at the top of that page.
+- [x] "Add" on page 1 shows the new row at the top, as today.
+- [x] A saved new row is in the list, and a cancelled new row is gone, also when "Add" was pressed on page 2.
+- [x] The rule of backlog 258 still holds: a new row stays with its text after a failed load.
+- [x] A new row stays with its text when the table shows another page, for example after a search.
 
 ## Out of scope
 
@@ -34,7 +34,7 @@ to go back to page 1 first.
 ## Notes / dependencies
 
 - Found in the review of backlog 258, with a temporary test on that branch: page 2, a good load, then "Add". No row in
-  edit showed. Nobody has checked it by hand in the browser yet. The same code is on `main`.
+  edit showed. The same code is on `main`.
 - The cause is in the load of the table. It adds the new row only on the first page:
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:439`, "if (state.Page == 0 && _pendingCreate is not null)") <!-- citation-check:ignore: backlog 258 and this item change this file -->
   On another page the new row is not in the list, so the same load ends the edit at once:
