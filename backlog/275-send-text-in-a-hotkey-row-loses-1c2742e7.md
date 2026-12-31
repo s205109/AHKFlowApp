@@ -38,7 +38,7 @@ what I wrote.
 ## Notes / dependencies
 
 - Cause: the row shows the text in a field of one line
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:963`, "<MudTextField T="). A browser removes
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:963`, "<MudTextField T="). <!-- citation-check:ignore: the fix moved this line --> A browser removes
   line breaks from the value of an `input` element. The first typed letter sends the shortened text back to the app.
 - Seen in the running app on 2026-12-31. The stored text was `One\nTwo\nThree`. After one typed `!` and a save it was
   `OneTwoThree!`. A save without a change to the text kept the line breaks.
