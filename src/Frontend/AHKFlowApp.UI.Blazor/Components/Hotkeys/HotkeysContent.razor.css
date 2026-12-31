@@ -80,6 +80,11 @@
     color: var(--mud-palette-drawer-icon);
 }
 
+/* After a failed load only the row in edit shows, so the numbers of the pager do not fit it. */
+::deep .hotkeys-grid.load-failed .mud-table-pagination {
+    display: none;
+}
+
 /* 1 select, 2 Description, 3 Hotkey, 4 Action, 5 Profiles, 6 Categories, 7 row buttons. The table has
    table-layout: fixed, so the header row sets the width of each column. The width of column 1 is in
    HotkeysContent.razor. */

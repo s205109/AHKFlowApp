@@ -176,6 +176,139 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task FailedReload_CoversTheTableButNotARowInEdit_AndAGoodOneBringsThePageBack()
+    {
+        await SeedAsync([Hotkey("Other", "F13"), .. Enumerable.Range(1, 12).Select(number => Hotkey($"row {number:00}", $"F{number}"))]);
+        await using IBrowserContext ctx = await NewContextAsync(1280);
+        IPage page = await OpenAsync(ctx);
+        ILocator grid = page.Locator(Table);
+        ILocator pager = page.Locator($"{Table} .mud-table-pagination");
+        ILocator alert = page.Locator(".desktop-branch .mud-alert");
+        ILocator secondPage = page.Locator($"{Table} tbody tr", new() { HasTextString = "row " });
+        ILocator count = page.Locator(".page-count.count-of-table");
+        ILocator clear = page.Locator(".desktop-branch button.clear-filters");
+        await FilterDescriptionAsync("row");
+        await Assertions.Expect(pager).ToContainTextAsync("of 12");
+        await page.Locator($"{Table} thead .column-header", new() { HasTextString = "Description" }).Locator(".sortable-column-header").ClickAsync();
+        await Assertions.Expect(secondPage.First).ToContainTextAsync("row 01");
+        await pager.GetByRole(AriaRole.Button, new() { Name = "Next page" }).ClickAsync();
+        await Assertions.Expect(secondPage).ToContainTextAsync(["row 11", "row 12"]);
+        await Assertions.Expect(count).ToHaveTextAsync("12 of 13");
+        string[] rows = [.. await secondPage.AllInnerTextsAsync()];
+
+        bool fails = true;
+        await page.RouteAsync(url => url.Contains("/api/v1/hotkeys?", StringComparison.OrdinalIgnoreCase), route => fails
+            ? route.FulfillAsync(new() { Status = 400, Body = "{}", ContentType = "application/problem+json", Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" } })
+            : route.ContinueAsync());
+        Task ReloadAsync(bool fail) { fails = fail; return page.ClickAsync("button.reload-hotkeys"); }
+        async Task FilterDescriptionAsync(string text)
+        {
+            await page.Locator($"{Table} thead .filter-button").First.ClickAsync();
+            await page.GetByPlaceholder("Filter value").FillAsync(text);
+            await page.GetByRole(AriaRole.Button, new() { Name = "Filter", Exact = true }).ClickAsync();
+        }
+
+        await ReloadAsync(fail: true);
+        await Assertions.Expect(alert).ToBeVisibleAsync();
+        await Assertions.Expect(grid).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator(".desktop-branch .search-hotkeys")).ToBeVisibleAsync();
+        await Assertions.Expect(count).ToHaveCountAsync(0);
+        await Assertions.Expect(clear).ToBeVisibleAsync();
+
+        await ReloadAsync(fail: false);
+        await Assertions.Expect(alert).ToHaveCountAsync(0);
+        await Assertions.Expect(clear).ToHaveCountAsync(0);
+        await Assertions.Expect(count).ToHaveTextAsync("12 of 13");
+        await Assertions.Expect(secondPage).ToHaveTextAsync(rows, new() { UseInnerText = true });
+        await Assertions.Expect(pager).ToContainTextAsync("11-12 of 12");
+
+        await secondPage.First.Locator("button.start-edit").ClickAsync();
+        ILocator description = page.Locator($"{EditRow} [data-test=\"description-input\"]");
+        await description.FillAsync("Typed by the owner");
+        await ReloadAsync(fail: true);
+        await Assertions.Expect(alert).ToBeVisibleAsync();
+        await Assertions.Expect(description).ToHaveValueAsync("Typed by the owner");
+        await Assertions.Expect(description).ToBeVisibleAsync();
+        await Assertions.Expect(pager).ToBeHiddenAsync();
+        (await alert.BoundingBoxAsync())!.Y.Should().BeLessThan((await grid.BoundingBoxAsync())!.Y, "the error stands above the table");
+
+        await page.ClickAsync($"{EditRow} button.cancel-edit");
+        await Assertions.Expect(grid).ToBeHiddenAsync();
+        await Assertions.Expect(alert).ToBeVisibleAsync();
+        await ReloadAsync(fail: false);
+        await Assertions.Expect(secondPage).ToHaveCountAsync(2);
+
+        // The API refuses a filter of more than 200 characters. The button of that filter is hidden with the table.
+        ILocator search = page.Locator(".desktop-branch .search-hotkeys input");
+        await search.FillAsync("row 1");
+        await Assertions.Expect(count).ToHaveTextAsync("3 of 13");
+        await FilterDescriptionAsync(new string('x', 201));
+        await Assertions.Expect(alert).ToContainTextAsync("must be 200 characters or fewer");
+        await Assertions.Expect(grid).ToBeHiddenAsync();
+        await clear.ClickAsync();
+        await Assertions.Expect(alert).ToHaveCountAsync(0);
+        await Assertions.Expect(search).ToHaveValueAsync("");
+        await Assertions.Expect(count).ToHaveTextAsync("13 total");
+    }
+
+    [Fact]
+    public async Task PhoneList_OpensWithTheKeyboard_AndSelectModeHidesTheAddButton()
+    {
+        await SeedAsync(Hotkey("First", "F1"), Hotkey("Second", "F2"), Hotkey("Third", "F3"));
+        await using IBrowserContext ctx = await NewContextAsync(375);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotkeys");
+        ILocator row = page.Locator(".mobile-branch tr.mobile-row", new() { HasTextString = "First" });
+        ILocator details = page.GetByRole(AriaRole.Button, new() { Name = "Details of First" });
+        ILocator opened = page.Locator(".mobile-branch tr.mobile-row-expanded");
+        ILocator add = page.Locator(".mobile-branch button.add-hotkey-fab");
+        ILocator selected = page.Locator(".mobile-branch [data-test=\"selected-count\"]");
+        async Task IsOpen(bool open)
+        {
+            await Assertions.Expect(details).ToHaveAttributeAsync("aria-expanded", open ? "true" : "false");
+            await Assertions.Expect(opened).ToHaveCountAsync(open ? 1 : 0);
+        }
+
+        await IsOpen(false);
+        (await row.BoundingBoxAsync())!.Height.Should().BeGreaterThanOrEqualTo(44);
+        await details.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await IsOpen(true);
+        await page.Keyboard.PressAsync("Space");
+        await IsOpen(false);
+        await details.ClickAsync();
+        await IsOpen(true);
+        await row.Locator("td").First.ClickAsync();
+        await IsOpen(false);
+
+        await page.ClickAsync("button.toggle-select-mode");
+        await Assertions.Expect(add).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator(".mobile-branch .toggle-details")).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Select First" }).CheckAsync();
+        await page.Locator(".mobile-branch tr.mobile-row", new() { HasTextString = "Second" }).ClickAsync();
+        await Assertions.Expect(selected).ToHaveTextAsync("2 selected");
+        await Assertions.Expect(selected).ToHaveAttributeAsync("aria-live", "polite");
+        await page.ClickAsync("button.toggle-select-mode");
+        await Assertions.Expect(add).ToBeVisibleAsync();
+
+        await page.ClickAsync("button.toggle-select-mode");
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Select First" }).CheckAsync();
+        await page.ClickAsync("button.bulk-delete-hotkeys");
+        await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Delete" }).ClickAsync();
+        await Assertions.Expect(row).ToHaveCountAsync(0);
+        await Assertions.Expect(add).ToBeVisibleAsync();
+
+        // The list goes with a failed load, so its select mode goes too.
+        await page.ClickAsync("button.toggle-select-mode");
+        await Assertions.Expect(add).ToHaveCountAsync(0);
+        await page.RouteAsync(url => url.Contains("/api/v1/hotkeys?", StringComparison.OrdinalIgnoreCase), route => route.FulfillAsync(
+            new() { Status = 400, Body = "{}", ContentType = "application/problem+json", Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" } }));
+        await page.ClickAsync("button.reload-hotkeys-mobile");
+        await Assertions.Expect(page.Locator(".mobile-branch .mud-alert")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".mobile-branch .mobile-list")).ToHaveCountAsync(0);
+        await Assertions.Expect(add).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task RowButtons_OnATouchScreen_EachReactIn44Pixels()
     {
         await SeedAsync(Hotkey("First", "F1"), Hotkey("Second", "F2"), Hotkey("Third", "F3"));

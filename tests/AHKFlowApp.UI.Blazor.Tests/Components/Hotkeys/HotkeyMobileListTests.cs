@@ -182,11 +182,11 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
             .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
-        cut.FindAll("input.row-checkbox").Should().BeEmpty();
+        cut.FindAll(".row-checkbox input").Should().BeEmpty();
 
         await cut.InvokeAsync(() => cut.Find("button.toggle-select-mode").Click());
 
-        cut.WaitForAssertion(() => cut.FindAll("input.row-checkbox").Should().NotBeEmpty());
+        cut.WaitForAssertion(() => cut.FindAll(".row-checkbox input").Should().NotBeEmpty());
     }
 
     [Fact]
@@ -204,9 +204,9 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
 
         await cut.InvokeAsync(() => cut.Find("button.toggle-select-mode").Click());
 
-        cut.WaitForAssertion(() => cut.FindAll("input.row-checkbox").Count.Should().Be(2));
-        await cut.InvokeAsync(() => cut.FindAll("input.row-checkbox")[0].Change(true));
-        await cut.InvokeAsync(() => cut.FindAll("input.row-checkbox")[1].Change(true));
+        cut.WaitForAssertion(() => cut.FindAll(".row-checkbox input").Count.Should().Be(2));
+        await cut.InvokeAsync(() => cut.FindAll(".row-checkbox input")[0].Change(true));
+        await cut.InvokeAsync(() => cut.FindAll(".row-checkbox input")[1].Change(true));
 
         await cut.InvokeAsync(() => cut.Find("button.bulk-delete-hotkeys").Click());
 

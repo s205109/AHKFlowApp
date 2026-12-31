@@ -9,7 +9,9 @@
                        Icon="@(_selectMode ? Icons.Material.Outlined.Close : Icons.Material.Outlined.CheckBox)"
                        OnClick="ToggleSelectMode"
                        UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _selectMode ? "Exit select mode" : "Select hotkeys" })" />
-        <MudText Typo="Typo.subtitle2">@(_selectMode ? $"{_selectedIds.Count} selected" : "")</MudText>
+        @* Always in the page, so a screen reader hears the first change of the text too. *@
+        <MudText Typo="Typo.subtitle2"
+                 UserAttributes="@(new Dictionary<string, object?> { ["aria-live"] = "polite", ["data-test"] = "selected-count" })">@(_selectMode ? $"{_selectedIds.Count} selected" : "")</MudText>
     </MudStack>
 
     @if (Items.Count == 0 && !Loading)
@@ -27,10 +29,13 @@
                     }
                     @* table-layout: fixed reads column widths from this header row, not from the
                        data rows below. These classes must match the td classes in each data row,
-                       so the width rules on .trigger-cell / .chevron-cell actually take effect. *@
+                       so the width rules on .trigger-cell / .details-cell actually take effect. *@
                     <th class="trigger-cell">Combo</th>
                     <th class="replacement-cell">Description</th>
-                    <th class="chevron-cell"></th>
+                    @if (!_selectMode)
+                    {
+                        <th class="details-cell"></th>
+                    }
                 </tr>
             </thead>
             <tbody>
@@ -41,11 +46,11 @@
                     <tr class="mobile-row" @onclick="() => OnRowClick(item)">
                         @if (_selectMode)
                         {
-                            <td class="checkbox-cell" @onclick:stopPropagation="true">
-                                <input type="checkbox" class="row-checkbox"
-                                       aria-label="@($"Select {item.Description}")"
-                                       checked="@(item.Id is { } checkboxId && _selectedIds.Contains(checkboxId))"
-                                       @onchange="e => OnRowCheckboxChanged(item, IsChecked(e))" />
+                            <td class="checkbox-cell">
+                                <MudCheckBox T="bool" Class="row-checkbox" Dense="true"
+                                             Value="@(item.Id is { } checkboxId && _selectedIds.Contains(checkboxId))"
+                                             ValueChanged="on => OnRowCheckboxChanged(item, on)"
+                                             UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Select {item.Description}" })" />
                             </td>
                         }
                         <td class="trigger-cell">
@@ -72,7 +77,17 @@
                             }
                         </td>
                         <td class="replacement-cell">@item.Description</td>
-                        <td class="chevron-cell">@(expanded ? "▾" : "▸")</td>
+                        @if (!_selectMode)
+                        {
+                            <td class="details-cell">
+                                <MudIconButton Class="row-button toggle-details" Ripple="false"
+                                               Icon="@(expanded ? Icons.Material.Outlined.ExpandMore : Icons.Material.Outlined.ChevronRight)"
+                                               OnClick="() => OnRowClick(item)"
+                                               UserAttributes="@(new Dictionary<string, object?> {
+                                                   ["aria-label"] = $"Details of {item.Description}",
+                                                   ["aria-expanded"] = expanded ? "true" : "false" })" />
+                            </td>
+                        }
                     </tr>
                     @if (expanded)
                     {
@@ -141,6 +156,9 @@
     [Parameter] public EmptyListReason? EmptyReason { get; set; }
     [Parameter] public EventCallback OnClearFilters { get; set; }
 
+    /// <summary>Tells the page when select mode starts and ends.</summary>
+    [Parameter] public EventCallback<bool> SelectModeChanged { get; set; }
+
     /// <summary>Suppresses the empty state while a load is in flight - an empty list mid-load is
     /// not yet known to be empty, and "No hotkeys yet" during a fetch reads as a result.</summary>
     [Parameter] public bool Loading { get; set; }
@@ -188,27 +206,21 @@
         if (!_selectedIds.Add(id)) _selectedIds.Remove(id);
     }
 
-    private static bool IsChecked(ChangeEventArgs e) =>
-        e.Value switch
-        {
-            bool value => value,
-            string value when bool.TryParse(value, out bool parsed) => parsed,
-            _ => false,
-        };
+    private Task ToggleSelectMode() => SetSelectModeAsync(!_selectMode);
 
-    private void ToggleSelectMode()
+    private Task SetSelectModeAsync(bool on)
     {
-        _selectMode = !_selectMode;
+        _selectMode = on;
         _selectedIds.Clear();
         _expandedId = null;
+        return SelectModeChanged.InvokeAsync(on);
     }
 
     private async Task RaiseBulkDelete()
     {
         IReadOnlyList<Guid> ids = [.. _selectedIds];
         await OnBulkDelete.InvokeAsync(ids);
-        _selectMode = false;
-        _selectedIds.Clear();
+        await SetSelectModeAsync(false);
     }
 
     private string? Notice(HotkeyEditModel item) =>
