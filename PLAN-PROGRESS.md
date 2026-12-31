@@ -1,0 +1,1 @@
+- Task 1: done at 64b63ed8. Tests: the 4 component cases with a failed save and the new browser test failed first. Then 1464 component tests and 6 browser tests passed. Deferrals: none.
