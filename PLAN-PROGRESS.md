@@ -1,1 +1,4 @@
 - Task 1: done at 642f757a. Tests: Buttons_HaveTheHeightOfTheDesign_AndSmallerOnesKeepTheirOwn failed first with 32 in place of 36, and passes now. A temporary test measured 100 states of the app at 375, 768 and 1440px wide with the real rule. Every height is right. Deferrals: none.
+- Simplify: nothing to simplify. The branch adds one block of style rules and one test. The review angles ran inline, because the plan says to work without subagents.
+- Verify: DesignSystemFlowTests.Buttons_HaveTheHeightOfTheDesign_AndSmallerOnesKeepTheirOwn failed before the rule and passes now. The measurement of 100 states covers wrapping and scrollbars, which the test does not check.
+- Document: item boxes, plan steps, docs/design/README.md, CHANGELOG and changelog.json updated. Nothing else to document.

@@ -20,13 +20,13 @@ easier to hit.
 
 ## Acceptance criteria
 
-- [ ] A normal button with text is 36px high on every page and in every dialog: filled, outlined and text.
-- [ ] A small button is 30px high, or `docs/design/README.md` says why it is not.
-- [ ] The buttons that have a height of their own keep it: the bar, the "+2" button, the row buttons of Known shortcuts and
+- [x] A normal button with text is 36px high on every page and in every dialog: filled, outlined and text.
+- [x] A small button is 30px high, or `docs/design/README.md` says why it is not.
+- [x] The buttons that have a height of their own keep it: the bar, the "+2" button, the row buttons of Known shortcuts and
       the Close button of a toast.
-- [ ] No toolbar, dialog or row in edit gets a second line or a scrollbar because of the higher buttons, at 375, 768 and
+- [x] No toolbar, dialog or row in edit gets a second line or a scrollbar because of the higher buttons, at 375, 768 and
       1440px wide.
-- [ ] `CHANGELOG.md` has a line about the buttons, and `wwwroot/changelog.json` agrees with it.
+- [x] `CHANGELOG.md` has a line about the buttons, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
