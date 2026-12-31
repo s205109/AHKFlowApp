@@ -41,5 +41,7 @@ easier to hit.
 - Builds on design system backlog 001, which is done. `docs/design/DESIGN.md`, "Buttons", has the sizes: 30, 36 and 42px.
 - Found in the design stage of backlog 265. The owner decided on 2026-12-30 that it is an item of its own, and that it
   comes before app item A5.
+- The page buttons under a list on a phone stay 32px. They are a navigation control with sizes of its own, and not a normal
+  button. The plan review of 2026-12-31 approved it.
 - Spec: none — `DESIGN.md` gives the sizes.
 - Plan: `docs/superpowers/plans/2026-12-31-normal-buttons-36px-high-plan-266.md`
