@@ -77,6 +77,8 @@ hotkey without learning a second kind of field, button or message.
 - Backlog 258 keeps the row in edit after a failed load. Its acceptance criteria stay true.
 - Later, not in this item: a button with only an icon shows its name on hover, and not on keyboard focus. Backlog 277
   solves that for the whole app, with one shared label. It then replaces the `title` that this item adds.
+- Known limit of the tests: no test reads the hover text of a description or of a row button. Both were checked once in a
+  browser on 2026-12-31. Backlog 277 replaces the hover text of the row buttons, so its own test covers them.
 - Backlog 168 owns the focus ring and the button names. Its acceptance criteria stay true.
 - Spec: `docs/superpowers/specs/2026-12-31-design-system-hotkeys-page-design-273.md`
 - Plan: `docs/superpowers/plans/2026-12-31-design-system-hotkeys-page-plan-273.md`
