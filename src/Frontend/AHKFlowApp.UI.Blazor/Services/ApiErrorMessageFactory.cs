@@ -17,7 +17,7 @@ public static class ApiErrorMessageFactory
         ApiResultStatus.NotFound => problem?.Detail ?? "That item was not found.",
         ApiResultStatus.Conflict => problem?.Detail ?? "That item already exists.",
         ApiResultStatus.Unauthorized => "You are not signed in.",
-        // The toast of the layout says this one, so the page adds no error of its own.
+        // No text, because the toast of the layout says this one.
         ApiResultStatus.SessionExpired => "",
         ApiResultStatus.Forbidden => "You do not have permission to perform this action.",
         ApiResultStatus.NetworkError => "Unable to reach the API. Check your connection and try again.",
