@@ -24,3 +24,4 @@ CI run 53049911041, job build-test: HotkeysDesignFlowTests.Table_AtEachWidth_Kee
 - Simplify: nothing to simplify in the recovery
 - Verify: `Table_AtEachWidth` covers the combination and the window sign at 960, 1279, 1280 and 1440px; looked at 960px in light and dark, with the focus ring on a row button
 - Document: the row of the column widths in docs/design/README.md, and the spec
+- Gate green at bbc457d2f69f82022427725ae0e5743cf3c6dec6
