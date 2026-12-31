@@ -1,0 +1,1 @@
+- Task 1: ed492697; browser tests 13/13, UI tests 169/169 of the touched components; no deferrals
