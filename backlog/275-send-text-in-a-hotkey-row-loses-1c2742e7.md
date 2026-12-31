@@ -49,4 +49,4 @@ what I wrote.
 - Needs no design-system item. It is a correction, and 273 gives the field its look.
 - Backlog 274 is filed on this branch too. It is the second half of 273, and this branch is the first one to merge.
 - Spec: none — the criteria say what the row does.
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2026-12-31-line-breaks-of-a-send-text-plan-275.md`
