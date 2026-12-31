@@ -41,7 +41,8 @@
             "The tables of hotstrings and hotkeys are easier to read. A row shows one profile and one category, and a button such as \"+2\" shows the rest. An empty table says why it is empty and what you can do. The filter buttons of the columns also show in a narrow window.",
             "Short messages show at the bottom right, away from your work. A warning or an error stays for 8 seconds, so you have time to read it. The app also says when you are signed in or signed out, and a logout brings you back to Home.",
             "When your session expires, the app says so and has a \"Log in\" button. After you log in, you are back on the same page. A row that you are editing stays on the screen when the list cannot load.",
-            "The Known shortcuts page is easier to read. Rows are lower, long text stays inside its column, and each field has a border. A search that finds nothing says so. When the list does not load, the error takes its place."
+            "The Known shortcuts page is easier to read. Rows are lower, long text stays inside its column, and each field has a border. A search that finds nothing says so. When the list does not load, the error takes its place.",
+            "Buttons with text are a little higher, so they are easier to hit."
           ]
         },
         {

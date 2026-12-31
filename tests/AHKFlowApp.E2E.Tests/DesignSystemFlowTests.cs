@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using AHKFlowApp.Application.DTOs;
+using AHKFlowApp.Domain.Entities;
 using AHKFlowApp.E2E.Tests.Fixtures;
 using AHKFlowApp.Infrastructure.Persistence;
 using AHKFlowApp.TestUtilities.Builders;
@@ -329,6 +330,53 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         await Assertions.Expect(pager.Locator(".mud-pagination-item-selected")).ToHaveTextAsync("2");
         await Assertions.Expect(firstRow).Not.ToHaveTextAsync(rowOfPage1, new() { UseInnerText = true });
         await Assertions.Expect(page.Locator("[role=\"dialog\"]")).ToHaveCountAsync(0);
+    }
+
+    // Stops a button with text from falling back to MudBlazor's 32px, for example after an upgrade. Also stops the
+    // rule for it from stretching the page buttons and "+2", which have a height of their own.
+    [Fact]
+    public async Task Buttons_HaveTheHeightOfTheDesign_AndSmallerOnesKeepTheirOwn()
+    {
+        await SeedRowsAsync(11);
+        await SeedRowWithTwoProfilesAsync();
+
+        await using IBrowserContext desktop = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(desktop, $"{fixture.Spa.BaseUrl}/hotstrings");
+        await AssertHeightAsync(page.Locator("button.add-hotstring"), 36, "a filled button");
+        await AssertHeightAsync(page.Locator("button.more-chips-button").First, 22, "the \"+2\" button");
+        await page.Locator(".desktop-branch tbody button.delete").First.ClickAsync();
+        await AssertHeightAsync(page.Locator("button.cancel-delete"), 36, "a text button in a dialog");
+        await page.Locator("button.cancel-delete").ClickAsync();
+        await page.Locator("a.mud-nav-link", new() { HasTextString = "Downloads" }).ClickAsync();
+        ILocator download = page.Locator("button.download-profile").First;
+        await AssertHeightAsync(download, 36, "an outlined button in a table");
+        await AssertHeightAsync(page.Locator("tbody tr", new() { Has = download }).First, 45, "the row of that button");
+
+        await using IBrowserContext phone = await fixture.Browser.NewContextAsync(
+            new() { ViewportSize = new() { Width = 375, Height = 812 } });
+        page = await FirstPageLoad.OpenAsync(phone, $"{fixture.Spa.BaseUrl}/hotstrings");
+        await AssertHeightAsync(page.Locator(".mud-pagination .mud-button").First, 32, "a page button");
+        await page.Locator("button.add-hotstring-fab").ClickAsync();
+        await page.Locator(".hotstring-edit-dialog .mud-toggle-item", new() { HasTextString = "Macro" }).ClickAsync();
+        await AssertHeightAsync(
+            page.Locator("[data-test=\"macro-toolbar\"] button", new() { HasTextString = "Enter" }), 30, "a small button");
+    }
+
+    // The height of the layout. BoundingBoxAsync also counts the scale of a dialog that is still opening.
+    private static async Task AssertHeightAsync(ILocator element, int height, string what) =>
+        (await element.EvaluateAsync<int>("element => element.offsetHeight")).Should().Be(height, what);
+
+    // A desktop cell shows one profile, and a "+" button for the others.
+    private async Task SeedRowWithTwoProfilesAsync()
+    {
+        await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Profile[] profiles = [.. new[] { "Home", "Work" }.Select(name =>
+            new ProfileBuilder().WithOwner(TestAuthHandler.TestOwnerOid).WithName(name).AsDefault(false).Build())];
+        db.Profiles.AddRange(profiles);
+        db.Hotstrings.Add(new HotstringBuilder().WithOwner(TestAuthHandler.TestOwnerOid)
+            .WithTrigger("two").WithProfiles([.. profiles.Select(profile => profile.Id)]).Build());
+        await db.SaveChangesAsync();
     }
 
     private static ILocator NextPage(ILocator pager) =>
