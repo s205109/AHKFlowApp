@@ -1,5 +1,0 @@
-- Task 1: done at 6a4fe849. Tests: 2 of 3 center cases failed first, now all 9 cases pass, and three wrong rules make them fail. Deferrals: backlog 272, the round buttons that cover "Next page" today.
-- Simplify: nothing to simplify.
-- Verify: DesignSystemFlowTests in the browser, PageButtons_OnAPhone_StandInTheCenterAndStayFree 3 of 3 and NextPage_WhereTheAddButtonComesClose_StillTakesATap 6 of 6.
-- Document: changelog, item boxes and plan updated. Nothing else to document.
-- Gate green at b01da9a9.
