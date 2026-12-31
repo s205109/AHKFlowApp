@@ -37,11 +37,11 @@ to go back to page 1 first.
 - Found in the review of backlog 258, with a temporary test on that branch: page 2, a good load, then "Add". No row in
   edit showed. Nobody has checked it by hand in the browser yet. The same code is on `main`.
 - The cause is in the load of the table. It adds the new row only on the first page:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:440`, "if (state.Page == 0 && _pendingCreate is not null)") <!-- citation-check:ignore: backlog 258 and this item change this file -->
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:439`, "if (state.Page == 0 && _pendingCreate is not null)") <!-- citation-check:ignore: backlog 258 and this item change this file -->
   On another page the new row is not in the list, so the same load ends the edit at once:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:446`, "ClearEditingIfMissing(items);") <!-- citation-check:ignore: backlog 258 and this item change this file -->
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:445`, "ClearEditingIfMissing(items);") <!-- citation-check:ignore: backlog 258 and this item change this file -->
 - Categories is the example: it adds its new row on every page.
 - Start after backlog 258 is merged. It changes the same load.
 - Design: none needed. This item corrects a broken button and adds nothing new to look at.
-- Spec: none — the Design stage writes it.
-- Plan: none — the Plan stage writes it.
+- Spec: none — the cause is known, and the plan holds the choice of the page.
+- Plan: `docs/superpowers/plans/2026-12-31-add-on-page-2-of-hotstrings-plan-270.md`
