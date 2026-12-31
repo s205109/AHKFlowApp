@@ -32,17 +32,12 @@ As a user on a phone, I want the page buttons in the center under the cards, so 
 
 ## Notes / dependencies
 
-- Read from the code. Nobody has measured these two pages yet. Measure them first. If the page buttons are already in
-  the center, close this item.
-- The two pages give their pager no class that centers it:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:257`, "<MudPagination Class=") <!-- citation-check:ignore: this item changes the line -->
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:272`, "<MudPagination Class=") <!-- citation-check:ignore: this item changes the line -->
-- A second cause adds to it. `MudPagination` is a `ul`, and each `ul` gets 32px of space at the left:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/wwwroot/css/app.css:28`, "padding-left: 2rem;") <!-- citation-check:ignore: this item can change the line -->
-  So centering alone leaves the buttons 16px to the right. Item 265 measured this on Known shortcuts.
-- Item 265 corrected Known shortcuts with two classes on its pager:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutsContent.razor:149`, "d-flex justify-center pl-0") <!-- citation-check:ignore: this item can change the line -->
-- Design decides between the same classes on each pager and one shared rule for all three.
+- Measured on 2026-12-31 at 375px with 3 pages. The page buttons of both pages are 24.5px to the left of the center.
+  Centering alone puts them 16px to the right, because each `ul` gets 32px of space at the left:
+  (`src/Frontend/AHKFlowApp.UI.Blazor/wwwroot/css/app.css:28`, "padding-left: 2rem;")
+- The two classes that item 265 put on Known shortcuts bring a new fault here. With 5 pages at 375px, "Next page" is
+  then under the round Add button. An equal space of 16px at both sides centers the buttons and keeps it free.
+- The plan has all measurements. It uses one shared rule for the three pages.
 - Design: builds on item 265, which put the page buttons in the center under the cards.
-- Spec: none — the Design stage writes it.
-- Plan: none — the Plan stage writes it.
+- Spec: none — the item is `moderate`. The plan holds the cause and the decisions.
+- Plan: `docs/superpowers/plans/2026-12-31-page-buttons-on-a-phone-plan-271.md`
