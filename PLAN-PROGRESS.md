@@ -9,3 +9,14 @@
 - Gate green at b348915f16357bf64ad93fc6affe4f901418da0d
 - Review round 1, Claude review: 0 required, 2 optional; one comment corrected, one declined with a note in the item
 - Gate green at 4331fbb3dc110217a3b8b24840efd862d72849be
+
+## Failure edge to 4-execute (2026-12-31)
+
+**Red evidence:**
+
+```
+CI run 53049911041, job build-test: HotkeysDesignFlowTests.Table_AtEachWidth_KeepsEveryColumnInView_AndHasThePencilFrom1280(960) failed. Ctrl+Shift+S is cut off. The Hotkey column has 98px of room at 960px. The combination needs 103px in a code font that is as wide as the one on the CI machine. With Consolas, Ctrl+Alt+Right needs 110px, so it is cut off on Windows too.
+```
+
+**Recovery task:** Recovery 1: from 960px to 1279px, give the space that the row buttons do not need to Hotkey and Action, and let the browser test measure with a wide code font on every machine.
+
