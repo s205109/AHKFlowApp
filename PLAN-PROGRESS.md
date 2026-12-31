@@ -7,3 +7,5 @@
 - Verify: `HotkeysDesignFlowTests` (6 tests, 10 cases) covers the page, the row in edit, the failed load, the phone list and touch; the look covers the rest
 - Document: all acceptance boxes ticked; DESIGN.md, docs/design/README.md, the frontend CLAUDE.md and the changelog changed in Task 5
 - Gate green at b348915f16357bf64ad93fc6affe4f901418da0d
+- Review round 1, Claude review: 0 required, 2 optional; one comment corrected, one declined with a note in the item
+- Gate green at 4331fbb3dc110217a3b8b24840efd862d72849be
