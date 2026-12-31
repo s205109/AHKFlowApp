@@ -5,3 +5,4 @@
 - Simplify: done inline. One condition is gone, and the tests use helpers that exist already. Nothing to simplify.
 - Verify: the bUnit tests, and one check in the browser at 1280 px. Add, Cancel, a move to page 1 and back with typed text, and Save all worked from page 2.
 - Document: the changelog, and the owner's two decisions in the item. All 5 boxes are true.
+- Gate green at 7f1c9f92.
