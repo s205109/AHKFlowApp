@@ -20,17 +20,16 @@ to go back to page 1 first.
 
 ## Acceptance criteria
 
-- [ ] "Add" on page 2 or later of the Hotstrings table shows one new row in edit. Design decides if the row shows on that
-      page, or if the table goes to page 1.
+- [ ] "Add" on page 2 or later of the Hotstrings table shows one new row in edit, at the top of that page.
 - [ ] "Add" on page 1 shows the new row at the top, as today.
 - [ ] A saved new row is in the list, and a cancelled new row is gone, also when "Add" was pressed on page 2.
 - [ ] The rule of backlog 258 still holds: a new row stays with its text after a failed load.
+- [ ] A new row stays with its text when the table shows another page, for example after a search.
 
 ## Out of scope
 
 - Hotkeys. Its "Add" opens a dialog.
 - Categories. Its new row shows on every page.
-- A new row that has text when the user goes to another page. That is a separate question.
 
 ## Notes / dependencies
 
@@ -41,6 +40,8 @@ to go back to page 1 first.
   On another page the new row is not in the list, so the same load ends the edit at once:
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:445`, "ClearEditingIfMissing(items);") <!-- citation-check:ignore: backlog 258 and this item change this file -->
 - Categories is the example: it adds its new row on every page.
+- On 2026-12-31 the owner chose the page where the user is, and not page 1. The owner also took the new row that goes
+  along to another page into this item. It was out of scope before, but the fix changes it too.
 - Start after backlog 258 is merged. It changes the same load.
 - Design: none needed. This item corrects a broken button and adds nothing new to look at.
 - Spec: none — the cause is known, and the plan holds the choice of the page.
