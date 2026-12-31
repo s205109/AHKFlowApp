@@ -359,8 +359,8 @@
     private int _tableTotal;
     private bool _hasColumnFilter;
 
-    // The row that was in edit when a load failed. The user typed its text, and MudDataGrid 9.3.0 goes to its first
-    // page after a failed load. So this row stays in the table, on every page, until the edit ends.
+    // The row that was in edit when a load failed. The user typed its text, and a later good load can have another
+    // page or filter without this row in it. So the row stays in the table, on every page, until the edit ends.
     private HotkeyEditModel? _keptItem;
     private string? _mobileError;
     private bool _mobileSelectMode;
