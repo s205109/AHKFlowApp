@@ -43,6 +43,11 @@ to go back to page 1 first.
 - On 2026-12-31 the owner chose the page where the user is, and not page 1. The owner also took the new row that goes
   along to another page into this item. It was out of scope before, but the fix changes it too.
 - Start after backlog 258 is merged. It changes the same load.
+- Known limits, found in the review. Both were there before this item, and it does not fix them:
+  - The new row has a check box, but it cannot be deleted. With only that row selected, "Delete 1 selected" does
+    nothing. A `DisabledFunc` on the `SelectColumn` would turn that check box off.
+  - The user saves a new row, and edits the last row of a full page before the answer comes. The saved row then moves
+    that last row to the next page, and its edit ends. `CHANGELOG.md` names this limit already.
 - Design: none needed. This item corrects a broken button and adds nothing new to look at.
 - Spec: none — the cause is known, and the plan holds the choice of the page.
 - Plan: `docs/superpowers/plans/2026-12-31-add-on-page-2-of-hotstrings-plan-270.md`
