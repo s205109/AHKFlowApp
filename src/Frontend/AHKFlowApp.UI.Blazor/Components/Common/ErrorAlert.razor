@@ -1,7 +1,7 @@
 @namespace AHKFlowApp.UI.Blazor.Components.Common
 
-@* Shows nothing for an empty text. That is the text of a request that failed because the session expired: the
-   toast says it, and the page adds no error of its own. *@
+@* Shows nothing for an empty text. That is the text of a request that failed because the session expired, and the
+   toast of the layout says that. *@
 @if (!string.IsNullOrEmpty(Text))
 {
     <MudAlert Severity="Severity.Error" Class="@Class">@Text</MudAlert>

@@ -48,7 +48,7 @@ public sealed class HybridUserPreferencesService : IUserPreferencesService, IDis
         return localPrefs;
     }
 
-    public async ValueTask SetAsync(UserPreferences preferences, CancellationToken ct = default)
+    public async ValueTask<ApiResult> SetAsync(UserPreferences preferences, CancellationToken ct = default)
     {
         bool changed = _cache != preferences;
         _cache = preferences;
@@ -58,11 +58,12 @@ public sealed class HybridUserPreferencesService : IUserPreferencesService, IDis
         await _localStorage.SetAsync(preferences, ct);
 
         AuthenticationState authState = await _authStateProvider.GetAuthenticationStateAsync();
-        if (authState.User.Identity?.IsAuthenticated is true)
-        {
-            await _preferencesApi.UpdateAsync(
-                new UpdateUserPreferenceDto(preferences.RowsPerPage, preferences.DarkMode), ct);
-        }
+        if (authState.User.Identity?.IsAuthenticated is not true)
+            return ApiResult.Ok();
+
+        ApiResult<UserPreferenceDto> result = await _preferencesApi.UpdateAsync(
+            new UpdateUserPreferenceDto(preferences.RowsPerPage, preferences.DarkMode), ct);
+        return new ApiResult(result.IsSuccess, result.Status, result.Problem);
     }
 
     public void Dispose() =>
