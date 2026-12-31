@@ -38,8 +38,8 @@ As a user who is logged in, I want to know when my settings did not reach my acc
 - Found in the review of the plan of backlog 258. The fault was there before 258, and it happens after every failed save
   in the account, also when the server cannot be reached.
 - The cause: the service gets the answer of the API and drops it. `SetAsync` returns nothing, so the page cannot know:
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Services/HybridUserPreferencesService.cs:63`, "await _preferencesApi.UpdateAsync(")
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Settings.razor:57`, "Settings saved.")
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Services/HybridUserPreferencesService.cs:63`, "await _preferencesApi.UpdateAsync(") <!-- citation-check:ignore: the code before the fix -->
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Pages/Settings.razor:57`, "Settings saved.") <!-- citation-check:ignore: the code before the fix -->
 - The reviewer proposed "Settings saved in this browser only." That is true only for a short time. On the next load that
   reaches the account, the settings of the account replace the ones in the browser, when the account has any:
   (`src/Frontend/AHKFlowApp.UI.Blazor/Services/HybridUserPreferencesService.cs:39`, "await _localStorage.SetAsync(serverPrefs, ct);")

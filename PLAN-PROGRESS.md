@@ -1,1 +1,4 @@
 - Task 1: done at 64b63ed8. Tests: the 4 component cases with a failed save and the new browser test failed first. Then 1464 component tests and 6 browser tests passed. Deferrals: none.
+- Simplify: nothing to simplify. The four review angles ran inline, because the plan says to work without subagents.
+- Verify: ExpiredSessionFlowTests.SaveOnSettings_AfterTheSessionExpired_SaysThatTheAccountDoesNotHaveTheSettings failed before the fix and passes now. SettingsPageTests covers the other answers of the account.
+- Document: item boxes, plan steps, CHANGELOG, changelog.json and the frontend CLAUDE.md updated. Nothing else to document.
