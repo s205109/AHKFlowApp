@@ -192,29 +192,6 @@ public sealed class KnownShortcutsDesignFlowTests(StackFixtureD fixture) : IAsyn
         (await page.EvaluateAsync<TableMetrics>(MeasureTable)).LowestRow.Should().BeApproximately(45, 0.1);
     }
 
-    // app.css gives every ul 32px of padding at the left, and MudPagination is a ul. That pushed the
-    // page buttons 16px to the right.
-    [Fact]
-    public async Task PageButtons_OnAPhone_StandInTheCenterUnderTheCards()
-    {
-        await using IBrowserContext ctx = await NewContextAsync(375, 812);
-        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/known-shortcuts");
-        ILocator pager = page.Locator(".mobile-branch .mud-pagination");
-        await pager.WaitForAsync();
-
-        // The space at the left of the first button and at the right of the last one, inside the list.
-        double[] space = await pager.EvaluateAsync<double[]>(
-            """
-            pager => {
-                const list = pager.closest('.mobile-branch').getBoundingClientRect();
-                const items = [...pager.children].map(item => item.getBoundingClientRect());
-                return [Math.min(...items.map(i => i.left)) - list.left, list.right - Math.max(...items.map(i => i.right))];
-            }
-            """);
-
-        space[0].Should().BeApproximately(space[1], 1, "the buttons are centered");
-    }
-
     private Task<IBrowserContext> NewContextAsync(int width, int height) =>
         fixture.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } });
 

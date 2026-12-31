@@ -961,6 +961,15 @@ button.skip-link:focus {
     }
 }
 
+/* The page buttons under the cards on a phone (backlog 271). app.css gives every ul 32px at the left, and
+   MudPagination is a ul, so an equal space at both sides centers them. Do not make it 0: seven buttons then
+   fit on one line at 375px, and "Next page" ends under the round Add button. */
+.mobile-branch .mud-pagination {
+    display: flex;
+    justify-content: center;
+    padding-inline: 16px;
+}
+
 /* Column headers and field labels (backlog 259). CSS makes the capitals, so the text in the page keeps
    its normal case. The label of a checkbox, a switch or a radio button is a sentence and keeps it too. */
 .mud-table .mud-table-head .mud-table-cell,

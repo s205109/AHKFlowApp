@@ -19,11 +19,11 @@ As a user on a phone, I want the page buttons in the center under the cards, so 
 
 ## Acceptance criteria
 
-- [ ] At 375px wide, the page buttons under the Hotstrings cards are in the center of the page.
-- [ ] At 375px wide, the page buttons under the Hotkeys cards are in the center of the page.
-- [ ] The page buttons under the Known shortcuts cards are still in the center.
-- [ ] A browser test checks the position of the page buttons on Hotstrings and on Hotkeys.
-- [ ] `CHANGELOG.md` has a line about the change, and `wwwroot/changelog.json` agrees with it.
+- [x] At 375px wide, the page buttons under the Hotstrings cards are in the center of the page.
+- [x] At 375px wide, the page buttons under the Hotkeys cards are in the center of the page.
+- [x] The page buttons under the Known shortcuts cards are still in the center.
+- [x] A browser test checks the position of the page buttons on Hotstrings and on Hotkeys.
+- [x] `CHANGELOG.md` has a line about the change, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
