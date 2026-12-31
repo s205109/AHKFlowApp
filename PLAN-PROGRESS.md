@@ -2,3 +2,4 @@
 - Simplify: nothing to simplify. The four review angles ran inline, because the plan says to work without subagents.
 - Verify: ExpiredSessionFlowTests.SaveOnSettings_AfterTheSessionExpired_SaysThatTheAccountDoesNotHaveTheSettings failed before the fix and passes now. SettingsPageTests covers the other answers of the account.
 - Document: item boxes, plan steps, CHANGELOG, changelog.json and the frontend CLAUDE.md updated. Nothing else to document.
+- Gate green at 91f3e541.
