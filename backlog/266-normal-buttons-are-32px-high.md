@@ -43,5 +43,7 @@ easier to hit.
   comes before app item A5.
 - The page buttons under a list on a phone stay 32px. They are a navigation control with sizes of its own, and not a normal
   button. The plan review of 2026-12-31 approved it.
+- Known limit: no test checks that a small button grows when its label has two lines. The measurements show it, and the
+  comment at the rule in `design-system.css` says that the height is a minimum. The Outside review found this, as optional.
 - Spec: none — `DESIGN.md` gives the sizes.
 - Plan: `docs/superpowers/plans/2026-12-31-normal-buttons-36px-high-plan-266.md`
