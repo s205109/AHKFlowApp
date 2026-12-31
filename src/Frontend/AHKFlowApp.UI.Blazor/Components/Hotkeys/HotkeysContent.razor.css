@@ -126,7 +126,7 @@
 /* Three buttons in a window of 960 to 1279px, and four from 1280px. The space at the sides also holds the
    focus ring. On a touch screen the buttons stand further apart. */
 .desktop-branch {
-    --row-buttons-width: 152px;
+    --row-buttons-width: 132px;
 }
 
 @media (min-width: 1280px) {
@@ -145,21 +145,31 @@
     }
 }
 
-/* A row has no room for its fields here. The full editor does the same work. Hotkey takes some space from
-   Action, because a combination that is cut off names no hotkey. */
+/* A row has no room for its fields here. The full editor does the same work. Hotkey has room for Ctrl+Alt+Right
+   in a wide code font, because a combination that is cut off names no hotkey. Action has room for its widest chip
+   with the window sign. The other columns and the row buttons give that space. */
 @media (max-width: 1279.98px) {
     ::deep .hotkeys-grid .start-edit {
         display: none;
     }
 
-    ::deep .hotkeys-grid :is(th, td):nth-child(3) {
+    ::deep .hotkeys-grid :is(th, td):nth-child(2) {
         width: 20%;
+    }
+
+    ::deep .hotkeys-grid :is(th, td):nth-child(3) {
+        width: 26%;
         padding-left: 4px;
         padding-right: 4px;
     }
 
     ::deep .hotkeys-grid :is(th, td):nth-child(4) {
-        width: 23%;
+        width: 28%;
+    }
+
+    ::deep .hotkeys-grid :is(th, td):nth-child(7) {
+        padding-left: 8px;
+        padding-right: 8px;
     }
 }
 

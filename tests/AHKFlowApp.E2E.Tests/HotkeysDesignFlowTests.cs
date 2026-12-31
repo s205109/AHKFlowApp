@@ -75,18 +75,21 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
             Hotkey("Longest", "Browser_Favorites").WithDescription(new string('W', 200)).WithCtrl().WithAlt().WithShift().WithWin()
                 .WithRun(@"C:\" + new string('w', 200)).WithContext(WindowMatchType.Executable, "notepad.exe"),
             Hotkey("Marked", "e").WithWin(),
-            Hotkey("Three keys", "s").WithCtrl().WithShift().WithSendKeys("^s"),
+            Hotkey("Three keys", "Right").WithCtrl().WithAlt().WithSendKeys("^s").WithContext(WindowMatchType.Executable, "notepad.exe"),
             Hotkey("More lines", "F1").WithSendText("Dear customer,\n\nThank you."),
             Hotkey("Raw lines", "F2").WithRawBody("MsgBox 1\nMsgBox 2"));
         await using IBrowserContext ctx = await NewContextAsync(width);
         IPage page = await OpenAsync(ctx);
+
+        // Consolas is narrow, and only Windows has it. This font is as wide as the code font of the other systems.
+        await page.EvaluateAsync("() => document.documentElement.style.setProperty('--ahk-font-code', '\"Courier New\", monospace')");
 
         TableMetrics table = await page.EvaluateAsync<TableMetrics>(MeasureTable);
         table.Overflow.Should().Be(0, "nothing scrolls sideways");
         table.BadCells.Should().Be(0, "each chip, button and icon stays inside its cell");
         table.Rows.Should().OnlyContain(height => Math.Abs(height - 45) < 0.1);
         table.CutOff.Should().Equal([longest], "a normal combination is never cut off, and the longest has its text on hover");
-        await Assertions.Expect(page.Locator($"{Table} [data-test=\"context-sign\"]")).ToHaveAttributeAsync("aria-label", "Only in exe:notepad.exe");
+        await Assertions.Expect(page.Locator($"{Table} [data-test=\"context-sign\"]").First).ToHaveAttributeAsync("aria-label", "Only in exe:notepad.exe");
 
         await Assertions.Expect(SummaryOf("More lines")).ToHaveTextAsync("Dear customer,…");
         await Assertions.Expect(SummaryOf("More lines")).ToHaveAttributeAsync("title", "Dear customer,\n\nThank you.");
