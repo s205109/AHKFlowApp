@@ -19,11 +19,12 @@ As a user who is logged in, I want to know when my settings did not reach my acc
 
 ## Acceptance criteria
 
-- [ ] When the save in the account fails, Settings does not say "Settings saved." It says that the settings are not in
-      the account. Design decides the exact text and the severity.
+- [ ] When the save in the account fails, Settings does not say "Settings saved." It says "Your settings are not saved in
+      your account." and then the reason, as an error.
 - [ ] When the save in the account works, Settings says "Settings saved."
 - [ ] When a user who is not logged in saves, Settings says "Settings saved.", as today.
-- [ ] With an expired session, this text and the message of backlog 258 do not contradict each other.
+- [ ] With an expired session, this text and the message of backlog 258 do not contradict each other. Both show, and this
+      text gives no reason.
 
 ## Out of scope
 
@@ -43,5 +44,5 @@ As a user who is logged in, I want to know when my settings did not reach my acc
   So the text must not promise that the browser keeps them.
 - The design has only the text for a save that works: "Settings saved.", under the toasts in `docs/design/DESIGN.md`.
 - Builds on the toasts of backlog 262 and on the message of backlog 258. Both are done.
-- Spec: none — the item is `moderate`, so the plan decides the text and the severity.
+- Spec: none — the item is `moderate`, so the plan has the text and the severity. The owner confirmed both on 2026-12-31.
 - Plan: `docs/superpowers/plans/2026-12-31-settings-says-saved-when-the-account-save-failed-plan-269.md`
