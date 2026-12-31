@@ -74,6 +74,7 @@
                     @if (IsEditing(context.Item))
                     {
                         <MudTextField @bind-Value="context.Item.Description"
+                                      Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense"
                                       Validation="@(new Func<string, string?>(ValidateDescription))"
                                       Error="@(_commitAttempted && ValidateDescription(context.Item.Description) is not null)"
                                       ErrorText="@(_commitAttempted ? ValidateDescription(context.Item.Description) : null)"
@@ -171,7 +172,7 @@
                     @if (IsEditing(context.Item) && context.Item.ActionKind == HotkeyActionKind.Run)
                     {
                         <PathWarning Value="@context.Item.RunTarget"
-                                     ValueChanged="@((string target) => context.Item.RunTarget = target)" />
+                                     ValueChanged="@(target => CorrectTargetAsync(context.Item, target))" />
                     }
                 </CellTemplate>
             </PropertyColumn>
@@ -203,6 +204,17 @@
                 <CellTemplate>@RenderActions(context.Item)</CellTemplate>
             </TemplateColumn>
         </Columns>
+        @* A row of its own gives the warning the full width. ShortcutWarning always draws a hidden sign that its
+           check is done, so this row is there for as long as the row is in edit. *@
+        <ChildRowRenderer>
+            @if (IsEditing(context.Item))
+            {
+                <tr class="mud-table-row row-in-edit edit-warning-row">
+                    <td class="mud-table-cell"></td>
+                    <td class="mud-table-cell" colspan="6">@RenderShortcutWarning(context.Item)</td>
+                </tr>
+            }
+        </ChildRowRenderer>
         <NoRecordsContent>
             <EmptyListMessage Items="hotkeys" Reason="_tableEmptyReason" OnClearFilters="ClearFiltersAsync" />
         </NoRecordsContent>
@@ -298,6 +310,7 @@
 
     private MudDataGrid<HotkeyEditModel>? _grid;
     private HotkeyEditModel? _editingItem;
+    private MudTextField<string>? _targetField;
 
     // The lines of the Send text field in the row. A browser takes the line breaks out of a field of one line.
     // Set once per edit: another number of lines is another element, which loses the keyboard focus.
@@ -533,7 +546,7 @@
         _gridNotices.TryGetValue(HotkeyActionDisplay.ComboLabel(item), out string? notice) ? notice : null;
 
     private string GetRowClass(HotkeyEditModel item, int _)
-        => IsEditing(item) ? "edit-row" : string.Empty;
+        => IsEditing(item) ? "edit-row row-in-edit" : string.Empty;
 
     private async Task ReloadAsync()
     {
@@ -574,6 +587,15 @@
 
         if (_grid is not null)
             await _grid.ReloadServerData();
+    }
+
+    // The button of the warning goes away with the warning, so the focus goes to the field that it changed.
+    private async Task CorrectTargetAsync(HotkeyEditModel item, string target)
+    {
+        item.RunTarget = target;
+
+        if (_targetField is not null)
+            await _targetField.FocusAsync();
     }
 
     private static string? ValidateDescription(string? value)
@@ -932,9 +954,9 @@
         _cachedListPage = null;
     }
 
-    private RenderFragment RenderKeyEditor(HotkeyEditModel edit) => @<MudStack Spacing="1">
-        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Wrap="Wrap.Wrap">
-            <KeyPicker Role="HotkeyKey" Dense="true"
+    private RenderFragment RenderKeyEditor(HotkeyEditModel edit) =>
+        @<MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Wrap="Wrap.Wrap">
+            <KeyPicker Role="HotkeyKey" Dense="true" Bordered="true"
                        Value="@edit.Key" ValueChanged="value => edit.Key = value ?? string.Empty"
                        Error="@(_commitAttempted && ValidateKey(edit.Key) is not null)"
                        ErrorText="@(_commitAttempted ? ValidateKey(edit.Key) : null)"
@@ -947,30 +969,33 @@
                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "shift-checkbox" })" />
             <MudCheckBox T="bool" Dense="true" Label="Win" @bind-Value="edit.Win"
                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "win-checkbox" })" />
-        </MudStack>
-        @* The row edits the keys, so the row warns about them — the same component the dialog
-           renders. Without it, re-keying an existing hotkey to Win+E said nothing. *@
-        @* The inline row cannot hold a Remap today (HotkeyEditModel.IsInlineEditable is SendText
-           or Run), but passing the pair keeps one component contract if that ever changes. *@
-        <ShortcutWarning Key="@edit.Key" Ctrl="@edit.Ctrl" Alt="@edit.Alt"
-                         Shift="@edit.Shift" Win="@edit.Win"
-                         ActionKind="@edit.ActionKind" RemapDest="@edit.RemapDest"
-                         Profiles="@_profiles" ProfileIds="@edit.ProfileIds"
-                         AppliesToAllProfiles="@edit.AppliesToAllProfiles" />
-    </MudStack>;
+        </MudStack>;
+
+    @* The row edits the keys, so the row warns about them — the same component the dialog
+       renders. Without it, re-keying an existing hotkey to Win+E said nothing.
+       The inline row cannot hold a Remap today (HotkeyEditModel.IsInlineEditable is SendText
+       or Run), but passing the pair keeps one component contract if that ever changes. *@
+    private RenderFragment RenderShortcutWarning(HotkeyEditModel edit) =>
+        @<ShortcutWarning Key="@edit.Key" Ctrl="@edit.Ctrl" Alt="@edit.Alt"
+                          Shift="@edit.Shift" Win="@edit.Win"
+                          ActionKind="@edit.ActionKind" RemapDest="@edit.RemapDest"
+                          Profiles="@_profiles" ProfileIds="@edit.ProfileIds"
+                          AppliesToAllProfiles="@edit.AppliesToAllProfiles" />;
 
     // Only the two single-field kinds reach inline edit (HotkeyEditModel.IsInlineEditable), so
     // one text field covers the whole payload; everything else is dialog-only.
     private RenderFragment RenderActionEditor(HotkeyEditModel edit) => @<text>
         @if (edit.ActionKind == HotkeyActionKind.Run)
         {
-            <MudTextField T="string" @bind-Value="edit.RunTarget" Immediate="true"
+            <MudTextField @ref="_targetField" T="string" @bind-Value="edit.RunTarget" Immediate="true"
+                          Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense"
                           MaxLength="@HotkeyEditModel.RunTargetMaxLength" Placeholder="notepad.exe"
                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "run-target-input", ["aria-label"] = HotkeyActionDisplay.Label(edit.ActionKind) })" />
         }
         else
         {
             <MudTextField T="string" @bind-Value="edit.Text" Immediate="true"
+                          Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense"
                           Lines="@_textLines"
                           MaxLength="@HotkeyEditModel.TextMaxLength"
                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "text-input", ["aria-label"] = HotkeyActionDisplay.Label(edit.ActionKind) })" />
@@ -993,7 +1018,7 @@
             <EntityMultiSelect Options="_profileOptions"
                                SelectedIds="edit.ProfileIds"
                                SelectedIdsChanged="@(ids => edit.ProfileIds = [.. ids])"
-                               Dense="true" Placeholder="Select profiles"
+                               Dense="true" Bordered="true" Placeholder="Select profiles"
                                DataTest="profile-select" AriaLabel="Profiles" />
         }
     </MudStack>;
@@ -1010,7 +1035,7 @@
         @<EntityMultiSelect Options="_categoryOptions"
                             SelectedIds="edit.CategoryIds"
                             SelectedIdsChanged="@(ids => edit.CategoryIds = [.. ids])"
-                            Dense="true" Placeholder="Select categories"
+                            Dense="true" Bordered="true" Placeholder="Select categories"
                             DataTest="category-select" AriaLabel="Categories" />;
 
     private RenderFragment RenderCategories(IReadOnlyCollection<Guid> categoryIds) =>

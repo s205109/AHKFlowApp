@@ -17,6 +17,8 @@ namespace AHKFlowApp.E2E.Tests;
 public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifetime
 {
     private const string Table = ".desktop-branch .hotkeys-grid";
+    private const string EditRow = ".desktop-branch tr.edit-row";
+    private const string WarningRow = EditRow + " + tr.edit-warning-row";
 
     // A bad cell is one whose chip, button or icon ends outside it.
     private const string MeasureTable =
@@ -120,6 +122,57 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
             await category.ClickAsync();
             await Assertions.Expect(chips).ToHaveCountAsync(7);
         }
+    }
+
+    [Theory]
+    [InlineData(1280)]
+    [InlineData(1440)]
+    public async Task RowInEdit_HasBothWarningsInPlace_AndTheTargetKeepsTheFocus(int width)
+    {
+        await SeedAsync(Hotkey("Documents", "e").WithWin().WithRun(@"C:\Users\jane\Documents"), Hotkey("Other", "F1"));
+        await using IBrowserContext ctx = await NewContextAsync(width);
+        IPage page = await OpenAsync(ctx);
+        await page.Locator($"{Table} tbody tr", new() { HasTextString = "Documents" }).Locator("button.start-edit").ClickAsync();
+
+        ILocator description = page.Locator($"{EditRow} [data-test=\"description-input\"]");
+        ILocator warning = page.Locator($"{WarningRow} [data-test=\"shortcut-warning\"]");
+        ILocator usePath = page.Locator($"{EditRow} [data-test=\"use-userprofile\"]");
+        await Assertions.Expect(warning).ToContainTextAsync("Windows uses Win+E to open File Explorer.");
+        await Assertions.Expect(page.Locator($"{Table} tr.edit-warning-row")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator($"{EditRow} > td").First).ToHaveCSSAsync("border-bottom-width", "0px");
+        await Assertions.Expect(warning.Locator(".mud-alert-icon")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator($"{EditRow} [data-test=\"path-warning\"] .mud-alert-icon")).ToBeVisibleAsync();
+
+        LocatorBoundingBoxResult box = (await warning.BoundingBoxAsync())!;
+        LocatorBoundingBoxResult field = (await page.Locator($"{EditRow} td:nth-child(2) .mud-input").BoundingBoxAsync())!;
+        box.X.Should().BeApproximately(field.X, 1, "the warning starts where Description starts");
+        box.Width.Should().BeInRange(400, 640);
+        field.Height.Should().BeApproximately(40, 0.1f);
+        (await usePath.BoundingBoxAsync())!.Height.Should().BeLessThan(32, "the text of the button stays on one line");
+
+        // The green of a row under the mouse must not cover the blue.
+        ILocator editRow = page.Locator(EditRow);
+        string tint = await editRow.EvaluateAsync<string>("row => getComputedStyle(row).backgroundColor");
+        await page.Locator($"{EditRow} td:nth-child(5)").HoverAsync();
+        await page.WaitForTimeoutAsync(400);
+        await Assertions.Expect(editRow).ToHaveCSSAsync("background-color", tint);
+        tint.Should().Be("rgba(59, 143, 194, 0.09)");
+
+        await usePath.ClickAsync();
+        await Assertions.Expect(page.Locator($"{EditRow} [data-test=\"run-target-input\"]")).ToBeFocusedAsync();
+        await Assertions.Expect(page.Locator($"{EditRow} [data-test=\"run-target-input\"]")).ToHaveValueAsync(@"%USERPROFILE%\Documents");
+
+        await description.FillAsync("");
+        await page.ClickAsync($"{EditRow} button.commit-edit");
+        ILocator message = page.Locator($"{EditRow} td:nth-child(2) .mud-input-helper-text");
+        await Assertions.Expect(message).ToHaveTextAsync("Description is required");
+        await Assertions.Expect(message).ToHaveCSSAsync("color", "rgb(140, 58, 58)");
+
+        // A narrower window hides the pencil of the other rows, and this row and its text stay.
+        await description.FillAsync("Typed by the owner");
+        await page.SetViewportSizeAsync(1000, 900);
+        await Assertions.Expect(description).ToHaveValueAsync("Typed by the owner");
+        await Assertions.Expect(description).ToBeVisibleAsync();
     }
 
     [Fact]
