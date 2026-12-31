@@ -436,7 +436,8 @@
 
         List<HotstringEditModel> items = [.. result.Value.Items.Select(MapItem)];
 
-        if (state.Page == 0 && _pendingCreate is not null)
+        // On every page, also when the table leaves the page where the user selected Add.
+        if (_pendingCreate is not null)
             items.Insert(0, _pendingCreate);
 
         if (_editingItem is not null && (EditIsPromoted || ReferenceEquals(_editingItem, _keptItem)) && !items.Contains(_editingItem))

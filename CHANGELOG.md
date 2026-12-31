@@ -42,8 +42,11 @@ This changelog starts forward-only. Existing releases before this file was intro
 
 ### Fixed
 
+- Add on the Hotstrings page works on every page of the table. Before, it did nothing on page 2 and later.
+- A new hotstring row keeps its text when you go to another page of the table.
 - A list always shows the answer to your last action. After two quick actions, such as two page changes or two restores, the older answer could come last and replace the newer one.
 - The Hotkeys list on a small screen shows a loading bar while it loads, as the Hotstrings list does.
+- On a phone, the page buttons under the Hotstrings list and the Hotkeys list are in the center.
 - A logout always ends on Home, and a login brings you back to the page you were on.
 - Leaving the Hotstrings page or the Hotkeys page while it loads no longer causes an error.
 - A quick click on Add, Edit or Import right after the Hotkeys page or the Hotstrings page opens no longer shows a dialog without your profiles and categories.

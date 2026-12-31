@@ -1765,6 +1765,72 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.FindAll(".desktop-branch .empty-list").Should().BeEmpty();
     }
 
+    // Backlog 270. The table put a new row only on its first page, so Add on another page did nothing.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Add_OnTheSecondPage_ShowsTheNewRowOnThatPage(bool save)
+    {
+        List<HotstringDto> rows = StubPagedList(25);
+        _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            HotstringDto created = Row("brandnew");
+            rows.Insert(0, created);
+            return ApiResult<HotstringDto>.Ok(created);
+        });
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+        string Table() => cut.Find(".desktop-branch").TextContent;
+        cut.WaitForAssertion(() => Table().Should().Contain("row01"));
+        IRenderedComponent<MudDataGrid<HotstringEditModel>> grid = cut.FindComponent<MudDataGrid<HotstringEditModel>>();
+        await cut.InvokeAsync(() => grid.Instance.NavigateTo(MudBlazor.Page.Next));
+        cut.WaitForAssertion(() => Table().Should().Contain("row11"));
+
+        await cut.InvokeAsync(() => cut.Find("button.add-hotstring").Click());
+
+        cut.WaitForAssertion(() => cut.Find(".desktop-branch tbody tr").ClassList.Should().Contain("draft-row"));
+        cut.FindAll("tr.draft-row").Should().ContainSingle();
+        Table().Should().Contain("row11");
+
+        FillRequiredFields(cut, "brandnew");
+        await cut.InvokeAsync(() => cut.Find(save ? "button.commit-edit" : "button.cancel-edit").Click());
+        cut.WaitForAssertion(() => cut.FindAll("tr.draft-row").Should().BeEmpty());
+
+        await cut.InvokeAsync(() => grid.Instance.NavigateTo(MudBlazor.Page.First));
+        cut.WaitForAssertion(() => Table().Should().Contain("row01").And.Contain(save ? "1-10 of 26" : "1-10 of 25"));
+        Table().Contains("brandnew").Should().Be(save);
+    }
+
+    // The table can leave the page of the new row: the user goes to another page, or a search has fewer pages.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NewRow_WhenTheTableShowsAnotherPage_StaysWithItsText(bool search)
+    {
+        List<HotstringDto> rows = StubPagedList(25);
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+        string Table() => cut.Find(".desktop-branch").TextContent;
+        cut.WaitForAssertion(() => Table().Should().Contain("row01"));
+        IRenderedComponent<MudDataGrid<HotstringEditModel>> grid = cut.FindComponent<MudDataGrid<HotstringEditModel>>();
+        await cut.InvokeAsync(() => grid.Instance.NavigateTo(MudBlazor.Page.Next));
+        cut.WaitForAssertion(() => Table().Should().Contain("row11"));
+        StartDraftEdit(cut);
+        FillRequiredFields(cut, "typed");
+
+        if (search)
+        {
+            rows.RemoveRange(5, 20);
+            await SearchFor(cut, "row");
+        }
+        else
+        {
+            await cut.InvokeAsync(() => grid.Instance.NavigateTo(MudBlazor.Page.Previous));
+        }
+
+        cut.WaitForAssertion(() => Table().Should().Contain("row01"));
+        cut.FindAll("tr.draft-row").Should().ContainSingle();
+        cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("typed");
+    }
+
     // Backlog 259, review round 2. A newer load does not cancel an older one. So the answer to a search
     // that the user already cleared could still take the rows away, with a text about that search.
     [Theory]
