@@ -2,3 +2,4 @@
 - Simplify: nothing to simplify. The branch adds one field, one line in `StartEditAsync` and one parameter. The review angles ran inline, because the plan says to work without subagents.
 - Verify: `HotkeysCrudFlowTests.SendTextWithLineBreaks_ChangedInTheRow_KeepsThemAndTheFocus` failed before the fix with `OneTwoThree!` and passes now. `HotkeysPageTests.EditRow_SendText_KeepsTheFieldItOpenedWith` had 3 of 4 cases failing and passes now.
 - Document: item boxes, plan steps, CHANGELOG and changelog.json updated. `docs/design/DESIGN.md` says nothing about the fields of the row, so nothing else to document.
+- Gate green at 862f411b. All five steps passed in one run. Some PowerShell suites printed a time budget warning, which does not fail the run.
