@@ -356,7 +356,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
 
         await page.Locator("a.mud-nav-link", new() { HasTextString = "Hotkeys" }).ClickAsync();
         await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("Hotkeys");
-        await AssertRingsInSelectedRowsAsync(page, "button.start-edit");
+        await AssertRingsInSelectedRowsAsync(page, "button.open-full-editor");
 
         await using IBrowserContext phone = await NewContextAsync(375, 812);
         IPage phonePage = await FirstPageLoad.OpenAsync(phone, $"{fixture.Spa.BaseUrl}/hotstrings");

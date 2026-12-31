@@ -24,7 +24,8 @@
 }
 
 .mobile-list .mobile-row td {
-    padding: 10px 12px;
+    height: 45px;
+    padding: 4px 12px;
     vertical-align: middle;
 }
 

@@ -18,9 +18,81 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
 {
     private const string Table = ".desktop-branch .hotkeys-grid";
 
+    // A bad cell is one whose chip, button or icon ends outside it.
+    private const string MeasureTable =
+        """
+        () => {
+            const table = document.querySelector('.desktop-branch table');
+            const right = element => element.getBoundingClientRect().right;
+            const rows = [...table.querySelectorAll('tbody tr')].map(row => row.getBoundingClientRect().height);
+            return {
+                overflow: table.parentElement.scrollWidth - table.parentElement.clientWidth
+                    + document.documentElement.scrollWidth - innerWidth,
+                badCells: [...table.querySelectorAll('tbody :is(.mud-chip, button, svg)')]
+                    .filter(part => part.getClientRects().length)
+                    .filter(part => right(part) > right(part.closest('td')) + 0.5 || right(part) > innerWidth).length,
+                rows: [Math.min(...rows), Math.max(...rows)],
+                cutOff: [...table.querySelectorAll('tbody code')].filter(code => code.scrollWidth > code.clientWidth).map(code => code.title),
+            };
+        }
+        """;
+
+    private sealed class TableMetrics
+    {
+        public double Overflow { get; init; }
+
+        public int BadCells { get; init; }
+
+        public double[] Rows { get; init; } = [];
+
+        public string[] CutOff { get; init; } = [];
+    }
+
     public Task InitializeAsync() => fixture.ResetDataAsync();
 
     public Task DisposeAsync() => Task.CompletedTask;
+
+    [Theory]
+    [InlineData(960, false)]
+    [InlineData(1279, false)]
+    [InlineData(1280, true)]
+    [InlineData(1440, true)]
+    public async Task Table_AtEachWidth_KeepsEveryColumnInView_AndHasThePencilFrom1280(int width, bool pencil)
+    {
+        const string longest = "Ctrl+Alt+Shift+Win+Browser_Favorites";
+        await SeedAsync(
+            Hotkey("Longest", "Browser_Favorites").WithDescription(new string('W', 200)).WithCtrl().WithAlt().WithShift().WithWin()
+                .WithRun(@"C:\" + new string('w', 200)).WithContext(WindowMatchType.Executable, "notepad.exe"),
+            Hotkey("Marked", "e").WithWin(),
+            Hotkey("Three keys", "s").WithCtrl().WithShift().WithSendKeys("^s"),
+            Hotkey("More lines", "F1").WithSendText("Dear customer,\n\nThank you."),
+            Hotkey("Raw lines", "F2").WithRawBody("MsgBox 1\nMsgBox 2"));
+        await using IBrowserContext ctx = await NewContextAsync(width);
+        IPage page = await OpenAsync(ctx);
+
+        TableMetrics table = await page.EvaluateAsync<TableMetrics>(MeasureTable);
+        table.Overflow.Should().Be(0, "nothing scrolls sideways");
+        table.BadCells.Should().Be(0, "each chip, button and icon stays inside its cell");
+        table.Rows.Should().OnlyContain(height => Math.Abs(height - 45) < 0.1);
+        table.CutOff.Should().Equal([longest], "a normal combination is never cut off, and the longest has its text on hover");
+        await Assertions.Expect(page.Locator($"{Table} [data-test=\"context-sign\"]")).ToHaveAttributeAsync("aria-label", "Only in exe:notepad.exe");
+
+        await Assertions.Expect(SummaryOf("More lines")).ToHaveTextAsync("Dear customer,…");
+        await Assertions.Expect(SummaryOf("More lines")).ToHaveAttributeAsync("title", "Dear customer,\n\nThank you.");
+        await Assertions.Expect(SummaryOf("Raw lines")).ToHaveAttributeAsync("title", "MsgBox 1\nMsgBox 2");
+        ILocator SummaryOf(string description) => page.Locator($"{Table} tbody tr", new() { HasTextString = description }).Locator(".action-summary");
+
+        ILocator fields = page.Locator(".desktop-branch .toolbar-fields .mud-input");
+        await Assertions.Expect(fields).ToHaveCountAsync(2);
+        foreach (ILocator field in await fields.AllAsync())
+            (await field.BoundingBoxAsync())!.Height.Should().BeApproximately(40, 0.1f);
+        (await page.Locator(".desktop-branch .search-hotkeys").BoundingBoxAsync())!.Width.Should().BeApproximately(360, 0.1f);
+
+        ILocator row = page.Locator($"{Table} tbody tr", new() { HasTextString = "Marked" });
+        await Assertions.Expect(row.Locator("button.start-edit")).ToBeVisibleAsync(new() { Visible = pencil });
+        await row.Locator("button.open-full-editor").ClickAsync();
+        await Assertions.Expect(page.Locator(".hotkey-edit-dialog")).ToBeVisibleAsync();
+    }
 
     [Fact]
     public async Task ActionChipsAndChosenCategory_StayReadable_InBothThemes()
@@ -48,6 +120,31 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
             await category.ClickAsync();
             await Assertions.Expect(chips).ToHaveCountAsync(7);
         }
+    }
+
+    [Fact]
+    public async Task RowButtons_OnATouchScreen_EachReactIn44Pixels()
+    {
+        await SeedAsync(Hotkey("First", "F1"), Hotkey("Second", "F2"), Hotkey("Third", "F3"));
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(new()
+        {
+            ViewportSize = new() { Width = 1280, Height = 900 },
+            HasTouch = true,
+        });
+        IPage page = await OpenAsync(ctx);
+        ILocator buttons = page.Locator($"{Table} tbody tr", new() { HasTextString = "Second" }).Locator(".row-buttons button");
+        await Assertions.Expect(buttons).ToHaveCountAsync(4);
+
+        foreach (ILocator button in await buttons.AllAsync())
+        {
+            double[] area = await TouchArea.OfAsync(button);
+            // The script walks in steps of 0.25px, and beside this area the area of the next button starts.
+            area.Should().OnlyContain(side => side >= 43.5, "a finger needs 44 by 44px, and this area is {0} by {1}px", area[0], area[1]);
+        }
+
+        TableMetrics table = await page.EvaluateAsync<TableMetrics>(MeasureTable);
+        table.BadCells.Should().Be(0);
+        table.Rows.Should().OnlyContain(height => Math.Abs(height - 45) < 0.1);
     }
 
     private static HotkeyBuilder Hotkey(string description, string key) =>
