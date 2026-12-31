@@ -6,3 +6,4 @@
 - Simplify: 404a4672; one shared theme helper, one refused answer, one method less; browser tests 20/20, UI tests 59/59
 - Verify: `HotkeysDesignFlowTests` (6 tests, 10 cases) covers the page, the row in edit, the failed load, the phone list and touch; the look covers the rest
 - Document: all acceptance boxes ticked; DESIGN.md, docs/design/README.md, the frontend CLAUDE.md and the changelog changed in Task 5
+- Gate green at b348915f16357bf64ad93fc6affe4f901418da0d
