@@ -75,6 +75,8 @@ hotkey without learning a second kind of field, button or message.
   traps, and the browser tests that hold the look of today.
 - The owner answered the open questions of the design stage on 2026-12-31. The spec has the decisions.
 - Backlog 258 keeps the row in edit after a failed load. Its acceptance criteria stay true.
+- Later, not in this item: a button with only an icon shows its name on hover, and not on keyboard focus. A `MudTooltip`
+  for each button would put 400 popovers in a page of 100 rows. A light, shared solution would serve every table.
 - Backlog 168 owns the focus ring and the button names. Its acceptance criteria stay true.
 - Spec: `docs/superpowers/specs/2026-12-31-design-system-hotkeys-page-design-273.md`
 - Plan: `docs/superpowers/plans/2026-12-31-design-system-hotkeys-page-plan-273.md`
