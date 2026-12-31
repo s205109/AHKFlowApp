@@ -21,36 +21,36 @@ hotkey without learning a second kind of field, button or message.
 
 ## Acceptance criteria
 
-- [ ] Page: the search field and the Action filter have a border on all sides and are 40px high. The search field is at
+- [x] Page: the search field and the Action filter have a border on all sides and are 40px high. The search field is at
       most 360px wide.
-- [ ] Page: a button in a row is 36px with an icon of 20px, and it has a tooltip. On a touch screen it reacts in an area
+- [x] Page: a button in a row is 36px with an icon of 20px, and it has a tooltip. On a touch screen it reacts in an area
       of 44 by 44px. Known shortcuts uses the same shared class.
-- [ ] Page: a combination shows in code font without a box, in the table and in the list.
-- [ ] Page: a description, a combination or an action that is cut off shows its full text on hover.
-- [ ] Page: a screen reader says the text of the window sign, "Only in …".
-- [ ] Page: the text of each action chip has a contrast of at least 4.5:1 in light and dark, also on a row under the mouse
+- [x] Page: a combination shows in code font without a box, in the table and in the list.
+- [x] Page: a description, a combination or an action that is cut off shows its full text on hover.
+- [x] Page: a screen reader says the text of the window sign, "Only in …".
+- [x] Page: the text of each action chip has a contrast of at least 4.5:1 in light and dark, also on a row under the mouse
       and on a selected row.
-- [ ] Page: a chosen category chip is solid green, and a screen reader says that it is chosen. Hotstrings has the same.
-- [ ] Page: a progress line shows at the top of the table while it loads.
-- [ ] Page: after a failed load without a row in edit, the error takes the place of the table and its pager. With a row in
+- [x] Page: a chosen category chip is solid green, and a screen reader says that it is chosen. Hotstrings has the same.
+- [x] Page: a progress line shows at the top of the table while it loads.
+- [x] Page: after a failed load without a row in edit, the error takes the place of the table and its pager. With a row in
       edit, the error stands above the table, and the row and the text that the owner typed stay.
-- [ ] Page: from 960px to 1279px the table does not scroll sideways, the pencil is hidden, and "Open the full editor" is in
+- [x] Page: from 960px to 1279px the table does not scroll sideways, the pencil is hidden, and "Open the full editor" is in
       view on every row.
-- [ ] List: a row opens and closes with the keyboard. Its button has `aria-expanded` and an arrow icon.
-- [ ] List: in select mode the checkboxes have the look of the design, a screen reader says how many hotkeys are selected,
+- [x] List: a row opens and closes with the keyboard. Its button has `aria-expanded` and an arrow icon.
+- [x] List: in select mode the checkboxes have the look of the design, a screen reader says how many hotkeys are selected,
       and the round Add button is hidden.
-- [ ] Row in edit: the row has the blue tint of the design. Its fields have a border, also the field with more lines, and an
+- [x] Row in edit: the row has the blue tint of the design. Its fields have a border, also the field with more lines, and an
       error at a field is copper.
-- [ ] Row in edit: the shortcut warning has its icon and is wide enough to read. The path warning has its icon and stays
+- [x] Row in edit: the shortcut warning has its icon and is wide enough to read. The path warning has its icon and stays
       under its field.
-- [ ] Row in edit: after "Use %USERPROFILE%" the keyboard focus is in the target field.
-- [ ] No other page changes its look, except the chosen category chip on Hotstrings, and except where this item adds a shared
+- [x] Row in edit: after "Use %USERPROFILE%" the keyboard focus is in the target field.
+- [x] No other page changes its look, except the chosen category chip on Hotstrings, and except where this item adds a shared
       class for a later item to use.
-- [ ] `docs/design/DESIGN.md` is the copy of design-system commit `b943a3efdb157a908dffae0ef67b67489a276cad`, and
+- [x] `docs/design/DESIGN.md` is the copy of design-system commit `b943a3efdb157a908dffae0ef67b67489a276cad`, and
       `docs/design/README.md` and the comment in `AhkFlowTheme.cs` name that commit.
-- [ ] `docs/design/references/hotkeys/` holds the pictures of the kit that this item was built to. `docs/design/README.md`
+- [x] `docs/design/references/hotkeys/` holds the pictures of the kit that this item was built to. `docs/design/README.md`
       has a row for each place where the page differs from the design on purpose.
-- [ ] `CHANGELOG.md` has a line about the page, and `wwwroot/changelog.json` agrees with it.
+- [x] `CHANGELOG.md` has a line about the page, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
