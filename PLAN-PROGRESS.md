@@ -22,3 +22,4 @@ Review findings of round 1, one by the Claude reviewer and one by the Outside re
 - Simplify: nothing to simplify.
 - Verify: SettingsPageTests.Save_WhileASaveOfAnEarlierVisitWaits_ShowsOnlyTheAnswerOfTheNewestSave failed before the fix and passes now. The browser tests of ExpiredSessionFlowTests pass with the new registration.
 - Document: one acceptance box added to the item and ticked, for the newest save. Nothing else to document.
+- Gate green at dbea16e1.
