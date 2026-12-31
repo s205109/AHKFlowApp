@@ -45,4 +45,4 @@ when I close it, so that I can record a shortcut without looking for my place.
 - Needs no design-system item. It changes where the focus goes, and not how the page looks.
 - Based on backlog 265, which changes the same panel.
 - Spec: none — the criteria say where the focus goes.
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2026-12-31-add-panel-keyboard-focus-plan-267.md`
