@@ -21,8 +21,8 @@ As a user who is logged in, I want to know when my settings did not reach my acc
 
 - [ ] When the save in the account fails, Settings does not say "Settings saved." It says "Your settings are not saved in
       your account." and then the reason, as an error.
-- [ ] When no answer comes, nobody knows whether the save worked. Settings then says "Your settings may not be saved in
-      your account." and then the reason, as an error.
+- [ ] The exception: when no answer comes, or a server error such as 500 or 504, nobody knows whether the save worked.
+      Settings then says "Your settings may not be saved in your account." and then the reason, as an error.
 - [ ] When the save in the account works, Settings says "Settings saved."
 - [ ] When a user who is not logged in saves, Settings says "Settings saved.", as today.
 - [ ] With an expired session, this text and the message of backlog 258 do not contradict each other. Both show, and this
