@@ -20,34 +20,65 @@ guess what it does. I want this with the mouse and with the keyboard.
 
 ## Acceptance criteria
 
-- [ ] Every icon button that is not disabled shows its name when the mouse rests on it, on every page, in every dialog and
-      in the app bar.
+- [ ] Every icon button that is not disabled shows its short name when the mouse rests on it, on every page, in every dialog
+      and in the app bar. The three round buttons count too: "Add hotkey", "Add hotstring" and "Import hotstrings". The only
+      exceptions are the two buttons under "Out of scope" that show another text.
 - [ ] The same button shows the same name when it gets the focus from the keyboard. A mouse click does not leave the label
       on the screen.
-- [ ] Escape hides the label, and the focus stays on the button.
-- [ ] The label is never cut off by a table cell, a dialog or the edge of the window.
-- [ ] The page holds one label, and not one for each button. A list of 100 rows has the same number of labels as a list of
-      10 rows.
-- [ ] No icon button shows two labels at the same time. A button with the shared label has no `title`.
+- [ ] The shared label replaces the four `MudTooltip` elements that show a name today: three on Known shortcuts, and the one
+      around the "Log in" button.
+- [ ] While Known shortcuts saves a change, its row buttons are disabled. The mouse on such a button still shows its name.
+      The button stays disabled and takes no keyboard focus.
+- [ ] Escape hides the label, and it stops a label that is about to show. The label never moves the focus, and it never keeps
+      Escape from the rest of the page. What closes with one press of Escape today still closes with one press.
+- [ ] The label goes away when its button leaves the page.
+- [ ] The label shows after 400 ms, with the mouse and with the keyboard. It stands above the button, or below it when there
+      is no room above.
+- [ ] The label is never cut off by a table cell, a dialog or the edge of the window. It stays 8px inside the window.
+- [ ] The page holds one label for names, and not one for each button. A list of 100 rows has the same number of these labels
+      as a list of 10 rows. Tooltips that show something else do not count.
+- [ ] No icon button shows two labels at the same time. A button with the shared label has no `title` and no `MudTooltip`.
 - [ ] A screen reader still gets the full name, such as "Delete Launch Notepad". The label shows the short name, such as
       "Delete".
-- [ ] The round Add and Import buttons on Hotstrings have an `aria-label`.
-- [ ] A test fails when an icon button in the app has no name for the label.
+- [ ] The two round buttons on Hotstrings have the `aria-label` "Add hotstring" and "Import hotstrings". The round button on
+      Hotkeys keeps "Add hotkey".
+- [ ] A test fails when an icon button in the app has no short name, apart from the two exceptions. It also covers the round
+      buttons, and buttons that show only in one state, such as Save and Cancel of a row in edit. When a name changes with the
+      state, such as the name of the menu button, the test checks both names.
 - [ ] A browser test moves the focus with the Tab key and reads the label of a row button.
 - [ ] `src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md` says how a new icon button gets its label.
 - [ ] `CHANGELOG.md` has a line about the change, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
-- The reason why a button is off. `BlockedIconButton` and the `MudTooltip` around some buttons keep showing it.
-- A label on touch. A tap runs the action at once.
+- Two buttons with a `MudTooltip` that shows no name. They keep that tooltip, and they do not get the shared label:
+  - `BlockedIconButton` shows why its action cannot run now.
+  - The help button in the Kind column header on Hotstrings shows what the signs in that column mean.
+- The name of any other button while it is disabled.
+- The Account button and the links of the folded menu. The first shows letters, and the others are links. Both already show
+  their name in a `MudTooltip`.
+- A label on touch. A tap runs the action at once, also on a round button.
 - Buttons that MudBlazor makes itself, such as the page buttons under a table.
 - The look of the icon buttons.
 
 ## Notes / dependencies
 
 - Counted on `main` at `39e54f2f`: the app has 47 `MudIconButton` elements. 39 of them show no name, 2 have a `title`, and
-  6 are inside a `MudTooltip`. All 47 have a name for a screen reader.
+  6 are inside a `MudTooltip`. All 47 have a name for a screen reader. The three round buttons are `MudFab` elements, so they
+  are not in this count.
+- Four of those six tooltips show a name, and the shared label replaces them:
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutUseActions.razor:16`, "Delete this record")
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutUseActions.razor:25`, "Warn about this again")
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutUseActions.razor:34`, "Stop warning about this")
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Shared/LoginDisplay.razor:22`, "Log in")
+- The other two show no name, and they stay:
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Common/BlockedIconButton.razor:13`, "blocked-action-text")
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:151`, "= expands immediately")
+- A disabled MudBlazor button gets no mouse events. On Known shortcuts the `MudTooltip` around the button gets them today. So
+  something around the button must still get them after that `MudTooltip` is gone.
+- Two tests check the name on a disabled button of Known shortcuts. Their selectors change. What they check stays:
+  - (`tests/AHKFlowApp.E2E.Tests/ShortcutWarningFlowTests.cs:194`, "HoveringADisabledAction_StillShowsItsText")
+  - (`tests/AHKFlowApp.UI.Blazor.Tests/Components/KnownShortcuts/KnownShortcutUseActionsTests.cs:85`, "WhileBusy_HoveringTheWrapper")
 - `docs/design/DESIGN.md` already asks for this
   (`docs/design/DESIGN.md:607`, "icon-only buttons always carry an `aria-label` (and a tooltip)").
 - The round buttons on Hotstrings have no name at all, not even for a screen reader
@@ -62,12 +93,16 @@ guess what it does. I want this with the mouse and with the keyboard.
     then needs its own exception.
   - A `MudTooltip` around each button. A page of 100 rows with four buttons each then holds 400 popovers.
 - Known cost of the choice: the label covers a part of what is next to the button for as long as it shows.
-- The plan decides these points: where the short name is stored, the delay before the label shows, the side of the button it
-  stands on, and what Escape does inside a dialog, where it also closes the dialog.
+- The design is the `Tooltip` component of the design system. It shows on hover and on keyboard focus, and it stands above a
+  dialog. It has `position: fixed` and takes no mouse events
+  (`docs/design/DESIGN.md:429`, "it stays 8px inside the window"). The prototype has another delay and another side. Follow the
+  design system there, and not the prototype.
+- Escape also closes the delete question, the phone menu, the account menu and the box of a "+2" button. A label that keeps
+  Escape for itself would make the user press it twice. In the phone menu, Escape moves the focus to the menu button
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Layout/MainLayout.razor:162`, "_menuButton!.FocusAsync()"). That stays.
+- The plan decides where the short name is stored.
 - Builds on backlog 273, which gives the row buttons of Hotkeys their design and a `title`. Start after 273 has merged. The
   best moment is before the Hotstrings page gets the new design.
-- The design is the `Tooltip` component of the design system. It shows on hover and on keyboard focus, and it stands above a
-  dialog.
 - Backlog 168 owns the focus ring and the names for a screen reader. Its acceptance criteria stay true.
 - Spec: none — this item holds the choice, and `DESIGN.md` says what must happen.
 - Plan: none — the plan stage writes it.
