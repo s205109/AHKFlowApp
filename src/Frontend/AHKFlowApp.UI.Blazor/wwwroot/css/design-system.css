@@ -553,6 +553,27 @@ kbd {
     box-shadow: var(--mud-elevation-4);
 }
 
+/* The height of a button with text (backlog 266). MudBlazor makes it 32px, because it takes the height of the line
+   from the theme. This is a minimum, so a label of two lines still fits. */
+.mud-button {
+    min-height: 36px;
+}
+
+.mud-button:is(.mud-button-filled-size-small, .mud-button-outlined-size-small, .mud-button-text-size-small) {
+    min-height: 30px;
+}
+
+/* These two have a height of their own: 32px and 22px. */
+.mud-pagination .mud-button,
+.mud-button.more-chips-button {
+    min-height: 0;
+}
+
+/* With 6px above and below the button, a row on Downloads is 49px high. This keeps it 45px. */
+.mud-table-dense .mud-table-row .mud-table-cell:has(> .download-profile) {
+    padding-block: 4px;
+}
+
 /* The menu (backlog 253). */
 .app-menu.mud-drawer {
     border-right: 1px solid var(--ahk-border);
