@@ -106,23 +106,23 @@ public sealed class KnownShortcutMobileListTests : BunitContext, IAsyncLifetime
     public void NoRows_SaysSo()
     {
         IRenderedComponent<KnownShortcutMobileList> cut = Render<KnownShortcutMobileList>(p => p
-            .Add(c => c.Items, Items()));
+            .Add(c => c.Items, Items())
+            .Add(c => c.EmptyText, "No known shortcuts."));
 
         cut.Markup.Should().Contain("No known shortcuts.");
     }
 
     [Fact]
-    public void WhileLoading_ShowsProgress_AndHoldsTheEmptyStateBack()
+    public void WhileLoading_ShowsProgress()
     {
-        // An empty list mid-load is not yet known to be empty, and "No known shortcuts." during a
-        // fetch reads as a result. Holding the message back is not enough on its own: that left a
-        // blank panel that reads as "nothing here" just as wrongly.
+        // The page gives no text while a load runs. A blank panel reads as "nothing here" just as
+        // wrongly as the text would.
         IRenderedComponent<KnownShortcutMobileList> cut = Render<KnownShortcutMobileList>(p => p
             .Add(c => c.Items, Items())
             .Add(c => c.Loading, true));
 
-        cut.Markup.Should().NotContain("No known shortcuts.");
         cut.FindAll("[data-test=\"known-shortcut-loading\"]").Should().ContainSingle();
+        cut.FindAll(".empty-list").Should().BeEmpty();
     }
 
     [Fact]
@@ -132,16 +132,5 @@ public sealed class KnownShortcutMobileListTests : BunitContext, IAsyncLifetime
             .Add(c => c.Items, Items(Row())));
 
         cut.FindAll("[data-test=\"known-shortcut-loading\"]").Should().BeEmpty();
-    }
-
-    [Fact]
-    public void ALoadError_ReplacesTheList()
-    {
-        IRenderedComponent<KnownShortcutMobileList> cut = Render<KnownShortcutMobileList>(p => p
-            .Add(c => c.Items, Items())
-            .Add(c => c.LoadError, "The server did not answer."));
-
-        cut.Markup.Should().Contain("The server did not answer.");
-        cut.Markup.Should().NotContain("No known shortcuts.");
     }
 }

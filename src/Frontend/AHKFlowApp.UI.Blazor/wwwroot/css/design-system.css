@@ -880,8 +880,9 @@ kbd {
      the class selected-row: ink, because the blue has only 2.8:1 on the green of such a row.
    - Offset: 2px outside a button. 2px inside a nav link and a menu entry, because the drawer and
      the menu cut off anything outside them. Also inside the Close button of a toast on a touch screen.
-   - Not covered: text fields and selects keep MudBlazor's 2px underline or border. The skip
-     link's target, #main-content, is not a control.
+   - Not covered: text fields and selects keep MudBlazor's 2px underline or border. A field with
+     the class bordered-field is the exception: it has the ring 2px outside its box, also after a
+     mouse click. The skip link's target, #main-content, is not a control.
    - The rules use :focus-visible, so a mouse click shows no ring.
    - MudBlazor.min.css sets outline: none on a, button and .mud-button-root. These rules win by
      specificity and because this file loads later. */
@@ -1242,6 +1243,15 @@ button.skip-link:focus {
     color: var(--mud-palette-drawer-icon);
 }
 
+/* MudBlazor gives the button the text color of the toast. This selector is as strong as MudBlazor's, and weaker than
+   the rules for hover, focus and press of a text button, so those still work. */
+.mud-snackbar-content-action > button.mud-button-text-primary {
+    min-width: 0;
+    padding-inline: 8px;
+    color: var(--mud-palette-primary);
+    white-space: nowrap;
+}
+
 /* As in the kit: a button of 24px that does not make the toast higher. MudBlazor adds 8px before it with a class
    that uses !important, on top of the 12px between the parts. */
 .mud-snackbar .mud-snackbar-close-button {
@@ -1260,6 +1270,12 @@ button.skip-link:focus {
         height: 44px;
         margin-block: -12px;
         margin-inline-end: -9px;
+    }
+
+    .mud-snackbar .mud-snackbar-action-button {
+        min-width: 44px;
+        min-height: 44px;
+        margin-block: -12px;
     }
 
     /* The toast cuts off what is outside it, and this button is almost as high as the toast. */
@@ -1307,4 +1323,67 @@ button.skip-link:focus {
     gap: 14px;
     background-color: var(--mud-palette-background);
     color: var(--mud-palette-text-secondary);
+}
+
+/* A field of one line with a border on all sides (backlog 265). The class goes on the field, together with
+   Variant.Outlined, Margin.Dense and ShrinkLabel. It holds the border, the height, the text, the label and the ring. */
+.bordered-field .mud-input.mud-input-outlined {
+    border-radius: 4px;
+    background: var(--mud-palette-surface);
+    font-size: 14px;
+    /* With MudBlazor's 10.5px above and below, this makes the field 40px high. */
+    line-height: 19px;
+}
+
+.bordered-field .mud-input > input.mud-input-root::placeholder {
+    color: var(--mud-palette-drawer-icon);
+    opacity: 1;
+}
+
+/* The ring runs through the place of the label, so the label has the color of the panel behind it. */
+.bordered-field .mud-input-label.mud-input-label-outlined {
+    background: var(--mud-palette-surface);
+}
+
+/* The muted ink of the text under a field, as in the kit. */
+.bordered-field label.mud-input-label.mud-input-label-inputcontrol {
+    color: var(--mud-palette-text-secondary);
+}
+
+.bordered-field .mud-input:focus-within ~ label.mud-input-label.mud-input-label-inputcontrol {
+    color: var(--mud-palette-secondary);
+}
+
+.bordered-field .mud-input.mud-input-outlined:focus-within > .mud-input-outlined-border {
+    border-width: 1px;
+    border-color: var(--ahk-focus-ring);
+    outline: 2px solid var(--ahk-focus-ring);
+    outline-offset: 2px;
+}
+
+@media (max-width: 599.98px) {
+    .bordered-field .mud-input.mud-input-outlined {
+        font-size: 16px;
+    }
+}
+
+/* The heights of a table (backlog 265). A row is 44px and its line, the header 40px. */
+.roomy-table .mud-table-row .mud-table-cell {
+    height: 45px;
+    padding: 4px 16px;
+}
+
+.roomy-table .mud-table-head .mud-table-row .mud-table-cell {
+    height: 40px;
+}
+
+/* The owner's own record on Known shortcuts (backlog 265). */
+.mud-chip.entity-chip-own {
+    background-color: var(--ahk-brand-wash);
+    color: var(--ahk-brand-text);
+}
+
+/* The wash is see-through in dark. This is the same green, mixed with the surface. */
+[data-theme="dark"] .mud-chip.entity-chip-own {
+    background-color: color-mix(in srgb, var(--ahk-chart-bar) 14%, var(--mud-palette-surface));
 }

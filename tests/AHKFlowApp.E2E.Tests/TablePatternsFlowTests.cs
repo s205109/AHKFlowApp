@@ -109,22 +109,6 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         public double Space { get; init; }
     }
 
-    // Walks from the center of the button to each side, as long as a finger there still hits it.
-    private const string MeasureTouchArea =
-        """
-        button => {
-            const r = button.getBoundingClientRect();
-            const x = r.left + r.width / 2;
-            const y = r.top + r.height / 2;
-            const reach = (dx, dy) => {
-                let step = 0;
-                while (button.contains(document.elementFromPoint(x + dx * (step + 0.25), y + dy * (step + 0.25)))) step += 0.25;
-                return step;
-            };
-            return [reach(-1, 0) + reach(1, 0), reach(0, -1) + reach(0, 1)];
-        }
-        """;
-
     // The tooltip itself, and a range around its text, which can be wider than its box.
     private const string OutsideTheWindow =
         """
@@ -321,7 +305,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         ILocator button = page.Locator(".desktop-branch button[aria-label='2 more profiles']").First;
         await button.WaitForAsync();
 
-        double[] area = await button.EvaluateAsync<double[]>(MeasureTouchArea);
+        double[] area = await TouchArea.OfAsync(button);
         area.Should().OnlyContain(side => side >= 44, "a finger needs 44 by 44px, and this area is {0} by {1}px", area[0], area[1]);
 
         await button.TapAsync();

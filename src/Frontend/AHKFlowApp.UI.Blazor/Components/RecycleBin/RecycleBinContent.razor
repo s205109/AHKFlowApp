@@ -20,7 +20,7 @@
     }
     else if (_loadError is not null)
     {
-        <MudAlert Severity="Severity.Error">@_loadError</MudAlert>
+        <ErrorAlert Text="@_loadError" />
     }
     else if (_rows.Count == 0)
     {

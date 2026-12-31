@@ -10,33 +10,35 @@
    text still appears while the button is disabled.
 
    Lives in its own component so the desktop table and the mobile list cannot drift apart. *@
-@if (Row.Use.Origin == ShortcutRecordOrigin.Owner)
-{
-    <MudTooltip Text="Delete this record" Class="use-action-tooltip-text"
-                UserAttributes="@TooltipAttributes()">
-        <MudIconButton Class="delete-use" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
-                       OnClick="() => OnDelete.InvokeAsync(Row)" Disabled="@Busy"
-                       UserAttributes="@Attributes($"Delete the record that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
-    </MudTooltip>
-}
-else if (Row.Use.IsIgnored)
-{
-    <MudTooltip Text="Warn about this again" Class="use-action-tooltip-text"
-                UserAttributes="@TooltipAttributes()">
-        <MudIconButton Class="restore-use" Icon="@Icons.Material.Outlined.NotificationsOff"
-                       OnClick="() => OnRestore.InvokeAsync(Row)" Disabled="@Busy"
-                       UserAttributes="@Attributes($"Warn again that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
-    </MudTooltip>
-}
-else
-{
-    <MudTooltip Text="Stop warning about this" Class="use-action-tooltip-text"
-                UserAttributes="@TooltipAttributes()">
-        <MudIconButton Class="ignore-use" Icon="@Icons.Material.Outlined.NotificationsActive"
-                       OnClick="() => OnIgnore.InvokeAsync(Row)" Disabled="@Busy"
-                       UserAttributes="@Attributes($"Stop warning that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
-    </MudTooltip>
-}
+<div class="use-action">
+    @if (Row.Use.Origin == ShortcutRecordOrigin.Owner)
+    {
+        <MudTooltip Text="Delete this record" Class="use-action-tooltip-text"
+                    UserAttributes="@TooltipAttributes()">
+            <MudIconButton Class="delete-use" Ripple="false" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
+                           OnClick="() => OnDelete.InvokeAsync(Row)" Disabled="@Busy"
+                           UserAttributes="@Attributes($"Delete the record that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
+        </MudTooltip>
+    }
+    else if (Row.Use.IsIgnored)
+    {
+        <MudTooltip Text="Warn about this again" Class="use-action-tooltip-text"
+                    UserAttributes="@TooltipAttributes()">
+            <MudIconButton Class="restore-use" Ripple="false" Icon="@Icons.Material.Outlined.NotificationsOff"
+                           OnClick="() => OnRestore.InvokeAsync(Row)" Disabled="@Busy"
+                           UserAttributes="@Attributes($"Warn again that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
+        </MudTooltip>
+    }
+    else
+    {
+        <MudTooltip Text="Stop warning about this" Class="use-action-tooltip-text"
+                    UserAttributes="@TooltipAttributes()">
+            <MudIconButton Class="ignore-use" Ripple="false" Icon="@Icons.Material.Outlined.NotificationsActive"
+                           OnClick="() => OnIgnore.InvokeAsync(Row)" Disabled="@Busy"
+                           UserAttributes="@Attributes($"Stop warning that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
+        </MudTooltip>
+    }
+</div>
 
 @code {
     [Parameter, EditorRequired] public KnownShortcutUseRow Row { get; set; } = default!;

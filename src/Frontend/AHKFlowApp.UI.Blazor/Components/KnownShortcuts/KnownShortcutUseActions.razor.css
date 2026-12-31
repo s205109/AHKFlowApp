@@ -1,0 +1,19 @@
+/* The button of 36px that the design has for a row. */
+.use-action ::deep .mud-icon-button {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+}
+
+.use-action ::deep .mud-icon-root {
+    font-size: 20px;
+}
+
+/* On a touch screen it reacts in 44 by 44px, and the row does not get higher. */
+@media (any-pointer: coarse) {
+    .use-action ::deep .mud-icon-button::before {
+        content: "";
+        position: absolute;
+        inset: -4px;
+    }
+}

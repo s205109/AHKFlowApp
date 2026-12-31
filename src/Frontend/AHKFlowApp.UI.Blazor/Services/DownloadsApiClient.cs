@@ -28,7 +28,7 @@ public sealed class DownloadsApiClient(HttpClient httpClient) : ApiClientBase(ht
             if (!resp.IsSuccessStatusCode)
             {
                 ApiProblemDetails? problem = await TryReadProblem(resp, ct);
-                return ApiResult<FileDownload>.Failure(MapStatus(resp.StatusCode), problem);
+                return ApiResult<FileDownload>.Failure(MapStatus(req, resp), problem);
             }
 
             byte[] bytes = await resp.Content.ReadAsByteArrayAsync(ct);

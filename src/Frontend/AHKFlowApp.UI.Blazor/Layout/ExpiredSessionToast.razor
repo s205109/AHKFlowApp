@@ -1,0 +1,31 @@
+@using AHKFlowApp.UI.Blazor.Auth
+@using AHKFlowApp.UI.Blazor.Helpers
+@implements IDisposable
+
+@* Says that the session expired, for every request of the app, also one that no page shows. MudBlazor does not add
+   a toast whose text is on the screen already, so many failures give one toast. *@
+
+@code {
+    [Inject] private ExpiredSession Session { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    protected override void OnInitialized() => Session.Reported += Show;
+
+    public void Dispose() => Session.Reported -= Show;
+
+    private void Show() => Snackbar.Add(
+        "Your session expired. Log in again to continue.",
+        Severity.Warning,
+        options =>
+        {
+            options.RequireInteraction = true;
+            options.Action = "Log in";
+            options.ActionColor = Color.Primary;
+            options.OnClick = _ =>
+            {
+                Navigation.LogIn();
+                return Task.CompletedTask;
+            };
+        });
+}

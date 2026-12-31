@@ -13,10 +13,12 @@
     gap: 8px;
 }
 
-/* A grid item fills its column. The code box must be as wide as its text. */
+/* The combination is plain code font here, without the box of other code. */
 .mobile-row .row-head code {
-    justify-self: start;
     min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     overflow-wrap: anywhere;
 }
 
