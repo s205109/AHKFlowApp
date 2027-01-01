@@ -63,4 +63,4 @@ The design stage can still change a criterion.
   - `BrokenRuleCheck` stays. `MudSelect` clears an error from outside when it checks itself.
   - The editor opens in the full window. The history dialog was 528px wide, and the kit has 660px.
 - Spec: `docs/superpowers/specs/2027-01-01-design-system-hotkey-dialogs-design-274.md`
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2027-01-01-design-system-hotkey-dialogs-plan-274.md`
