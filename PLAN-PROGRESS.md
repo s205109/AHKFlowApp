@@ -25,3 +25,14 @@ CI run 53049911041, job build-test: HotkeysDesignFlowTests.Table_AtEachWidth_Kee
 - Verify: `Table_AtEachWidth` covers the combination and the window sign at 960, 1279, 1280 and 1440px; looked at 960px in light and dark, with the focus ring on a row button
 - Document: the row of the column widths in docs/design/README.md, and the spec
 - Gate green at bbc457d2f69f82022427725ae0e5743cf3c6dec6
+
+## Failure edge to 4-execute (2027-01-01)
+
+**Red evidence:**
+
+```
+Outside review, round 1, on 7b023b55: 3 required findings. 1 PUSHBACK: below 960px the search field takes the full width, as the spec and the kit picture light-768.png say. 2 PARTIAL: in the phone list a cut-off description and the first line of an action show no full text on hover (HotkeyMobileList.razor:79 and :99). 3 CONFIRMED: the Details button in a row has no tooltip (HotkeyMobileList.razor:83).
+```
+
+**Recovery task:** Recovery 2: in the phone list, give the description, the action and the Details button their hover text, with a test that fails first. In the item, say that the 360px limit holds from 960px.
+
