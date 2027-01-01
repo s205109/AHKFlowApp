@@ -37,3 +37,4 @@ Claude review round 2 finding 1 on PR 561, KnownShortcutsContent.razor:361. A co
 - Simplify: nothing to simplify.
 - Verify: in the running app, no field is marked as wrong after a Save without a connection, and both errors come back at the next Save. The Gate follows.
 - Document: the sentence about `Validation` in the Blazor `CLAUDE.md` now names `ValidateAsync()`. The seven boxes stay ticked.
+- Gate green at 80aac9ef. All five steps ran on that commit.
