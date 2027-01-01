@@ -1,1 +1,4 @@
 - Task 1: 836807ce; new browser test 4/4 and `PageButtons_OnAPhone` 3/3, temporary measurement 0 of 160 covered; no deferrals
+- Simplify: nothing to simplify. The branch adds two CSS rules and one browser test that uses the helpers of its class. The review angles ran inline, without subagents.
+- Verify: `DesignSystemFlowTests.EndOfTheList_OnAPhone_IsFreeOfTheRoundButtons` failed before the fix in all four cases, with -48px on Hotkeys and -116px on Hotstrings, and passes now. With 72px in place of 140px both Hotstrings cases fail. With a "Next page" that takes no tap both cases with 45 records fail.
+- Document: item boxes, plan steps, CHANGELOG and changelog.json updated. `docs/design/DESIGN.md` says nothing about the end of the phone list, so nothing else to document.
