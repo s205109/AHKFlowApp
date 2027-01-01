@@ -35,10 +35,10 @@ the Add dialog.
 
 ## Notes / dependencies
 
-- Cause: the page always shows both round buttons
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:260`, "add-hotstring-fab").
-  Only the list knows that select mode is on, and it does not tell the page
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringMobileList.razor:164`, "private bool _selectMode;").
+- Cause: the page always showed both round buttons
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:263`, "add-hotstring-fab").
+  Only the list knew that select mode was on, and it did not tell the page
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringMobileList.razor:167`, "private bool _selectMode;").
 - The round buttons stand above the select bar: they have a `z-index` of 100, and the bar has 10.
 - Seen on 2026-12-31 at 375px wide, in the measurements of backlog 266. Add covers about the right third of "Delete 1". The
   plan review of 266 asked for a separate item.
@@ -50,6 +50,9 @@ the Add dialog.
   backlog 272 keeps under the list stays too. The cards do not move, and nothing covers the last card or "Next page" after
   "Cancel" or after the "Exit select mode" button. With the buttons removed from the page, as on Hotkeys, they would cover up to
   78% of "Next page".
+- Known limit, from the Claude review: the browser test measures the height of the page and does not first wait until the
+  loading bar is gone. When the bar goes away at that moment, the test can fail without a fault in the app. It was not seen to
+  fail. The fix is one line: wait until `.mobile-branch .mud-progress-linear` is gone.
 - Needs no design-system item of its own. It corrects a broken page.
 - Spec: none — `DESIGN.md` says what must happen.
 - Plan: `docs/superpowers/plans/2027-01-01-round-buttons-in-select-mode-plan-276.md`
