@@ -40,6 +40,10 @@ clicks the page title, but the title does not take the focus there. It takes the
 app, and the test opens the page with a page load. So no test fails when `h1` is removed from `isFree` in
 `keyboardFocus.js`.
 
+**Declined from the Outside review,** optional finding 1. No browser test moves the focus elsewhere while a good Save runs.
+The finding is correct. It is declined because a good Save uses the same check as a Save with an error and Cancel,
+`ahkFlowFocus.isFree`, and tests cover those two. A new test would only catch a later change that skips the check.
+
 ## Out of scope
 
 - The look of the panel. Backlog 265 covers it.
