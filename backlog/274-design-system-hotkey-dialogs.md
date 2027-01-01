@@ -27,9 +27,13 @@ The design stage can still change a criterion.
 - [ ] Editor: every field has a border, also the fields with more lines and a field with an error. The Ctrl, Alt, Shift and
       Win checkboxes go on to a next line when there is no room, and each group has a name for a screen reader.
 - [ ] Editor: the seven actions take one line at 1440px and wrap at 375px. The chosen one is solid green, and a screen
-      reader says which one is chosen.
+      reader says which one is chosen. They are one group of radio buttons: one Tab stop, and the arrow keys choose.
 - [ ] Editor: the generated code stands in a panel with a border.
 - [ ] Editor: after "Use %USERPROFILE%" the keyboard focus is in the Target field.
+- [ ] Editor: it opens with the focus in Key, and the list of keys stays closed until a click or typing.
+- [ ] Editor: after a Save that fails, the first message is in view. When it belongs to a field, that field has the focus.
+- [ ] Both dialogs: the Tab key reaches every button of the title row.
+- [ ] Escape closes the history. In the editor it does nothing, so it cannot throw away typed text.
 - [ ] History: the newest version is chosen when the dialog opens. Each version shows an icon and a color for Edit, Delete
       or Restore, and the chosen version is visible as chosen.
 - [ ] No other page changes its look, except where this item adds a shared class for a later item to use.
@@ -58,5 +62,5 @@ The design stage can still change a criterion.
     color there.
   - `BrokenRuleCheck` stays. `MudSelect` clears an error from outside when it checks itself.
   - The editor opens in the full window. The history dialog was 528px wide, and the kit has 660px.
-- Spec: none — the design stage writes it.
+- Spec: `docs/superpowers/specs/2027-01-01-design-system-hotkey-dialogs-design-274.md`
 - Plan: none — the plan stage writes it.
