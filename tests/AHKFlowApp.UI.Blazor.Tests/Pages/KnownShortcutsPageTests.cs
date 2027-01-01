@@ -301,6 +301,60 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
         });
     }
 
+    // The id ties the error to its field, so a screen reader reads both. MudBlazor sets it only when the field gets an
+    // ErrorId. The owner can change a field while the save runs, and the answer is then about the old value.
+    [Fact]
+    public async Task Add_WhenTheServerRejectsFields_ShowsEachErrorAtItsField_UntilTheFieldChanges()
+    {
+        StubList();
+        TaskCompletionSource<ApiResult<ManagedKnownShortcutCatalogDto>> answer = new();
+        _api.CreateAsync(Arg.Any<CreateCustomKnownShortcutDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        var rejected = ApiResult<ManagedKnownShortcutCatalogDto>.Failure(
+            ApiResultStatus.Validation,
+            new ApiProblemDetails(null, "Validation failed", 400, null, null, new Dictionary<string, string[]>
+            {
+                ["Input.Key"] = ["Pick a key.", "That is not a key."],
+                ["Input.UsedBy"] = ["Say what uses these keys."],
+                ["Input.Does"] = ["Say what the keys do."],
+                ["Input.Scope"] = ["Say where it applies."],
+            }));
+
+        IRenderedComponent<KnownShortcuts> page = RenderPage();
+        OpenAddForm(page);
+        page.Find("button.commit-edit").Click();
+        page.Find("[data-test=\"known-shortcut-does-input\"]").Input("open my notes");
+        await page.InvokeAsync(() => answer.SetResult(rejected));
+
+        page.WaitForAssertion(() =>
+        {
+            ErrorAt("known-shortcut-key-picker").Should().Be("Pick a key.");
+            ErrorAt("known-shortcut-usedby-input").Should().Be("Say what uses these keys.");
+            ErrorAt("known-shortcut-does-input").Should().BeNull("the owner changed this field during the save");
+            page.Find("div.mud-alert").TextContent.Should().Be("Say where it applies.", "no field of the panel shows this one");
+        });
+
+        page.Find("[data-test=\"known-shortcut-usedby-input\"]").Input("My notes tool");
+
+        page.WaitForAssertion(() =>
+        {
+            ErrorAt("known-shortcut-usedby-input").Should().BeNull();
+            ErrorAt("known-shortcut-key-picker").Should().Be("Pick a key.");
+        });
+
+        page.Find("button.cancel-edit").Click();
+        OpenAddForm(page);
+
+        ErrorAt("known-shortcut-key-picker").Should().BeNull("a new record starts without an error");
+
+        string? ErrorAt(string field)
+        {
+            IElement input = page.Find($"[data-test=\"{field}\"]");
+            return input.GetAttribute("aria-invalid") == "true"
+                ? page.Find($"#{input.GetAttribute("aria-describedby")}").TextContent
+                : null;
+        }
+    }
+
     [Fact]
     public async Task FailedReload_ShowsOneErrorInPlaceOfTheList_AndTheNextReloadBringsItBack()
     {

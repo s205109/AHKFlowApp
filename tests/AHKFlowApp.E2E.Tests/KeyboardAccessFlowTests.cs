@@ -222,6 +222,8 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/known-shortcuts");
         ILocator add = page.Locator("button.add-known-shortcut");
         ILocator key = page.Locator("input[data-test=\"known-shortcut-key-picker\"]");
+        ILocator usedBy = page.Locator("input[data-test=\"known-shortcut-usedby-input\"]");
+        ILocator does = page.Locator("input[data-test=\"known-shortcut-does-input\"]");
         ILocator save = page.Locator("button.commit-edit");
         ILocator cancel = page.Locator("button.cancel-edit");
         ILocator list = page.Locator(".mud-popover-open:not(.mud-tooltip)");
@@ -242,6 +244,12 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await Assertions.Expect(key).ToBeFocusedAsync();
         await page.Keyboard.PressAsync("Shift");
         await page.Keyboard.UpAsync("Enter");
+
+        // Save with empty fields moves the focus to Key too.
+        await save.FocusAsync();
+        await page.Keyboard.DownAsync("Enter");
+        await Assertions.Expect(key).ToBeFocusedAsync();
+        await page.Keyboard.UpAsync("Enter");
         await PressEnterAsync(cancel);
         await Assertions.Expect(add).ToBeFocusedAsync();
         keyRequests.Should().Be(0, "the list must not open by itself");
@@ -254,15 +262,30 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await Assertions.Expect(list).ToHaveCountAsync(0);
 
         await PressEnterAsync(save);
-        await Assertions.Expect(page.Locator(".mud-alert-text-error")).ToBeVisibleAsync();
-        await Assertions.Expect(save).ToBeFocusedAsync();
+        await Assertions.Expect(page.Locator("#known-shortcut-key-error")).ToBeVisibleAsync();
+        await Assertions.Expect(key).ToBeFocusedAsync();
+        await Assertions.Expect(list).ToHaveCountAsync(0);
 
         await key.FillAsync("F7");
-        await page.FillAsync("input[data-test=\"known-shortcut-usedby-input\"]", "My notes tool");
-        await page.FillAsync("input[data-test=\"known-shortcut-does-input\"]", "open my notes");
+        await PressEnterAsync(save);
+        await Assertions.Expect(usedBy).ToBeFocusedAsync();
+        await usedBy.FillAsync("My notes tool");
+        await PressEnterAsync(save);
+        await Assertions.Expect(does).ToBeFocusedAsync();
+        await Assertions.Expect(does).ToHaveAccessibleDescriptionAsync("Say what the keys do.");
+        await does.FillAsync("open my notes");
         await PressEnterAsync(save);
         await Assertions.Expect(save).ToHaveCountAsync(0);
         await Assertions.Expect(add).ToBeFocusedAsync();
+
+        // The same record again. This error belongs to no field.
+        await PressEnterAsync(add);
+        await key.FillAsync("F7");
+        await usedBy.FillAsync("My notes tool");
+        await does.FillAsync("open my notes");
+        await PressEnterAsync(save);
+        await Assertions.Expect(page.Locator(".mud-alert-text-error")).ToBeVisibleAsync();
+        await Assertions.Expect(save).ToBeFocusedAsync();
     }
 
     // Backlog 267. A change of a row turns Add off too, and a button that is off cannot take the focus. Save is on
@@ -279,8 +302,8 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await add.ClickAsync();
         await page.Locator(".desktop-branch button.ignore-use").First.ClickAsync();
         await PressEnterAsync(save);
-        await Assertions.Expect(page.Locator(".mud-alert-text-error")).ToBeVisibleAsync();
-        await Assertions.Expect(save).ToBeFocusedAsync();
+        await Assertions.Expect(page.Locator("#known-shortcut-key-error")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("input[data-test=\"known-shortcut-key-picker\"]")).ToBeFocusedAsync();
 
         await PressEnterAsync(page.Locator("button.cancel-edit"));
         await Assertions.Expect(save).ToHaveCountAsync(0);
@@ -312,7 +335,7 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await usedBy.ClickAsync();
         await page.Keyboard.TypeAsync("My ");
         save.SetResult();
-        await Assertions.Expect(page.Locator(".mud-alert-text-error")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#known-shortcut-key-error")).ToBeVisibleAsync();
         await page.Keyboard.TypeAsync("notes tool");
         await Assertions.Expect(usedBy).ToBeFocusedAsync();
         await Assertions.Expect(usedBy).ToHaveValueAsync("My notes tool");
@@ -353,8 +376,8 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await page.GetByRole(AriaRole.Heading, new() { Name = "Record a shortcut you know about" }).ClickAsync();
         await Assertions.Expect(page.Locator("#main-content")).ToBeFocusedAsync();
         answer.SetResult();
-        await Assertions.Expect(page.Locator(".mud-alert-text-error")).ToBeVisibleAsync();
-        await Assertions.Expect(save).ToBeFocusedAsync();
+        await Assertions.Expect(page.Locator("#known-shortcut-key-error")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("input[data-test=\"known-shortcut-key-picker\"]")).ToBeFocusedAsync();
 
         TaskCompletionSource change = await HoldRowChangeAsync(page);
         await ignore.ClickAsync();
