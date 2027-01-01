@@ -7,7 +7,7 @@
 @using MudBlazor
 @implements IDisposable
 
-<EditDialogFrame Class="hotkey-edit-dialog" Title="@(Item.Id is null ? "New hotkey" : "Edit hotkey")"
+<EditDialogFrame @ref="_frame" Class="hotkey-edit-dialog" Title="@(Item.Id is null ? "New hotkey" : "Edit hotkey")"
                  OnBack="Cancel" OnAction="SaveAsync" ActionDisabled="@_saving" DefaultFocus="DefaultFocus.None">
     <MudForm @ref="_form">
         <div class="form-groups">
@@ -126,7 +126,7 @@
                                 <MudSelectItem T="RunTargetKind?" Value="@kind">@HotkeyActionDisplay.RunTargetKindLabel(kind)</MudSelectItem>
                             }
                         </MudSelect>
-                        <MudTextField T="string" Label="Target" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field" @bind-Value="Item.RunTarget"
+                        <MudTextField T="string" @ref="_targetField" Label="Target" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field" @bind-Value="Item.RunTarget"
                                       MaxLength="@HotkeyEditModel.RunTargetMaxLength" Immediate="true"
                                       OnDebounceIntervalElapsed="@(() => OnFieldDebounced(nameof(HotkeyEditModel.RunTarget)))"
                                       DebounceInterval="300"
@@ -328,6 +328,9 @@
     private string? _error;
     private bool _saving;
     private MudForm _form = default!;
+    private EditDialogFrame _frame = default!;
+    private MudTextField<string>? _targetField;
+    private bool _goToFirstMessage;
     private readonly CancellationTokenSource _cts = new();
     private IReadOnlyList<EntityOption> _profileOptions = [];
     private IReadOnlyList<EntityOption> _categoryOptions = [];
@@ -431,11 +434,15 @@
         RefreshPreview();
     }
 
-    // The Path warning button changed the target, so treat it like an edit the owner typed.
-    private void OnRunTargetCorrected(string target)
+    // The Path warning button changed the target, so treat it like an edit the owner typed. The button goes away with
+    // the warning, so the focus goes to the field that it changed.
+    private async Task OnRunTargetCorrected(string target)
     {
         Item.RunTarget = target;
         OnFieldDebounced(nameof(HotkeyEditModel.RunTarget));
+
+        if (_targetField is not null)
+            await _targetField.FocusAsync();
     }
 
     private string RunTargetPlaceholder() => Item.RunTargetKind switch
@@ -453,6 +460,7 @@
             return;
 
         _saving = true;
+        _goToFirstMessage = true;
         _error = null;
         _saveFieldErrors.Clear();
         _duplicateCombination = null;
@@ -479,12 +487,23 @@
                 return;
             }
 
+            _goToFirstMessage = false;
             Dialog.Close(DialogResult.Ok(result.Value));
         }
         finally
         {
             _saving = false;
         }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Only a render after the Save shows its messages.
+        if (!_goToFirstMessage || _saving)
+            return;
+
+        _goToFirstMessage = false;
+        await _frame.GoToFirstMessageAsync();
     }
 
     private Dictionary<string, object?> ActionGroupAttributes => new()

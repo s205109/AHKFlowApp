@@ -170,6 +170,67 @@ public sealed class HotkeyDialogsFlowTests(StackFixtureB fixture) : IAsyncLifeti
         await Assertions.Expect(page.Locator("button.add-hotkey")).ToBeFocusedAsync();
     }
 
+    [Fact]
+    public async Task FailedSave_GoesToTheFirstMessage_AndACorrectedTargetKeepsTheFocus()
+    {
+        await SeedAsync("First", "F1");
+        await using IBrowserContext ctx = await NewContextAsync(1280, 450);
+        IPage page = await OpenAsync(ctx);
+        await OpenNewAsync(page);
+        ILocator key = page.Locator(Key);
+        ILocator description = page.Locator($"{Editor} input[data-test=\"description-input\"]");
+        ILocator save = page.Locator($"{Editor} button.commit-edit");
+        Task ScrollAsync(string to) => page.Locator(".edit-dialog-body").EvaluateAsync($"body => body.scrollTo(0, {to})");
+
+        await ScrollAsync("body.scrollHeight");
+        await save.ClickAsync();
+        await Assertions.Expect(key).ToBeFocusedAsync();
+        await Assertions.Expect(key).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(page.Locator(OpenList)).ToHaveCountAsync(0);
+
+        await page.Keyboard.TypeAsync("F7");
+        await page.Keyboard.PressAsync("Tab");
+        await page.ClickAsync("[data-test=\"action-kind-Run\"]");
+        ILocator target = page.Locator($"{Editor} input[data-test=\"run-target-input\"]");
+        await target.FillAsync(@"C:\Users\jane\Documents");
+        await page.ClickAsync("[data-test=\"use-userprofile\"]");
+        await Assertions.Expect(target).ToBeFocusedAsync();
+        await Assertions.Expect(target).ToHaveValueAsync(@"%USERPROFILE%\Documents");
+
+        await ScrollAsync("0");
+        await save.ClickAsync();
+        await Assertions.Expect(description).ToBeFocusedAsync();
+        await Assertions.Expect(page.GetByText("Description is required")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(page.GetByText("Description is required")).ToHaveCSSAsync("color", "rgb(140, 58, 58)");
+
+        (int status, string body) = (400, """{"errors":{"RunTargetKind":["Refused by the API"]}}""");
+        await page.RouteAsync(url => url.EndsWith("/api/v1/hotkeys", StringComparison.OrdinalIgnoreCase), route => route.Request.Method == "POST"
+            ? route.FulfillAsync(new()
+            {
+                Status = status,
+                Body = body,
+                ContentType = "application/problem+json",
+                Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" },
+            })
+            : route.ContinueAsync());
+        await description.FillAsync("Without a field");
+        await page.Locator($"{Editor} .mud-input-control", new() { HasTextString = "Target kind" }).Last.ClickAsync();
+        await page.Locator(OpenList, new() { HasTextString = "Folder" }).ClickAsync();
+
+        // A select with a value hides its input, so the focus goes to the box that the owner sees.
+        await ScrollAsync("0");
+        await save.ClickAsync();
+        await Assertions.Expect(page.Locator($"{Editor} .mud-input-control", new() { HasTextString = "Target kind" }).Last
+            .Locator("[tabindex=\"0\"]")).ToBeFocusedAsync();
+        await Assertions.Expect(page.GetByText("Refused by the API")).ToBeInViewportAsync(new() { Ratio = 1 });
+
+        (status, body) = (404, "{}");
+        await ScrollAsync("0");
+        await save.ClickAsync();
+        await Assertions.Expect(page.Locator($"{Editor} .mud-alert-text-error")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(save).ToBeFocusedAsync();
+    }
+
     private async Task<Guid> SeedAsync(string description, string key)
     {
         await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();

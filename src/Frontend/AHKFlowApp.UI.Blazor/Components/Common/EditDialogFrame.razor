@@ -15,7 +15,7 @@
                            OnClick="OnAction" Disabled="@ActionDisabled">@ActionText</MudButton>
             </div>
         </div>
-        <div class="edit-dialog-body">
+        <div class="edit-dialog-body" @ref="_body">
             <div class="edit-dialog-column">
                 @ChildContent
             </div>
@@ -24,6 +24,8 @@
 </MudDialog>
 
 @code {
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
     /// <summary>The class of the dialog itself, for tests and for its own styles.</summary>
@@ -42,4 +44,12 @@
     [Parameter] public DefaultFocus DefaultFocus { get; set; } = DefaultFocus.Element;
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ElementReference _body;
+
+    /// <summary>
+    /// Gives the focus to the first field with an error and scrolls it into view. Without such a field it scrolls to
+    /// the error alert. Call it after the render that shows the messages.
+    /// </summary>
+    public ValueTask GoToFirstMessageAsync() => JS.InvokeVoidAsync("ahkFlowEditDialog.goToFirstMessage", _body);
 }
