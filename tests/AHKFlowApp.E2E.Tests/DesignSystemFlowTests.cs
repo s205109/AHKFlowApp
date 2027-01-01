@@ -48,6 +48,19 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         }
         """;
 
+    // Goes to the end of the page, and gives the distance from the end of the list to the round button that is
+    // nearest to it. It is negative when a round button stands over the list.
+    private const string RoomAboveRoundButtons =
+        """
+        () => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            const boxes = selector => [...document.querySelectorAll(selector)].map(item => item.getBoundingClientRect());
+            const end = boxes('.mobile-list tbody tr, .mobile-branch .mud-pagination button');
+            const round = boxes('.mobile-branch button.mud-fab');
+            return Math.min(...round.map(box => box.top)) - Math.max(...end.map(box => box.bottom));
+        }
+        """;
+
     private static readonly BrowserNewContextOptions DesktopViewport = new()
     {
         ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
@@ -280,8 +293,7 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
     }
 
     // Stops the page buttons from leaving the center: app.css gives every ul 32px at the left, and
-    // MudPagination is a ul. Also stops all of them from fitting on one line at this width, because
-    // "Next page" then ends under the round Add button.
+    // MudPagination is a ul. Also stops "Next page" from losing its tap, which no other test checks on Known shortcuts.
     [Theory]
     [InlineData("hotstrings")]
     [InlineData("hotkeys")]
@@ -301,26 +313,38 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         area.Should().OnlyContain(side => side >= 31, "nothing covers the middle of the button, and {0} by {1}px is free", area[0], area[1]);
     }
 
-    // Stops the round Add button from taking the tap. At these sizes it stands over a part of "Next page".
+    // Stops a round button from standing over the end of the list, for example after a change of its place or of the
+    // space below the list. Also stops "Next page" from losing its tap.
     [Theory]
-    [InlineData("hotstrings", 375, 35)]
-    [InlineData("hotstrings", 390, 35)]
-    [InlineData("hotstrings", 430, 45)]
-    [InlineData("hotkeys", 375, 35)]
-    [InlineData("hotkeys", 390, 35)]
-    [InlineData("hotkeys", 430, 45)]
-    public async Task NextPage_WhereTheAddButtonComesClose_StillTakesATap(string path, int width, int records)
+    [InlineData("hotstrings", 10, 2)]
+    [InlineData("hotstrings", 45, 2)]
+    [InlineData("hotkeys", 10, 1)]
+    [InlineData("hotkeys", 45, 1)]
+    public async Task EndOfTheList_OnAPhone_IsFreeOfTheRoundButtons(string path, int records, int roundButtons)
     {
         await SeedRowsAsync(records);
         await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(
-            new() { ViewportSize = new() { Width = width, Height = 812 }, HasTouch = true });
+            new() { ViewportSize = new() { Width = 360, Height = 812 }, HasTouch = true });
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/{path}");
+        ILocator rows = page.Locator(".mobile-branch tr.mobile-row");
         ILocator pager = page.Locator(".mobile-branch .mud-pagination");
         ILocator next = NextPage(pager);
-        await next.WaitForAsync();
-        await page.EvaluateAsync("() => window.scrollTo(0, document.documentElement.scrollHeight)");
-        ILocator firstRow = page.Locator(".mobile-branch tr.mobile-row").First;
-        string rowOfPage1 = await firstRow.InnerTextAsync();
+        bool hasNextPage = records > 10;
+
+        // Without these the measurement could pass on a page that does not have the buttons.
+        await Assertions.Expect(rows).ToHaveCountAsync(10);
+        await Assertions.Expect(page.Locator(".mobile-branch button.mud-fab")).ToHaveCountAsync(roundButtons);
+        await Assertions.Expect(next).ToHaveCountAsync(hasNextPage ? 1 : 0);
+
+        await AssertEndOfTheListIsFreeAsync(page);
+        await rows.Last.ClickAsync();
+        await page.Locator(".mobile-branch tr.mobile-row-expanded").WaitForAsync();
+        await AssertEndOfTheListIsFreeAsync(page);
+
+        if (!hasNextPage)
+            return;
+
+        string rowOfPage1 = await rows.First.InnerTextAsync();
 
         // A tap on the screen, as a finger does it. TapAsync of the button would scroll the page until
         // nothing covers its middle, so it also passes when the Add button is over it.
@@ -328,8 +352,19 @@ public sealed partial class DesignSystemFlowTests(StackFixtureD fixture) : IAsyn
         await page.Touchscreen.TapAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
 
         await Assertions.Expect(pager.Locator(".mud-pagination-item-selected")).ToHaveTextAsync("2");
-        await Assertions.Expect(firstRow).Not.ToHaveTextAsync(rowOfPage1, new() { UseInnerText = true });
+        await Assertions.Expect(rows.First).Not.ToHaveTextAsync(rowOfPage1, new() { UseInnerText = true });
         await Assertions.Expect(page.Locator("[role=\"dialog\"]")).ToHaveCountAsync(0);
+    }
+
+    // Leaves the page at its end, at the last of these widths.
+    private static async Task AssertEndOfTheListIsFreeAsync(IPage page)
+    {
+        foreach (int width in new[] { 360, 375, 390, 412, 430 })
+        {
+            await page.SetViewportSizeAsync(width, 812);
+            (await page.EvaluateAsync<double>(RoomAboveRoundButtons))
+                .Should().BePositive("at {0}px the list ends above the round buttons", width);
+        }
     }
 
     // Stops a button with text from falling back to MudBlazor's 32px, for example after an upgrade. Also stops the
