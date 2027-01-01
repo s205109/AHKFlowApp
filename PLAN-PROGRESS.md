@@ -21,3 +21,4 @@ Claude review finding 1 on PR 561, KnownShortcutsContent.razor:55. Reproduced in
 - Simplify: nothing to simplify.
 - Verify: in the running app, the errors stay after Tab out of "Used by" and "What it does", and "Used by" loses its error after typing. The Gate follows.
 - Document: one sentence about `Validation` added to the Blazor `CLAUDE.md`. The seven boxes stay ticked, and they are true again.
+- Gate green at f8941472. All five steps ran on that commit.
