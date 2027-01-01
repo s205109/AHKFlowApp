@@ -20,7 +20,8 @@ As a user on a phone, I want the count and the list of Hotkeys to follow each se
 ## Acceptance criteria
 
 - [ ] This item names the cause with a `file:line`, and says whether the fault is in the app or only in the test.
-- [ ] A test brings the two events into the wrong order on purpose. It fails on the code from before the fix, and it passes now.
+- [ ] A test counts the reads of one wait for the counts after a search. It fails on the code from before the fix, with 675 reads,
+      and it passes now.
 - [ ] `HotkeysPageTests.Header_WithAFilter_CountsBoth_AndFollowsADelete` passes in 20 Coverage runs in a row.
 - [ ] When the fault is in the app: after a search, the count and the rows of the phone list match the search text, and
       Hotstrings is checked for the same fault.
@@ -58,13 +59,12 @@ As a user on a phone, I want the count and the list of Hotkeys to follow each se
 - The app is right. The phone list loads after the table, and its answer has the search text.
 - The test of Hotstrings has the same fault
   (`tests/AHKFlowApp.UI.Blazor.Tests/Pages/HotstringsPageTests.cs:1373`, "cut.WaitForAssertion(() => Counts(cut).Should().Equal(").
-  It needs 685 reads. With 16 copies at the same time, 40 of 64 runs failed with the same message.
+  It needs 686 reads. With 16 copies at the same time, 40 of 64 runs failed with the same message.
 - Three statements in the first version of this item were wrong. The number of checks does not show that time passed, because
   bUnit checks once per render. A slow computer does explain the failure. More time would let the test pass.
-- **Open question for the human.** The second acceptance criterion cannot be met as written. It asks for two events in the wrong
-  order, and no event is in the wrong order. Proposal: "A test counts the reads of one wait for the counts after a search. It
-  fails on the code from before the fix, with 675 reads, and it passes now."
+- The second acceptance criterion is new. The first version asked for a test with two events in the wrong order. No event is in the
+  wrong order, so nobody can write that test. The human approved the new text on 2027-01-01.
 - Backlog 274 is merged, and this branch has it.
 - Needs no design-system item. It does not change the look of a page.
 - Spec: none — the cause is known, and the fix is one way to wait in two test files.
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2027-01-01-wait-for-the-page-counts-plan-278.md`
