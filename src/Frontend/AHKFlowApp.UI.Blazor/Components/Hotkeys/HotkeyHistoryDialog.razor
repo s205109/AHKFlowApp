@@ -4,64 +4,72 @@
 @using MudBlazor
 @implements IDisposable
 
-<MudDialog Class="hotkey-history-dialog">
-    <TitleContent>
-        <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
-            <MudIconButton Class="close-history" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Close"
+@* The title row is content, so Tab reaches its button. EditDialogFrame.razor says why. *@
+<MudDialog Class="title-in-content history-dialog hotkey-history-dialog">
+    <TitleContent>History</TitleContent>
+    <DialogContent>
+        <div class="dialog-title-row">
+            <MudIconButton Class="close-history" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Close" Ripple="false"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close history" })" />
             <MudText Typo="Typo.h4" HtmlTag="h2">History</MudText>
-            <MudSpacer />
-        </MudStack>
-    </TitleContent>
-    <DialogContent>
-        @if (_loading)
-        {
-            <MudProgressCircular Indeterminate="true" />
-        }
-        else if (_error is not null)
-        {
-            <ErrorAlert Text="@_error" />
-        }
-        else if (_entries.Length == 0)
-        {
-            <MudText>No history yet.</MudText>
-        }
-        else
-        {
-            <MudStack Row="true" Spacing="6" Class="pa-2" AlignItems="AlignItems.Start">
-                <MudStack Spacing="1" Style="min-width: 160px;">
+        </div>
+        <div class="history-body">
+            @if (_loading)
+            {
+                <MudProgressCircular Indeterminate="true" />
+            }
+            else if (_error is not null)
+            {
+                <ErrorAlert Text="@_error" />
+            }
+            else if (_entries.Length == 0)
+            {
+                <MudText>No history yet.</MudText>
+            }
+            else
+            {
+                <div class="history-versions" role="group" aria-label="Versions">
                     @foreach (HistoryEntryDto entry in _entries)
                     {
-                        <MudButton Class="history-version" Variant="Variant.Outlined"
-                                   OnClick="@(() => SelectAsync(entry))">
-                            v@(entry.Version) @entry.ChangeType
+                        <MudButton Class="history-version" Variant="Variant.Outlined" OnClick="@(() => SelectAsync(entry))"
+                                   StartIcon="@IconOf(entry.ChangeType)" IconColor="@ColorOf(entry.ChangeType)"
+                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-pressed"] = entry.Version == _chosen ? "true" : "false" })">
+                            <strong>v@(entry.Version)</strong>&nbsp;@entry.ChangeType
                         </MudButton>
                     }
-                </MudStack>
+                </div>
 
-                @if (_preview is not null)
-                {
-                    <MudPaper Class="pa-3" Style="min-width: 280px;">
-                        <MudText Typo="Typo.subtitle2">Description</MudText>
-                        <MudText Class="mb-2">@_preview.Snapshot.Description</MudText>
-                        <MudText Typo="Typo.subtitle2">Key</MudText>
-                        <MudText Class="mb-2 ahk-code">@HotkeyActionDisplay.ComboLabel(_preview.Snapshot)</MudText>
-                        <MudText Typo="Typo.subtitle2">Action</MudText>
-                        <MudText Class="mb-2">
+                <div class="history-details">
+                    @if (_versionError is not null)
+                    {
+                        <ErrorAlert Text="@_versionError" />
+                    }
+                    else if (_preview is null)
+                    {
+                        <MudProgressCircular Indeterminate="true" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Class="history-label">Description</MudText>
+                        <MudText Typo="Typo.body2" Class="mb-3">@_preview.Snapshot.Description</MudText>
+                        <MudText Typo="Typo.body2" Class="history-label">Key</MudText>
+                        <MudText Typo="Typo.body2" Class="mb-3 ahk-code">@HotkeyActionDisplay.ComboLabel(_preview.Snapshot)</MudText>
+                        <MudText Typo="Typo.body2" Class="history-label">Action</MudText>
+                        <MudText Typo="Typo.body2" Class="mb-3">
                             @HotkeyActionDisplay.LabelOf(_preview.Snapshot)
                             — @HotkeyActionDisplay.SummaryOf(_preview.Snapshot)
                         </MudText>
-                        <MudText Typo="Typo.caption">
+                        <MudText Typo="Typo.caption" HtmlTag="div">
                             @ProfileText(_preview.Snapshot) · @(CountWording.Of(_preview.Snapshot.CategoryIds.Length, "category", "categories"))
                         </MudText>
-                        <MudButton Class="revert-version mt-3" Color="Color.Primary" Variant="Variant.Filled"
-                                   StartIcon="@Icons.Material.Outlined.Restore" Disabled="@_busy" OnClick="RevertAsync">
+                        <MudButton @ref="_revertButton" Class="revert-version mt-3" Color="Color.Primary" Variant="Variant.Filled"
+                                   StartIcon="@Icons.Material.Outlined.Restore" Disabled="@(_busy || _versionLoading)" OnClick="RevertAsync">
                             Revert
                         </MudButton>
-                    </MudPaper>
-                }
-            </MudStack>
-        }
+                    }
+                </div>
+            }
+        </div>
     </DialogContent>
 </MudDialog>
 
@@ -69,6 +77,7 @@
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
     [Inject] private IHotkeysApiClient Api { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public Guid HotkeyId { get; set; }
     [Parameter] public string Description { get; set; } = string.Empty;
@@ -80,6 +89,15 @@
     private bool _busy;
     private string? _error;
 
+    // The chosen version is marked at once. Its details come later, and only the newest request may show them.
+    private readonly LoadSequence _versionLoads = new();
+    private int? _chosen;
+    private bool _versionLoading;
+    private string? _versionError;
+
+    private MudButton? _revertButton;
+    private bool _focusRevert;
+
     protected override async Task OnInitializedAsync()
     {
         ApiResult<HistoryEntryDto[]> result = await Api.GetHistoryAsync(HotkeyId, _cts.Token);
@@ -89,35 +107,51 @@
             _error = ApiErrorMessageFactory.Build(result.Status, result.Problem);
 
         _loading = false;
+
+        if (_entries.Length > 0)
+        {
+            StateHasChanged();
+            await SelectAsync(_entries[0]);
+        }
     }
 
     private async Task SelectAsync(HistoryEntryDto entry)
     {
+        int load = _versionLoads.Start();
+        _chosen = entry.Version;
+        _versionLoading = true;
+        _versionError = null;
+
         ApiResult<HotkeyHistoryVersionDto> result =
             await Api.GetHistoryVersionAsync(HotkeyId, entry.Version, _cts.Token);
-        if (result.IsSuccess)
-            _preview = result.Value;
-        else
-            Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+
+        if (!_versionLoads.IsNewest(load))
+            return;
+
+        _versionLoading = false;
+        _preview = result.IsSuccess ? result.Value : null;
+        _versionError = result.IsSuccess ? null : ApiErrorMessageFactory.Build(result.Status, result.Problem);
     }
 
     private async Task RevertAsync()
     {
-        if (_preview is null || _busy)
+        if (_preview is null || _busy || _versionLoading)
             return;
 
+        int version = _preview.Version;
         _busy = true;
         try
         {
-            ApiResult<HotkeyDto> result = await Api.RevertAsync(HotkeyId, _preview.Version, _cts.Token);
+            ApiResult<HotkeyDto> result = await Api.RevertAsync(HotkeyId, version, _cts.Token);
             if (result.IsSuccess)
             {
-                Snackbar.Add($"Reverted \"{Description}\" to version {_preview.Version}.", Severity.Success);
+                Snackbar.Add($"Reverted \"{Description}\" to version {version}.", Severity.Success);
                 Dialog.Close(DialogResult.Ok(true));
             }
             else
             {
                 Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+                _focusRevert = true;
             }
         }
         finally
@@ -125,6 +159,33 @@
             _busy = false;
         }
     }
+
+    // A button that goes off loses the focus, and Escape works only while the focus is in the dialog.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusRevert || _busy)
+            return;
+
+        _focusRevert = false;
+
+        // Without details there is no button.
+        if (_preview is not null && await JS.InvokeAsync<bool>("ahkFlowFocus.isFree"))
+            await _revertButton!.FocusAsync();
+    }
+
+    private static string IconOf(HistoryChangeType change) => change switch
+    {
+        HistoryChangeType.Delete => Icons.Material.Outlined.Delete,
+        HistoryChangeType.Restore => Icons.Material.Outlined.Restore,
+        _ => Icons.Material.Outlined.Edit,
+    };
+
+    private static Color ColorOf(HistoryChangeType change) => change switch
+    {
+        HistoryChangeType.Delete => Color.Tertiary,
+        HistoryChangeType.Restore => Color.Primary,
+        _ => Color.Secondary,
+    };
 
     private static string ProfileText(HotkeySnapshot snapshot) =>
         snapshot.AppliesToAllProfiles ? "All profiles" : CountWording.Of(snapshot.ProfileIds.Length, "profile", "profiles");

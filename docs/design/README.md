@@ -32,7 +32,7 @@ Do not put the design's value back without the reason in the last column. The co
 |---|---|---|---|
 | Small info text, dark | No text value | `#79A8DC` | The base info color reads 3.32:1 on a card. |
 | Small success text, dark | `#5FB84A` | `#7FCB6B` | Health shows this text on striped rows. The design's value reads 4.33:1 there, and this lighter step 5.46:1. |
-| Text in a field, on every page but Known shortcuts and Hotkeys, and in the editor of Hotkeys | 14px in a field of 40px high | 16px, in MudBlazor's own field | Backlog 265 made the class `bordered-field`. Each other page gets it with its own item. Below 600px both use 16px. |
+| Text in a field, on every page but Known shortcuts and Hotkeys | 14px in a field of 40px high | 16px, in MudBlazor's own field | Backlog 265 made the class `bordered-field`. Each other page gets it with its own item. Below 600px both use 16px. |
 | Template panel on Profiles | A gray panel | No gray background | The outlined green button in it reads 4.49:1 on `#EEF1EC`. |
 | Focus ring in the app bar | Blue everywhere | The bar's text color | Backlog 168 chose it and 247 kept it. A test checks it. This work does not change it. |
 | Corners of a menu link, the menu button, the theme button and "Log in" | 4px, and a circle for an icon button | 8px | The kit uses 8px for these (`AppShell.jsx`, `ThemeToggle.jsx`). The spec takes the look of the kit. |
@@ -53,3 +53,7 @@ Do not put the design's value back without the reason in the last column. The co
 | Failed load on Hotkeys with a row in edit | The error takes the place of the table | The error stands above the table, and the row stays | The text that the owner typed must not disappear. |
 | Widths of the columns on Hotkeys | 22, 14, 28, 14 and 12%, in a table of at least 960px | From 1280px 21, 17, 26, 14 and 12%. Below that 20, 26, 28, 14 and 12%, with 132px for the row buttons | At 1280px, 14% has no room for Ctrl+Alt+Right. Below that, Hotkey needs more room for it, and Action needs it for a chip with the window sign. |
 | Tooltip of a button in a row on Hotkeys | A tooltip of the design | The browser's own hover text. It does not show on keyboard focus | A page of 100 rows would have 400 tooltips in it. |
+| Escape in the hotkey editor | It closes the dialog | It does nothing | One key press would throw away typed text without a question. |
+| Title of the history | 18px, weight 600 | 20px, weight 500 | Every dialog title in the app has this size. |
+| Checkbox and switch | The kit's own shape and size | Those of MudBlazor | They are the same on every page of the app. |
+| Header of the generated code | A button with `aria-expanded` | MudBlazor's own header. It takes the focus, but it does not say if it is open | The panel is shared with the hotstring editor. App item A6 can change both. |

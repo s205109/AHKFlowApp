@@ -708,7 +708,7 @@
             };
 
             IDialogReference dialog = await DialogService.ShowAsync<HotkeyHistoryDialog>(
-                $"History - {item.Description}", parameters);
+                $"History - {item.Description}", parameters, new DialogOptions { CloseOnEscapeKey = true });
 
             DialogResult? result = await dialog.Result;
             if (result?.Canceled == false)

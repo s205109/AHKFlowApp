@@ -379,8 +379,11 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         await page.Locator(".desktop-branch .more-chips-button").First.WaitForAsync();
         await AssertHeadersAsync(page, "Description", "Hotkey", "Action", "Profiles", "Categories");
 
-        await page.Locator(".desktop-branch button.add-hotkey").ClickAsync();
-        ILocator dialog = page.GetByRole(AriaRole.Dialog);
+        // The hotstring editor shows the label of an empty field inside the field. The hotkey editor keeps it in the border.
+        await using IBrowserContext phone = await NewContextAsync(375, 812);
+        IPage editor = await FirstPageLoad.OpenAsync(phone, $"{fixture.Spa.BaseUrl}/hotstrings");
+        await editor.Locator("button.add-hotstring-fab").ClickAsync();
+        ILocator dialog = editor.GetByRole(AriaRole.Dialog);
         ILocator label = dialog.Locator("label.mud-input-label", new() { HasTextRegex = new Regex("^Description") });
         await AssertLabelAsync(label, drawnSize: 16);
 

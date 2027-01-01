@@ -58,13 +58,95 @@ public sealed class HotkeyHistoryDialogTests : BunitContext, IAsyncLifetime
     {
         _api.GetHistoryAsync(_id, Arg.Any<CancellationToken>())
             .Returns(ApiResult<HistoryEntryDto[]>.Ok(
-                [new(2, HistoryChangeType.Edit, DateTimeOffset.UtcNow), new(1, HistoryChangeType.Edit, DateTimeOffset.UtcNow)]));
+                [Entry(3, HistoryChangeType.Restore), Entry(2, HistoryChangeType.Delete), Entry(1, HistoryChangeType.Edit)]));
+        StubVersion(3, Version(3, "Newest"));
 
         IRenderedComponent<MudDialogProvider> provider = await OpenDialogAsync();
 
-        provider.WaitForAssertion(() => provider.Markup.Should().Contain("v2"));
-        provider.Markup.Should().Contain("v1");
+        provider.WaitForAssertion(() => Versions(provider).Should().Equal(
+            ("v3 Restore", "true"), ("v2 Delete", "false"), ("v1 Edit", "false")));
+        provider.FindComponents<MudButton>().Where(button => button.Instance.Class == "history-version")
+            .Select(button => (button.Instance.StartIcon, button.Instance.IconColor)).Should().Equal(
+                (Icons.Material.Outlined.Restore, Color.Primary),
+                (Icons.Material.Outlined.Delete, Color.Tertiary),
+                (Icons.Material.Outlined.Edit, Color.Secondary));
     }
+
+    [Fact]
+    public async Task Dialog_SlowVersion_KeepsTheOldDetailsAndNeverReplacesALaterChoice()
+    {
+        TaskCompletionSource<ApiResult<HotkeyHistoryVersionDto>> slow = new();
+        _api.GetHistoryAsync(_id, Arg.Any<CancellationToken>()).Returns(ApiResult<HistoryEntryDto[]>.Ok(
+            [Entry(3, HistoryChangeType.Edit), Entry(2, HistoryChangeType.Edit), Entry(1, HistoryChangeType.Edit)]));
+        StubVersion(3, Version(3, "Newest"));
+        _api.GetHistoryVersionAsync(_id, 2, Arg.Any<CancellationToken>()).Returns(slow.Task);
+        StubVersion(1, Version(1, "Oldest"));
+        _api.RevertAsync(_id, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(ApiResult<HotkeyDto>.Failure(ApiResultStatus.NotFound, null));
+        IRenderedComponent<MudDialogProvider> provider = await OpenDialogAsync();
+        provider.WaitForAssertion(() => provider.Find(".history-details").TextContent.Should().Contain("Newest"));
+
+        await ChooseAsync(provider, 2);
+        Versions(provider)[1].Should().Be(("v2 Edit", "true"));
+        provider.Find(".history-details").TextContent.Should().Contain("Newest");
+        provider.Find("button.revert-version").HasAttribute("disabled").Should().BeTrue();
+
+        await ChooseAsync(provider, 1);
+        await provider.InvokeAsync(() => slow.SetResult(Version(2, "Slow")));
+        Versions(provider).Should().Equal(("v3 Edit", "false"), ("v2 Edit", "false"), ("v1 Edit", "true"));
+        provider.Find(".history-details").TextContent.Should().Contain("Oldest");
+        provider.Find("button.revert-version").HasAttribute("disabled").Should().BeFalse();
+
+        await provider.InvokeAsync(() => provider.Find("button.revert-version").Click());
+        await _api.Received(1).RevertAsync(_id, 1, Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(ApiResultStatus.NotFound, 1)]
+    [InlineData(ApiResultStatus.SessionExpired, 0)]
+    public async Task Dialog_VersionFailsToLoad_HasNoRevert_AndAnotherClickTriesAgain(ApiResultStatus status, int errors)
+    {
+        _api.GetHistoryAsync(_id, Arg.Any<CancellationToken>())
+            .Returns(ApiResult<HistoryEntryDto[]>.Ok([Entry(2, HistoryChangeType.Edit), Entry(1, HistoryChangeType.Edit)]));
+        StubVersion(2, Version(2, "Newest"));
+        StubVersion(1, ApiResult<HotkeyHistoryVersionDto>.Failure(status, null));
+        IRenderedComponent<MudDialogProvider> provider = await OpenDialogAsync();
+        provider.WaitForAssertion(() => provider.Find(".history-details").TextContent.Should().Contain("Newest"));
+
+        await ChooseAsync(provider, 1);
+        Versions(provider).Should().Equal(("v2 Edit", "false"), ("v1 Edit", "true"));
+        provider.Find(".history-details").TextContent.Should().NotContain("Newest");
+        provider.FindAll(".history-details .mud-progress-circular").Should().BeEmpty();
+        provider.FindAll(".history-details .mud-alert").Should().HaveCount(errors);
+        provider.FindAll("button.revert-version").Should().BeEmpty();
+
+        // Another version loads slowly. The error of the first one must not stand beside it.
+        TaskCompletionSource<ApiResult<HotkeyHistoryVersionDto>> slow = new();
+        _api.GetHistoryVersionAsync(_id, 2, Arg.Any<CancellationToken>()).Returns(slow.Task);
+        await ChooseAsync(provider, 2);
+        provider.FindAll(".history-details .mud-alert").Should().BeEmpty();
+        provider.FindAll(".history-details .mud-progress-circular").Should().ContainSingle();
+        await provider.InvokeAsync(() => slow.SetResult(Version(2, "Newest")));
+
+        StubVersion(1, Version(1, "Back again"));
+        await ChooseAsync(provider, 1);
+        provider.Find(".history-details").TextContent.Should().Contain("Back again");
+        provider.FindAll(".history-details .mud-alert").Should().BeEmpty();
+        provider.Find("button.revert-version").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    private static HistoryEntryDto Entry(int version, HistoryChangeType change) => new(version, change, DateTimeOffset.UtcNow);
+
+    private static ApiResult<HotkeyHistoryVersionDto> Version(int version, string description) => ApiResult<HotkeyHistoryVersionDto>.Ok(
+        new(version, HistoryChangeType.Edit, DateTimeOffset.UtcNow, RunSnapshot() with { Description = description }));
+
+    private void StubVersion(int version, ApiResult<HotkeyHistoryVersionDto> answer) =>
+        _api.GetHistoryVersionAsync(_id, version, Arg.Any<CancellationToken>()).Returns(answer);
+
+    private static Task ChooseAsync(IRenderedComponent<MudDialogProvider> provider, int version) =>
+        provider.InvokeAsync(() => provider.FindAll("button.history-version").Single(button => button.TextContent.Contains($"v{version}")).Click());
+
+    private static (string Text, string? Pressed)[] Versions(IRenderedComponent<MudDialogProvider> provider) =>
+        [.. provider.FindAll("button.history-version").Select(button => (string.Join(' ', button.TextContent.Split(default(char[]), StringSplitOptions.RemoveEmptyEntries)), button.GetAttribute("aria-pressed")))];
 
     [Fact]
     public async Task Dialog_NoHistory_ShowsEmptyMessage()
