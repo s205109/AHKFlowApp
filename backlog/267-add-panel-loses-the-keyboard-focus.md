@@ -35,6 +35,11 @@ The other criteria were checked against the same exception. The focus goes to th
 so the owner has no time to go to another control. The plan lists one rare case in which the list of keys still opens by
 itself, under "Known limits": an Enter goes down in one window and goes up in another, two times in a row.
 
+**Known gap in the tests,** from Review round 2. `AddPanelOfKnownShortcuts_AfterAClickBesideTheControls_KeepsTheFocus`
+clicks the page title, but the title does not take the focus there. It takes the focus only after a navigation inside the
+app, and the test opens the page with a page load. So no test fails when `h1` is removed from `isFree` in
+`keyboardFocus.js`.
+
 ## Out of scope
 
 - The look of the panel. Backlog 265 covers it.
