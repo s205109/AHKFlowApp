@@ -2,3 +2,6 @@
 
 - Task 1: done at 1ce25edd. Tests: 1476 component tests pass, and 18 browser tests with `KnownShortcuts` or `KeyboardAccess` in their name pass. Without the fix, 1 component test and 4 browser tests failed. The code is the same as in the tried patch, so the ten broken variants of Step 5 did not run again. Looked at the panel in both themes at 1440 and 375px. Deferrals: none.
 - Task 2: done at 77d98715. Tests: 1478 component tests pass, and 54 browser tests with `Hotkeys`, `Hotstring`, `Categor` or `Profile` in their name pass. Without the fix, all four new checks failed. The code is the same as in the tried patch, so the two broken variants of Step 5 did not run again. Deferrals: none.
+- Simplify: two blank lines added at 04acfe14. Reuse, efficiency and depth: nothing to change. Done inline, without subagents, as the plan says.
+- Verify: `KeyboardAccessFlowTests` and `HotkeysCrudFlowTests.RawBodySaveError_ShowsInlineOnTheBodyField` are extended and green. The panel was looked at in the running app in both themes at 1440 and 375px. No field in the frontend that can show an error is without an `ErrorId`. The Gate follows.
+- Document: `docs/design/README.md`, the README of the pictures, the Blazor `CLAUDE.md` and `CHANGELOG.md` changed. All seven boxes of the item are ticked. The item names one thing without a tie, the error under a group of buttons.

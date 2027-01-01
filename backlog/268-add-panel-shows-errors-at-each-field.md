@@ -21,15 +21,15 @@ As an owner, I want each error next to the field that it is about, so that I see
 
 ## Acceptance criteria
 
-- [ ] After Save, an error about Key, Used by or What it does shows under its own field, and the field has the error look of
+- [x] After Save, an error about Key, Used by or What it does shows under its own field, and the field has the error look of
       the design system.
-- [ ] An error that belongs to no field, such as a duplicate or a lost connection, still shows in the alert above Save.
-- [ ] The error of a field goes away when the owner changes that field.
-- [ ] A screen reader gets the error of a field together with the field.
-- [ ] The same is true for each field with an error in the hotkey dialog, in the hotstring dialog, and in the rows in edit on
+- [x] An error that belongs to no field, such as a duplicate or a lost connection, still shows in the alert above Save.
+- [x] The error of a field goes away when the owner changes that field.
+- [x] A screen reader gets the error of a field together with the field.
+- [x] The same is true for each field with an error in the hotkey dialog, in the hotstring dialog, and in the rows in edit on
       Hotkeys, Hotstrings, Categories and Profiles.
-- [ ] `docs/design/README.md` no longer lists the errors of this panel as a difference.
-- [ ] `CHANGELOG.md` has a line about the errors, and `wwwroot/changelog.json` agrees with it.
+- [x] `docs/design/README.md` no longer lists the errors of this panel as a difference.
+- [x] `CHANGELOG.md` has a line about the errors, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
@@ -50,5 +50,7 @@ As an owner, I want each error next to the field that it is about, so that I see
 - Backlog 274 gives the hotkey dialog a new look. The item that merges second keeps the `ErrorId` of each field.
 - Needs backlog 267 first. It adds the code that moves the keyboard focus after a Save with an error, and this item
   extends that code.
+- One thing has no tie for a screen reader. It is an error about the action of a hotkey or the kind of a hotstring. The
+  dialogs show it as text under a group of buttons. That group is not a field, and MudBlazor has no `ErrorId` there.
 - Spec: none — the criteria say what the panel does, and the plan holds the decisions.
 - Plan: `docs/superpowers/plans/2027-01-01-add-panel-field-errors-plan-268.md`
