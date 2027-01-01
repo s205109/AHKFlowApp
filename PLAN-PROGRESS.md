@@ -52,3 +52,4 @@ Claude review round 1, finding 1. The button goes off while it works, so it lose
 - Simplify: nothing to simplify. The fix adds one focus step, one reset line and one touch rule.
 - Verify: done. `HotkeyDialogsFlowTests` (5 passed) and the `Hotkey` UI tests (333 passed). No exemption.
 - Document: nothing to document. The 13 boxes stay true, and the changelog line already covers the history and Escape.
+- Gate green at `c16aef02`. All five steps passed.
