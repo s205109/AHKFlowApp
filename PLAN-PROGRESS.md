@@ -7,3 +7,14 @@ Plan: `docs/superpowers/plans/2026-12-31-add-panel-keyboard-focus-plan-267.md`
 - Verify: Blazor UI flow. Three new tests in `KeyboardAccessFlowTests.cs` pass. They were also run once at 375px, with a temporary change that was not committed: 3 passed.
 - Document: the item boxes are ticked, with the exception of question 1. The rule is in `src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md`, and the line is in `CHANGELOG.md`. Nothing else to document.
 - Gate: green at cfca236a67191be5b18692b5275b644e1c2f0a4a. Build, format check, 78 PowerShell suites, coverage thresholds and `git diff --check`.
+
+## Failure edge to 4-execute (2027-01-01)
+
+**Red evidence:**
+
+```
+Claude review of 33a8ed77, finding 1. New test AddPanelOfKnownShortcuts_AfterAClickBesideTheControls_KeepsTheFocus: click Save, click an empty place before the answer comes. Expected .mud-alert-text-error to be visible. The page showed 'An unexpected error occurred while loading the app.'
+```
+
+**Recovery task:** Review recovery 1: isFree in keyboardFocus.js always returns a boolean, and counts #main-content and h1 as free.
+
