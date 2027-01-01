@@ -41,6 +41,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 - The Known shortcuts page is easier to read. Rows are lower, long text stays inside its column, and each field has a border. A search that finds nothing says so. When the list does not load, the error takes its place.
 - Buttons with text are a little higher, so they are easier to hit.
 - The Hotkeys page is easier to read and to use. Rows are lower, each field has a border, and a row that you edit is blue. A warning about a shortcut has the full width. In a narrow window you edit a hotkey in the full editor. On a phone you can open a row with the keyboard. A chosen category is green, also on Hotstrings.
+- The editor and the history of a hotkey have the new look. The editor is one column, and it opens with the cursor in Key. You choose an action with the arrow keys. After a Save that fails, the editor goes to the first message. The Tab key reaches every button. The history opens on the newest version, and Escape closes it.
 - When you add a known shortcut, each error shows at its own field, and the keyboard focus goes to the first one. Before, all errors stood together above Save.
 - A screen reader now reads the error of a field together with the field, on every page.
 
