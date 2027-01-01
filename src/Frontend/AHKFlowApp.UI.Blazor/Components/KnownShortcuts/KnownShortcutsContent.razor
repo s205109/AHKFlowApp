@@ -11,7 +11,7 @@
 
 <MudPaper Class="pa-4">
     <div class="toolbar">
-        <MudButton Class="add-known-shortcut" Variant="Variant.Filled" Color="Color.Primary"
+        <MudButton @ref="_addButton" Class="add-known-shortcut" Variant="Variant.Filled" Color="Color.Primary"
                    StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAdd"
                    Disabled="@(_adding || _busy)">
             Add
@@ -34,7 +34,7 @@
         <MudPaper Class="pa-4 mb-4" Outlined="true">
             <MudText Typo="Typo.h4" HtmlTag="h2" Class="mb-3">Record a shortcut you know about</MudText>
             <MudStack Spacing="4">
-                <KeyPicker Role="HotkeyKey" Label="Key" Bordered="true"
+                <KeyPicker @ref="_keyPicker" Role="HotkeyKey" Label="Key" Bordered="true" OpenOnFocus="false"
                            Value="@_draft.Key" ValueChanged="@(v => _draft.Key = v ?? "")"
                            HelperText="Pick a key, or type a vk/sc code such as vk1B."
                            DataTest="known-shortcut-key-picker" />
@@ -64,7 +64,7 @@
                 </MudSelect>
                 <ErrorAlert Text="@_formError" Class="mb-2" />
                 <MudStack Row="true" Spacing="2">
-                    <MudButton Class="commit-edit" Variant="Variant.Filled" Color="Color.Primary"
+                    <MudButton @ref="_saveButton" Class="commit-edit" Variant="Variant.Filled" Color="Color.Primary"
                                OnClick="CommitAddAsync" Disabled="@_saving">
                         Save
                     </MudButton>
@@ -154,6 +154,7 @@
     [Inject] private IKnownShortcutCatalog Catalog { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
     private sealed class DraftModel
     {
@@ -212,7 +213,37 @@
 
     private readonly CancellationTokenSource _cts = new();
 
+    private MudButton? _addButton;
+    private MudButton? _saveButton;
+    private KeyPicker? _keyPicker;
+
+    private enum FocusTarget { None, Key, Save, Add }
+
+    // Gets the keyboard focus after the next render. The browser takes the focus away from a button that is
+    // turned off, and from a panel that closes. The focus stays where the owner put it in the meantime.
+    private FocusTarget _nextFocus;
+
     protected override Task OnInitializedAsync() => LoadAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A change of a row turns Add off too, and a button that is off cannot take the focus. So Add waits for
+        // its end.
+        FocusTarget target = _nextFocus;
+        if (target == FocusTarget.None || (target == FocusTarget.Add && _busy))
+            return;
+
+        _nextFocus = FocusTarget.None;
+        if (!await JS.InvokeAsync<bool>("ahkFlowFocus.isFree"))
+            return;
+
+        await (target switch
+        {
+            FocusTarget.Key => _keyPicker!.FocusAsync(),
+            FocusTarget.Save => _saveButton!.FocusAsync(),
+            _ => _addButton!.FocusAsync(),
+        });
+    }
 
     private async Task LoadAsync()
     {
@@ -283,12 +314,14 @@
         _draft = new DraftModel();
         _formError = null;
         _adding = true;
+        _nextFocus = FocusTarget.Key;
     }
 
     private void CancelAdd()
     {
         _adding = false;
         _formError = null;
+        _nextFocus = FocusTarget.Add;
     }
 
     private async Task CommitAddAsync()
@@ -304,10 +337,12 @@
         {
             // The form stays open, holding what was typed, so the message can be acted on.
             _formError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _nextFocus = FocusTarget.Save;
             return;
         }
 
         _adding = false;
+        _nextFocus = FocusTarget.Add;
         Snackbar.Add("Shortcut recorded.", Severity.Success);
 
         // Create answers with the whole list, but another change can end while the save runs. That
