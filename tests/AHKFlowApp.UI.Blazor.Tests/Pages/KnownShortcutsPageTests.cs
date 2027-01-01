@@ -346,6 +346,17 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
 
         ErrorAt("known-shortcut-key-picker").Should().BeNull("a new record starts without an error");
 
+        // The owner leaves the two text fields without typing. MudBlazor checks a field when it loses the focus for
+        // the first time, and that check must not clear the error of the API.
+        page.Find("button.commit-edit").Click();
+        page.WaitForAssertion(() => ErrorAt("known-shortcut-does-input").Should().Be("Say what the keys do."));
+
+        await page.InvokeAsync(() => page.Find("[data-test=\"known-shortcut-usedby-input\"]").Blur());
+        await page.InvokeAsync(() => page.Find("[data-test=\"known-shortcut-does-input\"]").Blur());
+
+        ErrorAt("known-shortcut-usedby-input").Should().Be("Say what uses these keys.");
+        ErrorAt("known-shortcut-does-input").Should().Be("Say what the keys do.");
+
         string? ErrorAt(string field)
         {
             IElement input = page.Find($"[data-test=\"{field}\"]");
@@ -353,6 +364,31 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
                 ? page.Find($"#{input.GetAttribute("aria-describedby")}").TextContent
                 : null;
         }
+    }
+
+    // The errors of a save are about the values that the API judged. When the owner changed each of them during the
+    // save, no error shows at a field. Without a message the panel then stays open as if Save did nothing.
+    [Fact]
+    public async Task Add_WhenEveryRejectedFieldChangedDuringTheSave_SaysThatNothingWasSaved()
+    {
+        StubList();
+        TaskCompletionSource<ApiResult<ManagedKnownShortcutCatalogDto>> answer = new();
+        _api.CreateAsync(Arg.Any<CreateCustomKnownShortcutDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        var rejected = ApiResult<ManagedKnownShortcutCatalogDto>.Failure(
+            ApiResultStatus.Validation,
+            new ApiProblemDetails(null, "Validation failed", 400, null, null, new Dictionary<string, string[]>
+            {
+                ["Input.Does"] = ["Say what the keys do."],
+            }));
+
+        IRenderedComponent<KnownShortcuts> page = RenderPage();
+        OpenAddForm(page);
+        page.Find("button.commit-edit").Click();
+        page.Find("[data-test=\"known-shortcut-does-input\"]").Input("open my notes");
+        await page.InvokeAsync(() => answer.SetResult(rejected));
+
+        page.WaitForAssertion(() =>
+            page.Find("div.mud-alert").TextContent.Should().Be("The shortcut was not saved. Save it again."));
     }
 
     [Fact]

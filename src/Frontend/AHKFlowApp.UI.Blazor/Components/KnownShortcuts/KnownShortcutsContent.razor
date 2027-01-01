@@ -52,11 +52,13 @@
                 <MudTextField @ref="_usedByField" @bind-Value="_draft.UsedBy" Label="Used by" MaxLength="60" Immediate="true"
                               Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                               HelperText="What uses these keys, for example Visual Studio."
+                              Validation="@(new Func<string, string?>(_ => UsedByError))"
                               Error="@(UsedByError is not null)" ErrorText="@UsedByError" ErrorId="known-shortcut-usedby-error"
                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "known-shortcut-usedby-input" })" />
                 <MudTextField @ref="_doesField" @bind-Value="_draft.Does" Label="What it does" MaxLength="200" Immediate="true"
                               Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                               HelperText="Start with a lowercase verb, for example open the settings window."
+                              Validation="@(new Func<string, string?>(_ => DoesError))"
                               Error="@(DoesError is not null)" ErrorText="@DoesError" ErrorId="known-shortcut-does-error"
                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "known-shortcut-does-input" })" />
                 <MudSelect @bind-Value="_draft.Scope" T="ShortcutScope" Label="Where it applies"
@@ -183,6 +185,8 @@
 
     // What the API said about the fields of the last Save, and the values that it judged. An error shows only while
     // its field still holds that value, so it goes away with a change, also with one during the save.
+    // Each text field also gets its error as its Validation. MudBlazor checks a field when it first loses the focus,
+    // and that check would clear an error that only Error holds.
     private readonly Dictionary<string, string> _fieldErrors = new(StringComparer.OrdinalIgnoreCase);
     private CreateCustomKnownShortcutDto? _judged;
 
@@ -371,6 +375,11 @@
                 : UsedByError is not null ? FocusTarget.UsedBy
                 : DoesError is not null ? FocusTarget.Does
                 : FocusTarget.Save;
+
+            // The owner changed each rejected field during the save, so no message shows. Say that Save did not work.
+            if (_nextFocus == FocusTarget.Save)
+                _formError ??= "The shortcut was not saved. Save it again.";
+
             return;
         }
 
