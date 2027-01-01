@@ -72,6 +72,29 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
         cut.Find("tr.mobile-row-expanded").TextContent.Should().Contain("notepad.exe");
     }
 
+    // The cell cuts off a long description, and the panel shows only the first line of a text. In a
+    // narrow window with a mouse, the hover text is the only way to read the rest without the editor.
+    [Fact]
+    public async Task Row_ShowsTheFullTextsAndTheNameOfItsButton_OnHover()
+    {
+        HotkeyEditModel item = Item("Signature with more lines");
+        item.ActionKind = HotkeyActionKind.SendText;
+        item.Text = "Dear customer,\n\nThank you.";
+
+        IRenderedComponent<HotkeyMobileList> cut = Render<HotkeyMobileList>(p => p
+            .Add(c => c.Items, [item])
+            .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
+            .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
+
+        cut.Find("td.replacement-cell").GetAttribute("title").Should().Be("Signature with more lines");
+        cut.Find("button.toggle-details").GetAttribute("title").Should().Be("Details");
+
+        await cut.InvokeAsync(() => cut.Find("tr.mobile-row").Click());
+
+        cut.WaitForAssertion(() => cut.Find("tr.mobile-row-expanded .action-summary")
+            .GetAttribute("title").Should().Be("Dear customer,\n\nThank you."));
+    }
+
     // Backlog 210: the expanded row showed an empty Profiles line for an item with no profile.
     [Fact]
     public async Task ExpandedRow_ItemWithNoProfile_ShowsNoProfileChip()
@@ -182,11 +205,11 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
             .Add(c => c.Profiles, (IReadOnlyList<ProfileDto>)[])
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
-        cut.FindAll("input.row-checkbox").Should().BeEmpty();
+        cut.FindAll(".row-checkbox input").Should().BeEmpty();
 
         await cut.InvokeAsync(() => cut.Find("button.toggle-select-mode").Click());
 
-        cut.WaitForAssertion(() => cut.FindAll("input.row-checkbox").Should().NotBeEmpty());
+        cut.WaitForAssertion(() => cut.FindAll(".row-checkbox input").Should().NotBeEmpty());
     }
 
     [Fact]
@@ -204,9 +227,9 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
 
         await cut.InvokeAsync(() => cut.Find("button.toggle-select-mode").Click());
 
-        cut.WaitForAssertion(() => cut.FindAll("input.row-checkbox").Count.Should().Be(2));
-        await cut.InvokeAsync(() => cut.FindAll("input.row-checkbox")[0].Change(true));
-        await cut.InvokeAsync(() => cut.FindAll("input.row-checkbox")[1].Change(true));
+        cut.WaitForAssertion(() => cut.FindAll(".row-checkbox input").Count.Should().Be(2));
+        await cut.InvokeAsync(() => cut.FindAll(".row-checkbox input")[0].Change(true));
+        await cut.InvokeAsync(() => cut.FindAll(".row-checkbox input")[1].Change(true));
 
         await cut.InvokeAsync(() => cut.Find("button.bulk-delete-hotkeys").Click());
 

@@ -227,13 +227,17 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
         AnswerEveryLoad(null);
         IRenderedComponent<IComponent> cut = RenderPage(typeof(Hotkeys));
         await cut.InvokeAsync(() => cut.WaitForElement("button.start-edit").Click());
-        AnswerEveryLoad(ApiResultStatus.NetworkError);
+        // The table loads first, and only that load fails. The phone list is still there, so its row can be deleted.
+        ApiResult<PagedList<HotkeyDto>> good = await _hotkeys.ListAsync(new HotkeyListRequest(), default);
+        _hotkeys.ListAsync(default!, default).ReturnsForAnyArgs(ApiResult<PagedList<HotkeyDto>>.Failure(ApiResultStatus.NetworkError, null), good);
         await cut.InvokeAsync(() => cut.Find("button.reload-hotkeys").Click());
         cut.WaitForElement("input[data-test=description-input]");
+        cut.FindAll(".desktop-branch .mud-alert").Should().ContainSingle();
+        cut.FindAll(".mobile-branch .mud-alert").Should().BeEmpty();
+        HotkeyMobileList mobile = cut.FindComponent<HotkeyMobileList>().Instance;
 
         HotkeyEditModel row = cut.FindComponent<MudDataGrid<HotkeyEditModel>>().Instance.FilteredItems.Single();
         _hotkeys.ListAsync(default!, default).ReturnsForAnyArgs(ApiResult<PagedList<HotkeyDto>>.Ok(new([], 1, 10, 0, 0, false, false)));
-        HotkeyMobileList mobile = cut.FindComponent<HotkeyMobileList>().Instance;
         if (way == "mobile")
             await cut.InvokeAsync(() => mobile.OnDelete.InvokeAsync(row));
         else if (way == "mobile bulk")

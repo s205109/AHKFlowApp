@@ -15,7 +15,7 @@
     {
         <MudTooltip Text="Delete this record" Class="use-action-tooltip-text"
                     UserAttributes="@TooltipAttributes()">
-            <MudIconButton Class="delete-use" Ripple="false" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
+            <MudIconButton Class="row-button delete-use" Ripple="false" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
                            OnClick="() => OnDelete.InvokeAsync(Row)" Disabled="@Busy"
                            UserAttributes="@Attributes($"Delete the record that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
         </MudTooltip>
@@ -24,7 +24,7 @@
     {
         <MudTooltip Text="Warn about this again" Class="use-action-tooltip-text"
                     UserAttributes="@TooltipAttributes()">
-            <MudIconButton Class="restore-use" Ripple="false" Icon="@Icons.Material.Outlined.NotificationsOff"
+            <MudIconButton Class="row-button restore-use" Ripple="false" Icon="@Icons.Material.Outlined.NotificationsOff"
                            OnClick="() => OnRestore.InvokeAsync(Row)" Disabled="@Busy"
                            UserAttributes="@Attributes($"Warn again that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
         </MudTooltip>
@@ -33,7 +33,7 @@
     {
         <MudTooltip Text="Stop warning about this" Class="use-action-tooltip-text"
                     UserAttributes="@TooltipAttributes()">
-            <MudIconButton Class="ignore-use" Ripple="false" Icon="@Icons.Material.Outlined.NotificationsActive"
+            <MudIconButton Class="row-button ignore-use" Ripple="false" Icon="@Icons.Material.Outlined.NotificationsActive"
                            OnClick="() => OnIgnore.InvokeAsync(Row)" Disabled="@Busy"
                            UserAttributes="@Attributes($"Stop warning that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
         </MudTooltip>

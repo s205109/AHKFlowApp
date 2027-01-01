@@ -1014,6 +1014,26 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         cut.Find($"input[data-test=\"{actionField}\"]").GetAttribute("aria-label").Should().Be(actionName);
     }
 
+    // Backlog 275. A browser takes every line break out of a field of one line. The field must also stay
+    // the same element while the owner types, or it loses the keyboard focus.
+    [Theory]
+    [InlineData("One\nTwo", "TEXTAREA", "3")]
+    [InlineData("One\r\nTwo", "TEXTAREA", "3")]
+    [InlineData("One\rTwo", "TEXTAREA", "3")]
+    [InlineData("One", "INPUT", null)]
+    public void EditRow_SendText_KeepsTheFieldItOpenedWith(string text, string element, string? rows)
+    {
+        IRenderedComponent<Hotkeys> cut = StartInlineEdit(OneHotkeyOfKind(HotkeyActionKind.SendText) with { Text = text });
+        (string, string?) Field() =>
+            (cut.Find("[data-test=\"text-input\"]").TagName, cut.Find("[data-test=\"text-input\"]").GetAttribute("rows"));
+
+        Field().Should().Be((element, rows));
+
+        cut.Find("[data-test=\"text-input\"]").Input("No line break");
+
+        Field().Should().Be((element, rows));
+    }
+
     // Backlog 189. The key field is named Key, as in the hotkey dialog: its Hotkey column also
     // holds the modifier checkboxes, so the column title would name the whole binding.
     [Fact]

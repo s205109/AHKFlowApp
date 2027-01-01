@@ -19,6 +19,7 @@
     --ahk-border: #DDE4D9;
     --ahk-border-strong: #C6CEC2;
     --ahk-focus-ring: #3B8FC2;
+    --ahk-row-edit: rgba(59, 143, 194, 0.09);
     --ahk-chart-bar: #4C7939;
     --ahk-brand-text: #2D5720;
     --ahk-brand-wash: #EEF7E9;
@@ -46,6 +47,7 @@
     --ahk-border: #474B44;
     --ahk-border-strong: #5C6058;
     --ahk-focus-ring: #56A6D6;
+    --ahk-row-edit: rgba(59, 143, 194, 0.14);
     --ahk-chart-bar: #74B85C;
     --ahk-brand-text: #8FCB78;
     --ahk-brand-wash: rgba(116, 184, 92, 0.14);
@@ -553,6 +555,27 @@ kbd {
     box-shadow: var(--mud-elevation-4);
 }
 
+/* The height of a button with text (backlog 266). MudBlazor makes it 32px, because it takes the height of the line
+   from the theme. This is a minimum, so a label of two lines still fits. */
+.mud-button {
+    min-height: 36px;
+}
+
+.mud-button:is(.mud-button-filled-size-small, .mud-button-outlined-size-small, .mud-button-text-size-small) {
+    min-height: 30px;
+}
+
+/* These two have a height of their own: 32px and 22px. */
+.mud-pagination .mud-button,
+.mud-button.more-chips-button {
+    min-height: 0;
+}
+
+/* With 6px above and below the button, a row on Downloads is 49px high. This keeps it 45px. */
+.mud-table-dense .mud-table-row .mud-table-cell:has(> .download-profile) {
+    padding-block: 4px;
+}
+
 /* The menu (backlog 253). */
 .app-menu.mud-drawer {
     border-right: 1px solid var(--ahk-border);
@@ -889,6 +912,7 @@ kbd {
 a.mud-nav-link:focus-visible,
 .account-menu .mud-menu-item:focus-visible,
 .no-profile-chip:focus-visible,
+.category-filter-strip .mud-chip:focus-visible,
 .mud-button-root:focus-visible,
 .mud-button-root:has(input:focus-visible) {
     outline: 2px solid var(--ahk-focus-ring);
@@ -962,8 +986,7 @@ button.skip-link:focus {
 }
 
 /* The page buttons under the cards on a phone (backlog 271). app.css gives every ul 32px at the left, and
-   MudPagination is a ul, so an equal space at both sides centers them. Do not make it 0: seven buttons then
-   fit on one line at 375px, and "Next page" ends under the round Add button. */
+   MudPagination is a ul, so an equal space at both sides centers them. */
 .mobile-branch .mud-pagination {
     display: flex;
     justify-content: center;
@@ -1334,8 +1357,13 @@ button.skip-link:focus {
     color: var(--mud-palette-text-secondary);
 }
 
-/* A field of one line with a border on all sides (backlog 265). The class goes on the field, together with
-   Variant.Outlined, Margin.Dense and ShrinkLabel. It holds the border, the height, the text, the label and the ring. */
+/* A field with a border on all sides (backlog 265 and 273). The class goes on the field, together with
+   Variant.Outlined, Margin.Dense and ShrinkLabel. It holds the border, the height, the text, the label and the ring.
+   An error at a field is copper. The bright red is for errors that the system reports. */
+.bordered-field {
+    --mud-palette-error: var(--mud-palette-tertiary);
+}
+
 .bordered-field .mud-input.mud-input-outlined {
     border-radius: 4px;
     background: var(--mud-palette-surface);
@@ -1344,7 +1372,7 @@ button.skip-link:focus {
     line-height: 19px;
 }
 
-.bordered-field .mud-input > input.mud-input-root::placeholder {
+.bordered-field .mud-input > :is(input, textarea).mud-input-root::placeholder {
     color: var(--mud-palette-drawer-icon);
     opacity: 1;
 }
@@ -1365,7 +1393,7 @@ button.skip-link:focus {
 
 .bordered-field .mud-input.mud-input-outlined:focus-within > .mud-input-outlined-border {
     border-width: 1px;
-    border-color: var(--ahk-focus-ring);
+    border-color: var(--ahk-focus-ring) !important;
     outline: 2px solid var(--ahk-focus-ring);
     outline-offset: 2px;
 }
@@ -1384,6 +1412,48 @@ button.skip-link:focus {
 
 .roomy-table .mud-table-head .mud-table-row .mud-table-cell {
     height: 40px;
+}
+
+/* A button in a row (backlog 265 and 273): 36px with an icon of 20px. It needs Ripple="false", because
+   MudBlazor's ripple cuts off the larger touch area. */
+.mud-icon-button.row-button {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+}
+
+.mud-icon-button.row-button .mud-icon-root {
+    font-size: 20px;
+}
+
+.row-buttons {
+    display: flex;
+    gap: 4px;
+}
+
+/* On a touch screen it reacts in 44 by 44px, and the row does not get higher. With 8px between them, two
+   areas meet and do not overlap. */
+@media (any-pointer: coarse) {
+    .mud-icon-button.row-button::before {
+        content: "";
+        position: absolute;
+        inset: -4px;
+    }
+
+    .row-buttons {
+        gap: 8px;
+    }
+}
+
+/* A row in edit (backlog 273). The mouse does not change its tint, because MudBlazor takes the color of a
+   row under the mouse from this variable. */
+.mud-table-row.row-in-edit {
+    --mud-palette-table-hover: var(--ahk-row-edit);
+    background-color: var(--ahk-row-edit);
+}
+
+.mud-table-row.row-in-edit > .mud-table-cell {
+    vertical-align: top;
 }
 
 /* The owner's own record on Known shortcuts (backlog 265). */
