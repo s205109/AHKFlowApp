@@ -29,3 +29,7 @@ Closing steps:
   (333 passed) and the look by eye of Task 4. No exemption.
 - Document: done. The 13 boxes are ticked, and Task 4 changed the design documents, the frontend rules and the changelog.
   Nothing more to document: no word of `CONTEXT.md` and no skill changes.
+- Gate, red runs: one run found two old line numbers in done backlog items, now fixed. One run was stopped for low memory.
+  One run found a browser test of backlog 265 that still expected the old hotkey editor. That editor now keeps every label in
+  the border, as the plan says. The test now reads the label inside an empty field in the hotstring editor, and its 4 tests
+  passed. The plan did not name this test.
