@@ -1,7 +1,8 @@
 @using Microsoft.JSInterop
 @using MudBlazor
 
-<MudExpansionPanels UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "ahk-preview" })">
+<MudExpansionPanels Class="@(Bordered ? "bordered-panel" : null)" Elevation="@(Bordered ? 0 : 1)"
+                    UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "ahk-preview" })">
     <MudExpansionPanel Text="Generated AutoHotkey code" Expanded="Expanded"
                        ExpandedChanged="ExpandedChanged">
         @if (Pending)
@@ -46,6 +47,9 @@
 @code {
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    /// <summary>Gives the panel the border of the design in place of a shadow.</summary>
+    [Parameter] public bool Bordered { get; set; }
 
     /// <summary>Whether the panel body is open.</summary>
     [Parameter] public bool Expanded { get; set; }
