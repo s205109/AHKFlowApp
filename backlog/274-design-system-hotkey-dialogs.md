@@ -6,7 +6,7 @@
 - **Type**: Feature
 - **Interfaces**: UI
 - **Difficulty**: complex
-- **Stage**: 0-intake
+- **Stage**: 1-pickup
 
 ## Summary
 
