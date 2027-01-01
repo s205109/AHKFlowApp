@@ -22,3 +22,4 @@ Claude review of 33a8ed77, finding 1. New test AddPanelOfKnownShortcuts_AfterACl
 - Simplify: nothing to simplify. Checked inline, without agents.
 - Verify: Blazor UI flow. `AddPanelOfKnownShortcuts_AfterAClickBesideTheControls_KeepsTheFocus` covers the finding.
 - Document: the item boxes are still true. The rule in the Blazor `CLAUDE.md` and the line in `CHANGELOG.md` still fit. Nothing else to document.
+- Gate after recovery 1: green at f2fe9117812382d2383790bdd36ce88d66944cbf. Build, format check, PowerShell suites, coverage thresholds and `git diff --check`.
