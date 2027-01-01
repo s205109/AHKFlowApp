@@ -33,3 +33,7 @@ Claude review round 2 finding 1 on PR 561, KnownShortcutsContent.razor:361. A co
 
 **Recovery task:** Task 4: a new Save clears what the two text fields stored from their own check (round 2 finding 1, required).
 
+- Task 4: done at 67fabd80. Tests: 1479 component tests pass. The extended test failed without the fix. Deferrals: none.
+- Simplify: nothing to simplify.
+- Verify: in the running app, no field is marked as wrong after a Save without a connection, and both errors come back at the next Save. The Gate follows.
+- Document: the sentence about `Validation` in the Blazor `CLAUDE.md` now names `ValidateAsync()`. The seven boxes stay ticked.
