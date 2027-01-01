@@ -12,3 +12,6 @@
   focus only when `ahkFlowFocus.isFree()` says that no other control has it, and `editDialog.js` comes after
   `keyboardFocus.js` in `index.html`. One more step in the test than the plan lists: an error on "Target kind" with a value,
   because nothing covered the select branch of the script. It failed with that branch taken out. Left for later: nothing.
+- Task 3: done in the commit "feat: 274 history of a hotkey opens on its newest version". Tests: 2 new bUnit methods, 1
+  bUnit test changed, 1 new browser method. The 9 history UI tests and 27 browser tests of the step passed. Left for later:
+  nothing.
