@@ -103,12 +103,14 @@ guess what it does. I want this with the mouse and with the keyboard.
 - Escape also closes the phone menu, the account menu and the box of a "+2" button. A label that keeps Escape for itself would
   make the user press it twice. In the phone menu, Escape moves the focus to the menu button
   (`src/Frontend/AHKFlowApp.UI.Blazor/Layout/MainLayout.razor:162`, "_menuButton!.FocusAsync()"). That stays.
-- In a dialog, Escape only hides the label. The one dialog that closes on Escape is the delete question
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Common/DeleteConfirmation.cs:19`, "CloseOnEscapeKey = true"), and it has no
-  icon button.
+- In most dialogs, Escape only hides the label. Two dialogs close on Escape. The delete question has no icon button
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Common/DeleteConfirmation.cs:19`, "CloseOnEscapeKey = true"). The history of
+  a hotkey has one since backlog 274
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeysContent.razor:711`, "CloseOnEscapeKey = true"). There, one
+  press hides the label and closes the dialog.
 - The plan decides where the short name is stored.
 - Builds on backlog 273, which gives the row buttons of Hotkeys their design and a `title`. Start after 273 has merged. The
   best moment is before the Hotstrings page gets the new design.
 - Backlog 168 owns the focus ring and the names for a screen reader. Its acceptance criteria stay true.
 - Spec: none — this item holds the choice, and `DESIGN.md` says what must happen.
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2027-01-01-icon-button-names-plan-277.md`
