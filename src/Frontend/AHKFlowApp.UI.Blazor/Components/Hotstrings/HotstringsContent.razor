@@ -246,7 +246,8 @@
                                  Loading="Loading"
                                  OnEdit="OpenEditDialogAsync"
                                  OnDelete="DeleteAsync"
-                                 OnBulkDelete="MobileBulkDeleteAsync" />
+                                 OnBulkDelete="MobileBulkDeleteAsync"
+                                 SelectModeChanged="@(on => _mobileSelectMode = on)" />
 
             @if (_mobileTotalPages > 1)
             {
@@ -254,15 +255,18 @@
                                SelectedChanged="OnMobilePageChangedAsync" />
             }
 
-            <MudFab Class="import-hotstring-fab" Color="Color.Tertiary"
-                    StartIcon="@Icons.Material.Outlined.UploadFile"
-                    OnClick="OpenImportDialogAsync"
-                    Disabled="@_dialogOpen" />
+            @* Hidden and not removed: app.css keeps the end of the list free as long as Import is in the page (backlog 276). *@
+            <div hidden="@_mobileSelectMode">
+                <MudFab Class="import-hotstring-fab" Color="Color.Tertiary"
+                        StartIcon="@Icons.Material.Outlined.UploadFile"
+                        OnClick="OpenImportDialogAsync"
+                        Disabled="@_dialogOpen" />
 
-            <MudFab Class="add-hotstring-fab" Color="Color.Primary"
-                    StartIcon="@Icons.Material.Outlined.Add"
-                    OnClick="OpenCreateDialogAsync"
-                    Disabled="@_dialogOpen" />
+                <MudFab Class="add-hotstring-fab" Color="Color.Primary"
+                        StartIcon="@Icons.Material.Outlined.Add"
+                        OnClick="OpenCreateDialogAsync"
+                        Disabled="@_dialogOpen" />
+            </div>
     </MudPaper>
 </div>
 
@@ -307,6 +311,7 @@
     // page after a failed load. So this row stays in the table, on every page, until the edit ends.
     private HotstringEditModel? _keptItem;
     private string? _mobileError;
+    private bool _mobileSelectMode;
 
     // Why the last good load has no rows. Null before the first load and after a failed one.
     private EmptyListReason? _tableEmptyReason;

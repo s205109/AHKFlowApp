@@ -60,6 +60,7 @@
             "The Hotkeys list on a small screen shows a loading bar while it loads, as the Hotstrings list does.",
             "On a phone, the page buttons under the Hotstrings list and the Hotkeys list are in the center.",
             "On a phone, the round buttons no longer cover the end of the Hotstrings list and the Hotkeys list.",
+            "On a phone, the round buttons no longer cover the Delete button while you select hotstrings.",
             "A logout always ends on Home, and a login brings you back to the page you were on.",
             "Leaving the Hotstrings page or the Hotkeys page while it loads no longer causes an error.",
             "A quick click on Add, Edit or Import right after the Hotkeys page or the Hotstrings page opens no longer shows a dialog without your profiles and categories.",
