@@ -6,3 +6,4 @@ Plan: `docs/superpowers/plans/2027-01-01-round-buttons-in-select-mode-plan-276.m
 - Simplify: nothing to simplify. Checked inline, without agents.
 - Verify: Blazor UI flow. `SelectMode_OnAPhone_HidesTheRoundButtons_AndDeleteTakesATap` covers the change.
 - Document: the item boxes are ticked, and the line is in `CHANGELOG.md`. Nothing else to document.
+- Gate: green at b145aab5. Build, format check, 78 PowerShell suites, coverage thresholds and `git diff --check`. The first Coverage run had one red test, `HotkeysPageTests.Header_WithAFilter_CountsBoth_AndFollowsADelete`. It is a known flake on a page that this item does not change, and the second run passed.
