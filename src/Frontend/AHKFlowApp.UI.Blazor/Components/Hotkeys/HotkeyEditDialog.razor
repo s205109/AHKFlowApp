@@ -7,19 +7,10 @@
 @using MudBlazor
 @implements IDisposable
 
-<MudDialog Class="hotkey-edit-dialog">
-    <TitleContent>
-        <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
-            <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Cancel"
-                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close without saving" })" />
-            <MudText Typo="Typo.h4" HtmlTag="h2">@(Item.Id is null ? "New hotkey" : "Edit hotkey")</MudText>
-            <MudButton Class="commit-edit" Color="Color.Primary" Variant="Variant.Filled"
-                       OnClick="SaveAsync" Disabled="@_saving">Save</MudButton>
-        </MudStack>
-    </TitleContent>
-    <DialogContent>
-        <MudForm @ref="_form">
-        <MudStack Spacing="4" Class="pa-2">
+<EditDialogFrame Class="hotkey-edit-dialog" Title="@(Item.Id is null ? "New hotkey" : "Edit hotkey")"
+                 OnBack="Cancel" OnAction="SaveAsync" ActionDisabled="@_saving" DefaultFocus="DefaultFocus.None">
+    <MudForm @ref="_form">
+        <div class="form-groups">
             @if (_brokenRules.Any)
             {
                 <BrokenRulesNotice NotShown="@_brokenRules.NotShown(IsOnScreen, Item.FieldValue)" />
@@ -28,23 +19,24 @@
             @* ---- Activating input: key + modifiers ----
                  Bound through a handler, not @bind-Value: the key is half the emitted line, so
                  an expanded preview must not go stale when it changes. *@
-            <KeyPicker Role="HotkeyKey" Label="Key"
+            <div class="form-group">
+            <KeyPicker Role="HotkeyKey" Label="Key" Bordered="true" AutoFocus="true" OpenOnFocus="false"
                        Value="@Item.Key" ValueChanged="OnKeyChanged"
                        Required="true" RequiredError="Key is required"
                        Error="@(FieldError(nameof(HotkeyEditModel.Key)) is not null)"
                        ErrorText="@FieldError(nameof(HotkeyEditModel.Key))"
                        HelperText="Pick a key, or type a vk/sc code such as vk1B."
                        DataTest="key-picker" />
-            <MudStack Row="true" Spacing="2">
-                <MudCheckBox T="bool" Value="Item.Ctrl" ValueChanged="@((bool v) => { Item.Ctrl = v; OnModifierChanged(); })" Label="Ctrl"
+            <div class="form-checks" role="group" aria-label="Modifiers">
+                <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Ctrl" ValueChanged="@((bool v) => { Item.Ctrl = v; OnModifierChanged(); })" Label="Ctrl"
                              UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "ctrl-checkbox" })" />
-                <MudCheckBox T="bool" Value="Item.Alt" ValueChanged="@((bool v) => { Item.Alt = v; OnModifierChanged(); })" Label="Alt"
+                <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Alt" ValueChanged="@((bool v) => { Item.Alt = v; OnModifierChanged(); })" Label="Alt"
                              UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "alt-checkbox" })" />
-                <MudCheckBox T="bool" Value="Item.Shift" ValueChanged="@((bool v) => { Item.Shift = v; OnModifierChanged(); })" Label="Shift"
+                <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Shift" ValueChanged="@((bool v) => { Item.Shift = v; OnModifierChanged(); })" Label="Shift"
                              UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "shift-checkbox" })" />
-                <MudCheckBox T="bool" Value="Item.Win" ValueChanged="@((bool v) => { Item.Win = v; OnModifierChanged(); })" Label="Win"
+                <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Win" ValueChanged="@((bool v) => { Item.Win = v; OnModifierChanged(); })" Label="Win"
                              UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "win-checkbox" })" />
-            </MudStack>
+            </div>
 
             @* ---- Known-shortcut notice. Advisory only — it never gates Save. The grid's inline
                  row renders the same component, so both places the keys can change warn. ---- *@
@@ -53,27 +45,25 @@
                              ActionKind="@Item.ActionKind" RemapDest="@Item.RemapDest"
                              Profiles="@Profiles" ProfileIds="@Item.ProfileIds"
                              AppliesToAllProfiles="@Item.AppliesToAllProfiles" />
+            </div>
 
             @* ---- Action selector. Generated from the enum so the set cannot drift.
-                 The wrapper div carries the CSS-isolation scope for the wrapping rule. ---- *@
-            <div class="action-kind-wrap">
-                <MudToggleGroup T="HotkeyActionKind"
-                                Value="Item.ActionKind" ValueChanged="OnActionKindChanged"
-                                UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "action-kind-selector" })">
+                 ---- *@
+            <div>
+                <TileRadioGroup T="HotkeyActionKind" Value="Item.ActionKind" ValueChanged="OnActionKindChanged"
+                                UserAttributes="@ActionGroupAttributes">
                     @foreach (HotkeyActionKind kind in Enum.GetValues<HotkeyActionKind>())
                     {
-                        <MudToggleItem Value="@kind"
-                                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = $"action-kind-{kind}" })">
-                            <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-                                <MudIcon Icon="@HotkeyActionDisplay.Icon(kind)" Size="Size.Small" />
-                                <MudText>@HotkeyActionDisplay.Label(kind)</MudText>
-                            </MudStack>
-                        </MudToggleItem>
+                        <MudRadio T="HotkeyActionKind" Value="@kind"
+                                  UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = $"action-kind-{kind}" })">
+                            <MudIcon Icon="@HotkeyActionDisplay.Icon(kind)" />
+                            @HotkeyActionDisplay.Label(kind)
+                        </MudRadio>
                     }
-                </MudToggleGroup>
+                </TileRadioGroup>
                 @if (FieldError(nameof(HotkeyEditModel.ActionKind)) is string actionKindError)
                 {
-                    <MudText Typo="Typo.caption" Color="Color.Error"
+                    <MudText Typo="Typo.caption" Color="Color.Tertiary"
                              UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "action-kind-field-error" })">@actionKindError</MudText>
                 }
             </div>
@@ -83,8 +73,8 @@
             @switch (Item.ActionKind)
             {
                 case HotkeyActionKind.SendText:
-                    <div data-test="sendtext-panel">
-                        <MudTextField T="string" Label="Text to type" @bind-Value="Item.Text"
+                    <div class="form-group" data-test="sendtext-panel">
+                        <MudTextField T="string" Label="Text to type" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field" @bind-Value="Item.Text"
                                       Lines="4" MaxLength="@HotkeyEditModel.TextMaxLength" Immediate="true"
                                       OnDebounceIntervalElapsed="@(() => OnFieldDebounced(nameof(HotkeyEditModel.Text)))"
                                       DebounceInterval="300"
@@ -97,25 +87,25 @@
                     break;
 
                 case HotkeyActionKind.SendKeys:
-                    <div data-test="sendkeys-panel">
-                        <MudStack Row="true" Spacing="2">
-                            <MudCheckBox T="bool" Value="_sendCtrl" ValueChanged="@((bool v) => { _sendCtrl = v; ComposeSendKeys(); })" Label="Ctrl"
+                    <div class="form-group" data-test="sendkeys-panel">
+                        <div class="form-checks" role="group" aria-label="Modifiers to press">
+                            <MudCheckBox T="bool" Color="Color.Primary" Value="_sendCtrl" ValueChanged="@((bool v) => { _sendCtrl = v; ComposeSendKeys(); })" Label="Ctrl"
                                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "send-ctrl-checkbox" })" />
-                            <MudCheckBox T="bool" Value="_sendAlt" ValueChanged="@((bool v) => { _sendAlt = v; ComposeSendKeys(); })" Label="Alt"
+                            <MudCheckBox T="bool" Color="Color.Primary" Value="_sendAlt" ValueChanged="@((bool v) => { _sendAlt = v; ComposeSendKeys(); })" Label="Alt"
                                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "send-alt-checkbox" })" />
-                            <MudCheckBox T="bool" Value="_sendShift" ValueChanged="@((bool v) => { _sendShift = v; ComposeSendKeys(); })" Label="Shift"
+                            <MudCheckBox T="bool" Color="Color.Primary" Value="_sendShift" ValueChanged="@((bool v) => { _sendShift = v; ComposeSendKeys(); })" Label="Shift"
                                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "send-shift-checkbox" })" />
-                            <MudCheckBox T="bool" Value="_sendWin" ValueChanged="@((bool v) => { _sendWin = v; ComposeSendKeys(); })" Label="Win"
+                            <MudCheckBox T="bool" Color="Color.Primary" Value="_sendWin" ValueChanged="@((bool v) => { _sendWin = v; ComposeSendKeys(); })" Label="Win"
                                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "send-win-checkbox" })" />
-                        </MudStack>
+                        </div>
                         @if (ShowSendWinArrowWarning)
                         {
-                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2"
+                            <MudAlert Severity="Severity.Warning" Dense="true"
                                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "send-win-arrow-warning" })">
                                 @HotkeyActionDisplay.SendWinArrowWarningText
                             </MudAlert>
                         }
-                        <KeyPicker Role="SendToken" Label="Key to press"
+                        <KeyPicker Role="SendToken" Label="Key to press" Bordered="true" OpenOnFocus="false"
                                    Value="@_sendKey" ValueChanged="OnSendKeyChanged"
                                    Error="@(FieldError(nameof(HotkeyEditModel.SendKeysContent)) is not null)"
                                    ErrorText="@FieldError(nameof(HotkeyEditModel.SendKeysContent))"
@@ -124,8 +114,8 @@
                     break;
 
                 case HotkeyActionKind.Run:
-                    <div data-test="run-panel">
-                        <MudSelect T="RunTargetKind?" Label="Target kind" Value="Item.RunTargetKind"
+                    <div class="form-group" data-test="run-panel">
+                        <MudSelect T="RunTargetKind?" Label="Target kind" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field" Value="Item.RunTargetKind"
                                    ValueChanged="OnRunTargetKindChanged"
                                    Validation="@(BrokenRuleCheck<RunTargetKind?>(nameof(HotkeyEditModel.RunTargetKind)))"
                                    Error="@(FieldError(nameof(HotkeyEditModel.RunTargetKind)) is not null)"
@@ -136,7 +126,7 @@
                                 <MudSelectItem T="RunTargetKind?" Value="@kind">@HotkeyActionDisplay.RunTargetKindLabel(kind)</MudSelectItem>
                             }
                         </MudSelect>
-                        <MudTextField T="string" Label="Target" @bind-Value="Item.RunTarget"
+                        <MudTextField T="string" Label="Target" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field" @bind-Value="Item.RunTarget"
                                       MaxLength="@HotkeyEditModel.RunTargetMaxLength" Immediate="true"
                                       OnDebounceIntervalElapsed="@(() => OnFieldDebounced(nameof(HotkeyEditModel.RunTarget)))"
                                       DebounceInterval="300"
@@ -151,8 +141,8 @@
                     break;
 
                 case HotkeyActionKind.Window:
-                    <div data-test="window-panel">
-                        <MudSelect T="WindowOp?" Label="Do what" Value="Item.WindowOp"
+                    <div class="form-group" data-test="window-panel">
+                        <MudSelect T="WindowOp?" Label="Do what" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field" Value="Item.WindowOp"
                                    ValueChanged="OnWindowOpChanged"
                                    Validation="@(BrokenRuleCheck<WindowOp?>(nameof(HotkeyEditModel.WindowOp)))"
                                    Error="@(FieldError(nameof(HotkeyEditModel.WindowOp)) is not null)"
@@ -168,8 +158,8 @@
                     break;
 
                 case HotkeyActionKind.Remap:
-                    <div data-test="remap-panel">
-                        <KeyPicker Role="RemapDest" Label="Behaves as"
+                    <div class="form-group" data-test="remap-panel">
+                        <KeyPicker Role="RemapDest" Label="Behaves as" Bordered="true" OpenOnFocus="false"
                                    Value="@Item.RemapDest" ValueChanged="OnRemapDestChanged"
                                    Error="@(FieldError(nameof(HotkeyEditModel.RemapDest)) is not null)"
                                    ErrorText="@FieldError(nameof(HotkeyEditModel.RemapDest))"
@@ -179,13 +169,13 @@
                     break;
 
                 case HotkeyActionKind.Raw:
-                    <div data-test="raw-panel">
-                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2"
+                    <div class="form-group" data-test="raw-panel">
+                        <MudAlert Severity="Severity.Warning" Dense="true"
                                   UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "raw-warning" })">
                             @HotkeyActionDisplay.RawWarningText
                         </MudAlert>
                         <div class="raw-body-wrap">
-                            <MudTextField T="string" Label="Action body" Class="ahk-mono" @bind-Value="Item.Body"
+                            <MudTextField T="string" Label="Action body" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="ahk-mono bordered-field" @bind-Value="Item.Body"
                                           Lines="6" MaxLength="@HotkeyEditModel.BodyMaxLength" Immediate="true"
                                           OnDebounceIntervalElapsed="@(() => OnFieldDebounced(nameof(HotkeyEditModel.Body)))"
                                           DebounceInterval="300"
@@ -203,7 +193,7 @@
             @* ---- Generated code preview. The panel, its CSS and the copy action live in
                    AhkCodePreviewPanel; no delivery chip, because hotkeys have no delivery
                    choice. ---- *@
-            <AhkCodePreviewPanel Expanded="_previewExpanded"
+            <AhkCodePreviewPanel Bordered="true" Expanded="_previewExpanded"
                                  ExpandedChanged="OnPreviewExpandedChanged"
                                  Pending="_preview.Pending"
                                  Error="@_previewError"
@@ -211,7 +201,7 @@
                                  Snippet="@_previewSnippet" />
 
             @* ---- Metadata: unchanged from today's dialog ---- *@
-            <MudTextField T="string" Label="Description" @bind-Value="Item.Description"
+            <MudTextField T="string" Label="Description" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field" @bind-Value="Item.Description"
                           Required="true" RequiredError="Description is required" MaxLength="200" Immediate="true"
                           OnDebounceIntervalElapsed="@(() => OnFieldDebounced(nameof(HotkeyEditModel.Description)))"
                           DebounceInterval="300"
@@ -228,24 +218,32 @@
                     This item applies to no profile, so no script contains it. Choose its profiles, or turn on Apply to all profiles.
                 </MudAlert>
             }
-            <MudCheckBox T="bool" @bind-Value="Item.AppliesToAllProfiles" Label="Apply to all profiles"
-                         UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "applies-to-all-checkbox" })" />
+            <div class="form-group">
+            <div class="form-checks">
+                <MudCheckBox T="bool" Color="Color.Primary" @bind-Value="Item.AppliesToAllProfiles" Label="Apply to all profiles"
+                             UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "applies-to-all-checkbox" })" />
+            </div>
             @if (!Item.AppliesToAllProfiles)
             {
-                <EntityMultiSelect Options="_profileOptions" Label="Profiles"
+                <EntityMultiSelect Options="_profileOptions" Label="Profiles" Bordered="true"
                                    SelectedIds="Item.ProfileIds"
                                    SelectedIdsChanged="ids => Item.ProfileIds = [.. ids]"
                                    DataTest="profile-select" />
             }
+            </div>
 
-            <MudText Typo="Typo.subtitle2" Class="mt-1">Window context</MudText>
-            <MudSwitch T="bool" Value="@(Item.ContextMatchType is not null)" ValueChanged="OnContextSwitchChanged"
-                       Label="Only in specific windows"
-                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-switch" })" />
+            <div class="form-group">
+            <MudText Typo="Typo.subtitle2">Window context</MudText>
+            <div class="form-checks">
+                <MudSwitch T="bool" Color="Color.Primary" Value="@(Item.ContextMatchType is not null)" ValueChanged="OnContextSwitchChanged"
+                           Label="Only in specific windows"
+                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-switch" })" />
+            </div>
             @if (Item.ContextMatchType is not null)
             {
+                <div class="form-line">
                 <MudSelect T="WindowMatchType" Value="Item.ContextMatchType.Value" ValueChanged="OnContextMatchTypeChanged"
-                           Label="Match by"
+                           Label="Match by" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field"
                            Validation="@(BrokenRuleCheck<WindowMatchType>(nameof(HotkeyEditModel.ContextMatchType)))"
                            Error="@(FieldError(nameof(HotkeyEditModel.ContextMatchType)) is not null)"
                            ErrorText="@FieldError(nameof(HotkeyEditModel.ContextMatchType))"
@@ -254,7 +252,7 @@
                     <MudSelectItem T="WindowMatchType" Value="WindowMatchType.WindowClass">Window class</MudSelectItem>
                     <MudSelectItem T="WindowMatchType" Value="WindowMatchType.TitleContains">Title contains</MudSelectItem>
                 </MudSelect>
-                <MudTextField T="string" Label="Value" @bind-Value="Item.ContextValue" Immediate="true"
+                <MudTextField T="string" Label="Value" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field" @bind-Value="Item.ContextValue" Immediate="true"
                               Required="true" RequiredError="Value is required" MaxLength="200"
                               OnDebounceIntervalElapsed="OnContextValueDebounced"
                               DebounceInterval="300"
@@ -263,18 +261,19 @@
                               Error="@(FieldError(nameof(HotkeyEditModel.ContextValue)) is not null)"
                               ErrorText="@FieldError(nameof(HotkeyEditModel.ContextValue))"
                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-value-input" })" />
+                </div>
             }
+            </div>
 
-            <EntityMultiSelect Options="_categoryOptions" Label="Categories"
+            <EntityMultiSelect Options="_categoryOptions" Label="Categories" Bordered="true"
                                SelectedIds="Item.CategoryIds"
                                SelectedIdsChanged="ids => Item.CategoryIds = [.. ids]"
                                DataTest="category-select" />
 
             <ErrorAlert Text="@_error" />
-        </MudStack>
-        </MudForm>
-    </DialogContent>
-</MudDialog>
+        </div>
+    </MudForm>
+</EditDialogFrame>
 
 @code {
     /// <summary>
@@ -487,6 +486,13 @@
             _saving = false;
         }
     }
+
+    private Dictionary<string, object?> ActionGroupAttributes => new()
+    {
+        ["data-test"] = "action-kind-selector",
+        ["aria-label"] = "Action",
+        ["aria-invalid"] = FieldError(nameof(HotkeyEditModel.ActionKind)) is null ? null : "true",
+    };
 
     /// <summary>
     /// Switching kind drops the outgoing kind's field errors (a stale Raw brace message must not

@@ -37,6 +37,17 @@ public sealed class AhkCodePreviewPanelTests : BunitContext
             .Add(p => p.Snippet, snippet)
             .Add(p => p.SnippetHeader, snippetHeader));
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void Look_HasABorderOnlyWhenThePageAsksForIt(bool bordered, int expected)
+    {
+        IRenderedComponent<AhkCodePreviewPanel> panel = Render<AhkCodePreviewPanel>(p => p.Add(x => x.Bordered, bordered));
+
+        panel.FindAll(".bordered-panel").Should().HaveCount(expected);
+        panel.FindAll(".mud-elevation-0").Should().HaveCount(expected);
+    }
+
     [Fact]
     public void Snippet_IsRenderedWithItsCopyButton()
     {

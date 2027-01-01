@@ -1,0 +1,45 @@
+@namespace AHKFlowApp.UI.Blazor.Components.Common
+
+@* The full window of an editor: a title row that stays in place, and one column with the form under it.
+   MudBlazor draws the title of a dialog outside its focus trap, so Tab never reaches a button there. That is why the
+   title row is content here. The title that MudBlazor draws is hidden, and it still gives the dialog its name. *@
+<MudDialog Class="@($"title-in-content edit-dialog-frame {Class}")" DefaultFocus="DefaultFocus">
+    <TitleContent>@Title</TitleContent>
+    <DialogContent>
+        <div class="dialog-title-row">
+            <div class="edit-dialog-column">
+                <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="OnBack"
+                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = BackLabel })" />
+                <MudText Typo="Typo.h4" HtmlTag="h2">@Title</MudText>
+                <MudButton Class="commit-edit" Color="Color.Primary" Variant="Variant.Filled"
+                           OnClick="OnAction" Disabled="@ActionDisabled">@ActionText</MudButton>
+            </div>
+        </div>
+        <div class="edit-dialog-body">
+            <div class="edit-dialog-column">
+                @ChildContent
+            </div>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>The class of the dialog itself, for tests and for its own styles.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public string BackLabel { get; set; } = "Close without saving";
+    [Parameter] public EventCallback OnBack { get; set; }
+    [Parameter] public string ActionText { get; set; } = "Save";
+    [Parameter] public bool ActionDisabled { get; set; }
+    [Parameter] public EventCallback OnAction { get; set; }
+
+    /// <summary>
+    /// What gets the focus on open. A form whose first field takes the focus itself sets
+    /// <see cref="MudBlazor.DefaultFocus.None"/>, or MudBlazor takes the focus away from that field again.
+    /// </summary>
+    [Parameter] public DefaultFocus DefaultFocus { get; set; } = DefaultFocus.Element;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

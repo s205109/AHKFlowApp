@@ -67,6 +67,25 @@ public sealed class KeyPickerTests : BunitContext, IAsyncLifetime
         cut.FindAll(".bordered-field").Should().HaveCount(bordered ? 1 : 0);
     }
 
+    // The editor of a hotkey turns this off. A row in edit keeps the list that opens by itself.
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData(false, 0)]
+    public void List_OpensOnFocusUnlessThePageTurnsItOff(bool? openOnFocus, int openLists)
+    {
+        SetupCatalog();
+        IRenderedComponent<MudPopoverProvider> popovers = Render<MudPopoverProvider>();
+        IRenderedComponent<KeyPicker> cut = Render<KeyPicker>(p =>
+        {
+            if (openOnFocus is bool value)
+                p.Add(x => x.OpenOnFocus, value);
+        });
+
+        cut.Find("input").Focus();
+
+        popovers.WaitForAssertion(() => popovers.FindAll(".mud-popover-open").Should().HaveCount(openLists));
+    }
+
     [Fact]
     public async Task SearchAsync_ReturnsOnlyKeysForTheConfiguredRole()
     {

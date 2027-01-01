@@ -9,7 +9,7 @@
    by server validation, which is the authority. *@
 <MudAutocomplete @ref="_autocomplete" T="string" Label="@Label" Value="@Value" ValueChanged="OnValueChanged"
                  SearchFunc="SearchAsync" CoerceValue="true" ResetValueOnEmptyText="false"
-                 MaxItems="null" Dense="@Dense" OpenOnFocus="@OpenOnFocus"
+                 MaxItems="null" Dense="@Dense" AutoFocus="@AutoFocus" OpenOnFocus="@OpenOnFocus"
                  Required="@Required" RequiredError="@RequiredError"
                  Error="@Error" ErrorText="@ErrorText"
                  HelperText="@HelperText"
@@ -63,6 +63,9 @@
 
     /// <summary>Gives the picker the look of the class <c>bordered-field</c> in design-system.css.</summary>
     [Parameter] public bool Bordered { get; set; }
+
+    /// <summary>Takes the focus on the first render.</summary>
+    [Parameter] public bool AutoFocus { get; set; }
 
     /// <summary>
     /// Opens the list when the field gets the focus. A click, a letter and the arrow keys always open it. When this
