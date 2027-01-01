@@ -357,6 +357,27 @@ public sealed class KnownShortcutsPageTests : BunitContext, IAsyncLifetime
         ErrorAt("known-shortcut-usedby-input").Should().Be("Say what uses these keys.");
         ErrorAt("known-shortcut-does-input").Should().Be("Say what the keys do.");
 
+        // A new Save takes the old errors away, also the ones that the fields got from that check. No field may stay
+        // marked as wrong without a text, during the save or after a failure that is not about a field.
+        TaskCompletionSource<ApiResult<ManagedKnownShortcutCatalogDto>> lost = new();
+        _api.CreateAsync(Arg.Any<CreateCustomKnownShortcutDto>(), Arg.Any<CancellationToken>()).Returns(lost.Task);
+        page.Find("button.commit-edit").Click();
+
+        page.WaitForAssertion(() => page.FindAll("[aria-invalid=\"true\"]").Should().BeEmpty("the save still runs"));
+
+        await page.InvokeAsync(() =>
+            lost.SetResult(ApiResult<ManagedKnownShortcutCatalogDto>.Failure(ApiResultStatus.NetworkError, null)));
+
+        page.WaitForAssertion(() => page.FindAll("div.mud-alert").Should().ContainSingle());
+        page.FindAll("[aria-invalid=\"true\"]").Should().BeEmpty();
+
+        // The next answer brings the same errors back.
+        _api.CreateAsync(Arg.Any<CreateCustomKnownShortcutDto>(), Arg.Any<CancellationToken>()).Returns(rejected);
+        page.Find("button.commit-edit").Click();
+
+        page.WaitForAssertion(() => ErrorAt("known-shortcut-usedby-input").Should().Be("Say what uses these keys."));
+        ErrorAt("known-shortcut-does-input").Should().Be("Say what the keys do.");
+
         string? ErrorAt(string field)
         {
             IElement input = page.Find($"[data-test=\"{field}\"]");

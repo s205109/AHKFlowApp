@@ -361,6 +361,10 @@
         _fieldErrors.Clear();
         _judged = _draft.ToDto();
 
+        // A text field keeps what its own check found. Only a new check takes that away.
+        await _usedByField!.ValidateAsync();
+        await _doesField!.ValidateAsync();
+
         ApiResult<ManagedKnownShortcutCatalogDto> result = await Api.CreateAsync(_judged, _cts.Token);
 
         _saving = false;
