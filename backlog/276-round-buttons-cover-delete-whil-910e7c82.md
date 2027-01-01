@@ -20,12 +20,12 @@ the Add dialog.
 
 ## Acceptance criteria
 
-- [ ] In select mode on the Hotstrings list, the round Add and Import buttons are not on the screen. This holds from the
+- [x] In select mode on the Hotstrings list, the round Add and Import buttons are not on the screen. This holds from the
       first moment, also with no row selected.
-- [ ] Both buttons are back after each way out of select mode: Cancel, the "Exit select mode" button, and a delete.
-- [ ] After a delete that failed, the list and the round buttons agree on whether select mode is still on.
-- [ ] A browser test at 375px wide taps the right part of "Delete 1" and gets the delete question.
-- [ ] `CHANGELOG.md` has a line about the change, and `wwwroot/changelog.json` agrees with it.
+- [x] Both buttons are back after each way out of select mode: Cancel, the "Exit select mode" button, and a delete.
+- [x] After a delete that failed, the list and the round buttons agree on whether select mode is still on.
+- [x] A browser test at 375px wide taps the right part of "Delete 1" and gets the delete question.
+- [x] `CHANGELOG.md` has a line about the change, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
@@ -45,10 +45,11 @@ the Add dialog.
 - `docs/design/DESIGN.md` already asks for this: "The floating buttons (Add, and on Hotstrings also Import) hide in select
   mode, because they would cover that bar."
 - Backlog 273 lets the Hotkeys list tell the page when select mode starts and ends. Do the same here, after 273 has merged.
-- Check the end of the list at the start of select mode, after "Cancel" and after the "Exit select mode" button. Backlog 272
-  keeps a space of 140px under the Hotstrings list, and that space goes away together with the round buttons. So the cards
-  move, and after select mode the round buttons can cover the last card or "Next page" until the user scrolls. Item 272 has
-  the same measurement for Hotkeys.
+- The end of the list around select mode, measured on 2027-01-01 in five window sizes from 360 by 640px to 430 by 932px, with
+  10 and 45 hotstrings and the list at its end. The round buttons are hidden and stay in the page, so the space of 140px that
+  backlog 272 keeps under the list stays too. The cards do not move, and nothing covers the last card or "Next page" after
+  "Cancel" or after the "Exit select mode" button. With the buttons removed from the page, as on Hotkeys, they would cover up to
+  78% of "Next page".
 - Needs no design-system item of its own. It corrects a broken page.
 - Spec: none — `DESIGN.md` says what must happen.
 - Plan: `docs/superpowers/plans/2027-01-01-round-buttons-in-select-mode-plan-276.md`
