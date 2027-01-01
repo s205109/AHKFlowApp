@@ -6,3 +6,4 @@ Plan: `docs/superpowers/plans/2026-12-31-add-panel-keyboard-focus-plan-267.md`
 - Simplify: one change, at 3edb11fe. The two new `TaskCompletionSource` objects now run their continuations asynchronously, like the other browser tests. Nothing else to simplify. Checked inline, without agents, as the plan says.
 - Verify: Blazor UI flow. Three new tests in `KeyboardAccessFlowTests.cs` pass. They were also run once at 375px, with a temporary change that was not committed: 3 passed.
 - Document: the item boxes are ticked, with the exception of question 1. The rule is in `src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md`, and the line is in `CHANGELOG.md`. Nothing else to document.
+- Gate: green at cfca236a67191be5b18692b5275b644e1c2f0a4a. Build, format check, 78 PowerShell suites, coverage thresholds and `git diff --check`.
