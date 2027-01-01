@@ -346,7 +346,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         ];
         foreach (string theme in new[] { "light", "dark" })
         {
-            await UseThemeAsync(page, theme);
+            await PageTheme.UseAsync(page, theme);
             foreach (ILocator text in texts)
                 (await RenderedContrast.OfAsync(text)).Should().BeGreaterThanOrEqualTo(4.5, $"{text} in {theme}");
         }
@@ -356,7 +356,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
 
         await page.Locator("a.mud-nav-link", new() { HasTextString = "Hotkeys" }).ClickAsync();
         await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("Hotkeys");
-        await AssertRingsInSelectedRowsAsync(page, "button.start-edit");
+        await AssertRingsInSelectedRowsAsync(page, "button.open-full-editor");
 
         await using IBrowserContext phone = await NewContextAsync(375, 812);
         IPage phonePage = await FirstPageLoad.OpenAsync(phone, $"{fixture.Spa.BaseUrl}/hotstrings");
@@ -455,7 +455,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
 
         foreach (string theme in new[] { "light", "dark" })
         {
-            await UseThemeAsync(page, theme);
+            await PageTheme.UseAsync(page, theme);
 
             // A Tab press puts the browser in keyboard mode, so FocusAsync matches :focus-visible.
             await page.Keyboard.PressAsync("Tab");
@@ -472,14 +472,6 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
                 (await RenderedContrast.RingOfAsync(element)).Should().BeGreaterThanOrEqualTo(3, what);
             }
         }
-    }
-
-    private static async Task UseThemeAsync(IPage page, string theme)
-    {
-        ILocator root = page.Locator("[data-theme]");
-        if (await root.GetAttributeAsync("data-theme") != theme)
-            await page.Locator("header button.dark-mode-toggle").ClickAsync();
-        await Assertions.Expect(root).ToHaveAttributeAsync("data-theme", theme);
     }
 
     private static async Task PressAsync(IPage page, string key, int times)

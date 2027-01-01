@@ -115,9 +115,9 @@ public sealed class HotkeysMobileFlowTests(StackFixtureD fixture) : IAsyncLifeti
 
         // Enter select mode + select both
         await page.ClickAsync("button.toggle-select-mode");
-        await page.WaitForSelectorAsync("input.row-checkbox");
+        await page.WaitForSelectorAsync(".row-checkbox input");
         foreach (string key in new[] { "F1", "F2" })
-            await page.Locator($"xpath=//tr[contains(@class,'mobile-row')][.//code[normalize-space(.)='{key}']]//input[contains(@class,'row-checkbox')]").CheckAsync();
+            await page.Locator($"xpath=//tr[contains(@class,'mobile-row')][.//code[normalize-space(.)='{key}']]//input[@type='checkbox']").CheckAsync();
 
         await page.ClickAsync("button.bulk-delete-hotkeys");
         await page.WaitForSelectorAsync("[role=\"dialog\"]");

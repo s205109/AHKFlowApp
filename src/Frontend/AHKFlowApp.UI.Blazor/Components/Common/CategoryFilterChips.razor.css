@@ -9,3 +9,12 @@
     scrollbar-width: thin;
     white-space: nowrap;
 }
+
+/* A chosen chip is solid green, the same in both themes. MudBlazor takes the fill of a chip under the mouse
+   from this variable. */
+.category-filter-strip ::deep .mud-chip.mud-chip-selected {
+    --mud-palette-action-default-hover: #4C7939;
+    border-color: #4C7939;
+    background-color: #4C7939;
+    color: #FFFFFF;
+}
