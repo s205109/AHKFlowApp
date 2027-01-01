@@ -19,3 +19,13 @@
   the API and the frontend in Release: every action in light and dark at 375, 768 and 1440px, the errors, the open code, the
   history at 1440 and 480px, and the two hotstring dialogs, which look as before. All 13 acceptance boxes are ticked, and the
   citation check passed on the spec and the plan. Left for later: the closing steps and the Gate.
+
+Closing steps:
+
+- Simplify: done. The skill asks for four review agents. The session had no request to start agents, so the four angles were
+  checked inline. Applied: the indentation of the new form wrappers, one comment, and one alert selector in place of three.
+  Skipped: a derived value in place of `_versionLoading`, because the plan names the field.
+- Verify: done. The artifact is `HotkeyDialogsFlowTests` (5 tests passed after the simplify change), with the `Hotkey` UI tests
+  (333 passed) and the look by eye of Task 4. No exemption.
+- Document: done. The 13 boxes are ticked, and Task 4 changed the design documents, the frontend rules and the changelog.
+  Nothing more to document: no word of `CONTEXT.md` and no skill changes.
