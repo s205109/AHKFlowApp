@@ -19,8 +19,8 @@ As a user on a phone, I want the count and the list of Hotkeys to follow each se
 
 ## Acceptance criteria
 
-- [ ] This item names the cause with a `file:line`, and says whether the fault is in the app or only in the test.
-- [ ] A test counts the reads of one wait for the counts after a search. It fails on the code from before the fix, with 675 reads,
+- [x] This item names the cause with a `file:line`, and says whether the fault is in the app or only in the test.
+- [x] A test counts the reads of one wait for the counts after a search. It fails on the code from before the fix, with 675 reads,
       and it passes now.
 - [ ] `HotkeysPageTests.Header_WithAFilter_CountsBoth_AndFollowsADelete` passes in 20 Coverage runs in a row.
 - [ ] When the fault is in the app: after a search, the count and the rows of the phone list match the search text, and
@@ -43,7 +43,7 @@ As a user on a phone, I want the count and the list of Hotkeys to follow each se
   ```
 
 - **The cause, found on 2027-01-01. The fault is only in the test.** The wait reads the whole page again after each
-  part of the page that renders (`tests/AHKFlowApp.UI.Blazor.Tests/Pages/HotkeysPageTests.cs:1062`, "cut.WaitForAssertion(() => Counts().Should().Equal(").
+  part of the page that renders (`tests/AHKFlowApp.UI.Blazor.Tests/Pages/HotkeysPageTests.cs:1062`, "cut.WaitForAssertion(() => Counts().Should().Equal("). <!-- citation-check:ignore: the text from before the fix -->
   One search renders many parts, so it causes 675 of these reads. On a busy computer they take longer than the 10 seconds
   of the wait, and the wait ends before the phone list had its turn.
 - The evidence:
@@ -58,7 +58,7 @@ As a user on a phone, I want the count and the list of Hotkeys to follow each se
     `OnAfterRender` in `WaitForHelper.cs`.
 - The app is right. The phone list loads after the table, and its answer has the search text.
 - The test of Hotstrings has the same fault
-  (`tests/AHKFlowApp.UI.Blazor.Tests/Pages/HotstringsPageTests.cs:1373`, "cut.WaitForAssertion(() => Counts(cut).Should().Equal(").
+  (`tests/AHKFlowApp.UI.Blazor.Tests/Pages/HotstringsPageTests.cs:1373`, "cut.WaitForAssertion(() => Counts(cut).Should().Equal("). <!-- citation-check:ignore: the text from before the fix -->
   It needs 686 reads. With 16 copies at the same time, 40 of 64 runs failed with the same message.
 - Three statements in the first version of this item were wrong. The number of checks does not show that time passed, because
   bUnit checks once per render. A slow computer does explain the failure. More time would let the test pass.

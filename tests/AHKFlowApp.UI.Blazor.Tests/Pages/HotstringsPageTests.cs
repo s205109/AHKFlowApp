@@ -1370,7 +1370,8 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         // Each answer is set right before its action. A page that does not ask again keeps the old header.
         StubSearched("match", Counted(1, 3, match));
         cut.Find(".desktop-branch .search-hotstrings input").Input("match");
-        cut.WaitForAssertion(() => Counts(cut).Should().Equal("1 of 3", "1 of 3"));
+        cut.WaitForCounts("1 of 3", "1 of 3")
+            .Should().BeLessThan(20, "a wait that reads the whole page needs hundreds of reads (backlog 278)");
 
         StartDraftEdit(cut);
         FillRequiredFields(cut);
