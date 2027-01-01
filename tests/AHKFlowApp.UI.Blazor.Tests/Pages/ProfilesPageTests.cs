@@ -729,9 +729,11 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
         cut.WaitForState(() => cut.Markup.Contains("Work"));
 
         cut.Find("button.toggle-expand").GetAttribute("aria-label").Should().Be("Show the header template for Work");
+        cut.Find("button.toggle-expand").GetAttribute("data-tooltip").Should().Be("Show the header template");
         cut.Find("button.toggle-expand").Click();
         cut.WaitForAssertion(() =>
             cut.Find("button.toggle-expand").GetAttribute("aria-label").Should().Be("Hide the header template for Work"));
+        cut.Find("button.toggle-expand").GetAttribute("data-tooltip").Should().Be("Hide the header template");
 
         cut.Find("button.start-edit").GetAttribute("aria-label").Should().Be("Edit Work");
         cut.Find("button.delete").GetAttribute("aria-label").Should().Be("Delete Work");

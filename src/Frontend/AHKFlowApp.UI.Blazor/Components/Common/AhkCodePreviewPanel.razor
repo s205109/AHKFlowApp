@@ -36,7 +36,7 @@
                 <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small"
                                Class="preview-copy" Disabled="@Pending"
                                OnClick="CopyAsync"
-                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Copy generated AutoHotkey code", ["data-test"] = "preview-copy" })" />
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Copy", ["aria-label"] = "Copy generated AutoHotkey code", ["data-test"] = "preview-copy" })" />
                 <pre class="@($"preview-snippet{(Pending ? " preview-stale" : "")}")"
                      data-test="preview-snippet">@Snippet</pre>
             </div>

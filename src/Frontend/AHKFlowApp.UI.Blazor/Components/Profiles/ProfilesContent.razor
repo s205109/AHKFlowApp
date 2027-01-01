@@ -54,10 +54,10 @@
                     @DownloadButton(context)
                     <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
                                    Color="Color.Success" OnClick="() => CommitEditAsync(context.Id)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(context)}" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Save", ["aria-label"] = $"Save {RowName(context)}" })" />
                     <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
                                    Color="Color.Default" OnClick="() => CancelEditAsync(context.Id)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Cancel editing {RowName(context)}" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Cancel", ["aria-label"] = $"Cancel editing {RowName(context)}" })" />
                 </MudTd>
             }
             else
@@ -69,14 +69,14 @@
                 <MudTd>
                     <MudIconButton Class="toggle-expand" Icon="@(IsExpanded(context.Id) ? Icons.Material.Outlined.ExpandLess : Icons.Material.Outlined.ExpandMore)"
                                    OnClick="() => ToggleExpand(context.Id)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"{(IsExpanded(context.Id) ? "Hide" : "Show")} the header template for {RowName(context)}" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = HeaderButtonName(context), ["aria-label"] = $"{HeaderButtonName(context)} for {RowName(context)}" })" />
                     @DownloadButton(context)
                     <MudIconButton Class="start-edit" Icon="@Icons.Material.Outlined.Edit"
                                    OnClick="() => StartEdit(context)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(context)}" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(context)}" })" />
                     <MudIconButton Class="delete" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
                                    OnClick="() => DeleteAsync(context)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(context)}" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Delete", ["aria-label"] = $"Delete {RowName(context)}" })" />
                 </MudTd>
             }
         </RowTemplate>
@@ -316,7 +316,7 @@
         @if (_downloadingProfileId == profile.Id)
         {
             <MudIconButton Class="download-profile-script" Disabled="true"
-                           UserAttributes="@DownloadAttributes(profile)">
+                           aria-label="@DownloadName(profile)" data-tooltip="Download">
                 <MudProgressCircular Size="Size.Small" Indeterminate="true" />
             </MudIconButton>
         }
@@ -332,15 +332,11 @@
             <MudIconButton Class="download-profile-script" Icon="@Icons.Material.Outlined.Download"
                            Disabled="@(_downloadingProfileId is not null)"
                            OnClick="() => DownloadScriptAsync(profile)"
-                           UserAttributes="@DownloadAttributes(profile)" />
+                           aria-label="@DownloadName(profile)" data-tooltip="Download" />
         }
     </text>;
 
-    // MudIconButton has no AriaLabel parameter, so the label reaches the button as a plain
-    // attribute through MudComponentBase's UserAttributes. The button shows an icon and no text,
-    // so without it a screen reader announces only "button".
-    private static Dictionary<string, object?> DownloadAttributes(ProfileDto profile) =>
-        new() { ["aria-label"] = DownloadName(profile) };
+    private string HeaderButtonName(ProfileDto profile) => $"{(IsExpanded(profile.Id) ? "Hide" : "Show")} the header template";
 
     private static string DownloadName(ProfileDto profile) => $"Download the {RowName(profile)} script";
 

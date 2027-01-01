@@ -184,10 +184,10 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
         // KnownShortcutsMobileFlowTests.PhoneViewport_SilencesAUse_AndBringsItBack.
     }
 
-    // The wrapper that holds the Windows use of Win+E. :has() picks the tooltip root by the button
-    // inside it, because the identifying pair lives on the button, not on the wrapper.
+    // The element around the button for the Windows use of Win+E. :has() finds it by the button
+    // inside it, because the identifying pair lives on the button.
     private const string WindowsFileExplorerWrapper =
-        ".desktop-branch [data-test=\"use-action-tooltip\"]:has(button.ignore-use" +
+        ".desktop-branch .use-action:has(button.ignore-use" +
         "[data-shortcut-id=\"windows.file-explorer\"][data-used-by=\"Windows\"])";
 
     [Fact]
@@ -207,27 +207,19 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
         IPage page = await OpenKnownShortcutsAsync(context, "Win+E");
         await page.ClickAsync(string.Format(WindowsFileExplorerUse, ".ignore-use"));
 
-        // MudBlazor sets pointer-events: none on a disabled button, so a title on the button would
-        // be dead right here. The tooltip root still takes the hover.
+        // MudBlazor sets pointer-events: none on a disabled button. The element around it still
+        // takes the hover.
         await Assertions.Expect(page.Locator(string.Format(WindowsFileExplorerUse, ".ignore-use")))
             .ToBeDisabledAsync();
 
-        // The click left the pointer inside this same tooltip root, and MudTooltip closes on click.
-        // A tooltip opens on pointerenter, which only fires when the pointer crosses into the root
-        // from outside. Hovering a point the pointer is already on fires nothing, so the tooltip
-        // would stay shut forever. Park the pointer off the wrapper first, so the hover below is a
-        // real entry.
+        // The click left the mouse on the button, so its label may already show. Move the mouse away
+        // first, so the check below is about a hover on a button that is off.
         await page.Mouse.MoveAsync(0, 0);
+        await Assertions.Expect(page.Locator(".icon-tooltip")).ToBeHiddenAsync();
         await page.HoverAsync(WindowsFileExplorerWrapper);
 
-        // "Win+E" filters to more than one row, so more than one tooltip popover exists in the DOM
-        // at once, all sharing the .use-action-tooltip-text class — MudBlazor keeps
-        // every one mounted, off-screen, until it opens (MudBlazor.min.css, MudPopover 9.3.0:
-        // .mud-popover{opacity:0;top:-9999px;left:-9999px}). mud-popover-open is the class
-        // MudBlazor adds to the one actually shown (MudPopover.razor.cs PopoverClass,
-        // .AddClass($"mud-popover-open", Open)), so it picks out this hover's popover specifically.
-        await Assertions.Expect(page.Locator(".mud-popover-open.use-action-tooltip-text"))
-            .ToContainTextAsync("Stop warning about this");
+        await Assertions.Expect(page.Locator(".icon-tooltip")).ToHaveTextAsync("Stop warning about this");
+        await Assertions.Expect(page.Locator(".icon-tooltip")).ToBeVisibleAsync();
 
         // Let the write finish, so the test leaves the page in a settled state.
         release.SetResult();

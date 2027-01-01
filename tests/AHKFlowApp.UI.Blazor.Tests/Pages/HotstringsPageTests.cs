@@ -802,7 +802,8 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() =>
         {
             cut.Find(".desktop-branch button.add-hotstring").Should().NotBeNull();
-            cut.Find(".mobile-branch button.add-hotstring-fab").Should().NotBeNull();
+            cut.Find(".mobile-branch button.add-hotstring-fab").GetAttribute("aria-label").Should().Be("Add hotstring");
+            cut.Find(".mobile-branch button.import-hotstring-fab").GetAttribute("aria-label").Should().Be("Import hotstrings");
         });
     }
 
@@ -1032,10 +1033,10 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
 
         cut.WaitForAssertion(() =>
         {
-            // Both the visible tooltip and the accessible name. CONTEXT.md lists "type" under
+            // Both the visible label and the accessible name. CONTEXT.md lists "type" under
             // Avoid for Kind, so a screen reader must not hear the retired word either.
             AngleSharp.Dom.IElement promote = cut.Find("button.promote-edit");
-            promote.GetAttribute("title").Should().Be("More options / change kind");
+            promote.GetAttribute("data-tooltip").Should().Be("More options / change kind");
             promote.GetAttribute("aria-label").Should().Be("More options / change kind");
         });
         return Task.CompletedTask;

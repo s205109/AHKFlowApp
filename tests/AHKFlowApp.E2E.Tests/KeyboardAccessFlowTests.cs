@@ -135,12 +135,16 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         ILocator darkModeToggle = page.Locator("header button.dark-mode-toggle");
 
         await Assertions.Expect(drawerToggle).ToHaveAccessibleNameAsync("Close navigation menu");
+        await Assertions.Expect(drawerToggle).ToHaveAttributeAsync("data-tooltip", "Close navigation menu");
         await drawerToggle.ClickAsync();
         await Assertions.Expect(drawerToggle).ToHaveAccessibleNameAsync("Open navigation menu");
+        await Assertions.Expect(drawerToggle).ToHaveAttributeAsync("data-tooltip", "Open navigation menu");
 
         await Assertions.Expect(darkModeToggle).ToHaveAccessibleNameAsync("Switch to dark mode");
+        await Assertions.Expect(darkModeToggle).ToHaveAttributeAsync("data-tooltip", "Switch to dark mode");
         await darkModeToggle.ClickAsync();
         await Assertions.Expect(darkModeToggle).ToHaveAccessibleNameAsync("Switch to light mode");
+        await Assertions.Expect(darkModeToggle).ToHaveAttributeAsync("data-tooltip", "Switch to light mode");
 
         // Backlog 247. After a page change the focus is on the new title, so a screen reader reads
         // it. The checks above prove that the first page load does not do this.

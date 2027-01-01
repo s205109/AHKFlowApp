@@ -59,11 +59,11 @@
                     <MudIconButton Class="restore-item" Icon="@Icons.Material.Outlined.RestoreFromTrash"
                                    Color="Color.Success" Disabled="@IsBusy(context)"
                                    OnClick="() => RestoreAsync(context)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Restore {context.Name}" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Restore", ["aria-label"] = $"Restore {context.Name}" })" />
                     <MudIconButton Class="purge-item" Icon="@Icons.Material.Outlined.DeleteForever"
                                    Color="Color.Tertiary" Disabled="@IsBusy(context)"
                                    OnClick="() => PurgeAsync(context)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {context.Name} forever" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Delete forever", ["aria-label"] = $"Delete {context.Name} forever" })" />
                 </MudTd>
             </RowTemplate>
         </MudTable>

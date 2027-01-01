@@ -8,7 +8,7 @@
         <MudIconButton Class="toggle-select-mode"
                        Icon="@(_selectMode ? Icons.Material.Outlined.Close : Icons.Material.Outlined.CheckBox)"
                        OnClick="() => SetSelectModeAsync(!_selectMode)"
-                       UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _selectMode ? "Exit select mode" : "Select hotkeys" })" />
+                       UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = SelectButtonName, ["aria-label"] = SelectButtonName })" />
         @* Always in the page, so a screen reader hears the first change of the text too. *@
         <MudText Typo="Typo.subtitle2"
                  UserAttributes="@(new Dictionary<string, object?> { ["aria-live"] = "polite", ["data-test"] = "selected-count" })">@(_selectMode ? $"{_selectedIds.Count} selected" : "")</MudText>
@@ -85,7 +85,7 @@
                                                OnClick="() => OnRowClick(item)"
                                                UserAttributes="@(new Dictionary<string, object?> {
                                                    ["aria-label"] = $"Details of {item.Description}",
-                                                   ["title"] = "Details",
+                                                   ["data-tooltip"] = "Details",
                                                    ["aria-expanded"] = expanded ? "true" : "false" })" />
                             </td>
                         }
@@ -146,6 +146,8 @@
 </MudStack>
 
 @code {
+    private string SelectButtonName => _selectMode ? "Exit select mode" : "Select hotkeys";
+
     [Parameter] public IReadOnlyList<HotkeyEditModel> Items { get; set; } = [];
     [Parameter] public IReadOnlyList<ProfileDto> Profiles { get; set; } = [];
     [Parameter] public IReadOnlyList<CategoryDto> Categories { get; set; } = [];

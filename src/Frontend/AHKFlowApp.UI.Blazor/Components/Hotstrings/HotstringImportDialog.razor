@@ -11,7 +11,7 @@
     <TitleContent>
         <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
             <MudIconButton Class="cancel-import" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Cancel"
-                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Cancel import" })" />
+                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Cancel import", ["aria-label"] = "Cancel import" })" />
             <MudText Typo="Typo.h4" HtmlTag="h2">Import hotstrings</MudText>
             <MudButton Class="confirm-import" Color="Color.Primary" Variant="Variant.Filled"
                        Disabled="@(_preview is null || _importableCount == 0 || _busy)"

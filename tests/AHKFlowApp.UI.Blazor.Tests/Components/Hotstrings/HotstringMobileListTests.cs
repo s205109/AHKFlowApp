@@ -464,9 +464,11 @@ public sealed class HotstringMobileListTests : BunitContext, IAsyncLifetime
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
         cut.Find("button.toggle-select-mode").GetAttribute("aria-label").Should().Be("Select hotstrings");
+        cut.Find("button.toggle-select-mode").GetAttribute("data-tooltip").Should().Be("Select hotstrings");
 
         cut.Find("button.toggle-select-mode").Click();
 
         cut.Find("button.toggle-select-mode").GetAttribute("aria-label").Should().Be("Exit select mode");
+        cut.Find("button.toggle-select-mode").GetAttribute("data-tooltip").Should().Be("Exit select mode");
     }
 }

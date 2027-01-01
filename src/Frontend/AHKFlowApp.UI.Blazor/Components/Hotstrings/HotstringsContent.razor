@@ -205,7 +205,7 @@
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
             <MudIconButton Class="reload-hotstrings-mobile" Icon="@Icons.Material.Outlined.Refresh"
                            OnClick="ReloadAsync" Disabled="@Loading"
-                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Reload hotstrings" })" />
+                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Reload", ["aria-label"] = "Reload hotstrings" })" />
             <MudSpacer />
         </MudStack>
 
@@ -260,12 +260,14 @@
                 <MudFab Class="import-hotstring-fab" Color="Color.Tertiary"
                         StartIcon="@Icons.Material.Outlined.UploadFile"
                         OnClick="OpenImportDialogAsync"
-                        Disabled="@_dialogOpen" />
+                        Disabled="@_dialogOpen"
+                        aria-label="Import hotstrings" data-tooltip="Import hotstrings" />
 
                 <MudFab Class="add-hotstring-fab" Color="Color.Primary"
                         StartIcon="@Icons.Material.Outlined.Add"
                         OnClick="OpenCreateDialogAsync"
-                        Disabled="@_dialogOpen" />
+                        Disabled="@_dialogOpen"
+                        aria-label="Add hotstring" data-tooltip="Add hotstring" />
             </div>
     </MudPaper>
 </div>
@@ -1168,26 +1170,26 @@
             {
                 <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
                                Color="Color.Success" OnClick="() => CommitEditAsync(item)" Disabled="@(EditIsPromoted || IsSaving(item))"
-                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(item)}" })" />
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Save", ["aria-label"] = $"Save {RowName(item)}" })" />
                 <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
                                Color="Color.Default" OnClick="CancelEditAsync" Disabled="@IsSaving(item)"
-                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Cancel editing {RowName(item)}" })" />
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Cancel", ["aria-label"] = $"Cancel editing {RowName(item)}" })" />
                 <MudIconButton Class="promote-edit" Icon="@Icons.Material.Outlined.Tune"
                                OnClick="() => PromoteInlineRowAsync(item)" Disabled="@(_dialogOpen || IsSaving(item))"
-                               UserAttributes="@(new Dictionary<string, object?> { ["title"] = "More options / change kind", ["aria-label"] = "More options / change kind" })" />
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "More options / change kind", ["aria-label"] = "More options / change kind" })" />
             }
             else
             {
                 <MudIconButton Class="edit" Icon="@Icons.Material.Outlined.Edit"
                                OnClick="() => (item.IsInlineEditable ? StartEditAsync(item) : OpenEditDialogAsync(item))"
                                Disabled="@IsSaving(item)"
-                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(item)}" })" />
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}" })" />
                 <MudIconButton Class="show-history" Icon="@Icons.Material.Outlined.History"
                                OnClick="() => ShowHistoryAsync(item)"
-                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Show history for {RowName(item)}" })" />
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "History", ["aria-label"] = $"Show history for {RowName(item)}" })" />
                 <MudIconButton Class="delete" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
                                OnClick="() => DeleteAsync(item)"
-                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(item)}" })" />
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Delete", ["aria-label"] = $"Delete {RowName(item)}" })" />
             }
         </MudStack>
     </text>;
