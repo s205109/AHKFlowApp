@@ -44,6 +44,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 
 ### Fixed
 
+- On the Known shortcuts page, Add puts the keyboard focus in the Key field, and Cancel and Save put it back on Add. Before, the focus was lost.
 - A Send text hotkey keeps its line breaks when you change the text in its row. Before, the app removed all of them.
 - Settings tells you when your settings are not saved in your account. It used to say "Settings saved." after every save.
 - Add on the Hotstrings page works on every page of the table. Before, it did nothing on page 2 and later.
