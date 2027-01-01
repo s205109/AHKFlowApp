@@ -20,38 +20,39 @@ guess what it does. I want this with the mouse and with the keyboard.
 
 ## Acceptance criteria
 
-- [ ] Every icon button that is not disabled shows its short name when the mouse rests on it, on every page, in every dialog
+- [x] Every icon button that is not disabled shows its short name when the mouse rests on it, on every page, in every dialog
       and in the app bar. The three round buttons count too: "Add hotkey", "Add hotstring" and "Import hotstrings". The only
       exceptions are the two kinds of buttons under "Out of scope" that show another text.
-- [ ] The same button shows the same name when it gets the focus from the keyboard. The back button of three Hotstrings dialogs
+- [x] The same button shows the same name when it gets the focus from the keyboard. The back button of three Hotstrings dialogs
       is the exception under "Out of scope". After a mouse click, the label goes away
       when the mouse leaves the button, although the button keeps the focus. A dialog that closes after a mouse click and gives
       the focus back does not show the label.
-- [ ] The shared label replaces the four `MudTooltip` elements that show a name today: three on Known shortcuts, and the one
+- [x] The shared label replaces the four `MudTooltip` elements that show a name today: three on Known shortcuts, and the one
       around the "Log in" button.
-- [ ] While Known shortcuts saves a change, its row buttons are disabled. The mouse on such a button still shows its name.
+- [x] While Known shortcuts saves a change, its row buttons are disabled. The mouse on such a button still shows its name.
       The button stays disabled and takes no keyboard focus.
-- [ ] Escape hides the label, and it stops a label that is about to show. The label never moves the focus, and it never keeps
+- [x] Escape hides the label, and it stops a label that is about to show. The label never moves the focus, and it never keeps
       Escape from the rest of the page. What closes with one press of Escape today still closes with one press.
-- [ ] The label goes away when its button leaves the page. When the name of the button changes while the label shows, the label
+- [x] The label goes away when its button leaves the page. When the name of the button changes while the label shows, the label
       shows the new name. An example is the menu button after a press of Enter.
-- [ ] The label shows after 400 ms, with the mouse and with the keyboard. It stands above the button, or below it when there
+- [x] The label shows after 400 ms, with the mouse and with the keyboard. It stands above the button, or below it when there
       is no room above. It looks the same as the other tooltips in the app.
-- [ ] The label is never cut off by a table cell, a dialog or the edge of the window. It stays 8px inside the window.
+- [x] The label is never cut off by a table cell, a dialog or the edge of the window. It stays 8px inside the window.
       It stays at its button when the page or the table scrolls, and when the window gets another size.
-- [ ] The page holds one label for names, and not one for each button. A list of 100 rows has the same number of these labels
+- [x] The page holds one label for names, and not one for each button. A list of 100 rows has the same number of these labels
       as a list of 10 rows. Tooltips that show something else do not count.
-- [ ] No icon button shows two labels at the same time. A button with the shared label has no `title` and no `MudTooltip`.
-- [ ] A screen reader still gets the full name, such as "Delete Launch Notepad". The label shows the short name, such as
+- [x] No icon button shows two labels at the same time. A button with the shared label has no `title` and no `MudTooltip`.
+- [x] A screen reader still gets the full name, such as "Delete Launch Notepad". The label shows the short name, such as
       "Delete".
-- [ ] The two round buttons on Hotstrings have the `aria-label` "Add hotstring" and "Import hotstrings". The round button on
+- [x] The two round buttons on Hotstrings have the `aria-label` "Add hotstring" and "Import hotstrings". The round button on
       Hotkeys keeps "Add hotkey".
-- [ ] A test fails when an icon button in the app has no short name, apart from the two exceptions. It also covers the round
+- [x] A test fails when an icon button in the app has no short name, apart from the two exceptions. It also covers the round
       buttons, and buttons that show only in one state, such as Save and Cancel of a row in edit. When a name changes with the
       state, such as the name of the menu button, the test checks both names.
-- [ ] A browser test moves the focus with the Tab key and reads the label of a row button.
+- [x] A browser test moves the focus with the Tab key and reads the label of a row button.
 - [ ] `src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md` says how a new icon button gets its label.
-- [ ] `CHANGELOG.md` has a line about the change, and `wwwroot/changelog.json` agrees with it.
+      Not done: on 2027-01-01 the auto mode check of Claude Code refused the edit of that file.
+- [x] `CHANGELOG.md` has a line about the change, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
@@ -75,10 +76,10 @@ guess what it does. I want this with the mouse and with the keyboard.
   6 are inside a `MudTooltip`. All 47 have a name for a screen reader. The three round buttons are `MudFab` elements, so they
   are not in this count.
 - Four of those six tooltips show a name, and the shared label replaces them:
-  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutUseActions.razor:16`, "Delete this record")
-  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutUseActions.razor:25`, "Warn about this again")
-  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutUseActions.razor:34`, "Stop warning about this")
-  - (`src/Frontend/AHKFlowApp.UI.Blazor/Shared/LoginDisplay.razor:22`, "Log in")
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutUseActions.razor:16`, "Delete this record") <!-- citation-check:ignore: this item removes the tooltip -->
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutUseActions.razor:25`, "Warn about this again") <!-- citation-check:ignore: this item removes the tooltip -->
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/KnownShortcuts/KnownShortcutUseActions.razor:34`, "Stop warning about this") <!-- citation-check:ignore: this item removes the tooltip -->
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Shared/LoginDisplay.razor:22`, "Log in") <!-- citation-check:ignore: this item removes the tooltip -->
 - The other two show no name, and they stay:
   - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Common/BlockedIconButton.razor:13`, "blocked-action-text")
   - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:153`, "= expands immediately")
@@ -86,12 +87,12 @@ guess what it does. I want this with the mouse and with the keyboard.
   something around the button must still get them after that `MudTooltip` is gone.
 - Two tests check the name on a disabled button of Known shortcuts. Their selectors change. What they check stays:
   - (`tests/AHKFlowApp.E2E.Tests/ShortcutWarningFlowTests.cs:194`, "HoveringADisabledAction_StillShowsItsText")
-  - (`tests/AHKFlowApp.UI.Blazor.Tests/Components/KnownShortcuts/KnownShortcutUseActionsTests.cs:85`, "WhileBusy_HoveringTheWrapper")
+  - (`tests/AHKFlowApp.UI.Blazor.Tests/Components/KnownShortcuts/KnownShortcutUseActionsTests.cs:85`, "WhileBusy_HoveringTheWrapper") <!-- citation-check:ignore: this item renames the test -->
 - `docs/design/DESIGN.md` already asks for this
   (`docs/design/DESIGN.md:609`, "icon-only buttons always carry an `aria-label` (and a tooltip)").
 - The round buttons on Hotstrings have no name at all, not even for a screen reader
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:260`, "import-hotstring-fab") and
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:265`, "add-hotstring-fab").
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:266`, "add-hotstring-fab").
 - Chosen on 2026-12-31, after a prototype with four variants: one shared label. A small script moves it to the button that
   has the mouse or the focus.
 - Not chosen:
@@ -107,7 +108,7 @@ guess what it does. I want this with the mouse and with the keyboard.
   design system there, and not the prototype.
 - Escape also closes the phone menu, the account menu and the box of a "+2" button. A label that keeps Escape for itself would
   make the user press it twice. In the phone menu, Escape moves the focus to the menu button
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Layout/MainLayout.razor:162`, "_menuButton!.FocusAsync()"). That stays.
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Layout/MainLayout.razor:167`, "_menuButton!.FocusAsync()"). That stays.
 - In most dialogs, Escape only hides the label. Two dialogs close on Escape. The delete question has no icon button
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Common/DeleteConfirmation.cs:19`, "CloseOnEscapeKey = true"). The history of
   a hotkey has one since backlog 274

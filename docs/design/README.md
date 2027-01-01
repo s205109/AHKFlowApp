@@ -52,7 +52,6 @@ Do not put the design's value back without the reason in the last column. The co
 | Hotkeys in a window of 960 to 1279px | The table scrolls sideways, and a row can be edited in place | No sideways scrolling. The pencil is hidden, and the full editor does the work | With sideways scrolling the row buttons are out of view. Without it the fields have no room. |
 | Failed load on Hotkeys with a row in edit | The error takes the place of the table | The error stands above the table, and the row stays | The text that the owner typed must not disappear. |
 | Widths of the columns on Hotkeys | 22, 14, 28, 14 and 12%, in a table of at least 960px | From 1280px 21, 17, 26, 14 and 12%. Below that 20, 26, 28, 14 and 12%, with 132px for the row buttons | At 1280px, 14% has no room for Ctrl+Alt+Right. Below that, Hotkey needs more room for it, and Action needs it for a chip with the window sign. |
-| Tooltip of a button in a row on Hotkeys | A tooltip of the design | The browser's own hover text. It does not show on keyboard focus | A page of 100 rows would have 400 tooltips in it. |
 | Escape in the hotkey editor | It closes the dialog | It does nothing | One key press would throw away typed text without a question. |
 | Title of the history | 18px, weight 600 | 20px, weight 500 | Every dialog title in the app has this size. |
 | Checkbox and switch | The kit's own shape and size | Those of MudBlazor | They are the same on every page of the app. |
