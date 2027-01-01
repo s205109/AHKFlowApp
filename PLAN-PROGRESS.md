@@ -17,3 +17,7 @@ Claude review finding 1 on PR 561, KnownShortcutsContent.razor:55. Reproduced in
 
 **Recovery task:** Task 3: keep the error at Used by and What it does when the focus leaves the field (finding 1). Also show a message when a failed save leaves no error on screen (finding 2, optional).
 
+- Task 3: done at 14ea7051. Tests: 1479 component tests pass, and 18 browser tests with `KnownShortcuts` or `KeyboardAccess` in their name pass. Without the fix, both new checks failed. Deferrals: none. The reviewer suggested `ValidateAsync()` before Save. The fix gives each text field its error as `Validation` instead, so every check of MudBlazor keeps the error. The edit dialogs use the same means.
+- Simplify: nothing to simplify.
+- Verify: in the running app, the errors stay after Tab out of "Used by" and "What it does", and "Used by" loses its error after typing. The Gate follows.
+- Document: one sentence about `Validation` added to the Blazor `CLAUDE.md`. The seven boxes stay ticked, and they are true again.
