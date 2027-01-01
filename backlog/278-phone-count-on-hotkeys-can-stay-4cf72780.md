@@ -22,8 +22,8 @@ As a user on a phone, I want the count and the list of Hotkeys to follow each se
 - [x] This item names the cause with a `file:line`, and says whether the fault is in the app or only in the test.
 - [x] A test counts the reads of one wait for the counts after a search. It fails on the code from before the fix, with 675 reads,
       and it passes now.
-- [ ] `HotkeysPageTests.Header_WithAFilter_CountsBoth_AndFollowsADelete` passes in 20 Coverage runs in a row.
-- [ ] When the fault is in the app: after a search, the count and the rows of the phone list match the search text, and
+- [x] `HotkeysPageTests.Header_WithAFilter_CountsBoth_AndFollowsADelete` passes in 20 Coverage runs in a row.
+- [x] When the fault is in the app: after a search, the count and the rows of the phone list match the search text, and
       Hotstrings is checked for the same fault.
 
 ## Out of scope
@@ -60,6 +60,15 @@ As a user on a phone, I want the count and the list of Hotkeys to follow each se
 - The test of Hotstrings has the same fault
   (`tests/AHKFlowApp.UI.Blazor.Tests/Pages/HotstringsPageTests.cs:1373`, "cut.WaitForAssertion(() => Counts(cut).Should().Equal("). <!-- citation-check:ignore: the text from before the fix -->
   It needs 686 reads. With 16 copies at the same time, 40 of 64 runs failed with the same message.
+- The fix is one new way to wait, `WaitForCounts` in `tests/AHKFlowApp.UI.Blazor.Tests/PageCountWait.cs`. It waits on the last
+  count beside the title, and not on the page. It needs 5 reads.
+- The proof under load, on 2027-01-01, with commit `531a499f`:
+  - With 16 copies at the same time, 0 of 300 runs of the Hotkeys test failed, and 0 of 128 runs of the Hotstrings test.
+    The older-load test of Hotkeys waits on its phone count in the same way, and 0 of its 128 runs failed.
+    The slowest run took 5.7 seconds.
+  - The Hotkeys test passed in 20 Coverage runs in a row, from 18:28 to 20:04. No other test failed in these runs.
+- The fourth acceptance criterion starts with "When the fault is in the app". It is not. Hotstrings was checked. Its app is
+  right too, and its test has the fix.
 - Three statements in the first version of this item were wrong. The number of checks does not show that time passed, because
   bUnit checks once per render. A slow computer does explain the failure. More time would let the test pass.
 - The second acceptance criterion is new. The first version asked for a test with two events in the wrong order. No event is in the
