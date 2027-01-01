@@ -1575,6 +1575,69 @@ button.skip-link:focus {
     padding: 12px 16px;
 }
 
+/* The history of an item (backlog 274): the versions on the left, and the chosen one beside them or under them. */
+.mud-dialog.history-dialog {
+    width: 660px;
+    max-width: calc(100% - 40px);
+    max-height: 86vh;
+}
+
+.history-dialog .dialog-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px 10px 10px;
+}
+
+.history-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px;
+}
+
+.history-versions {
+    display: flex;
+    flex: 1 0 170px;
+    flex-direction: column;
+    gap: 6px;
+    max-height: min(52vh, 420px);
+    overflow-y: auto;
+    /* Room for the focus ring, which the scroll area would cut off. */
+    box-sizing: content-box;
+    padding: 4px;
+    margin: -4px;
+}
+
+.history-details {
+    flex: 999 1 300px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.history-details .history-label {
+    color: var(--mud-palette-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.history-dialog .history-version {
+    flex: none;
+    justify-content: flex-start;
+    border-color: var(--ahk-border);
+    color: var(--mud-palette-text-primary);
+    font-weight: 400;
+}
+
+.history-dialog .history-version[aria-pressed="true"] {
+    border-color: var(--mud-palette-primary);
+    background-color: var(--ahk-brand-wash);
+    color: var(--ahk-brand-text);
+}
+
 /* The heights of a table (backlog 265). A row is 44px and its line, the header 40px. */
 .roomy-table .mud-table-row .mud-table-cell {
     height: 45px;

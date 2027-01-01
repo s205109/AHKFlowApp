@@ -231,6 +231,38 @@ public sealed class HotkeyDialogsFlowTests(StackFixtureB fixture) : IAsyncLifeti
         await Assertions.Expect(save).ToBeFocusedAsync();
     }
 
+    [Fact]
+    public async Task History_OpensOnTheNewestVersion_AndClosesWithTheKeyboard()
+    {
+        Guid id = await SeedAsync("First", "F1");
+        using HttpClient client = fixture.Api.CreateClient();
+        (await client.DeleteAsync($"/api/v1/hotkeys/{id}")).EnsureSuccessStatusCode();
+        (await client.PostAsync($"/api/v1/hotkeys/{id}/restore", null)).EnsureSuccessStatusCode();
+        await using IBrowserContext ctx = await NewContextAsync(1280, 900);
+        IPage page = await OpenAsync(ctx);
+        ILocator opener = page.Locator("button.show-history");
+        await opener.ClickAsync();
+        ILocator history = page.GetByRole(AriaRole.Dialog, new() { Name = "History", Exact = true });
+        ILocator versions = page.Locator("button.history-version");
+        await WaitUntilOpenAsync(history);
+
+        await Assertions.Expect(page.Locator("button.revert-version")).ToBeEnabledAsync();
+        await Assertions.Expect(versions).ToHaveCountAsync(2);
+        await Assertions.Expect(versions.First).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(versions.Last).ToHaveAttributeAsync("aria-pressed", "false");
+        (await history.BoundingBoxAsync())!.Width.Should().BeApproximately(660f, 0.5f);
+        (await RenderedContrast.OfAsync(versions.First)).Should().BeGreaterThanOrEqualTo(4.5);
+
+        // Close, two versions, Revert, and then Close again.
+        for (int i = 0; i < 5; i++)
+            await page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(page.Locator("button.close-history")).ToBeFocusedAsync();
+
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(history).ToHaveCountAsync(0);
+        await Assertions.Expect(opener).ToBeFocusedAsync();
+    }
+
     private async Task<Guid> SeedAsync(string description, string key)
     {
         await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();
