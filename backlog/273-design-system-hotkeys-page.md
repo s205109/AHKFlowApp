@@ -21,8 +21,8 @@ hotkey without learning a second kind of field, button or message.
 
 ## Acceptance criteria
 
-- [x] Page: the search field and the Action filter have a border on all sides and are 40px high. The search field is at
-      most 360px wide.
+- [x] Page: the search field and the Action filter have a border on all sides and are 40px high. From 960px, the search
+      field is at most 360px wide. Below 960px, both take the full width.
 - [x] Page: a button in a row is 36px with an icon of 20px, and it has a tooltip. On a touch screen it reacts in an area
       of 44 by 44px. Known shortcuts uses the same shared class.
 - [x] Page: a combination shows in code font without a box, in the table and in the list.
@@ -77,8 +77,9 @@ hotkey without learning a second kind of field, button or message.
 - Backlog 258 keeps the row in edit after a failed load. Its acceptance criteria stay true.
 - Later, not in this item: a button with only an icon shows its name on hover, and not on keyboard focus. Backlog 277
   solves that for the whole app, with one shared label. It then replaces the `title` that this item adds.
-- Known limit of the tests: no test reads the hover text of a description or of a row button. Both were checked once in a
-  browser on 2026-12-31. Backlog 277 replaces the hover text of the row buttons, so its own test covers them.
+- Known limit of the tests: in the table, no test reads the hover text of a description or of a row button. Both were
+  checked once in a browser on 2026-12-31. Backlog 277 replaces the hover text of the row buttons, so its own test covers
+  them. A test of the phone list reads all three hover texts there.
 - Backlog 168 owns the focus ring and the button names. Its acceptance criteria stay true.
 - Spec: `docs/superpowers/specs/2026-12-31-design-system-hotkeys-page-design-273.md`
 - Plan: `docs/superpowers/plans/2026-12-31-design-system-hotkeys-page-plan-273.md`

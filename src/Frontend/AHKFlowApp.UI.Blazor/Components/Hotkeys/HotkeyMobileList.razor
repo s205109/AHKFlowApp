@@ -76,7 +76,7 @@
                                 </span>
                             }
                         </td>
-                        <td class="replacement-cell">@item.Description</td>
+                        <td class="replacement-cell" title="@item.Description">@item.Description</td>
                         @if (!_selectMode)
                         {
                             <td class="details-cell">
@@ -85,6 +85,7 @@
                                                OnClick="() => OnRowClick(item)"
                                                UserAttributes="@(new Dictionary<string, object?> {
                                                    ["aria-label"] = $"Details of {item.Description}",
+                                                   ["title"] = "Details",
                                                    ["aria-expanded"] = expanded ? "true" : "false" })" />
                             </td>
                         }
@@ -96,7 +97,7 @@
                                 <MudStack Spacing="1" Class="pa-3">
                                     <MudText Typo="Typo.body2"><strong>Action:</strong>
                                         <HotkeyActionChip Kind="item.ActionKind" />
-                                        @HotkeyActionDisplay.Summary(item)
+                                        <span class="action-summary" title="@HotkeyActionDisplay.FullSummary(item)">@HotkeyActionDisplay.Summary(item)</span>
                                     </MudText>
                                     @if (item.ContextMatchType is not null)
                                     {
