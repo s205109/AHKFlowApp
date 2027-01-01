@@ -5,8 +5,8 @@
 - **Epic**: Design system adoption
 - **Type**: Feature
 - **Interfaces**: UI
-- **Difficulty**: to-be-determined
-- **Stage**: 2-design
+- **Difficulty**: moderate
+- **Stage**: 3-plan
 
 ## Summary
 
@@ -41,5 +41,7 @@ As an owner, I want each error next to the field that it is about, so that I see
   name of the field with each message.
 - Based on backlog 265, which gives the fields their new look.
 - The owner decided on 2026-12-30, in the design stage of backlog 265, that this is an item of its own.
-- Spec: none — the design stage decides if one is needed.
-- Plan: none — the plan stage writes it.
+- Needs backlog 267 first. It adds the code that moves the keyboard focus after a Save with an error, and this item
+  extends that code.
+- Spec: none — the criteria say what the panel does, and the plan holds the decisions.
+- Plan: `docs/superpowers/plans/2027-01-01-add-panel-field-errors-plan-268.md`
