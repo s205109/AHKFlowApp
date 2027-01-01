@@ -20,35 +20,34 @@
                  Bound through a handler, not @bind-Value: the key is half the emitted line, so
                  an expanded preview must not go stale when it changes. *@
             <div class="form-group">
-            <KeyPicker Role="HotkeyKey" Label="Key" Bordered="true" AutoFocus="true" OpenOnFocus="false"
-                       Value="@Item.Key" ValueChanged="OnKeyChanged"
-                       Required="true" RequiredError="Key is required"
-                       Error="@(FieldError(nameof(HotkeyEditModel.Key)) is not null)"
-                       ErrorText="@FieldError(nameof(HotkeyEditModel.Key))"
-                       HelperText="Pick a key, or type a vk/sc code such as vk1B."
-                       DataTest="key-picker" />
-            <div class="form-checks" role="group" aria-label="Modifiers">
-                <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Ctrl" ValueChanged="@((bool v) => { Item.Ctrl = v; OnModifierChanged(); })" Label="Ctrl"
-                             UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "ctrl-checkbox" })" />
-                <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Alt" ValueChanged="@((bool v) => { Item.Alt = v; OnModifierChanged(); })" Label="Alt"
-                             UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "alt-checkbox" })" />
-                <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Shift" ValueChanged="@((bool v) => { Item.Shift = v; OnModifierChanged(); })" Label="Shift"
-                             UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "shift-checkbox" })" />
-                <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Win" ValueChanged="@((bool v) => { Item.Win = v; OnModifierChanged(); })" Label="Win"
-                             UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "win-checkbox" })" />
+                <KeyPicker Role="HotkeyKey" Label="Key" Bordered="true" AutoFocus="true" OpenOnFocus="false"
+                           Value="@Item.Key" ValueChanged="OnKeyChanged"
+                           Required="true" RequiredError="Key is required"
+                           Error="@(FieldError(nameof(HotkeyEditModel.Key)) is not null)"
+                           ErrorText="@FieldError(nameof(HotkeyEditModel.Key))"
+                           HelperText="Pick a key, or type a vk/sc code such as vk1B."
+                           DataTest="key-picker" />
+                <div class="form-checks" role="group" aria-label="Modifiers">
+                    <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Ctrl" ValueChanged="@((bool v) => { Item.Ctrl = v; OnModifierChanged(); })" Label="Ctrl"
+                                 UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "ctrl-checkbox" })" />
+                    <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Alt" ValueChanged="@((bool v) => { Item.Alt = v; OnModifierChanged(); })" Label="Alt"
+                                 UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "alt-checkbox" })" />
+                    <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Shift" ValueChanged="@((bool v) => { Item.Shift = v; OnModifierChanged(); })" Label="Shift"
+                                 UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "shift-checkbox" })" />
+                    <MudCheckBox T="bool" Color="Color.Primary" Value="Item.Win" ValueChanged="@((bool v) => { Item.Win = v; OnModifierChanged(); })" Label="Win"
+                                 UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "win-checkbox" })" />
+                </div>
+
+                @* ---- Known-shortcut notice. Advisory only — it never gates Save. The grid's inline
+                     row renders the same component, so both places the keys can change warn. ---- *@
+                <ShortcutWarning Key="@Item.Key" Ctrl="@Item.Ctrl" Alt="@Item.Alt"
+                                 Shift="@Item.Shift" Win="@Item.Win"
+                                 ActionKind="@Item.ActionKind" RemapDest="@Item.RemapDest"
+                                 Profiles="@Profiles" ProfileIds="@Item.ProfileIds"
+                                 AppliesToAllProfiles="@Item.AppliesToAllProfiles" />
             </div>
 
-            @* ---- Known-shortcut notice. Advisory only — it never gates Save. The grid's inline
-                 row renders the same component, so both places the keys can change warn. ---- *@
-            <ShortcutWarning Key="@Item.Key" Ctrl="@Item.Ctrl" Alt="@Item.Alt"
-                             Shift="@Item.Shift" Win="@Item.Win"
-                             ActionKind="@Item.ActionKind" RemapDest="@Item.RemapDest"
-                             Profiles="@Profiles" ProfileIds="@Item.ProfileIds"
-                             AppliesToAllProfiles="@Item.AppliesToAllProfiles" />
-            </div>
-
-            @* ---- Action selector. Generated from the enum so the set cannot drift.
-                 ---- *@
+            @* ---- Action selector. Generated from the enum so the set cannot drift. ---- *@
             <div>
                 <TileRadioGroup T="HotkeyActionKind" Value="Item.ActionKind" ValueChanged="OnActionKindChanged"
                                 UserAttributes="@ActionGroupAttributes">
@@ -219,50 +218,50 @@
                 </MudAlert>
             }
             <div class="form-group">
-            <div class="form-checks">
-                <MudCheckBox T="bool" Color="Color.Primary" @bind-Value="Item.AppliesToAllProfiles" Label="Apply to all profiles"
-                             UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "applies-to-all-checkbox" })" />
-            </div>
-            @if (!Item.AppliesToAllProfiles)
-            {
-                <EntityMultiSelect Options="_profileOptions" Label="Profiles" Bordered="true"
-                                   SelectedIds="Item.ProfileIds"
-                                   SelectedIdsChanged="ids => Item.ProfileIds = [.. ids]"
-                                   DataTest="profile-select" />
-            }
+                <div class="form-checks">
+                    <MudCheckBox T="bool" Color="Color.Primary" @bind-Value="Item.AppliesToAllProfiles" Label="Apply to all profiles"
+                                 UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "applies-to-all-checkbox" })" />
+                </div>
+                @if (!Item.AppliesToAllProfiles)
+                {
+                    <EntityMultiSelect Options="_profileOptions" Label="Profiles" Bordered="true"
+                                       SelectedIds="Item.ProfileIds"
+                                       SelectedIdsChanged="ids => Item.ProfileIds = [.. ids]"
+                                       DataTest="profile-select" />
+                }
             </div>
 
             <div class="form-group">
-            <MudText Typo="Typo.subtitle2">Window context</MudText>
-            <div class="form-checks">
-                <MudSwitch T="bool" Color="Color.Primary" Value="@(Item.ContextMatchType is not null)" ValueChanged="OnContextSwitchChanged"
-                           Label="Only in specific windows"
-                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-switch" })" />
-            </div>
-            @if (Item.ContextMatchType is not null)
-            {
-                <div class="form-line">
-                <MudSelect T="WindowMatchType" Value="Item.ContextMatchType.Value" ValueChanged="OnContextMatchTypeChanged"
-                           Label="Match by" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field"
-                           Validation="@(BrokenRuleCheck<WindowMatchType>(nameof(HotkeyEditModel.ContextMatchType)))"
-                           Error="@(FieldError(nameof(HotkeyEditModel.ContextMatchType)) is not null)"
-                           ErrorText="@FieldError(nameof(HotkeyEditModel.ContextMatchType))"
-                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-match-type-select" })">
-                    <MudSelectItem T="WindowMatchType" Value="WindowMatchType.Executable">Program</MudSelectItem>
-                    <MudSelectItem T="WindowMatchType" Value="WindowMatchType.WindowClass">Window class</MudSelectItem>
-                    <MudSelectItem T="WindowMatchType" Value="WindowMatchType.TitleContains">Title contains</MudSelectItem>
-                </MudSelect>
-                <MudTextField T="string" Label="Value" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field" @bind-Value="Item.ContextValue" Immediate="true"
-                              Required="true" RequiredError="Value is required" MaxLength="200"
-                              OnDebounceIntervalElapsed="OnContextValueDebounced"
-                              DebounceInterval="300"
-                              Placeholder="@ContextValuePlaceholder"
-                              Validation="@(BrokenRuleCheck<string>(nameof(HotkeyEditModel.ContextValue)))"
-                              Error="@(FieldError(nameof(HotkeyEditModel.ContextValue)) is not null)"
-                              ErrorText="@FieldError(nameof(HotkeyEditModel.ContextValue))"
-                              UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-value-input" })" />
+                <MudText Typo="Typo.subtitle2">Window context</MudText>
+                <div class="form-checks">
+                    <MudSwitch T="bool" Color="Color.Primary" Value="@(Item.ContextMatchType is not null)" ValueChanged="OnContextSwitchChanged"
+                               Label="Only in specific windows"
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-switch" })" />
                 </div>
-            }
+                @if (Item.ContextMatchType is not null)
+                {
+                    <div class="form-line">
+                        <MudSelect T="WindowMatchType" Value="Item.ContextMatchType.Value" ValueChanged="OnContextMatchTypeChanged"
+                                   Label="Match by" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field"
+                                   Validation="@(BrokenRuleCheck<WindowMatchType>(nameof(HotkeyEditModel.ContextMatchType)))"
+                                   Error="@(FieldError(nameof(HotkeyEditModel.ContextMatchType)) is not null)"
+                                   ErrorText="@FieldError(nameof(HotkeyEditModel.ContextMatchType))"
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-match-type-select" })">
+                            <MudSelectItem T="WindowMatchType" Value="WindowMatchType.Executable">Program</MudSelectItem>
+                            <MudSelectItem T="WindowMatchType" Value="WindowMatchType.WindowClass">Window class</MudSelectItem>
+                            <MudSelectItem T="WindowMatchType" Value="WindowMatchType.TitleContains">Title contains</MudSelectItem>
+                        </MudSelect>
+                        <MudTextField T="string" Label="Value" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Class="bordered-field" @bind-Value="Item.ContextValue" Immediate="true"
+                                      Required="true" RequiredError="Value is required" MaxLength="200"
+                                      OnDebounceIntervalElapsed="OnContextValueDebounced"
+                                      DebounceInterval="300"
+                                      Placeholder="@ContextValuePlaceholder"
+                                      Validation="@(BrokenRuleCheck<string>(nameof(HotkeyEditModel.ContextValue)))"
+                                      Error="@(FieldError(nameof(HotkeyEditModel.ContextValue)) is not null)"
+                                      ErrorText="@FieldError(nameof(HotkeyEditModel.ContextValue))"
+                                      UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-value-input" })" />
+                    </div>
+                }
             </div>
 
             <EntityMultiSelect Options="_categoryOptions" Label="Categories" Bordered="true"

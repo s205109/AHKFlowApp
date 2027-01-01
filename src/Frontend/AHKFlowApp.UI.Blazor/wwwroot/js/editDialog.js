@@ -6,7 +6,7 @@ window.ahkFlowEditDialog = {
             // Save was off while it worked, and a button that goes off loses the focus. A field that has it keeps it.
             if (window.ahkFlowFocus.isFree())
                 body.parentElement.querySelector('.commit-edit').focus({ preventScroll: true });
-            body.querySelector('.mud-alert-text-error, .mud-alert-filled-error, .mud-alert-outlined-error')?.scrollIntoView({ block: 'center' });
+            body.querySelector('.mud-alert-text-error')?.scrollIntoView({ block: 'center' });
             return;
         }
 
