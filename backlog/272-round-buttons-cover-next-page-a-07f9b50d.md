@@ -21,12 +21,12 @@ open the last card without a tap on Add or Import.
 
 ## Acceptance criteria
 
-- [ ] At the end of the Hotstrings list and the Hotkeys list, no round button covers any part of "Next page". This holds
+- [x] At the end of the Hotstrings list and the Hotkeys list, no round button covers any part of "Next page". This holds
       at 360, 375, 390, 412 and 430px wide, with 2 to 6 pages.
-- [ ] At the end of both lists, no round button covers any part of the last card, with one page and with more pages.
-- [ ] The page buttons are still in the center under the cards.
-- [ ] A browser test checks the end of both lists.
-- [ ] `CHANGELOG.md` has a line about the change, and `wwwroot/changelog.json` agrees with it.
+- [x] At the end of both lists, no round button covers any part of the last card, with one page and with more pages.
+- [x] The page buttons are still in the center under the cards.
+- [x] A browser test checks the end of both lists.
+- [x] `CHANGELOG.md` has a line about the change, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
