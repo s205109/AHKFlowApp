@@ -26,8 +26,16 @@ internal static class RenderedContrast
                 const mixed = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)$/.exec(value);
                 if (mixed) return [mixed[1] * 255, mixed[2] * 255, mixed[3] * 255, mixed[4] === undefined ? 1 : +mixed[4]];
                 const match = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(value);
-                if (!match) throw new Error(`Cannot read the color "${value}".`);
-                return [+match[1], +match[2], +match[3], match[4] === undefined ? 1 : +match[4]];
+                if (match) return [+match[1], +match[2], +match[3], match[4] === undefined ? 1 : +match[4]];
+                // The browser gives an oklch color back as it stands in the stylesheet. One drawn pixel has its rgb.
+                if (!CSS.supports('color', value)) throw new Error(`Cannot read the color "${value}".`);
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 1;
+                const draw = canvas.getContext('2d');
+                draw.fillStyle = value;
+                draw.fillRect(0, 0, 1, 1);
+                const [red, green, blue, alpha] = draw.getImageData(0, 0, 1, 1).data;
+                return [red, green, blue, alpha / 255];
             };
             const over = (top, below) => [0, 1, 2].map(i => top[i] * top[3] + below[i] * (1 - top[3]));
 

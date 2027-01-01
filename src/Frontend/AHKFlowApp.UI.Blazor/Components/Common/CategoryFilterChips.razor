@@ -11,13 +11,18 @@
                     SelectedValuesChanged="OnSelectedValuesChanged">
             @foreach (EntityOption category in Categories)
             {
-                <MudChip T="Guid" Value="@category.Id" Variant="Variant.Outlined">@category.Name</MudChip>
+                <MudChip T="Guid" Value="@category.Id" Variant="Variant.Outlined"
+                         UserAttributes="@(SelectedIds.Contains(category.Id) ? _pressed : _notPressed)">@category.Name</MudChip>
             }
         </MudChipSet>
     }
 </div>
 
 @code {
+    // One object for each state. A new one at each render makes MudChip render again.
+    private static readonly Dictionary<string, object?> _pressed = new() { ["aria-pressed"] = "true" };
+    private static readonly Dictionary<string, object?> _notPressed = new() { ["aria-pressed"] = "false" };
+
     [Parameter, EditorRequired] public IReadOnlyList<EntityOption> Categories { get; set; } = [];
     [Parameter] public IReadOnlyCollection<Guid> SelectedIds { get; set; } = [];
     [Parameter] public EventCallback<IReadOnlyList<Guid>> SelectedIdsChanged { get; set; }
