@@ -51,4 +51,4 @@ the Add dialog.
   the same measurement for Hotkeys.
 - Needs no design-system item of its own. It corrects a broken page.
 - Spec: none — `DESIGN.md` says what must happen.
-- Plan: none — the plan stage writes it.
+- Plan: `docs/superpowers/plans/2027-01-01-round-buttons-in-select-mode-plan-276.md`
