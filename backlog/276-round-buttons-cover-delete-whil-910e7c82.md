@@ -45,6 +45,10 @@ the Add dialog.
 - `docs/design/DESIGN.md` already asks for this: "The floating buttons (Add, and on Hotstrings also Import) hide in select
   mode, because they would cover that bar."
 - Backlog 273 lets the Hotkeys list tell the page when select mode starts and ends. Do the same here, after 273 has merged.
+- Check the end of the list at the start of select mode, after "Cancel" and after the "Exit select mode" button. Backlog 272
+  keeps a space of 140px under the Hotstrings list, and that space goes away together with the round buttons. So the cards
+  move, and after select mode the round buttons can cover the last card or "Next page" until the user scrolls. Item 272 has
+  the same measurement for Hotkeys.
 - Needs no design-system item of its own. It corrects a broken page.
 - Spec: none — `DESIGN.md` says what must happen.
 - Plan: none — the plan stage writes it.
