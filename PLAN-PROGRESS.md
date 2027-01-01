@@ -48,3 +48,7 @@ Claude review round 1, finding 1. The button goes off while it works, so it lose
 
 **Recovery task:** Give the focus back to Revert after a refused Revert, so Escape closes the history (finding 1). In the same pass, clear the old version error when another version is chosen (finding 3), and give the back arrow a 44px touch area (finding 2).
 
+- Review round 1: the three findings of the Claude review are fixed in `b53206a4`. Each new check was red before its fix.
+- Simplify: nothing to simplify. The fix adds one focus step, one reset line and one touch rule.
+- Verify: done. `HotkeyDialogsFlowTests` (5 passed) and the `Hotkey` UI tests (333 passed). No exemption.
+- Document: nothing to document. The 13 boxes stay true, and the changelog line already covers the history and Escape.
