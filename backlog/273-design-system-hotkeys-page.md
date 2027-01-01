@@ -80,6 +80,9 @@ hotkey without learning a second kind of field, button or message.
 - Known limit of the tests: in the table, no test reads the hover text of a description or of a row button. Both were
   checked once in a browser on 2026-12-31. Backlog 277 replaces the hover text of the row buttons, so its own test covers
   them. A test of the phone list reads all three hover texts there.
+- Known limit, older than this item: in an open row of the phone list, a long path or web address without spaces does not
+  wrap, and runs past the right edge. `overflow-wrap: break-word` on `.mobile-row-expanded` in `HotkeyMobileList.razor.css`
+  is the likely fix. The next item that changes this list can take it along.
 - Backlog 168 owns the focus ring and the button names. Its acceptance criteria stay true.
 - Spec: `docs/superpowers/specs/2026-12-31-design-system-hotkeys-page-design-273.md`
 - Plan: `docs/superpowers/plans/2026-12-31-design-system-hotkeys-page-plan-273.md`
