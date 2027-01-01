@@ -329,6 +329,52 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await Assertions.Expect(search).ToHaveValueAsync("Ctrl T");
     }
 
+    // Backlog 267. A click on an empty place gives the focus to the page container, and a click on the page title to
+    // the title. Neither is a control, and neither can be turned off.
+    [Fact]
+    public async Task AddPanelOfKnownShortcuts_AfterAClickBesideTheControls_KeepsTheFocus()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/known-shortcuts");
+        ILocator add = page.Locator("button.add-known-shortcut");
+        ILocator save = page.Locator("button.commit-edit");
+        ILocator cancel = page.Locator("button.cancel-edit");
+        ILocator ignore = page.Locator(".desktop-branch button.ignore-use").First;
+        TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/api/v1/knownshortcuts", async route =>
+        {
+            if (route.Request.Method == "POST")
+                await answer.Task;
+            await route.ContinueAsync();
+        });
+
+        await add.ClickAsync();
+        await save.ClickAsync();
+        await page.GetByRole(AriaRole.Heading, new() { Name = "Record a shortcut you know about" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#main-content")).ToBeFocusedAsync();
+        answer.SetResult();
+        await Assertions.Expect(page.Locator(".mud-alert-text-error")).ToBeVisibleAsync();
+        await Assertions.Expect(save).ToBeFocusedAsync();
+
+        TaskCompletionSource change = await HoldRowChangeAsync(page);
+        await ignore.ClickAsync();
+        await cancel.ClickAsync();
+        await page.Locator("h1").ClickAsync();
+        change.SetResult();
+        await Assertions.Expect(add).ToBeFocusedAsync();
+
+        // A menu link is a control, so it keeps the focus.
+        change = await HoldRowChangeAsync(page);
+        ILocator link = page.Locator("a.mud-nav-link").First;
+        await add.ClickAsync();
+        await ignore.ClickAsync();
+        await cancel.ClickAsync();
+        await link.FocusAsync();
+        change.SetResult();
+        await Assertions.Expect(add).ToBeEnabledAsync();
+        await Assertions.Expect(link).ToBeFocusedAsync();
+    }
+
     private static Task PressEnterAsync(ILocator button) => button.PressAsync("Enter", new() { Delay = 100 });
 
     // The change runs until the test sets the result. The request then fails, so the record stays as it was.
