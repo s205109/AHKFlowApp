@@ -18,3 +18,7 @@ Claude review of 33a8ed77, finding 1. New test AddPanelOfKnownShortcuts_AfterACl
 
 **Recovery task:** Review recovery 1: isFree in keyboardFocus.js always returns a boolean, and counts #main-content and h1 as free.
 
+- Review recovery 1: done at b8e68429. Tests: the new test failed on the old script with the error page; the 18 browser tests of this page and of keyboard access pass now. Deferrals: none.
+- Simplify: nothing to simplify. Checked inline, without agents.
+- Verify: Blazor UI flow. `AddPanelOfKnownShortcuts_AfterAClickBesideTheControls_KeepsTheFocus` covers the finding.
+- Document: the item boxes are still true. The rule in the Blazor `CLAUDE.md` and the line in `CHANGELOG.md` still fit. Nothing else to document.
