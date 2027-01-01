@@ -22,3 +22,14 @@ Claude review finding 1 on PR 561, KnownShortcutsContent.razor:55. Reproduced in
 - Verify: in the running app, the errors stay after Tab out of "Used by" and "What it does", and "Used by" loses its error after typing. The Gate follows.
 - Document: one sentence about `Validation` added to the Blazor `CLAUDE.md`. The seven boxes stay ticked, and they are true again.
 - Gate green at f8941472. All five steps ran on that commit.
+
+## Failure edge to 4-execute (2027-01-01)
+
+**Red evidence:**
+
+```
+Claude review round 2 finding 1 on PR 561, KnownShortcutsContent.razor:361. A component test shows it: after a blur, the next Save leaves a field with aria-invalid true and no error text.
+```
+
+**Recovery task:** Task 4: a new Save clears what the two text fields stored from their own check (round 2 finding 1, required).
+
