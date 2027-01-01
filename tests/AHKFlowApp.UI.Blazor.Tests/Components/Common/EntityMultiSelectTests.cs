@@ -83,6 +83,22 @@ public sealed class EntityMultiSelectTests : BunitContext, IAsyncLifetime
         cut.Find("input[data-test=\"profile-select\"]").GetAttribute("aria-label").Should().Be("Profiles");
     }
 
+    // Backlog 273. A page that does not ask for the border keeps the look it had.
+    [Theory]
+    [InlineData(false, "mud-input-text")]
+    [InlineData(true, "mud-input-outlined")]
+    public void Look_HasABorderOnlyWhenThePageAsksForIt(bool bordered, string expected)
+    {
+        IRenderedComponent<EntityMultiSelect> cut = RenderWithPopover(b =>
+        {
+            b.AddAttribute(2, nameof(EntityMultiSelect.Options), new List<EntityOption>());
+            b.AddAttribute(3, nameof(EntityMultiSelect.Bordered), bordered);
+        });
+
+        cut.Find(".mud-input").ClassList.Should().Contain(expected);
+        cut.FindAll(".bordered-field").Should().HaveCount(bordered ? 1 : 0);
+    }
+
     // A dialog picker is named by its visible Label. An aria-label would replace that name.
     [Fact]
     public void AriaLabel_WhenUnset_RendersNoAriaLabel()

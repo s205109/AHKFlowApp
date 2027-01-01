@@ -41,50 +41,68 @@
     white-space: nowrap;
 }
 
-::deep .hotkeys-grid .context-icon {
-    opacity: 0.6;
-    margin-left: 4px;
-    vertical-align: middle;
+/* The two fields stay together, on the right or on a line of their own. */
+.toolbar-fields {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
 }
 
-/* The Action column is narrow. Without the icon, the Path warning button does not break
-   %USERPROFILE% in the middle of the word. */
-::deep .hotkeys-grid [data-test="path-warning"] .mud-alert-icon {
+.toolbar-fields ::deep .mud-input-control.mud-input-control-margin-dense {
+    margin: 0;
+}
+
+.toolbar-fields ::deep .action-filter {
+    flex: none;
+    width: 180px;
+}
+
+.toolbar-fields ::deep .search-hotkeys {
+    flex: none;
+    width: 360px;
+}
+
+::deep :is(.hotkeys-grid, .mobile-shell) code {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+/* Beside an icon, the text gives way and ends in an ellipsis. */
+::deep .hotkeys-grid :is(td code, .action-summary) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+::deep .hotkeys-grid .context-icon {
+    color: var(--mud-palette-drawer-icon);
+}
+
+/* After a failed load only the row in edit shows, so the numbers of the pager do not fit it. */
+::deep .hotkeys-grid.load-failed .mud-table-pagination {
     display: none;
 }
 
-/* 1 select · 2 Description · 3 Hotkey · 4 Action · 5 Profiles · 6 Categories · 7 row actions */
-::deep .hotkeys-grid th:nth-child(1),
-::deep .hotkeys-grid td:nth-child(1) {
-    width: 56px;
+/* 1 select, 2 Description, 3 Hotkey, 4 Action, 5 Profiles, 6 Categories, 7 row buttons. The table has
+   table-layout: fixed, so the header row sets the width of each column. The width of column 1 is in
+   HotkeysContent.razor. */
+::deep .hotkeys-grid :is(th, td):nth-child(2) {
+    width: 21%;
 }
 
-::deep .hotkeys-grid th:nth-child(2),
-::deep .hotkeys-grid td:nth-child(2) {
-    width: 20%;
-}
-
-::deep .hotkeys-grid th:nth-child(3),
-::deep .hotkeys-grid td:nth-child(3) {
-    width: 15%;
+::deep .hotkeys-grid :is(th, td):nth-child(3) {
+    width: 17%;
     padding-left: 8px;
     padding-right: 8px;
 }
 
-/* The column is narrow at 1280px. The normal code box does not fit "Ctrl+Shift+V" there, so
-   this one is smaller. */
-::deep .hotkeys-grid td:nth-child(3) code {
-    padding: 0 4px;
-    font-size: 0.875em;
+::deep .hotkeys-grid :is(th, td):nth-child(4) {
+    width: 26%;
 }
 
-::deep .hotkeys-grid th:nth-child(4),
-::deep .hotkeys-grid td:nth-child(4) {
-    width: 23%;
-}
-
-/* The columns with chips took their width from Description and Action, and names in capitals are wider.
-   In a narrow window these two get the padding, which also leaves room to type a path in Action. */
+/* The narrow columns have less space at their sides, which leaves room for a chip and for a path. */
 @media (max-width: 1599.95px) {
     ::deep .hotkeys-grid :is(th, td):is(:nth-child(2), :nth-child(4)) {
         padding-left: 8px;
@@ -92,41 +110,121 @@
     }
 }
 
-/* Profiles and Categories hold one chip and a "+2" button, so they have the same width. The wide row
-   actions leave little room here, so the padding is small too. HotkeysCrudFlowTests checks the
-   "All profiles" chip at a narrow desktop window. */
 ::deep .hotkeys-grid :is(th, td):is(:nth-child(5), :nth-child(6)) {
-    width: 16%;
     padding-left: 4px;
     padding-right: 4px;
 }
 
-/* The row in edit mode holds editors, warnings and error text, so it must not inherit the one-line
-   clipping above. That clipping cut the shortcut warning down to "Windo". The edit-row class comes
-   from GetRowClass, so read-only rows keep one line. The Hotstrings grid does the same. */
-::deep .hotkeys-grid .edit-row .mud-table-cell {
+::deep .hotkeys-grid :is(th, td):nth-child(5) {
+    width: 14%;
+}
+
+::deep .hotkeys-grid :is(th, td):nth-child(6) {
+    width: 12%;
+}
+
+/* Three buttons in a window of 960 to 1279px, and four from 1280px. The space at the sides also holds the
+   focus ring. On a touch screen the buttons stand further apart. */
+.desktop-branch {
+    --row-buttons-width: 132px;
+}
+
+@media (min-width: 1280px) {
+    .desktop-branch {
+        --row-buttons-width: 192px;
+    }
+}
+
+::deep .hotkeys-grid :is(th, td):nth-child(7) {
+    width: var(--row-buttons-width);
+}
+
+@media (any-pointer: coarse) {
+    ::deep .hotkeys-grid :is(th, td):nth-child(7) {
+        width: calc(var(--row-buttons-width) + 8px);
+    }
+}
+
+/* A row has no room for its fields here. The full editor does the same work. Hotkey has room for Ctrl+Alt+Right
+   in a wide code font, because a combination that is cut off names no hotkey. Action has room for its widest chip
+   with the window sign. The other columns and the row buttons give that space. */
+@media (max-width: 1279.98px) {
+    ::deep .hotkeys-grid .start-edit {
+        display: none;
+    }
+
+    ::deep .hotkeys-grid :is(th, td):nth-child(2) {
+        width: 20%;
+    }
+
+    ::deep .hotkeys-grid :is(th, td):nth-child(3) {
+        width: 26%;
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+
+    ::deep .hotkeys-grid :is(th, td):nth-child(4) {
+        width: 28%;
+    }
+
+    ::deep .hotkeys-grid :is(th, td):nth-child(7) {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
+
+/* The row in edit holds fields and warnings, so its cells must not cut off their content. */
+::deep .hotkeys-grid :is(.edit-row, .edit-warning-row) > .mud-table-cell {
     overflow: visible;
     white-space: normal;
 }
 
-/* The Hotkey column is about 104px wide at 1280px. The default cell padding, the alert padding and
-   the alert icon together leave no room for one word of a warning. So the edit row trims both
-   paddings and drops the icon. That fits words up to "applications" whole. overflow-wrap covers
-   longer text, such as "Ctrl+Shift+Escape", and narrower windows. */
-::deep .hotkeys-grid .edit-row td:nth-child(3),
-::deep .hotkeys-grid .edit-row .mud-alert {
-    padding-left: 4px;
-    padding-right: 4px;
+/* MudStack sets this with !important too. */
+::deep .hotkeys-grid .edit-row .action-cell {
+    align-items: flex-start !important;
 }
 
-::deep .hotkeys-grid .edit-row .mud-alert {
-    overflow-wrap: anywhere;
+/* Every field, chip, checkbox and button has its middle at the same height as the first field. */
+::deep .hotkeys-grid .edit-row .mud-input-control.mud-input-control-margin-dense {
+    margin: 0;
 }
 
-::deep .hotkeys-grid .edit-row .mud-alert-icon {
-    display: none;
+::deep .hotkeys-grid .edit-row .action-chip-host {
+    margin-top: 8px;
 }
 
-/* The row actions column takes its width from HeaderStyle on the Actions column in HotkeysContent.razor.
-   Under table-layout: fixed the header row sizes each column, and an inline header width beats
-   any rule in this file. */
+::deep .hotkeys-grid .edit-row .row-buttons {
+    margin-top: 2px;
+}
+
+/* At 16px the word "Ctrl" touches the next checkbox. */
+::deep .hotkeys-grid .edit-row .mud-checkbox .mud-typography {
+    font-size: 14px;
+}
+
+/* The column is narrow. With less space around the icon, the text of the button stays on one line. */
+::deep .hotkeys-grid [data-test="path-warning"] {
+    margin-top: 4px;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+::deep .hotkeys-grid [data-test="path-warning"] .mud-alert-icon {
+    margin-right: 8px;
+}
+
+/* The row of the shortcut warning is always there while a row is in edit. Without a warning nobody sees it. */
+::deep .hotkeys-grid .edit-warning-row > .mud-table-cell {
+    height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+/* The extra row draws the line under both rows. */
+::deep .hotkeys-grid .edit-row > .mud-table-cell {
+    border-bottom: 0;
+}
+
+::deep .hotkeys-grid .edit-warning-row .mud-alert {
+    max-width: 640px;
+}

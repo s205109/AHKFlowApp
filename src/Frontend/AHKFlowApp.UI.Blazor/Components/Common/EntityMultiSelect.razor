@@ -7,6 +7,9 @@
            MultiSelectionTextFunc="SelectionTextFunc"
            Dense="Dense" Placeholder="@Placeholder" Disabled="Disabled"
            Clearable="@(!Compact)" SelectAll="true"
+           Variant="@(Bordered ? Variant.Outlined : Variant.Text)"
+           Margin="@(Bordered ? Margin.Dense : Margin.None)"
+           ShrinkLabel="@Bordered" Class="@(Bordered ? "bordered-field" : null)"
            UserAttributes="@_userAttributes">
     @foreach (EntityOption option in Options)
     {
@@ -22,6 +25,9 @@
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public bool Dense { get; set; }
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Gives the select the look of the class <c>bordered-field</c> in design-system.css.</summary>
+    [Parameter] public bool Bordered { get; set; }
 
     /// <summary>Value for the <c>data-test</c> attribute (preserves E2E selectors).</summary>
     [Parameter] public string? DataTest { get; set; }

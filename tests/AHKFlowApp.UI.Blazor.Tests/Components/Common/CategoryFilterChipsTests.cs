@@ -57,4 +57,19 @@ public sealed class CategoryFilterChipsTests : BunitContext, IAsyncLifetime
         captured.Should().NotBeNull();
         captured!.Should().Contain(emailId);
     }
+
+    // Backlog 273. Only the color said which chip was chosen, so a screen reader could not know it.
+    [Fact]
+    public void AriaPressed_FollowsTheChosenCategories()
+    {
+        EntityOption email = new(Guid.NewGuid(), "Email");
+        IRenderedComponent<CategoryFilterChips> cut = Render<CategoryFilterChips>(ps => ps
+            .Add(p => p.Categories, new List<EntityOption> { email, new(Guid.NewGuid(), "Coding") })
+            .Add(p => p.SelectedIds, [email.Id]));
+        string?[] Pressed() => [.. cut.FindAll("button.mud-chip").Select(chip => chip.GetAttribute("aria-pressed"))];
+
+        Pressed().Should().Equal("true", "false");
+        cut.Render(ps => ps.Add(p => p.SelectedIds, []));
+        Pressed().Should().Equal("false", "false");
+    }
 }

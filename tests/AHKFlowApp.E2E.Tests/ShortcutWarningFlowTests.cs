@@ -83,7 +83,7 @@ public sealed class ShortcutWarningFlowTests(StackFixtureA fixture) : IAsyncLife
         await keyInput.PressAsync("Tab");
         await row.Locator("input[data-test=\"win-checkbox\"]").CheckAsync();
 
-        ILocator warning = row.Locator("[data-test=\"shortcut-warning\"]");
+        ILocator warning = page.Locator("tr.edit-row + tr.edit-warning-row [data-test=\"shortcut-warning\"]");
         await Assertions.Expect(warning).ToContainTextAsync("Windows uses Win+E to open File Explorer.");
 
         // Ctrl+T has a long word, "applications", which a narrow box splits in two.
