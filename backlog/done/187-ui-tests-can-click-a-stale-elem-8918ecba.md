@@ -74,7 +74,7 @@ removed" and "tests cover the new API" cannot.
   'onclick' event in the current render tree.` The `Find` form and the `InvokeAsync` form passed
   every time.
 - The hotkey edit dialog renders on its own through the MudBlazor text-field debounce, at
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeyEditDialog.razor:90`, "DebounceInterval=")
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeyEditDialog.razor:79`, "DebounceInterval=")
   and on four more fields. Its `PreviewScheduler` adds no delay, at
   (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeyEditDialog.razor:355`, "Debounce is TimeSpan.Zero here").
   All 52 bare events in its test file use `Find`. None use `FindAll`.
