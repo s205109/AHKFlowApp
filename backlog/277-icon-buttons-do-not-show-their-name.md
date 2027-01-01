@@ -23,7 +23,8 @@ guess what it does. I want this with the mouse and with the keyboard.
 - [ ] Every icon button that is not disabled shows its short name when the mouse rests on it, on every page, in every dialog
       and in the app bar. The three round buttons count too: "Add hotkey", "Add hotstring" and "Import hotstrings". The only
       exceptions are the two kinds of buttons under "Out of scope" that show another text.
-- [ ] The same button shows the same name when it gets the focus from the keyboard. After a mouse click, the label goes away
+- [ ] The same button shows the same name when it gets the focus from the keyboard. The back button of three Hotstrings dialogs
+      is the exception under "Out of scope". After a mouse click, the label goes away
       when the mouse leaves the button, although the button keeps the focus. A dialog that closes after a mouse click and gives
       the focus back does not show the label.
 - [ ] The shared label replaces the four `MudTooltip` elements that show a name today: three on Known shortcuts, and the one
@@ -57,6 +58,10 @@ guess what it does. I want this with the mouse and with the keyboard.
 - Two kinds of buttons with a `MudTooltip` that shows no name. They keep that tooltip, and they do not get the shared label:
   - `BlockedIconButton` shows why its action cannot run now.
   - The help button in the Kind column header on Hotstrings shows what the signs in that column mean.
+- The keyboard on the back button of the hotstring editor, the hotstring history and the import. Tab never reaches these three
+  buttons, because they stand outside the focus trap of their dialog. App item A6 repairs that
+  (`src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md:28`, "The hotstring dialogs still have that fault until app item A6."). The mouse
+  does show their name.
 - The name of any other button while it is disabled.
 - The Account button and the links of the folded menu. The first shows letters, and the others are links. Both already show
   their name in a `MudTooltip`.
