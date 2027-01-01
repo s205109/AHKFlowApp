@@ -4,3 +4,6 @@
   code. All 1487 component tests and all 173 browser tests passed. The trial with faults in the script ended with
   `Done: 21 faults found`. Different from the plan: the changed old tests of Steps 7 and 8 went in before the code, so
   they were also seen to fail. Left for later: nothing.
+- Task 2: done in `b810d2e2`, but not complete. Tests: no new test. The changelog data check passed, and the citation
+  check on the item passed. The line in `src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md` is still open, because auto mode
+  refused the edit. Its acceptance box is not ticked. Left for later: that line, and then the box.
