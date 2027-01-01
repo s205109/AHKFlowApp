@@ -1,0 +1,1 @@
+- Task 1: 836807ce; new browser test 4/4 and `PageButtons_OnAPhone` 3/3, temporary measurement 0 of 160 covered; no deferrals
