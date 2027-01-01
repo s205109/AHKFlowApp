@@ -33,3 +33,4 @@ Closing steps:
   One run found a browser test of backlog 265 that still expected the old hotkey editor. That editor now keeps every label in
   the border, as the plan says. The test now reads the label inside an empty field in the hotstring editor, and its 4 tests
   passed. The plan did not name this test.
+- Gate green at `5720b6f9`. All five steps passed, and the branch is pushed.
