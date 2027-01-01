@@ -36,3 +36,7 @@ Outside review, round 1, on 7b023b55: 3 required findings. 1 PUSHBACK: below 960
 
 **Recovery task:** Recovery 2: in the phone list, give the description, the action and the Details button their hover text, with a test that fails first. In the item, say that the 360px limit holds from 960px.
 
+- Recovery 2: a3d46fc3; the phone list shows the full description, the full action and "Details" on hover; `Row_ShowsTheFullTextsAndTheNameOfItsButton_OnHover` failed first on each of the three; UI tests 330/330 with Hotkey in the name, browser tests 16/16; no deferrals
+- Simplify: nothing to simplify in the recovery
+- Verify: the new test reads the three hover texts; `PhoneList_OpensWithTheKeyboard_AndSelectModeHidesTheAddButton` and `HotkeysMobileFlowTests` cover the rest of the list
+- Document: the item says that the 360px limit holds from 960px; the spec has the hover text of the phone list
