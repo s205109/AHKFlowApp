@@ -5,3 +5,4 @@
 - Simplify: two blank lines added at 04acfe14. Reuse, efficiency and depth: nothing to change. Done inline, without subagents, as the plan says.
 - Verify: `KeyboardAccessFlowTests` and `HotkeysCrudFlowTests.RawBodySaveError_ShowsInlineOnTheBodyField` are extended and green. The panel was looked at in the running app in both themes at 1440 and 375px. No field in the frontend that can show an error is without an `ErrorId`. The Gate follows.
 - Document: `docs/design/README.md`, the README of the pictures, the Blazor `CLAUDE.md` and `CHANGELOG.md` changed. All seven boxes of the item are ticked. The item names one thing without a tie, the error under a group of buttons.
+- Gate green at b08fe208. Build, format and coverage ran at be3b7949. After that only two line numbers in two closed backlog items changed, and the PowerShell step and `git diff --check` ran again.
