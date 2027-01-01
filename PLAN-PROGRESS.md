@@ -7,3 +7,10 @@
 - Task 2: done in `b810d2e2`, but not complete. Tests: no new test. The changelog data check passed, and the citation
   check on the item passed. The line in `src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md` is still open, because auto mode
   refused the edit. Its acceptance box is not ticked. Left for later: that line, and then the box.
+- Simplify: done in `cb27349e`. One handler now serves `pointerdown` and `focusout`. The trial ran again with that one
+  fault adjusted, and it ended with `Done: 21 faults found`.
+- Verify: browser tests, as `AGENTS.md` asks for a UI flow. All 173 passed at `cb27349e`. Not tried: Firefox and a
+  screen reader.
+- Document: `CHANGELOG.md`, `changelog.json` and `docs/design/README.md` updated, 15 boxes ticked. The frontend
+  `CLAUDE.md` is still open.
+- Gate green at `cb27349e`.
