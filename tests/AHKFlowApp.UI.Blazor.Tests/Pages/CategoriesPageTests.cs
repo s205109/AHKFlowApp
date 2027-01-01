@@ -132,6 +132,30 @@ public sealed class CategoriesPageTests : BunitContext, IAsyncLifetime
             Arg.Any<CancellationToken>()));
     }
 
+    // Two rows can be in edit at the same time. With one id for both, a screen reader reads the error of the first
+    // row at the second one.
+    [Fact]
+    public async Task EditRows_WithEmptyNames_EachPointToTheirOwnError()
+    {
+        StubList(MakeCategory());
+        IRenderedComponent<Categories> cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("button.start-edit"));
+        cut.Find("button.start-edit").Click();
+        cut.Find("input[data-test=\"category-name-input\"]").Input("");
+        cut.Find("button.add-category").Click();
+
+        cut.WaitForAssertion(() => cut.FindAll("button.commit-edit").Should().HaveCount(2));
+        await cut.InvokeAsync(() => cut.FindAll("button.commit-edit")[0].Click());
+        await cut.InvokeAsync(() => cut.FindAll("button.commit-edit")[1].Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            string?[] errorIds = [.. cut.FindAll("input[data-test=\"category-name-input\"]").Select(input => input.GetAttribute("aria-describedby"))];
+            errorIds.Should().HaveCount(2).And.NotContainNulls().And.OnlyHaveUniqueItems();
+            errorIds.Should().AllSatisfy(id => cut.Find($"#{id}").TextContent.Should().Be("Name is required"));
+        });
+    }
+
     [Fact]
     public void Page_Delete_ClickDeleteButton_DialogCancels_DoesNotCallApi()
     {

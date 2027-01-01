@@ -42,6 +42,8 @@ This changelog starts forward-only. Existing releases before this file was intro
 - Buttons with text are a little higher, so they are easier to hit.
 - The Hotkeys page is easier to read and to use. Rows are lower, each field has a border, and a row that you edit is blue. A warning about a shortcut has the full width. In a narrow window you edit a hotkey in the full editor. On a phone you can open a row with the keyboard. A chosen category is green, also on Hotstrings.
 - The editor and the history of a hotkey have the new look. The editor is one column, and it opens with the cursor in Key. You choose an action with the arrow keys. After a Save that fails, the editor goes to the first message. The Tab key reaches every button. The history opens on the newest version, and Escape closes it.
+- When you add a known shortcut, each error shows at its own field, and the keyboard focus goes to the first one. Before, all errors stood together above Save.
+- A screen reader now reads the error of a field together with the field, on every page.
 
 ### Fixed
 
@@ -54,6 +56,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 - The Hotkeys list on a small screen shows a loading bar while it loads, as the Hotstrings list does.
 - On a phone, the page buttons under the Hotstrings list and the Hotkeys list are in the center.
 - On a phone, the round buttons no longer cover the end of the Hotstrings list and the Hotkeys list.
+- On a phone, the round buttons no longer cover the Delete button while you select hotstrings.
 - A logout always ends on Home, and a login brings you back to the page you were on.
 - Leaving the Hotstrings page or the Hotkeys page while it loads no longer causes an error.
 - A quick click on Add, Edit or Import right after the Hotkeys page or the Hotstrings page opens no longer shows a dialog without your profiles and categories.

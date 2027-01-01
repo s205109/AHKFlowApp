@@ -25,6 +25,7 @@
                            Required="true" RequiredError="Key is required"
                            Error="@(FieldError(nameof(HotkeyEditModel.Key)) is not null)"
                            ErrorText="@FieldError(nameof(HotkeyEditModel.Key))"
+                           ErrorId="hotkey-key-error"
                            HelperText="Pick a key, or type a vk/sc code such as vk1B."
                            DataTest="key-picker" />
                 <div class="form-checks" role="group" aria-label="Modifiers">
@@ -80,6 +81,7 @@
                                       Validation="@(BrokenRuleCheck<string>(nameof(HotkeyEditModel.Text)))"
                                       Error="@(FieldError(nameof(HotkeyEditModel.Text)) is not null)"
                                       ErrorText="@FieldError(nameof(HotkeyEditModel.Text))"
+                                      ErrorId="hotkey-text-error"
                                       HelperText="Typed literally. Quotes and newlines are escaped for you."
                                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "text-input" })" />
                     </div>
@@ -108,6 +110,7 @@
                                    Value="@_sendKey" ValueChanged="OnSendKeyChanged"
                                    Error="@(FieldError(nameof(HotkeyEditModel.SendKeysContent)) is not null)"
                                    ErrorText="@FieldError(nameof(HotkeyEditModel.SendKeysContent))"
+                                   ErrorId="hotkey-send-keys-content-error"
                                    DataTest="send-key-picker" />
                     </div>
                     break;
@@ -119,6 +122,7 @@
                                    Validation="@(BrokenRuleCheck<RunTargetKind?>(nameof(HotkeyEditModel.RunTargetKind)))"
                                    Error="@(FieldError(nameof(HotkeyEditModel.RunTargetKind)) is not null)"
                                    ErrorText="@FieldError(nameof(HotkeyEditModel.RunTargetKind))"
+                                   ErrorId="hotkey-run-target-kind-error"
                                    UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "run-target-kind-select" })">
                             @foreach (RunTargetKind kind in Enum.GetValues<RunTargetKind>())
                             {
@@ -133,6 +137,7 @@
                                       Validation="@(BrokenRuleCheck<string>(nameof(HotkeyEditModel.RunTarget)))"
                                       Error="@(FieldError(nameof(HotkeyEditModel.RunTarget)) is not null)"
                                       ErrorText="@FieldError(nameof(HotkeyEditModel.RunTarget))"
+                                      ErrorId="hotkey-run-target-error"
                                       HelperText="A command line — arguments are allowed, e.g. rundll32.exe user32.dll,LockWorkStation"
                                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "run-target-input" })" />
                         <PathWarning Value="@Item.RunTarget" ValueChanged="OnRunTargetCorrected" />
@@ -146,6 +151,7 @@
                                    Validation="@(BrokenRuleCheck<WindowOp?>(nameof(HotkeyEditModel.WindowOp)))"
                                    Error="@(FieldError(nameof(HotkeyEditModel.WindowOp)) is not null)"
                                    ErrorText="@FieldError(nameof(HotkeyEditModel.WindowOp))"
+                                   ErrorId="hotkey-window-op-error"
                                    HelperText="Applies to the active window."
                                    UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "window-op-select" })">
                             @foreach (WindowOp op in Enum.GetValues<WindowOp>())
@@ -162,6 +168,7 @@
                                    Value="@Item.RemapDest" ValueChanged="OnRemapDestChanged"
                                    Error="@(FieldError(nameof(HotkeyEditModel.RemapDest)) is not null)"
                                    ErrorText="@FieldError(nameof(HotkeyEditModel.RemapDest))"
+                                   ErrorId="hotkey-remap-dest-error"
                                    HelperText="The key this one will act as."
                                    DataTest="remap-dest-picker" />
                     </div>
@@ -181,6 +188,7 @@
                                           Validation="@(BrokenRuleCheck<string>(nameof(HotkeyEditModel.Body)))"
                                           Error="@(FieldError(nameof(HotkeyEditModel.Body)) is not null)"
                                           ErrorText="@FieldError(nameof(HotkeyEditModel.Body))"
+                                          ErrorId="hotkey-body-error"
                                           HelperText="Emitted verbatim after ::. Include your own { } for a block body. Braces must balance; # directives and lines that define another hotkey or hotstring are rejected."
                                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "raw-body-input" })" />
                         </div>
@@ -207,6 +215,7 @@
                           Validation="@(BrokenRuleCheck<string>(nameof(HotkeyEditModel.Description)))"
                           Error="@(FieldError(nameof(HotkeyEditModel.Description)) is not null)"
                           ErrorText="@FieldError(nameof(HotkeyEditModel.Description))"
+                          ErrorId="hotkey-description-error"
                           HelperText="Emitted as ; comment lines in the generated script."
                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "description-input" })" />
 
@@ -246,6 +255,7 @@
                                    Validation="@(BrokenRuleCheck<WindowMatchType>(nameof(HotkeyEditModel.ContextMatchType)))"
                                    Error="@(FieldError(nameof(HotkeyEditModel.ContextMatchType)) is not null)"
                                    ErrorText="@FieldError(nameof(HotkeyEditModel.ContextMatchType))"
+                                   ErrorId="hotkey-context-match-type-error"
                                    UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-match-type-select" })">
                             <MudSelectItem T="WindowMatchType" Value="WindowMatchType.Executable">Program</MudSelectItem>
                             <MudSelectItem T="WindowMatchType" Value="WindowMatchType.WindowClass">Window class</MudSelectItem>
@@ -259,6 +269,7 @@
                                       Validation="@(BrokenRuleCheck<string>(nameof(HotkeyEditModel.ContextValue)))"
                                       Error="@(FieldError(nameof(HotkeyEditModel.ContextValue)) is not null)"
                                       ErrorText="@FieldError(nameof(HotkeyEditModel.ContextValue))"
+                                      ErrorId="hotkey-context-value-error"
                                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-value-input" })" />
                     </div>
                 }
