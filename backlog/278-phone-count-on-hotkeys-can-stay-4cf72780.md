@@ -53,7 +53,7 @@ As a user on a phone, I want the count and the list of Hotkeys to follow each se
     21 failures in 300 runs, and the page was still busy in each of them. No load was lost, no load was refused as old, and
     no error was hidden.
   - The reads take most of the time. Alone, the wait took 0.5 to 1.6 seconds. With 16 at once it took 7 to 13 seconds.
-  - A wait on the count component itself needs 4 reads. Alone it took about 0.1 seconds, and with 16 at once at most 1.3 seconds.
+  - A wait on the count component itself needs 4 or 5 reads. Alone it took about 0.1 seconds, and with 16 at once at most 1.3 seconds.
   - bUnit 2.7.2 does a check for the page each time a part inside the page renders. See `UpdateParents` in `BunitRenderer.cs` and
     `OnAfterRender` in `WaitForHelper.cs`.
 - The app is right. The phone list loads after the table, and its answer has the search text.
