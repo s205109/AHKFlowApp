@@ -6,3 +6,14 @@
 - Verify: `KeyboardAccessFlowTests` and `HotkeysCrudFlowTests.RawBodySaveError_ShowsInlineOnTheBodyField` are extended and green. The panel was looked at in the running app in both themes at 1440 and 375px. No field in the frontend that can show an error is without an `ErrorId`. The Gate follows.
 - Document: `docs/design/README.md`, the README of the pictures, the Blazor `CLAUDE.md` and `CHANGELOG.md` changed. All seven boxes of the item are ticked. The item names one thing without a tie, the error under a group of buttons.
 - Gate green at b08fe208. Build, format and coverage ran at be3b7949. After that only two line numbers in two closed backlog items changed, and the PowerShell step and `git diff --check` ran again.
+
+## Failure edge to 4-execute (2027-01-01)
+
+**Red evidence:**
+
+```
+Claude review finding 1 on PR 561, KnownShortcutsContent.razor:55. Reproduced in the app: after Save, Tab out of Used by removes its error while the field stays empty.
+```
+
+**Recovery task:** Task 3: keep the error at Used by and What it does when the focus leaves the field (finding 1). Also show a message when a failed save leaves no error on screen (finding 2, optional).
+
