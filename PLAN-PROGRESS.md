@@ -15,3 +15,7 @@
 - Task 3: done in the commit "feat: 274 history of a hotkey opens on its newest version". Tests: 2 new bUnit methods, 1
   bUnit test changed, 1 new browser method. The 9 history UI tests and 27 browser tests of the step passed. Left for later:
   nothing.
+- Task 4: done in the commit "docs: 274 kit pictures, differences, changelog". No new test. The look beside the kit ran with
+  the API and the frontend in Release: every action in light and dark at 375, 768 and 1440px, the errors, the open code, the
+  history at 1440 and 480px, and the two hotstring dialogs, which look as before. All 13 acceptance boxes are ticked, and the
+  citation check passed on the spec and the plan. Left for later: the closing steps and the Gate.
