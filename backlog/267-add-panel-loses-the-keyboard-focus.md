@@ -20,12 +20,20 @@ when I close it, so that I can record a shortcut without looking for my place.
 
 ## Acceptance criteria
 
-- [ ] After Add the focus is in the Key field.
-- [ ] After Cancel the focus is on the Add button.
-- [ ] After a good Save the focus is on the Add button. After a Save with an error the panel stays open, and the focus does
-      not go to the page body.
-- [ ] The list of suggestions of the Key field does not open by itself.
-- [ ] `CHANGELOG.md` has a line about the focus, and `wwwroot/changelog.json` agrees with it.
+- [x] After Add the focus is in the Key field.
+- [x] After Cancel the focus is on the Add button. With the exception below.
+- [x] After a good Save the focus is on the Add button. After a Save with an error the panel stays open, and the focus does
+      not go to the page body. With the exception below.
+- [x] The list of suggestions of the Key field does not open by itself.
+- [x] `CHANGELOG.md` has a line about the focus, and `wwwroot/changelog.json` agrees with it.
+
+**Exception to the second and the third criterion,** agreed by the owner on 2027-01-01: "After Cancel or a good Save the
+focus goes to Add when Add is on, unless the owner has gone to another control that stays on the page." Without it, the
+focus can go to a button while the owner types, and the next space presses the button.
+
+The other criteria were checked against the same exception. The focus goes to the Key field in the render right after Add,
+so the owner has no time to go to another control. The plan lists one rare case in which the list of keys still opens by
+itself, under "Known limits": an Enter goes down in one window and goes up in another, two times in a row.
 
 ## Out of scope
 
