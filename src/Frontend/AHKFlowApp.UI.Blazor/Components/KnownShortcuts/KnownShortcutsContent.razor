@@ -197,6 +197,7 @@
 
     private string? DoesError =>
         _draft.Does == _judged?.Does ? _fieldErrors.GetValueOrDefault(nameof(DraftModel.Does)) : null;
+
     private bool _adding;
     private bool _loading;
     private bool _saving;
