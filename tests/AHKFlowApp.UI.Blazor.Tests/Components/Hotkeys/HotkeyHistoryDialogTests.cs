@@ -119,6 +119,14 @@ public sealed class HotkeyHistoryDialogTests : BunitContext, IAsyncLifetime
         provider.FindAll(".history-details .mud-alert").Should().HaveCount(errors);
         provider.FindAll("button.revert-version").Should().BeEmpty();
 
+        // Another version loads slowly. The error of the first one must not stand beside it.
+        TaskCompletionSource<ApiResult<HotkeyHistoryVersionDto>> slow = new();
+        _api.GetHistoryVersionAsync(_id, 2, Arg.Any<CancellationToken>()).Returns(slow.Task);
+        await ChooseAsync(provider, 2);
+        provider.FindAll(".history-details .mud-alert").Should().BeEmpty();
+        provider.FindAll(".history-details .mud-progress-circular").Should().ContainSingle();
+        await provider.InvokeAsync(() => slow.SetResult(Version(2, "Newest")));
+
         StubVersion(1, Version(1, "Back again"));
         await ChooseAsync(provider, 1);
         provider.Find(".history-details").TextContent.Should().Contain("Back again");

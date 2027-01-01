@@ -9,7 +9,7 @@
     <TitleContent>History</TitleContent>
     <DialogContent>
         <div class="dialog-title-row">
-            <MudIconButton Class="close-history" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Close"
+            <MudIconButton Class="close-history" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Close" Ripple="false"
                            UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close history" })" />
             <MudText Typo="Typo.h4" HtmlTag="h2">History</MudText>
         </div>
@@ -62,7 +62,7 @@
                         <MudText Typo="Typo.caption" HtmlTag="div">
                             @ProfileText(_preview.Snapshot) · @(CountWording.Of(_preview.Snapshot.CategoryIds.Length, "category", "categories"))
                         </MudText>
-                        <MudButton Class="revert-version mt-3" Color="Color.Primary" Variant="Variant.Filled"
+                        <MudButton @ref="_revertButton" Class="revert-version mt-3" Color="Color.Primary" Variant="Variant.Filled"
                                    StartIcon="@Icons.Material.Outlined.Restore" Disabled="@(_busy || _versionLoading)" OnClick="RevertAsync">
                             Revert
                         </MudButton>
@@ -77,6 +77,7 @@
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
     [Inject] private IHotkeysApiClient Api { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public Guid HotkeyId { get; set; }
     [Parameter] public string Description { get; set; } = string.Empty;
@@ -93,6 +94,9 @@
     private int? _chosen;
     private bool _versionLoading;
     private string? _versionError;
+
+    private MudButton? _revertButton;
+    private bool _focusRevert;
 
     protected override async Task OnInitializedAsync()
     {
@@ -116,6 +120,7 @@
         int load = _versionLoads.Start();
         _chosen = entry.Version;
         _versionLoading = true;
+        _versionError = null;
 
         ApiResult<HotkeyHistoryVersionDto> result =
             await Api.GetHistoryVersionAsync(HotkeyId, entry.Version, _cts.Token);
@@ -146,12 +151,26 @@
             else
             {
                 Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+                _focusRevert = true;
             }
         }
         finally
         {
             _busy = false;
         }
+    }
+
+    // A button that goes off loses the focus, and Escape works only while the focus is in the dialog.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusRevert || _busy)
+            return;
+
+        _focusRevert = false;
+
+        // Without details there is no button.
+        if (_preview is not null && await JS.InvokeAsync<bool>("ahkFlowFocus.isFree"))
+            await _revertButton!.FocusAsync();
     }
 
     private static string IconOf(HistoryChangeType change) => change switch

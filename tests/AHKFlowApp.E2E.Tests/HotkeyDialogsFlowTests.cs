@@ -85,6 +85,7 @@ public sealed class HotkeyDialogsFlowTests(StackFixtureB fixture) : IAsyncLifeti
         editor.TileHeights.Should().OnlyContain(height => Math.Abs(height - (touch ? 44 : 40)) < 0.5);
         editor.ArrowToTitle.Should().BeApproximately(10, 0.5);
         editor.SaveRight.Should().BeApproximately(left + fieldWidth, 0.5);
+        (await TouchArea.OfAsync(page.Locator("button.cancel-edit"))).Should().OnlyContain(side => Math.Abs(side - (touch ? 44 : 36)) < 1);
 
         await page.Locator(".edit-dialog-body").EvaluateAsync("body => body.scrollTo(0, body.scrollHeight)");
         (await page.Locator($"{Editor} .dialog-title-row").BoundingBoxAsync())!.Y.Should().Be(0, "the title row stays in place");
@@ -261,6 +262,18 @@ public sealed class HotkeyDialogsFlowTests(StackFixtureB fixture) : IAsyncLifeti
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(history).ToHaveCountAsync(0);
         await Assertions.Expect(opener).ToBeFocusedAsync();
+
+        // A refused Revert turns its own button off and on again. Escape works only while the focus is in the dialog.
+        await page.RouteAsync(url => url.EndsWith("/revert", StringComparison.OrdinalIgnoreCase), route => route.Request.Method == "POST"
+            ? route.FulfillAsync(new() { Status = 404, Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" } })
+            : route.ContinueAsync());
+        await opener.ClickAsync();
+        await WaitUntilOpenAsync(history);
+        await page.Locator("button.revert-version").ClickAsync();
+        await Assertions.Expect(page.GetByText("That item was not found.")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("button.revert-version")).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(history).ToHaveCountAsync(0);
     }
 
     private async Task<Guid> SeedAsync(string description, string key)

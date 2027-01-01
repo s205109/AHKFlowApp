@@ -1454,9 +1454,19 @@ button.skip-link:focus {
 }
 
 .dialog-title-row .mud-icon-button {
+    position: relative;
     width: 36px;
     height: 36px;
     padding: 6px;
+}
+
+/* On a touch screen the back arrow reacts in 44 by 44px. Its button has no ripple, which would cut that area off. */
+@media (any-pointer: coarse) {
+    .dialog-title-row .mud-icon-button::before {
+        content: "";
+        position: absolute;
+        inset: -4px;
+    }
 }
 
 .dialog-title-row .commit-edit {
