@@ -22,24 +22,24 @@ change and restore a hotkey without learning a second kind of field, button or m
 
 The design stage can still change a criterion.
 
-- [ ] Editor: the form is one centered column of at most 760px, on the color of the page. The title row stands in the same
+- [x] Editor: the form is one centered column of at most 760px, on the color of the page. The title row stands in the same
       column, with the title next to the arrow and a line under the row.
-- [ ] Editor: every field has a border, also the fields with more lines and a field with an error. The Ctrl, Alt, Shift and
+- [x] Editor: every field has a border, also the fields with more lines and a field with an error. The Ctrl, Alt, Shift and
       Win checkboxes go on to a next line when there is no room, and each group has a name for a screen reader.
-- [ ] Editor: the seven actions take one line at 1440px and wrap at 375px. The chosen one is solid green, and a screen
+- [x] Editor: the seven actions take one line at 1440px and wrap at 375px. The chosen one is solid green, and a screen
       reader says which one is chosen. They are one group of radio buttons: one Tab stop, and the arrow keys choose.
-- [ ] Editor: the generated code stands in a panel with a border.
-- [ ] Editor: after "Use %USERPROFILE%" the keyboard focus is in the Target field.
-- [ ] Editor: it opens with the focus in Key, and the list of keys stays closed until a click or typing.
-- [ ] Editor: after a Save that fails, the first message is in view. When it belongs to a field, that field has the focus.
-- [ ] Both dialogs: the Tab key reaches every button of the title row.
-- [ ] Escape closes the history. In the editor it does nothing, so it cannot throw away typed text.
-- [ ] History: the newest version is chosen when the dialog opens. Each version shows an icon and a color for Edit, Delete
+- [x] Editor: the generated code stands in a panel with a border.
+- [x] Editor: after "Use %USERPROFILE%" the keyboard focus is in the Target field.
+- [x] Editor: it opens with the focus in Key, and the list of keys stays closed until a click or typing.
+- [x] Editor: after a Save that fails, the first message is in view. When it belongs to a field, that field has the focus.
+- [x] Both dialogs: the Tab key reaches every button of the title row.
+- [x] Escape closes the history. In the editor it does nothing, so it cannot throw away typed text.
+- [x] History: the newest version is chosen when the dialog opens. Each version shows an icon and a color for Edit, Delete
       or Restore, and the chosen version is visible as chosen.
-- [ ] No other page changes its look, except where this item adds a shared class for a later item to use.
-- [ ] `docs/design/references/hotkey-dialogs/` holds the pictures of the kit that this item was built to.
+- [x] No other page changes its look, except where this item adds a shared class for a later item to use.
+- [x] `docs/design/references/hotkey-dialogs/` holds the pictures of the kit that this item was built to.
       `docs/design/README.md` has a row for each place where the dialogs differ from the design on purpose.
-- [ ] `CHANGELOG.md` has a line about the dialogs, and `wwwroot/changelog.json` agrees with it.
+- [x] `CHANGELOG.md` has a line about the dialogs, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
