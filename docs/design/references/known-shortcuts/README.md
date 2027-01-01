@@ -28,5 +28,8 @@ rows are the kit's own sample data.
 | `delete-question-dark-768.png` | 768 x 1024 | Dark | The question before a record is deleted |
 | `delete-question-dark-1440.png` | 1440 x 900 | Dark | The question before a record is deleted |
 
+The six `new-record-*` pictures show one alert above Save. In the app each error stands at its field, as `DESIGN.md`
+asks. The page of the kit does not do that yet.
+
 The app differs from these pictures on purpose in some places. They are listed in
 [`docs/design/README.md`](../../README.md#where-the-app-differs-on-purpose).

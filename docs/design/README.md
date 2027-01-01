@@ -49,7 +49,6 @@ Do not put the design's value back without the reason in the last column. The co
 | Height of a small button | 30px | At least 30px | A label that wraps onto two lines makes the button taller, so the full text stays visible. |
 | Space above and below in a cell | 6px | 4px | With a button of 36px, 6px makes a row 49px high. |
 | Widths of the columns on Known shortcuts, below 1280px | One set for every window | A second, tighter set | With the kit's widths a usual row is 69px high at 960px. |
-| Errors of the Add panel on Known shortcuts | At each field | Together in one alert | It changes what the page does. An item of its own covers it. |
 | Hotkeys in a window of 960 to 1279px | The table scrolls sideways, and a row can be edited in place | No sideways scrolling. The pencil is hidden, and the full editor does the work | With sideways scrolling the row buttons are out of view. Without it the fields have no room. |
 | Failed load on Hotkeys with a row in edit | The error takes the place of the table | The error stands above the table, and the row stays | The text that the owner typed must not disappear. |
 | Widths of the columns on Hotkeys | 22, 14, 28, 14 and 12%, in a table of at least 960px | From 1280px 21, 17, 26, 14 and 12%. Below that 20, 26, 28, 14 and 12%, with 132px for the row buttons | At 1280px, 14% has no room for Ctrl+Alt+Right. Below that, Hotkey needs more room for it, and Action needs it for a chip with the window sign. |

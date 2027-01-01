@@ -35,6 +35,8 @@
             {
                 bool showErrors = _commitAttempted.Contains(context.Id);
                 string? nameError = showErrors ? ValidateName(edit.Name) : null;
+                // More than one row can be in edit, so each one needs an id of its own.
+                string nameErrorId = $"profile-name-error-{context.Id}";
                 <MudTd>
                     <MudCheckBox T="bool" @bind-Value="edit.IsDefault"
                                  UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "profile-default-input", ["aria-label"] = "Default" })" />
@@ -42,7 +44,7 @@
                 <MudTd>
                     <MudTextField @bind-Value="edit.Name"
                                   Validation="@(new Func<string, string?>(ValidateName))"
-                                  Error="@(nameError is not null)" ErrorText="@nameError"
+                                  Error="@(nameError is not null)" ErrorText="@nameError" ErrorId="@nameErrorId"
                                   Immediate="true" MaxLength="100"
                                   UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "profile-name-input", ["aria-label"] = "Name" })" />
                 </MudTd>
