@@ -84,6 +84,7 @@
                                       Validation="@(new Func<string, string?>(ValidateDescription))"
                                       Error="@(_commitAttempted && ValidateDescription(context.Item.Description) is not null)"
                                       ErrorText="@(_commitAttempted ? ValidateDescription(context.Item.Description) : null)"
+                                      ErrorId="hotkey-row-description-error"
                                       Immediate="true" MaxLength="200"
                                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "description-input", ["aria-label"] = "Description" })" />
                     }
@@ -986,6 +987,7 @@
                        Value="@edit.Key" ValueChanged="value => edit.Key = value ?? string.Empty"
                        Error="@(_commitAttempted && ValidateKey(edit.Key) is not null)"
                        ErrorText="@(_commitAttempted ? ValidateKey(edit.Key) : null)"
+                       ErrorId="hotkey-row-key-error"
                        DataTest="key-input" AriaLabel="Key" />
             <MudCheckBox T="bool" Dense="true" Label="Ctrl" @bind-Value="edit.Ctrl"
                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "ctrl-checkbox" })" />

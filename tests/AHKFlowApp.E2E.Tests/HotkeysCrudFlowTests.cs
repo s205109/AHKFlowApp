@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using AHKFlowApp.E2E.Tests.Fixtures;
 using AHKFlowApp.Infrastructure.Persistence;
 using AHKFlowApp.TestUtilities.Builders;
@@ -184,6 +185,8 @@ public sealed class HotkeysCrudFlowTests(StackFixtureB fixture) : IAsyncLifetime
             .ToContainTextAsync("The braces in Action body do not balance.");
         await Assertions.Expect(page.Locator(".hotkey-edit-dialog textarea[data-test=\"raw-body-input\"]"))
             .ToHaveAttributeAsync("aria-invalid", "true");
+        await Assertions.Expect(page.Locator(".hotkey-edit-dialog textarea[data-test=\"raw-body-input\"]"))
+            .ToHaveAccessibleDescriptionAsync(new Regex("^The braces in Action body do not balance"));
 
         // The message must still be there once the field's debounce can no longer be pending.
         // Filling the body arms the field's 300 ms DebounceInterval. Its elapsed handler,

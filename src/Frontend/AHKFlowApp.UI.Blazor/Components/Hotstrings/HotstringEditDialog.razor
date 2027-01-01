@@ -57,7 +57,7 @@
                 <MudTextField T="string" Label="Trigger" @bind-Value="Item.Trigger" Immediate="true"
                               Required="true" RequiredError="Trigger is required" MaxLength="50"
                               Validation="@(BrokenRuleCheck<string>(nameof(HotstringEditModel.Trigger)))"
-                              Error="@(TriggerErrorText is not null)" ErrorText="@TriggerErrorText"
+                              Error="@(TriggerErrorText is not null)" ErrorText="@TriggerErrorText" ErrorId="hotstring-trigger-error"
                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "trigger-input" })" />
             }
             @if (Item.Kind == HotstringKind.Macro)
@@ -82,7 +82,7 @@
             {
                 <MudSelect T="HotstringDelivery" @bind-Value="Item.Delivery" Label="Delivery"
                            Validation="@(BrokenRuleCheck<HotstringDelivery>(nameof(HotstringEditModel.Delivery)))"
-                           Error="@(FieldError(nameof(HotstringEditModel.Delivery)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.Delivery))"
+                           Error="@(FieldError(nameof(HotstringEditModel.Delivery)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.Delivery))" ErrorId="hotstring-delivery-error"
                            UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "delivery-select" })">
                     <MudSelectItem T="HotstringDelivery" Value="HotstringDelivery.Auto">@DeliveryDisplay.OptionLabel(HotstringDelivery.Auto)</MudSelectItem>
                     <MudSelectItem T="HotstringDelivery" Value="HotstringDelivery.Type">@DeliveryDisplay.OptionLabel(HotstringDelivery.Type)</MudSelectItem>
@@ -101,7 +101,7 @@
                               MaxLength="@Item.ReplacementMaxLength"
                               Validation="@(new Func<string, string?>(v => BrokenRuleCheck<string>(nameof(HotstringEditModel.Replacement))(v) ?? Item.ValidateReplacement(v)))"
                               Placeholder="@(Item.Kind == HotstringKind.Raw ? ":K1000 SE*:ftw::for the win" : null)"
-                              Error="@(FieldError(nameof(HotstringEditModel.Replacement)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.Replacement))"
+                              Error="@(FieldError(nameof(HotstringEditModel.Replacement)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.Replacement))" ErrorId="hotstring-replacement-error"
                               HelperText="@ReplacementHelperText"
                               UserAttributes="@GetReplacementUserAttributes()" />
             }
@@ -195,7 +195,7 @@
                 <MudText Typo="Typo.subtitle2" Class="mt-1">Date &amp; time</MudText>
                 <MudSelect T="string" Value="_selectedFormatOption" ValueChanged="OnFormatOptionChanged" Label="Format"
                            Validation="@(BrokenRuleCheck<string>(nameof(HotstringEditModel.DateTimeFormat)))"
-                           Error="@(FieldError(nameof(HotstringEditModel.DateTimeFormat)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.DateTimeFormat))"
+                           Error="@(FieldError(nameof(HotstringEditModel.DateTimeFormat)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.DateTimeFormat))" ErrorId="hotstring-date-time-format-error"
                            UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "datetime-format-select" })">
                     @foreach ((string label, string format) in DateTimeFormatPresets)
                     {
@@ -216,11 +216,11 @@
                     <MudStack Row="true" Spacing="2">
                         <MudNumericField T="int?" Label="Amount" @bind-Value="Item.DateOffsetAmount" Min="-3650" Max="3650"
                                          Validation="@(BrokenRuleCheck<int?>(nameof(HotstringEditModel.DateOffsetAmount)))"
-                                         Error="@(FieldError(nameof(HotstringEditModel.DateOffsetAmount)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.DateOffsetAmount))"
+                                         Error="@(FieldError(nameof(HotstringEditModel.DateOffsetAmount)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.DateOffsetAmount))" ErrorId="hotstring-date-offset-amount-error"
                                          UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "date-offset-amount" })" />
                         <MudSelect T="DateOffsetUnit?" @bind-Value="Item.DateOffsetUnit" Label="Unit"
                                    Validation="@(BrokenRuleCheck<DateOffsetUnit?>(nameof(HotstringEditModel.DateOffsetUnit)))"
-                                   Error="@(FieldError(nameof(HotstringEditModel.DateOffsetUnit)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.DateOffsetUnit))"
+                                   Error="@(FieldError(nameof(HotstringEditModel.DateOffsetUnit)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.DateOffsetUnit))" ErrorId="hotstring-date-offset-unit-error"
                                    UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "date-offset-unit" })">
                             <MudSelectItem T="DateOffsetUnit?" Value="DateOffsetUnit.Seconds">Seconds</MudSelectItem>
                             <MudSelectItem T="DateOffsetUnit?" Value="DateOffsetUnit.Minutes">Minutes</MudSelectItem>
@@ -256,7 +256,7 @@
             <MudTextField T="string" Label="Description" @bind-Value="Item.Description"
                           MaxLength="200" HelperText="Emitted as ; comment lines in the generated script."
                           Validation="@(BrokenRuleCheck<string>(nameof(HotstringEditModel.Description)))"
-                          Error="@(FieldError(nameof(HotstringEditModel.Description)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.Description))"
+                          Error="@(FieldError(nameof(HotstringEditModel.Description)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.Description))" ErrorId="hotstring-description-error"
                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "description-input" })" />
 
             @if (Item.LoadedWithNoProfile && !Item.AppliesToAllProfiles && Item.ProfileIds.Count == 0)
@@ -299,7 +299,7 @@
                 <MudSelect T="WindowMatchType" Value="Item.ContextMatchType.Value" ValueChanged="OnContextMatchTypeChanged"
                            Label="Match by"
                            Validation="@(BrokenRuleCheck<WindowMatchType>(nameof(HotstringEditModel.ContextMatchType)))"
-                           Error="@(FieldError(nameof(HotstringEditModel.ContextMatchType)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.ContextMatchType))"
+                           Error="@(FieldError(nameof(HotstringEditModel.ContextMatchType)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.ContextMatchType))" ErrorId="hotstring-context-match-type-error"
                            UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-match-type-select" })">
                     <MudSelectItem T="WindowMatchType" Value="WindowMatchType.Executable">Program</MudSelectItem>
                     <MudSelectItem T="WindowMatchType" Value="WindowMatchType.WindowClass">Window class</MudSelectItem>
@@ -309,7 +309,7 @@
                               Required="true" RequiredError="Value is required" MaxLength="200"
                               Placeholder="@ContextValuePlaceholder"
                               Validation="@(BrokenRuleCheck<string>(nameof(HotstringEditModel.ContextValue)))"
-                              Error="@(FieldError(nameof(HotstringEditModel.ContextValue)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.ContextValue))"
+                              Error="@(FieldError(nameof(HotstringEditModel.ContextValue)) is not null)" ErrorText="@FieldError(nameof(HotstringEditModel.ContextValue))" ErrorId="hotstring-context-value-error"
                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "context-value-input" })" />
             }
 
