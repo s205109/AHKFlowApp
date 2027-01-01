@@ -58,10 +58,13 @@ open the last card without a tap on Add or Import.
 - The plan has more measurements. On Hotkeys, the round Add button covers the last card too, for example 14% of it at 390px
   with one page.
 - One change can give both lists the space. It differs in height, because Hotstrings has two round buttons.
-- Backlog 273 (Hotkeys) and 276 (Hotstrings) hide the round buttons in select mode, and the space of this item then goes
-  away too. Check the start and the end of select mode with the list at its end: the cards can move, and the last card can
-  stand behind the buttons until the user scrolls. On Hotkeys, the later one of 272 and 273 to merge checks this. On
-  Hotstrings, 276 checks it.
+- Backlog 273 (Hotkeys) hides the round Add button in select mode, and the space of this item then goes away too. Measured
+  on 2027-01-01 with 273 merged, with the list at its end, in five window sizes from 360 by 640px to 430 by 932px:
+  - At the start of select mode the cards move down by 72px at most. Nothing covers them.
+  - After "Cancel", nothing covers the last card or "Next page".
+  - Known limit: after the cross at the top of the list, the page stands up to 72px above its end. The Add button then
+    covers up to 15% of the last card, and at 390px 78% of "Next page". When the user scrolls to the end, both are free.
+- Backlog 276 (Hotstrings) hides both round buttons in select mode. It checks the same three moments there.
 - The browser test of 271 taps "Next page" where 271 makes the overlap larger. This item can replace that test, but it keeps
   one real tap for each list.
 - Based on backlog 271, which changes the same page buttons.

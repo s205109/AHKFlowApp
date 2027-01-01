@@ -3,3 +3,4 @@
 - Verify: `DesignSystemFlowTests.EndOfTheList_OnAPhone_IsFreeOfTheRoundButtons` failed before the fix in all four cases, with -48px on Hotkeys and -116px on Hotstrings, and passes now. With 72px in place of 140px both Hotstrings cases fail. With a "Next page" that takes no tap both cases with 45 records fail.
 - Document: item boxes, plan steps, CHANGELOG and changelog.json updated. `docs/design/DESIGN.md` says nothing about the end of the phone list, so nothing else to document.
 - Gate green at 009a325f. Build, format and whitespace passed first, then the PowerShell and Coverage steps in one run. Some PowerShell suites printed a time budget warning, which does not fail the run.
+- Merge: `main` with 273 merged in at 17a7373a, no conflicts, the fix did not change. Phone tests of 272 and 273 pass (25 of 25). Select mode on Hotkeys measured at the end of the list, one known limit in the item.
