@@ -112,20 +112,19 @@
         show(focused);
     });
 
-    // A click on the button that has the focus does not move the focus, so it gives no focusin.
-    listen('pointerdown', () => {
+    // No button has the focus ring any more.
+    const dropFocus = () => {
         focused = null;
         show(hovered);
-    });
+    };
+
+    // A click on the button that has the focus does not move the focus, so it gives no focusin.
+    listen('pointerdown', dropFocus);
+    listen('focusout', dropFocus);
 
     listen('focusin', event => {
         focused = event.target.matches(':focus-visible') ? buttonAt(event.target) : null;
         show(focused, hovered);
-    });
-
-    listen('focusout', () => {
-        focused = null;
-        show(hovered);
     });
 
     listen('keydown', event => {
