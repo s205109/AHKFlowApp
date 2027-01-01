@@ -139,6 +139,17 @@ button.import-hotstring-fab {
     z-index: 100;
 }
 
+/* The end of the phone list stays above the round buttons (backlog 272). The space is what the buttons reach above
+   the bottom of the window: 16 + 56px for Add, and 84 + 56px with Import above it. So change it together with
+   `bottom`. A list without a round button gets no space. */
+.mobile-branch:has(button.add-hotkey-fab) {
+    padding-bottom: 72px;
+}
+
+.mobile-branch:has(button.import-hotstring-fab) {
+    padding-bottom: 140px;
+}
+
 /* A blocked action keeps aria-disabled instead of the disabled attribute, so it stays focusable
    and clickable. MudBlazor's own disabled rules only match :disabled, so repeat the look here.
    The pointer-events: none rule from MudBlazor is left out on purpose — it is what made a

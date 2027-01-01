@@ -213,6 +213,205 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         await Assertions.Expect(editRow.Locator("input[data-test=\"profile-select\"]")).ToHaveAccessibleNameAsync("Profiles");
     }
 
+    // Backlog 267. Only a browser takes the focus away from a button that is turned off. Enter stays down for a
+    // moment, as under a finger, because the Key field opens its list when Enter goes up in it.
+    [Fact]
+    public async Task AddPanelOfKnownShortcuts_ByKeyboard_KeepsTheFocus()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/known-shortcuts");
+        ILocator add = page.Locator("button.add-known-shortcut");
+        ILocator key = page.Locator("input[data-test=\"known-shortcut-key-picker\"]");
+        ILocator usedBy = page.Locator("input[data-test=\"known-shortcut-usedby-input\"]");
+        ILocator does = page.Locator("input[data-test=\"known-shortcut-does-input\"]");
+        ILocator save = page.Locator("button.commit-edit");
+        ILocator cancel = page.Locator("button.cancel-edit");
+        ILocator list = page.Locator(".mud-popover-open:not(.mud-tooltip)");
+        ILocator firstRow = page.Locator(".desktop-branch button.ignore-use").First;
+        await firstRow.WaitForAsync();
+
+        // The list loads its keys when it opens for the first time. So no request means that it never opened.
+        int keyRequests = 0;
+        page.Request += (_, request) => keyRequests += request.Url.EndsWith("/hotkeys/keys", StringComparison.Ordinal) ? 1 : 0;
+
+        await PressEnterAsync(add);
+        await Assertions.Expect(key).ToBeFocusedAsync();
+        await PressEnterAsync(cancel);
+        await Assertions.Expect(add).ToBeFocusedAsync();
+
+        // The owner can press the next key before Enter goes up.
+        await page.Keyboard.DownAsync("Enter");
+        await Assertions.Expect(key).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Shift");
+        await page.Keyboard.UpAsync("Enter");
+
+        // Save with empty fields moves the focus to Key too.
+        await save.FocusAsync();
+        await page.Keyboard.DownAsync("Enter");
+        await Assertions.Expect(key).ToBeFocusedAsync();
+        await page.Keyboard.UpAsync("Enter");
+        await PressEnterAsync(cancel);
+        await Assertions.Expect(add).ToBeFocusedAsync();
+        keyRequests.Should().Be(0, "the list must not open by itself");
+
+        await PressEnterAsync(add);
+        await Assertions.Expect(key).ToBeFocusedAsync();
+        await PressEnterAsync(key);
+        await Assertions.Expect(list).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(list).ToHaveCountAsync(0);
+
+        await PressEnterAsync(save);
+        await Assertions.Expect(page.Locator("#known-shortcut-key-error")).ToBeVisibleAsync();
+        await Assertions.Expect(key).ToBeFocusedAsync();
+        await Assertions.Expect(list).ToHaveCountAsync(0);
+
+        await key.FillAsync("F7");
+        await PressEnterAsync(save);
+        await Assertions.Expect(usedBy).ToBeFocusedAsync();
+        await usedBy.FillAsync("My notes tool");
+        await PressEnterAsync(save);
+        await Assertions.Expect(does).ToBeFocusedAsync();
+        await Assertions.Expect(does).ToHaveAccessibleDescriptionAsync("Say what the keys do.");
+        await does.FillAsync("open my notes");
+        await PressEnterAsync(save);
+        await Assertions.Expect(save).ToHaveCountAsync(0);
+        await Assertions.Expect(add).ToBeFocusedAsync();
+
+        // The same record again. This error belongs to no field.
+        await PressEnterAsync(add);
+        await key.FillAsync("F7");
+        await usedBy.FillAsync("My notes tool");
+        await does.FillAsync("open my notes");
+        await PressEnterAsync(save);
+        await Assertions.Expect(page.Locator(".mud-alert-text-error")).ToBeVisibleAsync();
+        await Assertions.Expect(save).ToBeFocusedAsync();
+    }
+
+    // Backlog 267. A change of a row turns Add off too, and a button that is off cannot take the focus. Save is on
+    // all that time.
+    [Fact]
+    public async Task AddPanelOfKnownShortcuts_WhileARowChanges_KeepsTheFocus()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/known-shortcuts");
+        ILocator add = page.Locator("button.add-known-shortcut");
+        ILocator save = page.Locator("button.commit-edit");
+        TaskCompletionSource change = await HoldRowChangeAsync(page);
+
+        await add.ClickAsync();
+        await page.Locator(".desktop-branch button.ignore-use").First.ClickAsync();
+        await PressEnterAsync(save);
+        await Assertions.Expect(page.Locator("#known-shortcut-key-error")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("input[data-test=\"known-shortcut-key-picker\"]")).ToBeFocusedAsync();
+
+        await PressEnterAsync(page.Locator("button.cancel-edit"));
+        await Assertions.Expect(save).ToHaveCountAsync(0);
+        await Assertions.Expect(add).ToBeDisabledAsync();
+        change.SetResult();
+        await Assertions.Expect(add).ToBeFocusedAsync();
+    }
+
+    // Backlog 267. A save and a change of a row can take seconds, and the owner can go to another field in that
+    // time. If the focus then went to a button, a space would press it.
+    [Fact]
+    public async Task KnownShortcuts_WhileTheOwnerTypesInAField_LeavesTheFocusThere()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/known-shortcuts");
+        ILocator usedBy = page.Locator("input[data-test=\"known-shortcut-usedby-input\"]");
+        ILocator search = page.Locator("input[data-test=\"known-shortcut-search\"]");
+        TaskCompletionSource save = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/api/v1/knownshortcuts", async route =>
+        {
+            if (route.Request.Method == "POST")
+                await save.Task;
+            await route.ContinueAsync();
+        });
+        TaskCompletionSource change = await HoldRowChangeAsync(page);
+
+        await page.ClickAsync("button.add-known-shortcut");
+        await page.ClickAsync("button.commit-edit");
+        await usedBy.ClickAsync();
+        await page.Keyboard.TypeAsync("My ");
+        save.SetResult();
+        await Assertions.Expect(page.Locator("#known-shortcut-key-error")).ToBeVisibleAsync();
+        await page.Keyboard.TypeAsync("notes tool");
+        await Assertions.Expect(usedBy).ToBeFocusedAsync();
+        await Assertions.Expect(usedBy).ToHaveValueAsync("My notes tool");
+
+        // Add is off while the row changes, so after Cancel it waits for the focus.
+        await page.Locator(".desktop-branch button.ignore-use").First.ClickAsync();
+        await page.ClickAsync("button.cancel-edit");
+        await search.ClickAsync();
+        await page.Keyboard.TypeAsync("Ctrl ");
+        change.SetResult();
+        await Assertions.Expect(page.Locator("button.add-known-shortcut")).ToBeEnabledAsync();
+        await page.Keyboard.TypeAsync("T");
+        await Assertions.Expect(search).ToBeFocusedAsync();
+        await Assertions.Expect(search).ToHaveValueAsync("Ctrl T");
+    }
+
+    // Backlog 267. A click on an empty place gives the focus to the page container, and a click on the page title to
+    // the title. Neither is a control, and neither can be turned off.
+    [Fact]
+    public async Task AddPanelOfKnownShortcuts_AfterAClickBesideTheControls_KeepsTheFocus()
+    {
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/known-shortcuts");
+        ILocator add = page.Locator("button.add-known-shortcut");
+        ILocator save = page.Locator("button.commit-edit");
+        ILocator cancel = page.Locator("button.cancel-edit");
+        ILocator ignore = page.Locator(".desktop-branch button.ignore-use").First;
+        TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/api/v1/knownshortcuts", async route =>
+        {
+            if (route.Request.Method == "POST")
+                await answer.Task;
+            await route.ContinueAsync();
+        });
+
+        await add.ClickAsync();
+        await save.ClickAsync();
+        await page.GetByRole(AriaRole.Heading, new() { Name = "Record a shortcut you know about" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#main-content")).ToBeFocusedAsync();
+        answer.SetResult();
+        await Assertions.Expect(page.Locator("#known-shortcut-key-error")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("input[data-test=\"known-shortcut-key-picker\"]")).ToBeFocusedAsync();
+
+        TaskCompletionSource change = await HoldRowChangeAsync(page);
+        await ignore.ClickAsync();
+        await cancel.ClickAsync();
+        await page.Locator("h1").ClickAsync();
+        change.SetResult();
+        await Assertions.Expect(add).ToBeFocusedAsync();
+
+        // A menu link is a control, so it keeps the focus.
+        change = await HoldRowChangeAsync(page);
+        ILocator link = page.Locator("a.mud-nav-link").First;
+        await add.ClickAsync();
+        await ignore.ClickAsync();
+        await cancel.ClickAsync();
+        await link.FocusAsync();
+        change.SetResult();
+        await Assertions.Expect(add).ToBeEnabledAsync();
+        await Assertions.Expect(link).ToBeFocusedAsync();
+    }
+
+    private static Task PressEnterAsync(ILocator button) => button.PressAsync("Enter", new() { Delay = 100 });
+
+    // The change runs until the test sets the result. The request then fails, so the record stays as it was.
+    private static async Task<TaskCompletionSource> HoldRowChangeAsync(IPage page)
+    {
+        TaskCompletionSource change = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/api/v1/knownshortcuts/ignore", async route =>
+        {
+            await change.Task;
+            await route.AbortAsync();
+        });
+        return change;
+    }
+
     private static async Task AssertRingsAsync(IPage page, ILocator row, string ringColour, string barColour)
     {
         // Real Tab presses prove the nav link is reachable by keyboard. They also put the

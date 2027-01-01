@@ -218,6 +218,81 @@ public sealed class HotstringsMobileFlowTests(StackFixtureB fixture) : IAsyncLif
         Assert.Equal(lastPage, await rows.AllInnerTextsAsync());
     }
 
+    // Stops a round button from standing over "Delete 1", where a tap would open the Add dialog. Also stops the space
+    // under the list from going away in select mode: the cards would move, and a round button would cover the last one.
+    [Fact]
+    public async Task SelectMode_OnAPhone_HidesTheRoundButtons_AndDeleteTakesATap()
+    {
+        for (int i = 0; i < 10; i++)
+            await SeedHotstringAsync(fixture, $"row{i:00}", $"text {i:00}");
+
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(
+            new() { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true });
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+        ILocator rows = page.Locator(".mobile-branch tr.mobile-row");
+        ILocator checkboxes = page.Locator(".mobile-branch .row-checkbox");
+        ILocator toggle = page.Locator(".mobile-branch button.toggle-select-mode");
+        ILocator delete = page.Locator(".mobile-branch button.bulk-delete-hotstrings");
+        ILocator dialog = page.GetByRole(AriaRole.Dialog);
+        Task<int> PageHeightAsync() => page.EvaluateAsync<int>("() => document.documentElement.scrollHeight");
+
+        async Task SelectModeIsAsync(bool on)
+        {
+            await Assertions.Expect(checkboxes).ToHaveCountAsync(on ? 10 : 0);
+            await Assertions.Expect(page.Locator("button.add-hotstring-fab")).ToBeVisibleAsync(new() { Visible = !on });
+            await Assertions.Expect(page.Locator("button.import-hotstring-fab")).ToBeVisibleAsync(new() { Visible = !on });
+        }
+
+        async Task DeleteFirstAsync()
+        {
+            await toggle.ClickAsync();
+            await checkboxes.First.CheckAsync();
+
+            // A tap on the screen, as a finger does it. TapAsync of the button would scroll the page until nothing
+            // covers it, so it also passes when a round button is over it.
+            LocatorBoundingBoxResult box = (await delete.BoundingBoxAsync())!;
+            await page.Touchscreen.TapAsync(box.X + box.Width - 12, box.Y + (box.Height / 2));
+            await Assertions.Expect(dialog).ToContainTextAsync("Delete 1 hotstring?");
+            await dialog.Locator("button.confirm-delete").ClickAsync();
+        }
+
+        await Assertions.Expect(rows).ToHaveCountAsync(10);
+        await SelectModeIsAsync(false);
+        int height = await PageHeightAsync();
+        await toggle.ClickAsync();
+        await SelectModeIsAsync(true);
+        Assert.Equal(height, await PageHeightAsync());
+        await toggle.ClickAsync();
+        await SelectModeIsAsync(false);
+
+        await toggle.ClickAsync();
+        await checkboxes.First.CheckAsync();
+        await page.Locator(".mobile-branch .select-action-bar button", new() { HasTextString = "Cancel" }).ClickAsync();
+        await SelectModeIsAsync(false);
+
+        int refused = 0;
+        await page.RouteAsync("**/api/v1/hotstrings/bulk-delete", route =>
+        {
+            refused++;
+            return route.FulfillAsync(new()
+            {
+                Status = 400,
+                Body = "{}",
+                ContentType = "application/problem+json",
+                Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" },
+            });
+        });
+        await DeleteFirstAsync();
+        await SelectModeIsAsync(false);
+        await Assertions.Expect(rows).ToHaveCountAsync(10);
+        Assert.Equal(1, refused);
+
+        await page.UnrouteAsync("**/api/v1/hotstrings/bulk-delete");
+        await DeleteFirstAsync();
+        await Assertions.Expect(rows).ToHaveCountAsync(9);
+        await SelectModeIsAsync(false);
+    }
+
     private static async Task SeedHotstringAsync(StackFixture fixture, string trigger, string replacement)
     {
         await using AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope();

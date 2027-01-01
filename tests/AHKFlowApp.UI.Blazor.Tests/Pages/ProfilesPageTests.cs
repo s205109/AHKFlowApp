@@ -265,21 +265,29 @@ public sealed class ProfilesPageTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public Task Page_BlankName_BlocksCommit_AndShowsValidationMessage()
+    public async Task Page_BlankName_BlocksCommit_AndShowsValidationMessage()
     {
-        StubList();
+        StubList(MakeProfile());
 
         IRenderedComponent<Profiles> cut = RenderPage();
-        cut.WaitForAssertion(() => cut.Find("button.add-profile"));
+        cut.WaitForAssertion(() => cut.Find("button.start-edit"));
+        cut.Find("button.start-edit").Click();
+        cut.Find("input[data-test=\"profile-name-input\"]").Input("");
         cut.Find("button.add-profile").Click();
 
-        cut.WaitForAssertion(() => cut.Find("input[data-test=\"profile-name-input\"]"));
-        // Leave name empty
-        cut.Find("button.commit-edit").Click();
+        // Two rows are in edit now, and both names are empty.
+        cut.WaitForAssertion(() => cut.FindAll("button.commit-edit").Should().HaveCount(2));
+        await cut.InvokeAsync(() => cut.FindAll("button.commit-edit")[0].Click());
+        await cut.InvokeAsync(() => cut.FindAll("button.commit-edit")[1].Click());
 
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("Name is required"));
-        _api.DidNotReceive().CreateAsync(Arg.Any<CreateProfileDto>(), Arg.Any<CancellationToken>());
-        return Task.CompletedTask;
+        cut.WaitForAssertion(() =>
+        {
+            string?[] errorIds = [.. cut.FindAll("input[data-test=\"profile-name-input\"]").Select(input => input.GetAttribute("aria-describedby"))];
+            errorIds.Should().HaveCount(2).And.NotContainNulls().And.OnlyHaveUniqueItems();
+            errorIds.Should().AllSatisfy(id => cut.Find($"#{id}").TextContent.Should().Be("Name is required"));
+        });
+        await _api.DidNotReceive().CreateAsync(Arg.Any<CreateProfileDto>(), Arg.Any<CancellationToken>());
+        await _api.DidNotReceive().UpdateAsync(Arg.Any<Guid>(), Arg.Any<UpdateProfileDto>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -1,8 +1,10 @@
+using System.Text.RegularExpressions;
 using AHKFlowApp.E2E.Tests.Fixtures;
 using AHKFlowApp.Infrastructure.Persistence;
 using AHKFlowApp.TestUtilities.Builders;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Xunit;
@@ -183,6 +185,8 @@ public sealed class HotkeysCrudFlowTests(StackFixtureB fixture) : IAsyncLifetime
             .ToContainTextAsync("The braces in Action body do not balance.");
         await Assertions.Expect(page.Locator(".hotkey-edit-dialog textarea[data-test=\"raw-body-input\"]"))
             .ToHaveAttributeAsync("aria-invalid", "true");
+        await Assertions.Expect(page.Locator(".hotkey-edit-dialog textarea[data-test=\"raw-body-input\"]"))
+            .ToHaveAccessibleDescriptionAsync(new Regex("^The braces in Action body do not balance"));
 
         // The message must still be there once the field's debounce can no longer be pending.
         // Filling the body arms the field's 300 ms DebounceInterval. Its elapsed handler,
@@ -314,6 +318,50 @@ public sealed class HotkeysCrudFlowTests(StackFixtureB fixture) : IAsyncLifetime
             + "ContentRight: td.getBoundingClientRect().right - parseFloat(getComputedStyle(td).paddingRight) })");
 
         fit.ChipRight.Should().BeLessThanOrEqualTo(fit.ContentRight, "the All profiles chip must end inside its cell's content box");
+    }
+
+    // Backlog 275. Only a real browser takes the line breaks out of a field of one line, and only a real
+    // browser loses the keyboard focus when a field is replaced while the owner types.
+    [Fact]
+    public async Task SendTextWithLineBreaks_ChangedInTheRow_KeepsThemAndTheFocus()
+    {
+        await using (AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope())
+        {
+            AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Hotkeys.Add(new HotkeyBuilder()
+                .WithOwner(TestAuthHandler.TestOwnerOid)
+                .WithDescription("Three lines")
+                .WithKey("F1")
+                .WithSendText("One\nTwo\nThree")
+                .Build());
+            await db.SaveChangesAsync();
+        }
+
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(DesktopViewport);
+
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotkeys");
+        ILocator field = page.Locator(".desktop-branch tr.edit-row [data-test=\"text-input\"]");
+
+        await page.ClickAsync(".desktop-branch button.start-edit");
+        await field.ClickAsync();
+        await page.Keyboard.PressAsync("Control+End");
+        await page.Keyboard.TypeAsync("!");
+        await page.ClickAsync(".desktop-branch button.commit-edit");
+        await page.WaitForSelectorAsync("text=Hotkey updated.");
+
+        await using (AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope())
+        {
+            AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            (await db.Hotkeys.Select(hotkey => hotkey.Text).SingleAsync()).Should().Be("One\nTwo\nThree!");
+        }
+
+        // The first letter takes the place of all three lines, so the text has no line break any more.
+        await page.ClickAsync(".desktop-branch button.start-edit");
+        await field.ClickAsync();
+        await page.Keyboard.PressAsync("Control+A");
+        await page.Keyboard.TypeAsync("abc", new() { Delay = 100 });
+        await Assertions.Expect(field).ToHaveValueAsync("abc");
+        await Assertions.Expect(field).ToBeFocusedAsync();
     }
 
     // Fills a MudAutocomplete key picker and commits the typed value by blurring (CoerceValue).

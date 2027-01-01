@@ -136,6 +136,14 @@ internal static class HotkeyActionDisplay
         Summarize(item.ActionKind, item.Text, item.SendKeysContent, item.RunTarget,
             item.WindowOp, item.RemapDest, item.Body);
 
+    /// <summary>The summary with every line of the text or the script, for the hover text of a row.</summary>
+    public static string FullSummary(HotkeyEditModel item) => item.ActionKind switch
+    {
+        HotkeyActionKind.SendText => Plain(item.Text),
+        HotkeyActionKind.Raw => Plain(item.Body),
+        _ => Summary(item),
+    };
+
     /// <summary>
     /// Kind label for a history snapshot. A legacy snapshot carries no meaningful
     /// <c>ActionKind</c>: stored history JSON predates the field, so it deserializes to the

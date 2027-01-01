@@ -11,7 +11,7 @@
 
 <MudPaper Class="pa-4">
     <div class="toolbar">
-        <MudButton Class="add-known-shortcut" Variant="Variant.Filled" Color="Color.Primary"
+        <MudButton @ref="_addButton" Class="add-known-shortcut" Variant="Variant.Filled" Color="Color.Primary"
                    StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAdd"
                    Disabled="@(_adding || _busy)">
             Add
@@ -34,8 +34,9 @@
         <MudPaper Class="pa-4 mb-4" Outlined="true">
             <MudText Typo="Typo.h4" HtmlTag="h2" Class="mb-3">Record a shortcut you know about</MudText>
             <MudStack Spacing="4">
-                <KeyPicker Role="HotkeyKey" Label="Key" Bordered="true"
+                <KeyPicker @ref="_keyPicker" Role="HotkeyKey" Label="Key" Bordered="true" OpenOnFocus="false"
                            Value="@_draft.Key" ValueChanged="@(v => _draft.Key = v ?? "")"
+                           Error="@(KeyError is not null)" ErrorText="@KeyError" ErrorId="known-shortcut-key-error"
                            HelperText="Pick a key, or type a vk/sc code such as vk1B."
                            DataTest="known-shortcut-key-picker" />
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
@@ -48,13 +49,17 @@
                     <MudCheckBox @bind-Value="_draft.Win" T="bool" Label="Win"
                                  UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "win-checkbox" })" />
                 </MudStack>
-                <MudTextField @bind-Value="_draft.UsedBy" Label="Used by" MaxLength="60" Immediate="true"
+                <MudTextField @ref="_usedByField" @bind-Value="_draft.UsedBy" Label="Used by" MaxLength="60" Immediate="true"
                               Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                               HelperText="What uses these keys, for example Visual Studio."
+                              Validation="@(new Func<string, string?>(_ => UsedByError))"
+                              Error="@(UsedByError is not null)" ErrorText="@UsedByError" ErrorId="known-shortcut-usedby-error"
                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "known-shortcut-usedby-input" })" />
-                <MudTextField @bind-Value="_draft.Does" Label="What it does" MaxLength="200" Immediate="true"
+                <MudTextField @ref="_doesField" @bind-Value="_draft.Does" Label="What it does" MaxLength="200" Immediate="true"
                               Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                               HelperText="Start with a lowercase verb, for example open the settings window."
+                              Validation="@(new Func<string, string?>(_ => DoesError))"
+                              Error="@(DoesError is not null)" ErrorText="@DoesError" ErrorId="known-shortcut-does-error"
                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "known-shortcut-does-input" })" />
                 <MudSelect @bind-Value="_draft.Scope" T="ShortcutScope" Label="Where it applies"
                            Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
@@ -64,7 +69,7 @@
                 </MudSelect>
                 <ErrorAlert Text="@_formError" Class="mb-2" />
                 <MudStack Row="true" Spacing="2">
-                    <MudButton Class="commit-edit" Variant="Variant.Filled" Color="Color.Primary"
+                    <MudButton @ref="_saveButton" Class="commit-edit" Variant="Variant.Filled" Color="Color.Primary"
                                OnClick="CommitAddAsync" Disabled="@_saving">
                         Save
                     </MudButton>
@@ -154,6 +159,7 @@
     [Inject] private IKnownShortcutCatalog Catalog { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
     private sealed class DraftModel
     {
@@ -176,6 +182,26 @@
     private string? _loadError;
     private readonly LoadSequence _loads = new();
     private string? _formError;
+
+    // What the API said about the fields of the last Save, and the values that it judged. An error shows only while
+    // its field still holds that value, so it goes away with a change, also with one during the save.
+    // Each text field also gets its error as its Validation. MudBlazor checks a field when it first loses the focus,
+    // and that check would clear an error that only Error holds.
+    private readonly Dictionary<string, string> _fieldErrors = new(StringComparer.OrdinalIgnoreCase);
+    private CreateCustomKnownShortcutDto? _judged;
+
+    private static readonly HashSet<string> s_fieldsWithAnError = new(
+        [nameof(DraftModel.Key), nameof(DraftModel.UsedBy), nameof(DraftModel.Does)], StringComparer.OrdinalIgnoreCase);
+
+    private string? KeyError =>
+        _draft.Key == _judged?.Key ? _fieldErrors.GetValueOrDefault(nameof(DraftModel.Key)) : null;
+
+    private string? UsedByError =>
+        _draft.UsedBy == _judged?.UsedBy ? _fieldErrors.GetValueOrDefault(nameof(DraftModel.UsedBy)) : null;
+
+    private string? DoesError =>
+        _draft.Does == _judged?.Does ? _fieldErrors.GetValueOrDefault(nameof(DraftModel.Does)) : null;
+
     private bool _adding;
     private bool _loading;
     private bool _saving;
@@ -212,7 +238,41 @@
 
     private readonly CancellationTokenSource _cts = new();
 
+    private MudButton? _addButton;
+    private MudButton? _saveButton;
+    private KeyPicker? _keyPicker;
+    private MudTextField<string>? _usedByField;
+    private MudTextField<string>? _doesField;
+
+    private enum FocusTarget { None, Key, UsedBy, Does, Save, Add }
+
+    // Gets the keyboard focus after the next render. The browser takes the focus away from a button that is
+    // turned off, and from a panel that closes. The focus stays where the owner put it in the meantime.
+    private FocusTarget _nextFocus;
+
     protected override Task OnInitializedAsync() => LoadAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A change of a row turns Add off too, and a button that is off cannot take the focus. So Add waits for
+        // its end.
+        FocusTarget target = _nextFocus;
+        if (target == FocusTarget.None || (target == FocusTarget.Add && _busy))
+            return;
+
+        _nextFocus = FocusTarget.None;
+        if (!await JS.InvokeAsync<bool>("ahkFlowFocus.isFree"))
+            return;
+
+        await (target switch
+        {
+            FocusTarget.Key => _keyPicker!.FocusAsync(),
+            FocusTarget.UsedBy => _usedByField!.FocusAsync(),
+            FocusTarget.Does => _doesField!.FocusAsync(),
+            FocusTarget.Save => _saveButton!.FocusAsync(),
+            _ => _addButton!.FocusAsync(),
+        });
+    }
 
     private async Task LoadAsync()
     {
@@ -282,32 +342,53 @@
     {
         _draft = new DraftModel();
         _formError = null;
+        _fieldErrors.Clear();
         _adding = true;
+        _nextFocus = FocusTarget.Key;
     }
 
     private void CancelAdd()
     {
         _adding = false;
         _formError = null;
+        _nextFocus = FocusTarget.Add;
     }
 
     private async Task CommitAddAsync()
     {
         _saving = true;
         _formError = null;
+        _fieldErrors.Clear();
+        _judged = _draft.ToDto();
 
-        ApiResult<ManagedKnownShortcutCatalogDto> result = await Api.CreateAsync(_draft.ToDto(), _cts.Token);
+        // A text field keeps what its own check found. Only a new check takes that away.
+        await _usedByField!.ValidateAsync();
+        await _doesField!.ValidateAsync();
+
+        ApiResult<ManagedKnownShortcutCatalogDto> result = await Api.CreateAsync(_judged, _cts.Token);
 
         _saving = false;
 
         if (!result.IsSuccess)
         {
             // The form stays open, holding what was typed, so the message can be acted on.
-            _formError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _formError = result.Status == ApiResultStatus.Validation && result.Problem?.Errors is { Count: > 0 } errors
+                ? FieldErrorMapper.Map(errors, s_fieldsWithAnError, _fieldErrors)
+                : ApiErrorMessageFactory.Build(result.Status, result.Problem);
+            _nextFocus = KeyError is not null ? FocusTarget.Key
+                : UsedByError is not null ? FocusTarget.UsedBy
+                : DoesError is not null ? FocusTarget.Does
+                : FocusTarget.Save;
+
+            // The owner changed each rejected field during the save, so no message shows. Say that Save did not work.
+            if (_nextFocus == FocusTarget.Save)
+                _formError ??= "The shortcut was not saved. Save it again.";
+
             return;
         }
 
         _adding = false;
+        _nextFocus = FocusTarget.Add;
         Snackbar.Add("Shortcut recorded.", Severity.Success);
 
         // Create answers with the whole list, but another change can end while the save runs. That
