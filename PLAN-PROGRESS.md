@@ -7,3 +7,8 @@
   Different from the plan, by the Execute handoff: `KeyPicker` already had `OpenOnFocus` from backlog 267, so only `AutoFocus`
   is new. Its theory was proven by a fault put in on purpose. The keyboard test opens the editor with Enter, held for 500ms.
   Left for later: nothing.
+- Task 2: done in the commit "feat: 274 focus on the first message after a failed save". Tests: 1 new browser method. 12
+  browser tests and 109 `HotkeyEditDialog` UI tests passed. Different from the plan, by the Execute handoff: Save gets the
+  focus only when `ahkFlowFocus.isFree()` says that no other control has it, and `editDialog.js` comes after
+  `keyboardFocus.js` in `index.html`. One more step in the test than the plan lists: an error on "Target kind" with a value,
+  because nothing covered the select branch of the script. It failed with that branch taken out. Left for later: nothing.
