@@ -298,7 +298,7 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/known-shortcuts");
         ILocator usedBy = page.Locator("input[data-test=\"known-shortcut-usedby-input\"]");
         ILocator search = page.Locator("input[data-test=\"known-shortcut-search\"]");
-        TaskCompletionSource save = new();
+        TaskCompletionSource save = new(TaskCreationOptions.RunContinuationsAsynchronously);
         await page.RouteAsync("**/api/v1/knownshortcuts", async route =>
         {
             if (route.Request.Method == "POST")
@@ -334,7 +334,7 @@ public sealed class KeyboardAccessFlowTests(StackFixtureC fixture) : IAsyncLifet
     // The change runs until the test sets the result. The request then fails, so the record stays as it was.
     private static async Task<TaskCompletionSource> HoldRowChangeAsync(IPage page)
     {
-        TaskCompletionSource change = new();
+        TaskCompletionSource change = new(TaskCreationOptions.RunContinuationsAsynchronously);
         await page.RouteAsync("**/api/v1/knownshortcuts/ignore", async route =>
         {
             await change.Task;
