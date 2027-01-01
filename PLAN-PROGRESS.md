@@ -53,3 +53,5 @@ Claude review round 1, finding 1. The button goes off while it works, so it lose
 - Verify: done. `HotkeyDialogsFlowTests` (5 passed) and the `Hotkey` UI tests (333 passed). No exemption.
 - Document: nothing to document. The 13 boxes stay true, and the changelog line already covers the history and Escape.
 - Gate green at `c16aef02`. All five steps passed.
+- Review: the Outside review found nothing at `e17a6aaa`. `main` (268, 276) then conflicted and was merged in `b0f04eba`.
+- Gate green at `b0f04eba`. All five steps passed on the merged code.
