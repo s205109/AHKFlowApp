@@ -76,17 +76,17 @@ guess what it does. I want this with the mouse and with the keyboard.
   - (`src/Frontend/AHKFlowApp.UI.Blazor/Shared/LoginDisplay.razor:22`, "Log in")
 - The other two show no name, and they stay:
   - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Common/BlockedIconButton.razor:13`, "blocked-action-text")
-  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:151`, "= expands immediately")
+  - (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:153`, "= expands immediately")
 - A disabled MudBlazor button gets no mouse events. On Known shortcuts the `MudTooltip` around the button gets them today. So
   something around the button must still get them after that `MudTooltip` is gone.
 - Two tests check the name on a disabled button of Known shortcuts. Their selectors change. What they check stays:
   - (`tests/AHKFlowApp.E2E.Tests/ShortcutWarningFlowTests.cs:194`, "HoveringADisabledAction_StillShowsItsText")
   - (`tests/AHKFlowApp.UI.Blazor.Tests/Components/KnownShortcuts/KnownShortcutUseActionsTests.cs:85`, "WhileBusy_HoveringTheWrapper")
 - `docs/design/DESIGN.md` already asks for this
-  (`docs/design/DESIGN.md:607`, "icon-only buttons always carry an `aria-label` (and a tooltip)").
+  (`docs/design/DESIGN.md:609`, "icon-only buttons always carry an `aria-label` (and a tooltip)").
 - The round buttons on Hotstrings have no name at all, not even for a screen reader
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:255`, "import-hotstring-fab") and
-  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:260`, "add-hotstring-fab").
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:260`, "import-hotstring-fab") and
+  (`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringsContent.razor:265`, "add-hotstring-fab").
 - Chosen on 2026-12-31, after a prototype with four variants: one shared label. A small script moves it to the button that
   has the mouse or the focus.
 - Not chosen:
