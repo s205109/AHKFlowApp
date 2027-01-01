@@ -40,3 +40,4 @@ Outside review, round 1, on 7b023b55: 3 required findings. 1 PUSHBACK: below 960
 - Simplify: nothing to simplify in the recovery
 - Verify: the new test reads the three hover texts; `PhoneList_OpensWithTheKeyboard_AndSelectModeHidesTheAddButton` and `HotkeysMobileFlowTests` cover the rest of the list
 - Document: the item says that the 360px limit holds from 960px; the spec has the hover text of the phone list
+- Gate green at 6c200d027e8cd287521d282fc03309196a8e8f49
