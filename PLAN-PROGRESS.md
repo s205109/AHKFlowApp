@@ -34,3 +34,17 @@ Closing steps:
   the border, as the plan says. The test now reads the label inside an empty field in the hotstring editor, and its 4 tests
   passed. The plan did not name this test.
 - Gate green at `5720b6f9`. All five steps passed, and the branch is pushed.
+
+## Failure edge to 4-execute (2027-01-01)
+
+**Red evidence:**
+
+```
+dotnet test tests/AHKFlowApp.E2E.Tests --filter FullyQualifiedName~History_OpensOnTheNewestVersion
+With a refused Revert, Escape did not close the history. Expected: 0, Received: 1.
+Claude review round 1, finding 1. The button goes off while it works, so it loses the focus:
+(`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotkeys/HotkeyHistoryDialog.razor:137`, "_busy = true;")
+```
+
+**Recovery task:** Give the focus back to Revert after a refused Revert, so Escape closes the history (finding 1). In the same pass, clear the old version error when another version is chosen (finding 3), and give the back arrow a 44px touch area (finding 2).
+
