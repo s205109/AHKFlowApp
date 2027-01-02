@@ -60,7 +60,7 @@ guess what it does. I want this with the mouse and with the keyboard.
   - The help button in the Kind column header on Hotstrings shows what the signs in that column mean.
 - The keyboard on the back button of the hotstring editor, the hotstring history and the import. Tab never reaches these three
   buttons, because they stand outside the focus trap of their dialog. App item A6 repairs that
-  (`src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md:28`, "The hotstring dialogs still have that fault until app item A6."). The mouse
+  (`src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md:28`, "The hotstring dialogs still have that fault until app item A6."). The mouse <!-- citation-check:ignore: backlog 280 changed this sentence; the citation records the tree at ship -->
   does show their name.
 - The name of any other button while it is disabled.
 - The Account button and the links of the folded menu. The first shows letters, and the others are links. Both already show

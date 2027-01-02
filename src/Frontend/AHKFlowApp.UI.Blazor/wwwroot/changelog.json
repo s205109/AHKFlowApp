@@ -47,12 +47,15 @@
             "The editor and the history of a hotkey have the new look. The editor is one column, and it opens with the cursor in Key. You choose an action with the arrow keys. After a Save that fails, the editor goes to the first message. The Tab key reaches every button. The history opens on the newest version, and Escape closes it.",
             "When you add a known shortcut, each error shows at its own field, and the keyboard focus goes to the first one. Before, all errors stood together above Save.",
             "A screen reader now reads the error of a field together with the field, on every page.",
-            "A button with only an icon shows its name when you point at it, and when you reach it with the keyboard. On a phone, a screen reader now reads the names of the round buttons on the Hotstrings page."
+            "A button with only an icon shows its name when you point at it, and when you reach it with the keyboard. On a phone, a screen reader now reads the names of the round buttons on the Hotstrings page.",
+            "The Hotstrings page is easier to read and to use. Rows are lower, a long replacement shows three lines, each field has a border, and a row that you edit is blue. In a narrow window you edit a hotstring in the full editor. On a phone you can open a row with the keyboard, and \"Resume edit\" brings back a row that you were editing."
           ]
         },
         {
           "name": "Fixed",
           "items": [
+            "When you edit a hotstring in the table, you can no longer start to edit a second one. The text that you typed in the first one used to look saved when it was not.",
+            "The Tab key reaches Save and the back arrow in the hotstring editor.",
             "On the Known shortcuts page, Add puts the keyboard focus in the Key field, and Cancel and Save put it back on Add. Before, the focus was lost.",
             "A Send text hotkey keeps its line breaks when you change the text in its row. Before, the app removed all of them.",
             "Settings tells you when your settings are not saved in your account. It used to say \"Settings saved.\" after every save.",

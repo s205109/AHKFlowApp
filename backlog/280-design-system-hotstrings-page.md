@@ -22,43 +22,43 @@ without learning a second kind of field, button or message.
 
 ## Acceptance criteria
 
-- [ ] Page: the search field and the Kind filter have a border on all sides and are 40px high. From 960px, the search
+- [x] Page: the search field and the Kind filter have a border on all sides and are 40px high. From 960px, the search
       field is at most 360px wide. Below 960px, both take the full width.
-- [ ] Page: a button in a row is 36px with an icon of 20px. On a touch screen it reacts in an area of 44 by 44px.
-- [ ] Page: a trigger shows in code font without a box, in the table and in the list.
-- [ ] Page: text that is cut off shows on hover. For a Text of more than 200 characters that is the part that the list holds.
-- [ ] Page: a Text chip is grey. The text of each kind chip has a contrast of at least 4.5:1 in light and dark, also on a row
+- [x] Page: a button in a row is 36px with an icon of 20px. On a touch screen it reacts in an area of 44 by 44px.
+- [x] Page: a trigger shows in code font without a box, in the table and in the list.
+- [x] Page: text that is cut off shows on hover. For a Text of more than 200 characters that is the part that the list holds.
+- [x] Page: a Text chip is grey. The text of each kind chip has a contrast of at least 4.5:1 in light and dark, also on a row
       under the mouse.
-- [ ] Page: a selected row has no color of its own.
-- [ ] Page: the signs beside a kind chip are never cut off.
-- [ ] Page: the keyboard and a screen reader reach the meaning of the signs in the Kind column.
-- [ ] Page: after a failed load without a row in edit, the error takes the place of the table and its pager. With a row in
+- [x] Page: a selected row has no color of its own.
+- [x] Page: the signs beside a kind chip are never cut off.
+- [x] Page: the keyboard and a screen reader reach the meaning of the signs in the Kind column.
+- [x] Page: after a failed load without a row in edit, the error takes the place of the table and its pager. With a row in
       edit, the error stands above the table, and the row and the text that the owner typed stay. Add opens the full editor
       when the table is hidden. The same holds for an expired session, which has no error text on the page.
-- [ ] Page: a failed load ends the selection, and "Delete N selected" goes. A good load after it shows the same page again, or
+- [x] Page: a failed load ends the selection, and "Delete N selected" goes. A good load after it shows the same page again, or
       the first page when that page does not exist any more.
-- [ ] Page: from 960px to 1279px the table does not scroll sideways, and every row button is in view.
-- [ ] Page: a replacement shows at most three lines. A usual row is 45px high.
-- [ ] Page: from 960px to 1279px, Edit and Add open the full editor.
-- [ ] List: a row opens and closes with the keyboard. Its button has `aria-expanded` and an arrow icon.
-- [ ] List: in select mode the checkboxes have the look of the design, and a screen reader says how many hotstrings are
+- [x] Page: from 960px to 1279px the table does not scroll sideways, and every row button is in view.
+- [x] Page: a replacement shows at most three lines. A usual row is 45px high.
+- [x] Page: from 960px to 1279px, Edit and Add open the full editor.
+- [x] List: a row opens and closes with the keyboard. Its button has `aria-expanded` and an arrow icon.
+- [x] List: in select mode the checkboxes have the look of the design, and a screen reader says how many hotstrings are
       selected.
-- [ ] Row in edit: the row has the blue tint of the design, and a new row has the green tint. The fields have a border, also
+- [x] Row in edit: the row has the blue tint of the design, and a new row has the green tint. The fields have a border, also
       the field with more lines, and an error at a field is copper.
-- [ ] Row in edit: Edit and Add put the focus in Trigger. After Cancel or Save it goes back to the pencil of that row, or to Add.
-- [ ] Row in edit: the pencil of another row that opens in place is off, and says why. So typed text never looks saved.
-- [ ] Row in edit: when the window gets narrower than 960px, "Resume edit" opens the full editor with the typed text. Edit on the
+- [x] Row in edit: Edit and Add put the focus in Trigger. After Cancel or Save it goes back to the pencil of that row, or to Add.
+- [x] Row in edit: the pencil of another row that opens in place is off, and says why. So typed text never looks saved.
+- [x] Row in edit: when the window gets narrower than 960px, "Resume edit" opens the full editor with the typed text. Edit on the
       same hotstring in the list does the same. Both are off while that row is being saved.
-- [ ] Editor: the Tab key reaches every button of the title row, and it never leaves the editor.
-- [ ] Editor: it opens with the focus in Trigger, or in "Raw definition" for a Raw. After "Close without saving" the focus is on the
+- [x] Editor: the Tab key reaches every button of the title row, and it never leaves the editor.
+- [x] Editor: it opens with the focus in Trigger, or in "Raw definition" for a Raw. After "Close without saving" the focus is on the
       button that opened it. After Save it is on the pencil of that row. On a phone it is on Edit when the row is open, or on the
       arrow button when the row is closed. When the row is not on the page any more, it is on Add. "Close without saving" after
       "Resume edit" follows the rule of Save.
-- [ ] Editor: after a Save that fails, the first message is in view. When it belongs to a field, that field has the focus.
-- [ ] No other page changes its look, except where this item adds a shared class for a later item to use.
-- [ ] `docs/design/references/hotstrings/` holds the pictures of the kit that this item was built to.
+- [x] Editor: after a Save that fails, the first message is in view. When it belongs to a field, that field has the focus.
+- [x] No other page changes its look, except where this item adds a shared class for a later item to use.
+- [x] `docs/design/references/hotstrings/` holds the pictures of the kit that this item was built to.
       `docs/design/README.md` has a row for each place where the page differs from the design on purpose.
-- [ ] `CHANGELOG.md` has a line about the page, and `wwwroot/changelog.json` agrees with it.
+- [x] `CHANGELOG.md` has a line about the page, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
 
