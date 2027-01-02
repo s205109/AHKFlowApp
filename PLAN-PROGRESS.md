@@ -49,3 +49,4 @@ Outside review 1: at 375px in select mode, Resume edit and then Save or "Close w
 - Verify: 442 UI tests and 38 browser tests passed. They cover each finding of the two reviews.
 - Document: one rule about the focus after a dialog in the Blazor `CLAUDE.md`, and one note in backlog 279 about Import.
   The box about the focus of the editor is true again, so the 25 boxes stay ticked.
+- Gate green at `e565029b`. All five steps passed.
