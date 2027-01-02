@@ -48,11 +48,12 @@ without learning a second kind of field, button or message.
 - [ ] Row in edit: Edit and Add put the focus in Trigger. After Cancel or Save it goes back to the pencil of that row, or to Add.
 - [ ] Row in edit: the pencil of another row that opens in place is off, and says why. So typed text never looks saved.
 - [ ] Row in edit: when the window gets narrower than 960px, "Resume edit" opens the full editor with the typed text. Edit on the
-      same hotstring in the list does the same.
+      same hotstring in the list does the same. Both are off while that row is being saved.
 - [ ] Editor: the Tab key reaches every button of the title row, and it never leaves the editor.
 - [ ] Editor: it opens with the focus in Trigger, or in "Raw definition" for a Raw. After "Close without saving" the focus is on the
-      button that opened it. After Save it is on the pencil of that row, or on its arrow button on a phone. When that is not on the
-      page any more, it is on Add.
+      button that opened it. After Save it is on the pencil of that row. On a phone it is on Edit when the row is open, or on the
+      arrow button when the row is closed. When the row is not on the page any more, it is on Add. "Close without saving" after
+      "Resume edit" follows the rule of Save.
 - [ ] Editor: after a Save that fails, the first message is in view. When it belongs to a field, that field has the focus.
 - [ ] No other page changes its look, except where this item adds a shared class for a later item to use.
 - [ ] `docs/design/references/hotstrings/` holds the pictures of the kit that this item was built to.
