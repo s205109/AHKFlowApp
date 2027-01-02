@@ -238,14 +238,76 @@ public sealed class IconTooltipFlowTests(StackFixtureC fixture) : IAsyncLifetime
         (await PlaceOfAsync(delete)).Above.Should().BeApproximately(10, 0.6);
         (await PlaceOfAsync(delete)).Center.Should().BeLessThan(1);
 
+        // The whole button goes under the app bar, and comes back.
         await page.Mouse.MoveAsync(500, 440);
-        await page.Mouse.WheelAsync(0, 400);
+        await ScrollToAsync(delete, await BarBottomAsync(page) - 40);
         await Assertions.Expect(label).ToBeHiddenAsync();
-        await page.Mouse.WheelAsync(0, -400);
+        await ScrollToAsync(delete, 200);
         await Assertions.Expect(label).ToBeVisibleAsync();
 
         await delete.EvaluateAsync("button => button.remove()");
         await Assertions.Expect(label).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task Label_WhileOnlyAPartOfItsButtonIsInView_Shows()
+    {
+        await using IBrowserContext ctx = await NewContextAsync(1280, height: 450);
+        IPage page = await OpenHotkeysAsync(ctx, count: 10);
+        ILocator label = page.Locator(".icon-tooltip");
+        ILocator delete = page.Locator(Row).Nth(3).Locator("button.delete");
+        double bar = await BarBottomAsync(page);
+
+        // Under the app bar: 12px of the button are in view, and its center is not.
+        LocatorBoundingBoxResult box = await ScrollToAsync(delete, bar - 24);
+        float middle = box.X + (box.Width / 2);
+        await page.Mouse.MoveAsync(middle, (float)bar + 6);
+        await Assertions.Expect(label).ToBeVisibleAsync();
+        await Assertions.Expect(label).ToHaveTextAsync("Delete");
+        await page.Mouse.MoveAsync(5, 440);
+        await Assertions.Expect(label).ToBeHiddenAsync();
+
+        // The same at the lower edge of the window.
+        await ScrollToAsync(delete, 200);
+        await page.SetViewportSizeAsync(1280, 212);
+        await page.Mouse.MoveAsync(middle, 206);
+        await Assertions.Expect(label).ToBeVisibleAsync();
+        await page.Mouse.MoveAsync(5, 5);
+        await Assertions.Expect(label).ToBeHiddenAsync();
+        await page.SetViewportSizeAsync(1280, 450);
+
+        // The keyboard focus shows the name too, while a part of the button is in view.
+        await ScrollToAsync(delete, 200);
+        await page.Locator(Row).Nth(3).Locator("button.show-history").FocusAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(delete).ToBeFocusedAsync();
+        await Assertions.Expect(label).ToBeVisibleAsync();
+        await ScrollToAsync(delete, bar - 24);
+        await page.WaitForTimeoutAsync(300);
+        await Assertions.Expect(label).ToBeVisibleAsync();
+
+        // No part of the button is in view, so there is nothing to name.
+        await ScrollToAsync(delete, bar - 40);
+        await Assertions.Expect(label).ToBeHiddenAsync();
+        await delete.BlurAsync();
+
+        // Only a corner is in view, as under the bar and beside the edge of a table that scrolls. No fixed point of
+        // the button is in view then, but the mouse rests on it.
+        box = await ScrollToAsync(delete, 200);
+        float[] center = [box.X + (box.Width / 2), box.Y + (box.Height / 2)];
+        await page.EvaluateAsync(
+            """
+            ([x, y]) => {
+                for (const size of [`width:${x + 2}px;height:100vh`, `width:100vw;height:${y + 2}px`]) {
+                    const cover = document.createElement('div');
+                    cover.style.cssText = `position:fixed;left:0;top:0;z-index:2000;${size}`;
+                    document.body.append(cover);
+                }
+            }
+            """, center);
+        await page.Mouse.MoveAsync(center[0] + 8, center[1] + 8);
+        await Assertions.Expect(label).ToBeVisibleAsync();
+        await Assertions.Expect(label).ToHaveTextAsync("Delete");
     }
 
     [Fact]
@@ -275,6 +337,19 @@ public sealed class IconTooltipFlowTests(StackFixtureC fixture) : IAsyncLifetime
     }
 
     private static Task<Place> PlaceOfAsync(ILocator button) => button.EvaluateAsync<Place>(MeasureScript);
+
+    private static Task<double> BarBottomAsync(IPage page) =>
+        page.Locator("header").EvaluateAsync<double>("bar => bar.getBoundingClientRect().bottom");
+
+    // Scrolls the page until the top of the button is at this height in the window.
+    private static async Task<LocatorBoundingBoxResult> ScrollToAsync(ILocator button, double top)
+    {
+        await button.EvaluateAsync(
+            "(button, top) => window.scrollBy({ top: button.getBoundingClientRect().top - top, behavior: 'instant' })", top);
+        LocatorBoundingBoxResult box = (await button.BoundingBoxAsync())!;
+        ((double)box.Y).Should().BeApproximately(top, 1, "the page can scroll that far");
+        return box;
+    }
 
     private Task<IBrowserContext> NewContextAsync(int width, int height = 900) =>
         fixture.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } });

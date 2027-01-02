@@ -16,7 +16,8 @@
     let hovered; // the button under the mouse
     let focused; // the button that has the focus ring, so not after a click with the mouse
     let target; // the one of the two that the label is for
-    let mouseAt;
+    let mouseAt; // its place on the screen, to tell a move of the mouse from a scroll
+    let mousePoint; // its place in the window
     let timer = 0;
     let frame = 0;
 
@@ -48,6 +49,15 @@
 
     const inside = (place, room) => Math.max(EDGE, Math.min(place, room - EDGE));
 
+    // A button that is partly under the bar, or partly outside the window or a table that scrolls, still has a name.
+    // The point of the mouse counts, and so do the center and a point inside each side, for the keyboard.
+    const inView = ({ left, top, right, bottom, width, height }) => {
+        const x = left + width / 2;
+        const y = top + height / 2;
+        return [mousePoint, [x, y], [x, top + 1], [x, bottom - 1], [left + 1, y], [right - 1, y]]
+            .some(point => point && buttonAt(document.elementFromPoint(...point)) === target);
+    };
+
     // Runs in each frame while the label shows. So the label follows a scroll, a new size of the window and a new
     // name, and it goes away with its button.
     const follow = () => {
@@ -59,8 +69,8 @@
         const button = target.getBoundingClientRect();
         const middle = button.left + button.width / 2;
 
-        // Nothing to name while the button is out of view, such as under the bar or outside a table that scrolls.
-        label.hidden = buttonAt(document.elementFromPoint(middle, button.top + button.height / 2)) !== target;
+        // Nothing to name while no part of the button is in view.
+        label.hidden = !inView(button);
         if (!label.hidden) {
             if (label.textContent !== target.dataset.tooltip)
                 label.textContent = target.dataset.tooltip;
@@ -79,6 +89,7 @@
 
     const listen = (type, listener) => document.addEventListener(type, listener, { capture: true, passive: true });
     const placeOf = event => `${event.screenX} ${event.screenY}`;
+    const pointOf = event => [event.clientX, event.clientY];
 
     // The last thing that the owner did decides: the mouse that moved, or the focus that moved.
     listen('pointerover', event => {
@@ -87,6 +98,7 @@
             return;
 
         hovered = buttonAt(event.target);
+        mousePoint = pointOf(event);
         // A page that scrolls puts another button under a mouse that rests. That is not a move of the mouse.
         if (placeOf(event) === mouseAt)
             show(focused, hovered);
@@ -100,6 +112,7 @@
             return;
 
         mouseAt = placeOf(event);
+        mousePoint = pointOf(event);
         show(hovered, focused);
     });
 
