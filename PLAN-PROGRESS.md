@@ -54,4 +54,3 @@ Acceptance criterion 2 of the item asks for the name.
 ```
 
 **Recovery task:** Fix 3: for the keyboard focus, show the name while any part of the button is in view, a corner too, with a browser test that fails first.
-
