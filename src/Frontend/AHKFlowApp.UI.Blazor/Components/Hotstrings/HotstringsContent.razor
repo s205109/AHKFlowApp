@@ -230,7 +230,7 @@
             {
                 <div class="resume-edit @(draft.Id is null ? "resume-draft" : null)">
                     <MudText Typo="Typo.body2">@ResumeText(draft)</MudText>
-                    <MudButton Class="resume-edit-button" Variant="Variant.Outlined" Color="Color.Default" OnClick="ResumeEditAsync"
+                    <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="ResumeEditAsync"
                                Disabled="@(_dialogOpen || IsSaving(draft))">Resume edit</MudButton>
                 </div>
             }
@@ -318,7 +318,6 @@
     [Parameter] public EventCallback<ListCount?> MobileCountChanged { get; set; }
 
     private MudDataGrid<HotstringEditModel>? _grid;
-    private HotstringEditModel? _pendingCreate;
     private HotstringEditModel? _editingItem;
     private HashSet<HotstringEditModel> _selected = [];
     private bool _commitAttempted;
@@ -503,16 +502,16 @@
 
         List<HotstringEditModel> items = [.. result.Value.Items.Select(MapItem)];
 
-        // On every page, also when the table leaves the page where the user selected Add.
-        if (_pendingCreate is not null)
-            items.Insert(0, _pendingCreate);
-
-        if (_editingItem is not null && (EditIsPromoted || ReferenceEquals(_editingItem, _keptItem)) && !items.Contains(_editingItem))
+        // A new row stands on every page, also when the table leaves the page where the user selected Add.
+        if (_editingItem is not null && (_editingItem.Id is null || EditIsPromoted || ReferenceEquals(_editingItem, _keptItem))
+            && !items.Contains(_editingItem))
+        {
             items.Insert(0, _editingItem);
+        }
 
         ClearEditingIfMissing(items);
 
-        _tableTotal = result.Value.TotalCount + (_pendingCreate is not null ? 1 : 0);
+        _tableTotal = result.Value.TotalCount + (_editingItem is { Id: null } ? 1 : 0);
         return new GridData<HotstringEditModel> { Items = items, TotalItems = _tableTotal };
     }
 
@@ -537,9 +536,6 @@
     // Ends the edit of this row only. The answer to a save can come when another row is in edit already.
     private void EndEdit(HotstringEditModel item)
     {
-        if (ReferenceEquals(_pendingCreate, item))
-            _pendingCreate = null;
-
         if (!ReferenceEquals(_editingItem, item))
             return;
 
@@ -599,7 +595,7 @@
 
     private string GetRowClass(HotstringEditModel item, int _) =>
         !IsEditing(item) ? ""
-        : ReferenceEquals(item, _pendingCreate) ? "draft-row row-in-edit"
+        : item.Id is null ? "draft-row row-in-edit"
         : "edit-row row-in-edit";
 
     private async Task ReloadAsync()
@@ -616,8 +612,7 @@
     private async Task StartAddAsync()
     {
         int click = _editClicks.Start();
-        _pendingCreate = new HotstringEditModel();
-        _editingItem = _pendingCreate;
+        _editingItem = new HotstringEditModel();
         _commitAttempted = false;
 
         if (_grid is not null)
@@ -652,8 +647,6 @@
     private const string AddButton = "[data-focus=\"add\"]";
     private static readonly Dictionary<string, object?> AddAttributes = new() { ["data-focus"] = "add" };
 
-    private static string RowFocusKey(Guid? id) => $"row-{id}";
-
     private void Focus(string[] selectors, int click)
     {
         if (_editClicks.IsNewest(click))
@@ -662,7 +655,7 @@
 
     // In an open row of the phone list, Edit comes before the button of the row itself.
     private void FocusRow(Guid? id, int click) => Focus(
-        id is null ? [AddButton] : [$"[data-focus=\"edit-{id}\"]", $"[data-focus=\"{RowFocusKey(id)}\"]", AddButton], click);
+        id is null ? [AddButton] : [$"[data-focus=\"{HotstringMobileList.EditFocusKey(id)}\"]", $"[data-focus=\"{HotstringMobileList.RowFocusKey(id)}\"]", AddButton], click);
 
     private async Task CancelEditAsync()
     {
@@ -705,33 +698,25 @@
 
     private async Task SaveInlineAsync(HotstringEditModel item, int click)
     {
-        if (item.Id is null)
+        ApiResult<HotstringDto> result = item.Id is { } id
+            ? await Api.UpdateAsync(id, item.ToUpdateDto(), _cts.Token)
+            : await Api.CreateAsync(item.ToCreateDto(), _cts.Token);
+        if (!result.IsSuccess)
         {
-            ApiResult<HotstringDto> result = await Api.CreateAsync(item.ToCreateDto(), _cts.Token);
-            if (result.IsSuccess)
-            {
-                EndEdit(item);
-                Snackbar.Add("Hotstring created.", Severity.Success);
+            Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+            return;
+        }
 
-                // Both branches are in the DOM at once, so reloading the grid alone leaves the mobile
-                // list stale. ReloadAllAsync clears the cache itself, so no separate call is needed.
-                await ReloadAllAsync();
-                FocusRow(result.Value!.Id, click);
-            }
-            else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
-        }
-        else
-        {
-            ApiResult<HotstringDto> result = await Api.UpdateAsync(item.Id.Value, item.ToUpdateDto(), _cts.Token);
-            if (result.IsSuccess)
-            {
-                EndEdit(item);
-                Snackbar.Add("Hotstring updated.", Severity.Success);
-                await ReloadAllAsync();
-                FocusRow(item.Id, click);
-            }
-            else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
-        }
+        EndEdit(item);
+        await ShowSavedAsync(isNew: item.Id is null, item.Id ?? result.Value!.Id, click);
+    }
+
+    // Both branches are in the DOM at once, so reloading the grid alone leaves the mobile list stale.
+    private async Task ShowSavedAsync(bool isNew, Guid? id, int click)
+    {
+        Snackbar.Add(isNew ? "Hotstring created." : "Hotstring updated.", Severity.Success);
+        await ReloadAllAsync();
+        FocusRow(id, click);
     }
 
     // The table keeps a row in edit that waits for its dialog, or that was in edit when a load failed. It must not
@@ -906,11 +891,7 @@
 
             DialogResult? result = await dialog.Result;
             if (result?.Canceled == false)
-            {
-                Snackbar.Add("Hotstring created.", Severity.Success);
-                await ReloadAllAsync();
-                FocusRow((result.Data as HotstringDto)?.Id, click);
-            }
+                await ShowSavedAsync(isNew: true, (result.Data as HotstringDto)?.Id, click);
         }
         finally
         {
@@ -969,7 +950,7 @@
             if (!EditIsPromoted)
                 return;
 
-            bool isDraft = ReferenceEquals(item, _pendingCreate);
+            bool isNew = item.Id is null;
             DialogParameters parameters = new()
             {
                 [nameof(HotstringEditDialog.Item)] = item.Clone(),
@@ -978,7 +959,7 @@
             };
 
             IDialogReference dialog = await DialogService.ShowAsync<HotstringEditDialog>(
-                isDraft ? "New hotstring" : "Edit hotstring", parameters,
+                isNew ? "New hotstring" : "Edit hotstring", parameters,
                 new DialogOptions { FullScreen = true, CloseButton = false });
 
             DialogResult? result = await dialog.Result;
@@ -986,9 +967,7 @@
             if (result?.Canceled == false)
             {
                 EndEdit(item);
-                Snackbar.Add(isDraft ? "Hotstring created." : "Hotstring updated.", Severity.Success);
-                await ReloadAllAsync();
-                FocusRow((result.Data as HotstringDto)?.Id, click);
+                await ShowSavedAsync(isNew, (result.Data as HotstringDto)?.Id, click);
             }
             else if (closeEndsTheEdit)
             {
@@ -1047,11 +1026,7 @@
 
             DialogResult? result = await dialog.Result;
             if (result?.Canceled == false)
-            {
-                Snackbar.Add("Hotstring updated.", Severity.Success);
-                await ReloadAllAsync();
-                FocusRow(item.Id, click);
-            }
+                await ShowSavedAsync(isNew: false, item.Id, click);
         }
         finally
         {
@@ -1295,7 +1270,7 @@
                         {
                             <MudIconButton Class="row-button edit" Ripple="false" Icon="@Icons.Material.Outlined.Edit"
                                            OnClick="() => StartEditAsync(item)" Disabled="@IsSaving(item)"
-                                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = RowFocusKey(item.Id) })" />
+                                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = HotstringMobileList.RowFocusKey(item.Id) })" />
                         }
                         else
                         {
@@ -1308,7 +1283,7 @@
                 <MudIconButton Class="@(item.IsInlineEditable ? "row-button edit-in-editor" : "row-button edit")" Ripple="false"
                                Icon="@Icons.Material.Outlined.Edit"
                                OnClick="() => OpenEditDialogAsync(item)" Disabled="@IsSaving(item)"
-                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = RowFocusKey(item.Id) })" />
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = HotstringMobileList.RowFocusKey(item.Id) })" />
                 <MudIconButton Class="row-button show-history" Ripple="false" Icon="@Icons.Material.Outlined.History"
                                OnClick="() => ShowHistoryAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "History", ["aria-label"] = $"Show history for {RowName(item)}" })" />

@@ -63,15 +63,6 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         }
         """;
 
-    // An answer of the API that refuses a request. Chromium needs the header, because the API has another port.
-    private static readonly RouteFulfillOptions _refused = new()
-    {
-        Status = 400,
-        Body = "{}",
-        ContentType = "application/problem+json",
-        Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" },
-    };
-
     private sealed class TableMetrics
     {
         public double Overflow { get; init; }
@@ -223,13 +214,7 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         {
             ILocator buttons = rowOfButtons.Locator(".row-buttons button:visible");
             await Assertions.Expect(buttons).ToHaveCountAsync(3);
-            foreach (ILocator button in await buttons.AllAsync())
-            {
-                double[] area = await TouchArea.OfAsync(button);
-                // The script walks in steps of 0.25px, and beside this area the area of the next button starts.
-                area.Should().OnlyContain(side => side >= 43.5, "a finger needs 44 by 44px, and this area is {0} by {1}px", area[0], area[1]);
-            }
-
+            await TouchArea.ShouldBe44PixelsAsync(buttons);
             (await page.EvaluateAsync<TableMetrics>(MeasureTable)).BadParts.Should().BeEmpty();
         }
     }
@@ -318,8 +303,7 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         {
             await Assertions.Expect(rowInEdit).ToHaveCSSAsync("background-color", color);
             await rowInEdit.Locator("td:nth-child(6)").HoverAsync();
-            await page.WaitForTimeoutAsync(400);
-            await Assertions.Expect(rowInEdit).ToHaveCSSAsync("background-color", color);
+            await Assertions.Expect(page.Locator($"{Table} tr.row-in-edit:hover")).ToHaveCSSAsync("background-color", color);
         }
     }
 
@@ -344,7 +328,7 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
 
         bool fails = true;
         await page.RouteAsync(url => url.Contains("/api/v1/hotstrings?", StringComparison.OrdinalIgnoreCase),
-            route => fails ? route.FulfillAsync(_refused) : route.ContinueAsync());
+            route => fails ? route.FulfillAsync(ApiAnswer.Refused) : route.ContinueAsync());
         Task ReloadAsync(bool fail)
         {
             fails = fail;
@@ -464,7 +448,7 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         await Assertions.Expect(selected).ToHaveTextAsync("1 selected");
 
         // The list goes with a failed load, so its select mode goes too.
-        await page.RouteAsync(url => url.Contains("/api/v1/hotstrings?", StringComparison.OrdinalIgnoreCase), route => route.FulfillAsync(_refused));
+        await page.RouteAsync(url => url.Contains("/api/v1/hotstrings?", StringComparison.OrdinalIgnoreCase), route => route.FulfillAsync(ApiAnswer.Refused));
         await page.TapAsync("button.reload-hotstrings-mobile");
         await Assertions.Expect(page.Locator(".mobile-branch .mud-alert")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(list)).ToHaveCountAsync(0);
@@ -525,7 +509,7 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
 
         bool refuses = true;
         await page.RouteAsync(url => url.Contains("/api/v1/hotstrings/", StringComparison.OrdinalIgnoreCase),
-            route => refuses && route.Request.Method == "PUT" ? route.FulfillAsync(_refused) : route.ContinueAsync());
+            route => refuses && route.Request.Method == "PUT" ? route.FulfillAsync(ApiAnswer.Refused) : route.ContinueAsync());
         await Button(page, "Edit brb").ClickAsync();
         await save.ClickAsync();
         await Assertions.Expect(editor.Locator(".mud-alert-text-error")).ToBeInViewportAsync(new() { Ratio = 1 });

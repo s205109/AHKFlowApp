@@ -361,7 +361,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
 
         await using IBrowserContext phone = await NewContextAsync(375, 812);
         IPage phonePage = await FirstPageLoad.OpenAsync(phone, $"{fixture.Spa.BaseUrl}/hotstrings");
-        await phonePage.Locator(".mobile-branch tr.mobile-row", new() { HasTextString = NoProfile }).ClickAsync();
+        await phonePage.Locator(".mobile-branch tr.mobile-row", new() { HasTextString = NoProfile }).Locator(".toggle-details").ClickAsync();
         await AssertReasonFitsTheWindowAsync(phonePage, phonePage.Locator(".mobile-branch tr.mobile-row-expanded"), startAt: null);
     }
 

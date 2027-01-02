@@ -48,10 +48,13 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
-    private IRenderedComponent<Hotstrings> RenderPage()
+    private IRenderedComponent<Hotstrings> RenderPage() => RenderPage(out _);
+
+    /// <summary>Also gives the root of the dialogs, because assertions on the page never see a dialog.</summary>
+    private IRenderedComponent<Hotstrings> RenderPage(out IRenderedComponent<MudDialogProvider> dialogs)
     {
         Render<MudPopoverProvider>();
-        Render<MudDialogProvider>();
+        dialogs = Render<MudDialogProvider>();
         return Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
     }
 
@@ -2107,9 +2110,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
     public async Task Edit_OnAnotherRow_WhileARowIsInEdit_IsOffAndSaysWhy(bool newRow)
     {
         StubList(Page(Row("first"), Row("other"), Row("now") with { Kind = HotstringKind.DateTime, DateTimeFormat = "yyyy-MM-dd" }));
-        Render<MudPopoverProvider>();
-        IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
-        IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
+        IRenderedComponent<Hotstrings> cut = RenderPage(out IRenderedComponent<MudDialogProvider> dialogs);
         const string other = "button.edit[aria-label=\"Edit other\"]";
         string? TextInEdit() => cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value");
         bool[] AddIsOn() => [.. cut.FindAll("button.add-in-row, button.add-in-editor").Select(button => !button.HasAttribute("disabled"))];
@@ -2245,9 +2246,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         TaskCompletionSource<ApiResult<HotstringDto>> answer = new();
         _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
         _api.UpdateAsync(row.Id, Arg.Any<UpdateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
-        Render<MudPopoverProvider>();
-        IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
-        IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
+        IRenderedComponent<Hotstrings> cut = RenderPage(out IRenderedComponent<MudDialogProvider> dialogs);
         cut.WaitForElement("button.edit");
         if (newRow)
             StartDraftEdit(cut);
