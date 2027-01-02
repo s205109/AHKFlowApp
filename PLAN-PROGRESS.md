@@ -11,3 +11,6 @@
 - Task 4: done in `17b55e65`. Tests: one new UI theory and two new browser tests, and all failed before the code. Four old
   tests changed, and `NarrowPhoneViewport_MobileList_GivesEachColumnTheWidthTheCssAsksFor` is gone. Each of the two
   faults of Step 9 made a test fail. The 441 UI tests and the 31 browser tests of this task passed. Left for later: nothing.
+- Task 5: done in `0e0e8526`. Tests: one new browser test and one new browser theory of three cases, and all four failed
+  before the code. Each of the two faults of Step 7 made a test fail. The 406 UI tests and the 32 browser tests of this
+  task passed. Left for later: nothing.
