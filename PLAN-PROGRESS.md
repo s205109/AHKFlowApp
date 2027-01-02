@@ -50,3 +50,16 @@ Outside review 1: at 375px in select mode, Resume edit and then Save or "Close w
 - Document: one rule about the focus after a dialog in the Blazor `CLAUDE.md`, and one note in backlog 279 about Import.
   The box about the focus of the editor is true again, so the 25 boxes stay ticked.
 - Gate green at `e565029b`. All five steps passed.
+
+## Failure edge to 4-execute (2027-01-02)
+
+**Red evidence:**
+
+```
+Review round 2 at f47c52f8. One required finding of the Claude review, CONFIRMED in the code and by the probe of the reviewer. The Outside review has no findings.
+Claude review round 2, finding 1: Add, then "More options / change kind", then Cancel in the row, while the profiles or categories still load. Add is off until the lists arrive, and nothing moves the focus to it after that.
+The acceptance box about the row in edit asks for the focus on Add after Cancel of a new row. The fix of round 1 caused this.
+```
+
+**Recovery task:** Fix 2: after Cancel of a new row that waits for its editor, the focus goes to Add when Add is on again, with a test that fails first. The two optional findings go in the same pass: a place for the focus when Add is off, and a row in edit that stays after an import.
+
