@@ -26,7 +26,7 @@ without learning a second kind of field, button or message.
       field is at most 360px wide. Below 960px, both take the full width.
 - [ ] Page: a button in a row is 36px with an icon of 20px. On a touch screen it reacts in an area of 44 by 44px.
 - [ ] Page: a trigger shows in code font without a box, in the table and in the list.
-- [ ] Page: text that is cut off shows in full on hover.
+- [ ] Page: text that is cut off shows on hover. For a Text of more than 200 characters that is the part that the list holds.
 - [ ] Page: a Text chip is grey. The text of each kind chip has a contrast of at least 4.5:1 in light and dark, also on a row
       under the mouse.
 - [ ] Page: a selected row has no color of its own.
@@ -65,8 +65,8 @@ without learning a second kind of field, button or message.
 - Comes before backlog 279. The numbers are the other way round, because the item that is filed last gives the worktree its
   number.
 - Based on `main` at `2e8da86c`, which holds backlog 273, 274, 276, 277 and 278.
-- Uses what backlog 273 and 277 made: `bordered-field`, `row-button`, `row-in-edit`, `roomy-table`, `ChildRowRenderer` and
-  `data-tooltip`.
+- Uses what backlog 273 and 277 made: `bordered-field`, `row-button`, `row-in-edit`, `roomy-table` and `data-tooltip`. It does not
+  need `ChildRowRenderer`, because no message in this row needs more room than its cell.
 - `DESIGN.md` did not change since design-system commit `b943a3efdb157a908dffae0ef67b67489a276cad`, so it needs no new copy.
 - The path warning went to backlog 279 on 2027-01-02. The page itself has none: it stands under the Raw code in the editor.
 - This item also repairs a fault that is on `main`. With a row in edit, a click on the pencil of another row leaves the typed text
