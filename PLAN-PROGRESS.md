@@ -27,3 +27,17 @@
 - Document: done in `8732092c`. The 25 boxes are ticked. Changed: `docs/design/README.md`, the kit pictures, the Blazor
   `CLAUDE.md` and `CHANGELOG.md`.
 - Gate green at `57187946`. All five steps passed.
+
+## Failure edge to 4-execute (2027-01-02)
+
+**Red evidence:**
+
+```
+Review round 1 at 7f08b407. Three required findings, all CONFIRMED in a browser. Each goes against the acceptance box about the focus after the editor closes.
+Claude review 1: at 1000px, Add and Save in the full editor leave the focus on Add, not on the pencil of the new hotstring.
+Claude review 2: "Close without saving" leaves the focus on the page body, after the round Add button at 375px and after "More options / change kind" at 1440px.
+Outside review 1: at 375px in select mode, Resume edit and then Save or "Close without saving" leave the focus on the page body.
+```
+
+**Recovery task:** Fix 1: after the editor closes, the focus is on the button that opened it, and after a Save on the pencil of that hotstring, also after Add, "More options" and "Resume edit" in select mode, with browser tests that fail first. The optional findings that are accepted go in the same pass: Claude review 3 and 4, Outside review 2 to 6.
+
