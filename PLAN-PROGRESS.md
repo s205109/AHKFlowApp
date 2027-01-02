@@ -41,3 +41,11 @@ Outside review 1: at 375px in select mode, Resume edit and then Save or "Close w
 
 **Recovery task:** Fix 1: after the editor closes, the focus is on the button that opened it, and after a Save on the pencil of that hotstring, also after Add, "More options" and "Resume edit" in select mode, with browser tests that fail first. The optional findings that are accepted go in the same pass: Claude review 3 and 4, Outside review 2 to 6.
 
+- Fix 1: done in `c5aa3a25`, after a small cleanup in `5dad7ab9`. Tests: five more checks in three browser tests, and one new
+  page test. Four of the checks and the page test failed before the code. The phone case of Add was seen in the running
+  app first. Left for later: nothing.
+- Simplify: I read the diff of the fix myself. Outside review 2, 4 and 6 are in `5dad7ab9`. Outside review 5 is not done,
+  because `IconTooltipGuardTests` reads the name on each button. Nothing else to simplify.
+- Verify: 442 UI tests and 38 browser tests passed. They cover each finding of the two reviews.
+- Document: one rule about the focus after a dialog in the Blazor `CLAUDE.md`, and one note in backlog 279 about Import.
+  The box about the focus of the editor is true again, so the 25 boxes stay ticked.

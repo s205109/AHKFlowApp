@@ -59,6 +59,8 @@ The design stage can still change a criterion.
   buttons there. Backlog 274 found the cause and repaired the hotkey dialogs.
   A test in the running app on 2027-01-02 confirmed it: after 40 presses of Tab, no title button had the focus in any of the
   three. In a history without versions, Tab goes to the page behind the dialog.
+- After "Import" closes, the focus is probably lost. Both Import buttons are off while the dialog is open, and the review of
+  backlog 280 found that fault at the Add button. Nobody has tried it for Import yet.
 - Backlog 280 took the title row, the column and the focus of the editor on 2027-01-02, with `EditDialogFrame`. The form inside it
   is still for this item.
 - `docs/design/README.md` has a row about the header of the generated code. It says that app item A6 can change it, because
