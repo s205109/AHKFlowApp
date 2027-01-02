@@ -54,3 +54,12 @@ Acceptance criterion 2 of the item asks for the name.
 ```
 
 **Recovery task:** Fix 3: for the keyboard focus, show the name while any part of the button is in view, a corner too, with a browser test that fails first.
+
+- Fix 3: done in `5dbbfcac`. A grid of points over the button replaces the five fixed points. The changed browser
+  test failed first, on the keyboard focus with only a corner in view.
+- Simplify: nothing to simplify. The session checked the 20-line diff itself, without the review agents.
+- Verify: all 174 browser tests passed. Not tried: Firefox and a screen reader. Known limit: with the keyboard only,
+  a very small visible piece of a round corner can still show no name.
+- Document: nothing to change. The `CHANGELOG.md` line and the frontend `CLAUDE.md` are still right.
+- Gate green at `b4bb4197`. Build, format, PowerShell suites and coverage ran at `5dbbfcac`. Only a blank line in
+  this file changed after them, so the diff check and the browser tests ran at `b4bb4197`.
