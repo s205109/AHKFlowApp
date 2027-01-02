@@ -69,3 +69,4 @@ The acceptance box about the row in edit asks for the focus on Add after Cancel 
   Nothing else to simplify.
 - Verify: 444 UI tests and 38 browser tests passed. They cover the three findings of round 2.
 - Document: nothing to document. The 25 boxes stay true.
+- Gate green at `1774530f`. All five steps passed.
