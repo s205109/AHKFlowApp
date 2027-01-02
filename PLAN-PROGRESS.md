@@ -41,3 +41,17 @@ Acceptance criteria 1 and 2 of the item ask for the name.
 - Verify: all 174 browser tests passed. Not tried: Firefox and a screen reader.
 - Document: nothing to change. The `CHANGELOG.md` line and the frontend `CLAUDE.md` are still right.
 - Gate green at `311786a1`.
+
+## Failure edge to 4-execute (2027-01-02)
+
+**Red evidence:**
+
+```
+Review round 2 at 23e298c0, Outside review finding 1, required and CONFIRMED.
+The inView function in wwwroot/js/iconTooltip.js checks the center of the button and the middle of each side.
+With the keyboard only, a button whose visible part is one corner has all five points covered, so it shows no name.
+Acceptance criterion 2 of the item asks for the name.
+```
+
+**Recovery task:** Fix 3: for the keyboard focus, show the name while any part of the button is in view, a corner too, with a browser test that fails first.
+
