@@ -30,6 +30,7 @@ The design stage can still change a criterion.
 - [ ] Editor: the four kinds are one group of radio buttons: one Tab stop, and the arrow keys choose. A change that would lose
       something still asks first, and "Cancel" keeps the old kind.
 - [ ] Editor: the generated code stands in a panel with a border.
+- [ ] Editor: the path warning under the Raw code has the look of the design.
 - [ ] Editor: after a Save that fails, the first message is in view. When it belongs to a field, that field has the focus.
 - [ ] History: the newest version is chosen when the dialog opens. Each version shows an icon and a color for Edit, Delete or
       Restore, and the chosen version is visible as chosen.
@@ -61,6 +62,6 @@ The design stage can still change a criterion.
   three. In a history without versions, Tab goes to the page behind the dialog.
 - `docs/design/README.md` has a row about the header of the generated code. It says that app item A6 can change it, because
   the hotkey editor and the hotstring editor share that panel.
-- The path warning under the Raw code is in the editor. The design stage of backlog 280 decides which item takes it.
+- The path warning came from backlog 280 on 2027-01-02, because it only exists in the editor, under the Raw code.
 - Spec: none yet — the design stage writes it.
 - Plan: none yet — the plan stage writes it.
