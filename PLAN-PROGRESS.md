@@ -25,10 +25,9 @@
 
 ```
 Review round 1 at 8431433e, Claude thread 1 and Outside review finding 1, both required and CONFIRMED.
-src/Frontend/AHKFlowApp.UI.Blazor/wwwroot/js/iconTooltip.js:63 asks only about the center point of the button, so a
+The follow function in wwwroot/js/iconTooltip.js asks only about the center point of the button, so a
 button that is partly under the app bar or partly outside the window shows no name.
 Acceptance criteria 1 and 2 of the item ask for the name.
 ```
 
 **Recovery task:** Fix 1: show the name while a part of the button is in view, with a browser test that fails first. The plan rule in Task 1 Step 5 that looks at the center only is replaced. Fix 2 (optional, Claude thread 2, CONFIRMED): check the names Save, Cancel and Edit of a Hotkeys row in HotkeysPageTests.
-
