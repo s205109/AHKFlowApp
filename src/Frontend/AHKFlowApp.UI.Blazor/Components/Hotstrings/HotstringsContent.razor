@@ -4,13 +4,20 @@
 @using AHKFlowApp.UI.Blazor.Validation
 @using MudBlazor
 @implements IDisposable
+@inject IJSRuntime JS
 
 <div class="desktop-branch">
     <MudPaper Class="pa-4">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
-            <MudButton Class="add-hotstring" Variant="Variant.Filled" Color="Color.Primary"
+            @* One for a wide window and one for a narrow one. The style sheet shows one of the two. *@
+            <MudButton Class="add-hotstring add-in-row" Variant="Variant.Filled" Color="Color.Primary"
                        StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
-                       Disabled="@(_pendingCreate is not null || _editingItem is not null)">
+                       Disabled="@(_editingItem is not null)" UserAttributes="@AddAttributes">
+                Add
+            </MudButton>
+            <MudButton Class="add-in-editor" Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Outlined.Add" OnClick="OpenCreateDialogAsync"
+                       Disabled="@(_editingItem is not null)" UserAttributes="@AddAttributes">
                 Add
             </MudButton>
             <MudButton Class="reload-hotstrings" Variant="Variant.Filled" Color="Color.Secondary"
@@ -248,6 +255,7 @@
                                  EmptyReason="_mobileEmptyReason"
                                  OnClearFilters="ClearFiltersAsync"
                                  Loading="Loading"
+                                 IsSaving="IsSaving"
                                  OnEdit="OpenEditDialogAsync"
                                  OnDelete="DeleteAsync"
                                  OnBulkDelete="MobileBulkDeleteAsync"
@@ -271,7 +279,7 @@
                         StartIcon="@Icons.Material.Outlined.Add"
                         OnClick="OpenCreateDialogAsync"
                         Disabled="@_dialogOpen"
-                        aria-label="Add hotstring" data-tooltip="Add hotstring" />
+                        aria-label="Add hotstring" data-tooltip="Add hotstring" data-focus="add" />
             </div>
     </MudPaper>
 </div>
@@ -338,8 +346,13 @@
     private int _cacheGeneration;
     private bool _dialogOpen;
     private HotstringEditModel? _promotedItem;
-    // Edit, Add and "More options" each take a number. The full text for an older click must not start its edit.
+    // Each start and each end of an edit takes a number. The answer to an older one can come late. It must not start
+    // its edit then, or take the focus.
     private readonly LoadSequence _editClicks = new();
+
+    // Gets the keyboard focus after the next render. The browser takes the focus away from a button that goes away.
+    private string[]? _focusNext;
+
     // The rows that are being saved. Each is locked until the table has loaded the saved row. Without the lock,
     // the answer would end an edit in which the user has typed more, or whose dialog is open.
     private readonly List<HotstringEditModel> _saving = [];
@@ -368,6 +381,15 @@
             return;
 
         await LoadMobileAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusNext is not { } selectors)
+            return;
+
+        _focusNext = null;
+        await JS.InvokeVoidAsync("ahkFlowFocus.goToFirstShown", (object)selectors);
     }
 
     private async Task LoadReferenceDataAsync()
@@ -561,19 +583,20 @@
 
     private async Task StartAddAsync()
     {
-        _editClicks.Start();
+        int click = _editClicks.Start();
         _pendingCreate = new HotstringEditModel();
         _editingItem = _pendingCreate;
         _commitAttempted = false;
 
         if (_grid is not null)
             await _grid.ReloadServerData();
+        Focus(TriggerInRow, click);
     }
 
     private async Task StartEditAsync(HotstringEditModel item)
     {
-        // A row that waits for its dialog must stay the row in edit. A row that is opening already needs no second click.
-        if (EditIsPromoted || (_editingItem is not null && _editingItem.Id == item.Id))
+        // One row at a time. The typed text is in the object of its row, so a second edit would show it as saved.
+        if (_editingItem is not null)
             return;
 
         int click = _editClicks.Start();
@@ -589,10 +612,30 @@
 
         if (requiresGridReload && _grid is not null)
             await _grid.ReloadServerData();
+        Focus(TriggerInRow, click);
     }
+
+    private static readonly string[] TriggerInRow = [".hotstrings-grid [data-test=\"trigger-input\"]"];
+
+    private const string AddButton = "[data-focus=\"add\"]";
+    private static readonly Dictionary<string, object?> AddAttributes = new() { ["data-focus"] = "add" };
+
+    private static string RowFocusKey(Guid? id) => $"row-{id}";
+
+    private void Focus(string[] selectors, int click)
+    {
+        if (_editClicks.IsNewest(click))
+            _focusNext = selectors;
+    }
+
+    // In an open row of the phone list, Edit comes before the button of the row itself.
+    private void FocusRow(Guid? id, int click) => Focus(
+        id is null ? [AddButton] : [$"[data-focus=\"edit-{id}\"]", $"[data-focus=\"{RowFocusKey(id)}\"]", AddButton], click);
 
     private async Task CancelEditAsync()
     {
+        int click = _editClicks.Start();
+        Guid? id = _editingItem?.Id;
         if (_editingItem is not null)
             EndEdit(_editingItem);
 
@@ -600,6 +643,7 @@
 
         if (_grid is not null)
             await _grid.ReloadServerData();
+        FocusRow(id, click);
     }
 
     private static string? ValidateTrigger(string? value)
@@ -619,7 +663,7 @@
         _saving.Add(item);
         try
         {
-            await SaveInlineAsync(item);
+            await SaveInlineAsync(item, _editClicks.Start());
         }
         finally
         {
@@ -627,7 +671,7 @@
         }
     }
 
-    private async Task SaveInlineAsync(HotstringEditModel item)
+    private async Task SaveInlineAsync(HotstringEditModel item, int click)
     {
         if (item.Id is null)
         {
@@ -640,6 +684,7 @@
                 // Both branches are in the DOM at once, so reloading the grid alone leaves the mobile
                 // list stale. ReloadAllAsync clears the cache itself, so no separate call is needed.
                 await ReloadAllAsync();
+                FocusRow(result.Value!.Id, click);
             }
             else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
         }
@@ -651,6 +696,7 @@
                 EndEdit(item);
                 Snackbar.Add("Hotstring updated.", Severity.Success);
                 await ReloadAllAsync();
+                FocusRow(item.Id, click);
             }
             else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
         }
@@ -808,6 +854,7 @@
             return;
 
         _dialogOpen = true;
+        int click = _editClicks.Start();
         try
         {
             await _referenceData;
@@ -828,6 +875,7 @@
             {
                 Snackbar.Add("Hotstring created.", Severity.Success);
                 await ReloadAllAsync();
+                FocusRow((result.Data as HotstringDto)?.Id, click);
             }
         }
         finally
@@ -873,11 +921,11 @@
     /// </summary>
     private async Task PromoteInlineRowAsync(HotstringEditModel item)
     {
-        if (_dialogOpen)
+        if (_dialogOpen || IsSaving(item))
             return;
 
         _dialogOpen = true;
-        _editClicks.Start();
+        int click = _editClicks.Start();
         _promotedItem = item;
         try
         {
@@ -906,6 +954,7 @@
                 EndEdit(item);
                 Snackbar.Add(isDraft ? "Hotstring created." : "Hotstring updated.", Severity.Success);
                 await ReloadAllAsync();
+                FocusRow((result.Data as HotstringDto)?.Id, click);
             }
         }
         finally
@@ -918,10 +967,12 @@
     private async Task OpenEditDialogAsync(HotstringEditModel item)
     {
         DialogOptions options = new() { FullScreen = true, CloseButton = false };
-        if (_dialogOpen || item.Id is null)
+        // The editor of a row that is being saved would show the text from before the save.
+        if (_dialogOpen || item.Id is null || IsSaving(item))
             return;
 
         _dialogOpen = true;
+        int click = _editClicks.Start();
         try
         {
             HotstringEditModel? editable = await LoadEditableItemAsync(item);
@@ -945,6 +996,7 @@
             {
                 Snackbar.Add("Hotstring updated.", Severity.Success);
                 await ReloadAllAsync();
+                FocusRow(item.Id, click);
             }
         }
         finally
@@ -1181,10 +1233,28 @@
             }
             else
             {
-                <MudIconButton Class="row-button edit" Ripple="false" Icon="@Icons.Material.Outlined.Edit"
-                               OnClick="() => (item.IsInlineEditable ? StartEditAsync(item) : OpenEditDialogAsync(item))"
-                               Disabled="@IsSaving(item)"
-                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}" })" />
+                @if (item.IsInlineEditable)
+                {
+                    @* One pencil for a wide window and one for a narrow one. The style sheet shows one of the two. *@
+                    <div class="edit-in-row">
+                        @if (_editingItem is null)
+                        {
+                            <MudIconButton Class="row-button edit" Ripple="false" Icon="@Icons.Material.Outlined.Edit"
+                                           OnClick="() => StartEditAsync(item)" Disabled="@IsSaving(item)"
+                                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = RowFocusKey(item.Id) })" />
+                        }
+                        else
+                        {
+                            <BlockedIconButton Class="row-button edit" Icon="@Icons.Material.Outlined.Edit"
+                                               AriaLabel="@($"Edit {RowName(item)}")"
+                                               Reason="Save or cancel the other row first" Placement="Placement.Left" />
+                        }
+                    </div>
+                }
+                <MudIconButton Class="@(item.IsInlineEditable ? "row-button edit-in-editor" : "row-button edit")" Ripple="false"
+                               Icon="@Icons.Material.Outlined.Edit"
+                               OnClick="() => OpenEditDialogAsync(item)" Disabled="@IsSaving(item)"
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = RowFocusKey(item.Id) })" />
                 <MudIconButton Class="row-button show-history" Ripple="false" Icon="@Icons.Material.Outlined.History"
                                OnClick="() => ShowHistoryAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "History", ["aria-label"] = $"Show history for {RowName(item)}" })" />

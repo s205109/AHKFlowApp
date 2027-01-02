@@ -119,7 +119,9 @@
                                     <MudStack Row="true" Spacing="2" Class="mt-2">
                                         <MudButton Class="start-edit" Variant="Variant.Filled" Color="Color.Primary"
                                                    StartIcon="@Icons.Material.Outlined.Edit"
-                                                   OnClick="@(async () => await OnEdit.InvokeAsync(item))">Edit</MudButton>
+                                                   Disabled="@IsSaving(item)"
+                                                   OnClick="@(async () => await OnEdit.InvokeAsync(item))"
+                                                   UserAttributes="@(new Dictionary<string, object?> { ["data-focus"] = $"edit-{item.Id}" })">Edit</MudButton>
                                         <MudButton Class="delete" Variant="Variant.Filled" Color="Color.Tertiary"
                                                    StartIcon="@Icons.Material.Outlined.Delete"
                                                    OnClick="@(async () => await OnDelete.InvokeAsync(item))">Delete</MudButton>
@@ -150,6 +152,9 @@
     [Parameter] public IReadOnlyList<HotstringEditModel> Items { get; set; } = [];
     [Parameter] public IReadOnlyList<ProfileDto> Profiles { get; set; } = [];
     [Parameter] public IReadOnlyList<CategoryDto> Categories { get; set; } = [];
+
+    /// <summary>Edit of a row is off while the page saves that row.</summary>
+    [Parameter] public Func<HotstringEditModel, bool> IsSaving { get; set; } = _ => false;
     [Parameter] public EventCallback<HotstringEditModel> OnEdit { get; set; }
     [Parameter] public EventCallback<HotstringEditModel> OnDelete { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<Guid>> OnBulkDelete { get; set; }

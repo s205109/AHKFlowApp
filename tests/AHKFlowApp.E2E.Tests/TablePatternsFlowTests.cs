@@ -353,7 +353,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         }
 
         await AssertReasonFitsTheWindowAsync(page, Row(page, NoProfile), "td:first-child input[type=checkbox]");
-        await AssertRingsInSelectedRowsAsync(page, "button.edit");
+        await AssertRingsInSelectedRowsAsync(page, "button.edit-in-editor");
 
         await page.Locator("a.mud-nav-link", new() { HasTextString = "Hotkeys" }).ClickAsync();
         await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("Hotkeys");

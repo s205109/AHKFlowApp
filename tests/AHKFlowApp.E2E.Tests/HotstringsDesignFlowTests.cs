@@ -18,6 +18,7 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
 {
     private const string Table = ".desktop-branch .hotstrings-grid";
     private const string EditRow = Table + " tr.edit-row";
+    private const string Editor = ".hotstring-edit-dialog";
 
     // A bad part is a chip, a sign or a button that ends outside its cell or outside the window.
     private const string MeasureTable =
@@ -158,13 +159,34 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         await Assertions.Expect(Row(page, longTrigger).Locator("td:nth-child(4) span")).ToHaveAttributeAsync("title", longDescription);
         await Assertions.Expect(Row(page, "ver").Locator("td:nth-child(3) span")).ToHaveAttributeAsync("title", raw);
 
-        if (!inRow)
-            return;
+        // Each control stands in the page twice, and only one of the two shows.
+        ILocator add = Button(page, "Add"), pencil = Button(page, "Edit recieve");
+        await Assertions.Expect(add).ToHaveCountAsync(1);
+        await Assertions.Expect(pencil).ToHaveCountAsync(1);
 
-        await usual.Locator("button.edit").ClickAsync();
-        foreach (int column in new[] { 2, 4, 7 })
-            (await FieldAsync(column)).Height.Should().BeApproximately(40, 0.1f);
-        (await FieldAsync(3)).Height.Should().BeGreaterThan(70, "Replacement has three lines");
+        ILocator rowInEdit = page.Locator($"{Table} tr.row-in-edit"), editor = page.Locator(Editor);
+        await pencil.ClickAsync();
+        if (inRow)
+        {
+            await Assertions.Expect(rowInEdit).ToBeVisibleAsync();
+            foreach (int column in new[] { 2, 4, 7 })
+                (await FieldAsync(column)).Height.Should().BeApproximately(40, 0.1f);
+            (await FieldAsync(3)).Height.Should().BeGreaterThan(70, "Replacement has three lines");
+        }
+
+        await IsOpenAsync(inRow);
+        await add.ClickAsync();
+        await IsOpenAsync(inRow);
+        await Button(page, "Edit now").ClickAsync();
+        await IsOpenAsync(inTheRow: false);
+
+        async Task IsOpenAsync(bool inTheRow)
+        {
+            await Assertions.Expect(inTheRow ? rowInEdit : editor).ToBeVisibleAsync();
+            await Assertions.Expect(inTheRow ? editor : rowInEdit).ToHaveCountAsync(0);
+            await (inTheRow ? rowInEdit : editor).Locator("button.cancel-edit").ClickAsync();
+            await Assertions.Expect(inTheRow ? rowInEdit : editor).ToHaveCountAsync(0);
+        }
 
         async Task<LocatorBoundingBoxResult> FieldAsync(int column) =>
             (await page.Locator($"{EditRow} td:nth-child({column}) .mud-input").BoundingBoxAsync())!;
@@ -201,6 +223,98 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
             (await page.EvaluateAsync<TableMetrics>(MeasureTable)).BadParts.Should().BeEmpty();
         }
     }
+
+    [Fact]
+    public async Task RowInEdit_TurnsTheOtherPencilsOff_AndTheFocusFollowsTheWork()
+    {
+        await SeedAsync(Hotstring("one"), Hotstring("two"), Hotstring("three"));
+        await using IBrowserContext ctx = await NewContextAsync(1440);
+        IPage page = await OpenAsync(ctx);
+        string[] triggers = [.. await page.Locator($"{Table} tbody td:nth-child(2) span").AllInnerTextsAsync()];
+        triggers.Should().HaveCount(3);
+        ILocator above = Button(page, $"Edit {triggers[0]}"), pencil = Button(page, $"Edit {triggers[1]}"), add = Button(page, "Add");
+        ILocator rowInEdit = page.Locator($"{Table} tr.row-in-edit");
+        ILocator trigger = rowInEdit.GetByLabel("Trigger"), description = rowInEdit.GetByLabel("Description");
+        ILocator save = rowInEdit.Locator("button.commit-edit"), cancel = rowInEdit.Locator("button.cancel-edit");
+        ILocator search = page.Locator(".desktop-branch .search-hotstrings input");
+
+        await pencil.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+        await HasTintAsync("rgba(59, 143, 194, 0.09)");
+
+        // The reason opens beside the pencil. Below it, it covers Save and Cancel, and Playwright refuses this click.
+        ILocator reason = page.Locator(".mud-popover-open.blocked-action-text");
+        await Assertions.Expect(reason).ToHaveCountAsync(0);
+        await above.FocusAsync();
+        await Assertions.Expect(reason).ToHaveTextAsync("Save or cancel the other row first");
+        await cancel.ClickAsync();
+        await Assertions.Expect(rowInEdit).ToHaveCountAsync(0);
+        await Assertions.Expect(pencil).ToBeFocusedAsync();
+
+        await pencil.ClickAsync();
+        await description.FillAsync("saved in the row");
+        await save.ClickAsync();
+        await Assertions.Expect(rowInEdit).ToHaveCountAsync(0);
+        await Assertions.Expect(pencil).ToBeFocusedAsync();
+
+        await add.ClickAsync();
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+        await HasTintAsync("rgba(106, 168, 79, 0.1)");
+        await cancel.ClickAsync();
+        await Assertions.Expect(add).ToBeFocusedAsync();
+
+        await add.ClickAsync();
+        await trigger.FillAsync("brand");
+        await rowInEdit.GetByLabel("Replacement").FillAsync("text");
+        await save.ClickAsync();
+        await Assertions.Expect(Button(page, "Edit brand")).ToBeFocusedAsync();
+
+        // The saved row does not match the search any more, so it has no pencil.
+        await search.FillAsync("brand");
+        await Assertions.Expect(page.Locator($"{Table} tbody button.delete")).ToHaveCountAsync(1);
+        await Button(page, "Edit brand").ClickAsync();
+        await trigger.FillAsync("renamed");
+        await save.ClickAsync();
+        await Assertions.Expect(page.Locator($"{Table} tbody button.delete")).ToHaveCountAsync(0);
+        await Assertions.Expect(add).ToBeFocusedAsync();
+        await search.FillAsync("");
+        await Assertions.Expect(page.Locator($"{Table} tbody button.delete")).ToHaveCountAsync(4);
+
+        await pencil.ClickAsync();
+        await trigger.FillAsync("");
+        await save.ClickAsync();
+        await Assertions.Expect(rowInEdit.Locator("td:nth-child(2) .mud-input-helper-text")).ToHaveTextAsync("Trigger is required");
+        await Assertions.Expect(rowInEdit.Locator("td:nth-child(2) .mud-input-outlined-border")).ToHaveCSSAsync("border-top-color", "rgb(140, 58, 58)");
+        await cancel.ClickAsync();
+
+        // In a narrower window the editor does the work, so the other pencil is on again. The row keeps its text.
+        await pencil.ClickAsync();
+        await description.FillAsync("typed");
+        await page.SetViewportSizeAsync(1279, 900);
+        await Assertions.Expect(description).ToHaveValueAsync("typed");
+        await Assertions.Expect(add).ToBeDisabledAsync();
+        await above.ClickAsync();
+        await page.Locator($"{Editor} button.commit-edit").ClickAsync();
+        await Assertions.Expect(page.Locator(Editor)).ToHaveCountAsync(0);
+        await Assertions.Expect(above).ToBeFocusedAsync();
+        await Assertions.Expect(description).ToHaveValueAsync("typed");
+        await page.SetViewportSizeAsync(1280, 900);
+        await Assertions.Expect(above).ToHaveAttributeAsync("aria-disabled", "true");
+        await Assertions.Expect(above).ToHaveAccessibleDescriptionAsync("Save or cancel the other row first");
+
+        // The green of a row under the mouse must not cover the tint.
+        async Task HasTintAsync(string color)
+        {
+            await Assertions.Expect(rowInEdit).ToHaveCSSAsync("background-color", color);
+            await rowInEdit.Locator("td:nth-child(6)").HoverAsync();
+            await page.WaitForTimeoutAsync(400);
+            await Assertions.Expect(rowInEdit).ToHaveCSSAsync("background-color", color);
+        }
+    }
+
+    // Only a button that shows has a role, so this finds the one for the width of the window.
+    private static ILocator Button(IPage page, string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
 
     private static async Task HasSizeAsync(ILocator element, float width, float height)
     {

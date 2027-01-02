@@ -1,4 +1,4 @@
-// Two rules for the keyboard focus, for a page that moves it.
+// Rules for the keyboard focus, for a page that moves it.
 window.ahkFlowFocus = {
     // True when no control has the focus. A click on an empty place gives the focus to the page container, and a
     // click on the page title to the title. Neither is a control. A button that was turned off a moment ago can still
@@ -7,6 +7,22 @@ window.ahkFlowFocus = {
     isFree: () => {
         const active = document.activeElement;
         return !active || active === document.body || active.disabled === true || active.matches('#main-content, h1');
+    },
+
+    // Gives the focus to the first of these selectors that has an element that shows and is on. A control that stands
+    // in the page twice, one for a wide and one for a narrow window, shows once.
+    goToFirstShown: selectors => {
+        if (!window.ahkFlowFocus.isFree())
+            return;
+
+        for (const selector of selectors) {
+            const shown = [...document.querySelectorAll(selector)]
+                .find(element => element.checkVisibility() && !element.matches(':disabled'));
+            if (shown) {
+                shown.focus();
+                return;
+            }
+        }
     }
 };
 

@@ -87,9 +87,26 @@
 ::deep .hotstrings-grid :is(th, td):nth-child(7) { width: 17%; }
 ::deep .hotstrings-grid :is(th, td):nth-child(8) { width: var(--row-buttons-width); padding-left: 8px; padding-right: 8px; }
 
+/* From 1280px a hotstring is edited in its row. In a narrower window the full editor does that work. */
+::deep :is(.edit-in-row, .add-in-row) {
+    display: none;
+}
+
 @media (min-width: 1280px) {
     .desktop-branch {
         --row-buttons-width: 152px;
+    }
+
+    ::deep .edit-in-row {
+        display: block;
+    }
+
+    ::deep .add-in-row {
+        display: inline-flex;
+    }
+
+    ::deep :is(.edit-in-editor, .add-in-editor) {
+        display: none;
     }
 
     ::deep .hotstrings-grid :is(th, td):nth-child(2) { width: 20%; }
