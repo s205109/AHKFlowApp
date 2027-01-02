@@ -31,3 +31,13 @@ Acceptance criteria 1 and 2 of the item ask for the name.
 ```
 
 **Recovery task:** Fix 1: show the name while a part of the button is in view, with a browser test that fails first. The plan rule in Task 1 Step 5 that looks at the center only is replaced. Fix 2 (optional, Claude thread 2, CONFIRMED): check the names Save, Cancel and Edit of a Hotkeys row in HotkeysPageTests.
+
+- Fix 1: done in `7169c6d5`. A button shows its name while any part of it is in view. The new browser test
+  `Label_WhileOnlyAPartOfItsButtonIsInView_Shows` failed first. One older scroll step now hides the whole button.
+- Fix 2: done in `2ce3b9ed`. `Grid_RowInInlineEdit_ShowsNoMarker` checks the names Edit, Save and Cancel. It failed
+  with the name Edit blanked.
+- Simplify: done in `4cf16711`. `:hover` replaces the stored mouse point. Left as is: a fixed 300 ms wait, as the
+  older ones. Known limit: with the keyboard only, a button clipped on two sides at once can show no name.
+- Verify: all 174 browser tests passed. Not tried: Firefox and a screen reader.
+- Document: nothing to change. The `CHANGELOG.md` line and the frontend `CLAUDE.md` are still right.
+- Gate green at `311786a1`.
