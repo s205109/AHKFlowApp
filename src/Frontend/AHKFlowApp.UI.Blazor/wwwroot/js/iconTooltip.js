@@ -5,6 +5,7 @@
     const DELAY = 400; // ms
     const EDGE = 8; // px, the least space between the label and the edge of the window
     const GAP = 10; // px, between the label and the button, as MudTooltip has
+    const STEP = 6; // px, the most space between two points that are checked on a button
 
     // A screen reader reads the aria-label of the button, so it must not read this text too.
     const label = document.createElement('div');
@@ -48,14 +49,20 @@
 
     const inside = (place, room) => Math.max(EDGE, Math.min(place, room - EDGE));
 
+    // Places from 1px inside one side to 1px inside the other, at most STEP apart.
+    const across = (start, size) => {
+        const steps = Math.ceil((size - 2) / STEP);
+        return Array.from({ length: steps + 1 }, (_, step) => start + 1 + step * (size - 2) / steps);
+    };
+
     // A button that is partly under the bar, or partly outside the window or a table that scrolls, still has a name.
-    // The mouse on any part of it counts. For the keyboard, the center or a point inside a side must be in view.
-    const inView = ({ left, top, right, bottom, width, height }) => {
-        const x = left + width / 2;
-        const y = top + height / 2;
+    // The mouse on any part of it counts. For the keyboard, one point of a grid over the button must be in view, so a
+    // corner counts too. The center is first, because it is almost always in view.
+    const inView = ({ left, top, width, height }) => {
+        const isAt = (x, y) => buttonAt(document.elementFromPoint(x, y)) === target;
         return (target.closest('[data-tooltip-area]') ?? target).matches(':hover')
-            || [[x, y], [x, top + 1], [x, bottom - 1], [left + 1, y], [right - 1, y]]
-                .some(point => buttonAt(document.elementFromPoint(...point)) === target);
+            || isAt(left + width / 2, top + height / 2)
+            || across(left, width).some(x => across(top, height).some(y => isAt(x, y)));
     };
 
     // Runs in each frame while the label shows. So the label follows a scroll, a new size of the window and a new

@@ -289,11 +289,11 @@ public sealed class IconTooltipFlowTests(StackFixtureC fixture) : IAsyncLifetime
         // No part of the button is in view, so there is nothing to name.
         await ScrollToAsync(delete, bar - 40);
         await Assertions.Expect(label).ToBeHiddenAsync();
-        await delete.BlurAsync();
 
-        // Only a corner is in view, as under the bar and beside the edge of a table that scrolls. No fixed point of
-        // the button is in view then, but the mouse rests on it.
+        // Only a corner is in view, as under the bar and beside the edge of a table that scrolls. The center and the
+        // middle of each side are covered then. The focus is still on the button, and the mouse is away.
         box = await ScrollToAsync(delete, 200);
+        await Assertions.Expect(label).ToBeVisibleAsync();
         float[] center = [box.X + (box.Width / 2), box.Y + (box.Height / 2)];
         await page.EvaluateAsync(
             """
@@ -305,6 +305,13 @@ public sealed class IconTooltipFlowTests(StackFixtureC fixture) : IAsyncLifetime
                 }
             }
             """, center);
+        await page.WaitForTimeoutAsync(300);
+        await Assertions.Expect(label).ToBeVisibleAsync();
+        await Assertions.Expect(label).ToHaveTextAsync("Delete");
+
+        // The mouse alone shows it there too.
+        await delete.BlurAsync();
+        await Assertions.Expect(label).ToBeHiddenAsync();
         await page.Mouse.MoveAsync(center[0] + 8, center[1] + 8);
         await Assertions.Expect(label).ToBeVisibleAsync();
         await Assertions.Expect(label).ToHaveTextAsync("Delete");
