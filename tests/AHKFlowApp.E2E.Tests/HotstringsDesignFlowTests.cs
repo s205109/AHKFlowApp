@@ -445,6 +445,8 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         float table = (await page.Locator(list).BoundingBoxAsync())!.Width;
         (await longRow.Locator("td").First.BoundingBoxAsync())!.Width.Should().BeApproximately(table * 0.51f, table * 0.01f);
         (await longRow.Locator("td").Last.BoundingBoxAsync())!.Width.Should().BeApproximately(44, 0.1f);
+        (await page.Locator($"{list} th.replacement-cell").EvaluateAsync<bool>("name => name.scrollWidth <= name.clientWidth"))
+            .Should().BeTrue("the name of the column is not cut off");
         ILocator replacement = longRow.Locator("td.replacement-cell");
         await Assertions.Expect(replacement).ToHaveAttributeAsync("title", path);
         (await replacement.EvaluateAsync<int>(

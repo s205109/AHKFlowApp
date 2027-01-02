@@ -44,6 +44,11 @@
     max-width: 0;
 }
 
+/* The name of the column needs this room in a window of 360px. */
+.mobile-list .mobile-header .replacement-cell {
+    padding-right: 0;
+}
+
 /* A button of 36px, with 4px at each side for its touch area and its focus ring. */
 .mobile-list .details-cell {
     width: 44px;
