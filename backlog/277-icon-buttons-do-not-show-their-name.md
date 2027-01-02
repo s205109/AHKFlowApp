@@ -50,8 +50,7 @@ guess what it does. I want this with the mouse and with the keyboard.
       buttons, and buttons that show only in one state, such as Save and Cancel of a row in edit. When a name changes with the
       state, such as the name of the menu button, the test checks both names.
 - [x] A browser test moves the focus with the Tab key and reads the label of a row button.
-- [ ] `src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md` says how a new icon button gets its label.
-      Not done: on 2027-01-01 the auto mode check of Claude Code refused the edit of that file.
+- [x] `src/Frontend/AHKFlowApp.UI.Blazor/CLAUDE.md` says how a new icon button gets its label.
 - [x] `CHANGELOG.md` has a line about the change, and `wwwroot/changelog.json` agrees with it.
 
 ## Out of scope
