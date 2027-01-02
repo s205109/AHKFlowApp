@@ -11,8 +11,8 @@
 ## Summary
 
 The hotstring editor, the hotstring history and the import still have the look of MudBlazor. The Tab key also cannot reach
-the buttons in their title rows. This item gives the three dialogs the look of the design kit and repairs that fault. Backlog
-280 does the same for the Hotstrings page, its phone list and its row in edit.
+the buttons in their title rows. This item gives the three dialogs the look of the design kit, and repairs that fault in the
+history and the import. Backlog 280 repairs it in the editor, and gives the page, its phone list and its row in edit their look.
 
 ## User story
 
@@ -23,15 +23,14 @@ add, change and restore a hotstring without learning a second kind of field, but
 
 The design stage can still change a criterion.
 
-- [ ] All three dialogs: the Tab key reaches every button of the title row, and it never leaves the dialog.
-- [ ] Editor and import: the form is one centered column of at most 760px, on the color of the page. The title row stands in
+- [ ] History and import: the Tab key reaches every button of the title row, and it never leaves the dialog.
+- [ ] Import: the form is one centered column of at most 760px, on the color of the page. The title row stands in
       the same column, with the title next to the arrow and a line under the row.
 - [ ] Editor and import: every field has a border, also the fields with more lines and a field with an error.
 - [ ] Editor: the four kinds are one group of radio buttons: one Tab stop, and the arrow keys choose. A change that would lose
       something still asks first, and "Cancel" keeps the old kind.
 - [ ] Editor: the generated code stands in a panel with a border.
 - [ ] Editor: the path warning under the Raw code has the look of the design.
-- [ ] Editor: after a Save that fails, the first message is in view. When it belongs to a field, that field has the focus.
 - [ ] History: the newest version is chosen when the dialog opens. Each version shows an icon and a color for Edit, Delete or
       Restore, and the chosen version is visible as chosen.
 - [ ] Escape closes the history. In the editor it does nothing, so it cannot throw away typed text.
@@ -60,6 +59,8 @@ The design stage can still change a criterion.
   buttons there. Backlog 274 found the cause and repaired the hotkey dialogs.
   A test in the running app on 2027-01-02 confirmed it: after 40 presses of Tab, no title button had the focus in any of the
   three. In a history without versions, Tab goes to the page behind the dialog.
+- Backlog 280 took the title row, the column and the focus of the editor on 2027-01-02, with `EditDialogFrame`. The form inside it
+  is still for this item.
 - `docs/design/README.md` has a row about the header of the generated code. It says that app item A6 can change it, because
   the hotkey editor and the hotstring editor share that panel.
 - The path warning came from backlog 280 on 2027-01-02, because it only exists in the editor, under the Raw code.

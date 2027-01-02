@@ -12,8 +12,8 @@
 
 The Hotstrings page has the header, the chips and the messages of the design system. Its fields, row buttons, row in edit
 and kind chip still have the look of MudBlazor. This item gives the page the look of the design kit, as backlog 273 did for
-Hotkeys. It also makes the list on a phone work with the keyboard. Backlog 279 does the same for the editor, the history and
-the import.
+Hotkeys. It also makes the list on a phone and the full editor work with the keyboard. Backlog 279 gives the form of the editor,
+the history and the import their look.
 
 ## User story
 
@@ -34,7 +34,9 @@ without learning a second kind of field, button or message.
 - [ ] Page: the keyboard and a screen reader reach the meaning of the signs in the Kind column.
 - [ ] Page: after a failed load without a row in edit, the error takes the place of the table and its pager. With a row in
       edit, the error stands above the table, and the row and the text that the owner typed stay. Add opens the full editor
-      when the table is hidden.
+      when the table is hidden. The same holds for an expired session, which has no error text on the page.
+- [ ] Page: a failed load ends the selection, and "Delete N selected" goes. A good load after it shows the same page again, or
+      the first page when that page does not exist any more.
 - [ ] Page: from 960px to 1279px the table does not scroll sideways, and every row button is in view.
 - [ ] Page: a replacement shows at most three lines. A usual row is 45px high.
 - [ ] Page: from 960px to 1279px, Edit and Add open the full editor.
@@ -45,6 +47,13 @@ without learning a second kind of field, button or message.
       the field with more lines, and an error at a field is copper.
 - [ ] Row in edit: Edit and Add put the focus in Trigger. After Cancel or Save it goes back to the pencil of that row, or to Add.
 - [ ] Row in edit: the pencil of another row that opens in place is off, and says why. So typed text never looks saved.
+- [ ] Row in edit: when the window gets narrower than 960px, "Resume edit" opens the full editor with the typed text. Edit on the
+      same hotstring in the list does the same.
+- [ ] Editor: the Tab key reaches every button of the title row, and it never leaves the editor.
+- [ ] Editor: it opens with the focus in Trigger, or in "Raw definition" for a Raw. After "Close without saving" the focus is on the
+      button that opened it. After Save it is on the pencil of that row, or on its arrow button on a phone. When that is not on the
+      page any more, it is on Add.
+- [ ] Editor: after a Save that fails, the first message is in view. When it belongs to a field, that field has the focus.
 - [ ] No other page changes its look, except where this item adds a shared class for a later item to use.
 - [ ] `docs/design/references/hotstrings/` holds the pictures of the kit that this item was built to.
       `docs/design/README.md` has a row for each place where the page differs from the design on purpose.
@@ -52,7 +61,7 @@ without learning a second kind of field, button or message.
 
 ## Out of scope
 
-- The editor, the history and the import of a hotstring, and the path warning in the editor. Backlog 279 covers them.
+- The form of the editor, the history, the import, and the path warning in the editor. Backlog 279 covers them.
 - The Hotkeys page and its dialogs. Backlog 273 and 274 did them.
 - The path warning on Profiles. App item A7 covers it.
 - The API, the rules for a hotstring, and the generated script.
@@ -71,6 +80,8 @@ without learning a second kind of field, button or message.
 - The path warning went to backlog 279 on 2027-01-02. The page itself has none: it stands under the Raw code in the editor.
 - This item also repairs a fault that is on `main`. With a row in edit, a click on the pencil of another row leaves the typed text
   in the first row, as if it was saved.
+- The keyboard repair of the editor came from backlog 279 on 2027-01-02, after a review of the spec. This item makes the editor the
+  usual way to edit in a window of 960 to 1279px. It uses `EditDialogFrame`, which backlog 274 made.
 - Backlog 258 keeps the row in edit after a failed load. Its acceptance criteria stay true.
 - Backlog 168 owns the focus ring and the button names. Its acceptance criteria stay true.
 - Spec: `docs/superpowers/specs/2027-01-02-design-system-hotstrings-page-design-280.md`
