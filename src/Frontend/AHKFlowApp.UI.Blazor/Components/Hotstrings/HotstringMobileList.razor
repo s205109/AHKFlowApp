@@ -72,7 +72,7 @@
                                                    ["data-tooltip"] = "Details",
                                                    ["aria-label"] = $"Details of {item.Trigger}",
                                                    ["aria-expanded"] = expanded ? "true" : "false",
-                                                   ["data-focus"] = RowFocusKey(item.Id) })" />
+                                                   ["data-focus"] = HotstringFocusKey.Row(item.Id) })" />
                             </td>
                         }
                     </tr>
@@ -139,7 +139,7 @@
                                                    StartIcon="@Icons.Material.Outlined.Edit"
                                                    Disabled="@IsSaving(item)"
                                                    OnClick="@(async () => await OnEdit.InvokeAsync(item))"
-                                                   UserAttributes="@(new Dictionary<string, object?> { ["data-focus"] = EditFocusKey(item.Id) })">Edit</MudButton>
+                                                   UserAttributes="@(new Dictionary<string, object?> { ["data-focus"] = HotstringFocusKey.Edit(item.Id) })">Edit</MudButton>
                                         <MudButton Class="delete" Variant="Variant.Filled" Color="Color.Tertiary"
                                                    StartIcon="@Icons.Material.Outlined.Delete"
                                                    OnClick="@(async () => await OnDelete.InvokeAsync(item))">Delete</MudButton>
@@ -173,10 +173,6 @@
 
     /// <summary>Edit of a row is off while the page saves that row.</summary>
     [Parameter] public Func<HotstringEditModel, bool> IsSaving { get; set; } = _ => false;
-
-    // The names in data-focus, by which the page finds the button that gets the focus back.
-    internal static string RowFocusKey(Guid? id) => $"row-{id}";
-    internal static string EditFocusKey(Guid? id) => $"edit-{id}";
     [Parameter] public EventCallback<HotstringEditModel> OnEdit { get; set; }
     [Parameter] public EventCallback<HotstringEditModel> OnDelete { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<Guid>> OnBulkDelete { get; set; }

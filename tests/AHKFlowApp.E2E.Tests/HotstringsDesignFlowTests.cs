@@ -495,8 +495,6 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
             ILocator kind = editor.Locator(".mud-toggle-item", new() { HasTextString = name });
             await kind.ClickAsync();
             await Assertions.Expect(name == "Raw" ? definition : trigger).ToBeVisibleAsync();
-            // A field that comes back could take the focus a moment later.
-            await page.WaitForTimeoutAsync(300);
             await Assertions.Expect(kind).ToBeFocusedAsync();
         }
 

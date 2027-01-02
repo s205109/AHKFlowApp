@@ -517,16 +517,8 @@
 
     private void ClearEditingIfMissing(IReadOnlyCollection<HotstringEditModel> items)
     {
-        if (_editingItem is null)
-            return;
-
-        bool visible = _editingItem switch
-        {
-            { Id: Guid id } => items.Any(item => item.Id == id),
-            _ => items.Any(item => ReferenceEquals(item, _editingItem)),
-        };
-
-        if (visible)
+        // A new row has no id, and it is always there.
+        if (_editingItem?.Id is not { } id || items.Any(item => item.Id == id))
             return;
 
         EndEdit(_editingItem);
@@ -655,7 +647,7 @@
 
     // In an open row of the phone list, Edit comes before the button of the row itself.
     private void FocusRow(Guid? id, int click) => Focus(
-        id is null ? [AddButton] : [$"[data-focus=\"{HotstringMobileList.EditFocusKey(id)}\"]", $"[data-focus=\"{HotstringMobileList.RowFocusKey(id)}\"]", AddButton], click);
+        id is null ? [AddButton] : [$"[data-focus=\"{HotstringFocusKey.Edit(id)}\"]", $"[data-focus=\"{HotstringFocusKey.Row(id)}\"]", AddButton], click);
 
     private async Task CancelEditAsync()
     {
@@ -1270,7 +1262,7 @@
                         {
                             <MudIconButton Class="row-button edit" Ripple="false" Icon="@Icons.Material.Outlined.Edit"
                                            OnClick="() => StartEditAsync(item)" Disabled="@IsSaving(item)"
-                                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = HotstringMobileList.RowFocusKey(item.Id) })" />
+                                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = HotstringFocusKey.Row(item.Id) })" />
                         }
                         else
                         {
@@ -1283,7 +1275,7 @@
                 <MudIconButton Class="@(item.IsInlineEditable ? "row-button edit-in-editor" : "row-button edit")" Ripple="false"
                                Icon="@Icons.Material.Outlined.Edit"
                                OnClick="() => OpenEditDialogAsync(item)" Disabled="@IsSaving(item)"
-                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = HotstringMobileList.RowFocusKey(item.Id) })" />
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = HotstringFocusKey.Row(item.Id) })" />
                 <MudIconButton Class="row-button show-history" Ripple="false" Icon="@Icons.Material.Outlined.History"
                                OnClick="() => ShowHistoryAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "History", ["aria-label"] = $"Show history for {RowName(item)}" })" />
