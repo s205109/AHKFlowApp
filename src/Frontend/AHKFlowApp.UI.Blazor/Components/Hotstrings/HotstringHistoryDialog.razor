@@ -9,7 +9,7 @@
     <TitleContent>
         <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
             <MudIconButton Class="close-history" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Close"
-                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close history" })" />
+                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Close history", ["aria-label"] = "Close history" })" />
             <MudText Typo="Typo.h4" HtmlTag="h2">History</MudText>
             <MudSpacer />
         </MudStack>

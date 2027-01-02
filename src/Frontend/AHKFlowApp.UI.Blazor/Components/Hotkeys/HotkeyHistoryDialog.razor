@@ -10,7 +10,7 @@
     <DialogContent>
         <div class="dialog-title-row">
             <MudIconButton Class="close-history" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Close" Ripple="false"
-                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close history" })" />
+                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Close history", ["aria-label"] = "Close history" })" />
             <MudText Typo="Typo.h4" HtmlTag="h2">History</MudText>
         </div>
         <div class="history-body">

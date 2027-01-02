@@ -44,6 +44,7 @@ This changelog starts forward-only. Existing releases before this file was intro
 - The editor and the history of a hotkey have the new look. The editor is one column, and it opens with the cursor in Key. You choose an action with the arrow keys. After a Save that fails, the editor goes to the first message. The Tab key reaches every button. The history opens on the newest version, and Escape closes it.
 - When you add a known shortcut, each error shows at its own field, and the keyboard focus goes to the first one. Before, all errors stood together above Save.
 - A screen reader now reads the error of a field together with the field, on every page.
+- A button with only an icon shows its name when you point at it, and when you reach it with the keyboard. On a phone, a screen reader now reads the names of the round buttons on the Hotstrings page.
 
 ### Fixed
 

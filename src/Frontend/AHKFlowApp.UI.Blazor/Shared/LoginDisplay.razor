@@ -19,11 +19,9 @@
     <NotAuthorized>
         @if (IsPhone)
         {
-            <MudTooltip Text="Log in">
-                <MudIconButton Class="login-button" Icon="@Icons.Material.Outlined.Login" Variant="Variant.Outlined"
-                               Color="Color.Inherit" Ripple="false" OnClick="LogIn"
-                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Log in" })" />
-            </MudTooltip>
+            <MudIconButton Class="login-button" Icon="@Icons.Material.Outlined.Login" Variant="Variant.Outlined"
+                           Color="Color.Inherit" Ripple="false" OnClick="LogIn"
+                           aria-label="Log in" data-tooltip="Log in" />
         }
         else
         {

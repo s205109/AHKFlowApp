@@ -237,7 +237,7 @@
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
             <MudIconButton Class="reload-hotkeys-mobile" Icon="@Icons.Material.Outlined.Refresh"
                            OnClick="ReloadAsync" Disabled="@Loading"
-                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Reload hotkeys" })" />
+                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Reload", ["aria-label"] = "Reload hotkeys" })" />
             <MudSpacer />
         </MudStack>
 
@@ -300,7 +300,7 @@
             <MudFab Class="add-hotkey-fab" Color="Color.Primary"
                     StartIcon="@Icons.Material.Outlined.Add"
                     OnClick="OpenCreateDialogAsync"
-                    UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Add hotkey" })" />
+                    UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Add hotkey", ["aria-label"] = "Add hotkey" })" />
         }
     </MudPaper>
 </div>
@@ -1100,32 +1100,30 @@
         <div class="row-buttons">
             @if (IsEditing(item))
             {
-                @RowButton(cssClass: "commit-edit", title: "Save", ariaLabel: $"Save {item.Description}",
+                @RowButton(cssClass: "commit-edit", name: "Save", ariaLabel: $"Save {item.Description}",
                            Icons.Material.Outlined.Check, Color.Success, () => CommitEditAsync(item))
-                @RowButton(cssClass: "cancel-edit", title: "Cancel", ariaLabel: "Cancel edit",
+                @RowButton(cssClass: "cancel-edit", name: "Cancel", ariaLabel: "Cancel edit",
                            Icons.Material.Outlined.Close, Color.Default, CancelEditAsync)
             }
             else
             {
-                @RowButton(cssClass: "show-history", title: "History", ariaLabel: $"Show history for {item.Description}",
+                @RowButton(cssClass: "show-history", name: "History", ariaLabel: $"Show history for {item.Description}",
                            Icons.Material.Outlined.History, Color.Default, () => ShowHistoryAsync(item))
-                @RowButton(cssClass: "delete", title: "Delete", ariaLabel: $"Delete {item.Description}",
+                @RowButton(cssClass: "delete", name: "Delete", ariaLabel: $"Delete {item.Description}",
                            Icons.Material.Outlined.Delete, Color.Tertiary, () => DeleteAsync(item))
-                @RowButton(cssClass: "start-edit", title: "Edit", ariaLabel: $"Edit {item.Description}",
+                @RowButton(cssClass: "start-edit", name: "Edit", ariaLabel: $"Edit {item.Description}",
                            Icons.Material.Outlined.Edit, Color.Default, () => StartEditAsync(item))
                 @* Inline edit covers the two single-field kinds, and it cannot change the action kind.
                    This is how those rows reach the full editor, which can. *@
-                @RowButton(cssClass: "open-full-editor", title: "Open the full editor", ariaLabel: $"Open the full editor for {item.Description}",
+                @RowButton(cssClass: "open-full-editor", name: "Open the full editor", ariaLabel: $"Open the full editor for {item.Description}",
                            Icons.Material.Outlined.OpenInFull, Color.Default, () => OpenEditDialogAsync(item))
             }
         </div>
     </text>;
 
-    @* The hover text is a title, because four MudTooltip in up to 100 rows make 400 popovers. None of these
-       buttons can be disabled, so the browser always shows it. *@
-    private RenderFragment RowButton(string cssClass, string title, string ariaLabel, string icon, Color color, Func<Task> onClick) =>
+    private RenderFragment RowButton(string cssClass, string name, string ariaLabel, string icon, Color color, Func<Task> onClick) =>
         @<MudIconButton Class="@($"row-button {cssClass}")" Ripple="false" Icon="@icon" Color="@color" OnClick="onClick"
-                        UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = ariaLabel, ["title"] = title })" />;
+                        UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = name, ["aria-label"] = ariaLabel })" />;
 
     public void Dispose() { _cts.Cancel(); _cts.Dispose(); }
 }

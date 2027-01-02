@@ -6,37 +6,31 @@
 
    The bell shows the state of the row, matching its chip: crossed out on a silenced use, ringing
    on one that still warns. It used to show the action instead, which put a ringing bell next to
-   the word "Silenced". The tooltip carries what the click does. It wraps the button rather than sitting on it, so the
-   text still appears while the button is disabled.
+   the word "Silenced". The name of the button carries what the click does. A disabled button gets no
+   mouse, so data-tooltip-area on the element around it lets the mouse still show that name.
 
    Lives in its own component so the desktop table and the mobile list cannot drift apart. *@
-<div class="use-action">
+<div class="use-action" data-tooltip-area>
     @if (Row.Use.Origin == ShortcutRecordOrigin.Owner)
     {
-        <MudTooltip Text="Delete this record" Class="use-action-tooltip-text"
-                    UserAttributes="@TooltipAttributes()">
-            <MudIconButton Class="row-button delete-use" Ripple="false" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
-                           OnClick="() => OnDelete.InvokeAsync(Row)" Disabled="@Busy"
-                           UserAttributes="@Attributes($"Delete the record that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
-        </MudTooltip>
+        <MudIconButton Class="row-button delete-use" Ripple="false" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
+                       OnClick="() => OnDelete.InvokeAsync(Row)" Disabled="@Busy" data-tooltip="Delete this record"
+                       data-shortcut-id="@Row.ShortcutId" data-used-by="@Row.Use.UsedBy"
+                       aria-label="@($"Delete the record that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
     }
     else if (Row.Use.IsIgnored)
     {
-        <MudTooltip Text="Warn about this again" Class="use-action-tooltip-text"
-                    UserAttributes="@TooltipAttributes()">
-            <MudIconButton Class="row-button restore-use" Ripple="false" Icon="@Icons.Material.Outlined.NotificationsOff"
-                           OnClick="() => OnRestore.InvokeAsync(Row)" Disabled="@Busy"
-                           UserAttributes="@Attributes($"Warn again that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
-        </MudTooltip>
+        <MudIconButton Class="row-button restore-use" Ripple="false" Icon="@Icons.Material.Outlined.NotificationsOff"
+                       OnClick="() => OnRestore.InvokeAsync(Row)" Disabled="@Busy" data-tooltip="Warn about this again"
+                       data-shortcut-id="@Row.ShortcutId" data-used-by="@Row.Use.UsedBy"
+                       aria-label="@($"Warn again that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
     }
     else
     {
-        <MudTooltip Text="Stop warning about this" Class="use-action-tooltip-text"
-                    UserAttributes="@TooltipAttributes()">
-            <MudIconButton Class="row-button ignore-use" Ripple="false" Icon="@Icons.Material.Outlined.NotificationsActive"
-                           OnClick="() => OnIgnore.InvokeAsync(Row)" Disabled="@Busy"
-                           UserAttributes="@Attributes($"Stop warning that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
-        </MudTooltip>
+        <MudIconButton Class="row-button ignore-use" Ripple="false" Icon="@Icons.Material.Outlined.NotificationsActive"
+                       OnClick="() => OnIgnore.InvokeAsync(Row)" Disabled="@Busy" data-tooltip="Stop warning about this"
+                       data-shortcut-id="@Row.ShortcutId" data-used-by="@Row.Use.UsedBy"
+                       aria-label="@($"Stop warning that {Row.Use.UsedBy} uses {Row.ComboLabel}")" />
     }
 </div>
 
@@ -49,30 +43,4 @@
     [Parameter] public EventCallback<KnownShortcutUseRow> OnIgnore { get; set; }
     [Parameter] public EventCallback<KnownShortcutUseRow> OnRestore { get; set; }
     [Parameter] public EventCallback<KnownShortcutUseRow> OnDelete { get; set; }
-
-    // The button carries the pair that names its use, so a selector can tell the Chrome row from
-    // the Edge row on the same combination.
-    //
-    // The label rides along as a plain attribute: MudIconButton has no AriaLabel parameter, so it
-    // reaches the rendered button through MudComponentBase's UserAttributes. It names the use in
-    // full, because the button shows an icon and no text, so "this" would be all a screen reader
-    // heard.
-    private Dictionary<string, object?> Attributes(string ariaLabel) => new()
-    {
-        ["data-shortcut-id"] = Row.ShortcutId,
-        ["data-used-by"] = Row.Use.UsedBy,
-        ["aria-label"] = ariaLabel,
-    };
-
-    // The short hover text sits on the MudTooltip, not on the button. MudBlazor sets
-    // pointer-events: none on a disabled button, so a title on the button itself would never fire
-    // while Busy is true. The tooltip root is a plain div, it is never disabled, and it still
-    // receives the hover. Same reason as ProfilesContent.razor's blocked download button.
-    //
-    // The label cannot move here with it: a div has no role, so a screen reader ignores a label on
-    // the wrapper.
-    private static Dictionary<string, object?> TooltipAttributes() => new()
-    {
-        ["data-test"] = "use-action-tooltip",
-    };
 }

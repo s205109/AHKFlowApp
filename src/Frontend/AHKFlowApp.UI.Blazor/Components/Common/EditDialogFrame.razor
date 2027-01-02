@@ -9,7 +9,7 @@
         <div class="dialog-title-row">
             <div class="edit-dialog-column">
                 <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="OnBack" Ripple="false"
-                               UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = BackLabel })" />
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = BackLabel, ["aria-label"] = BackLabel })" />
                 <MudText Typo="Typo.h4" HtmlTag="h2">@Title</MudText>
                 <MudButton Class="commit-edit" Color="Color.Primary" Variant="Variant.Filled"
                            OnClick="OnAction" Disabled="@ActionDisabled">@ActionText</MudButton>

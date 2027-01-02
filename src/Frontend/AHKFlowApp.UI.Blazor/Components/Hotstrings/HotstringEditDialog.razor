@@ -11,7 +11,7 @@
     <TitleContent>
         <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
             <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Cancel"
-                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Close without saving" })" />
+                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Close without saving", ["aria-label"] = "Close without saving" })" />
             <MudText Typo="Typo.h4" HtmlTag="h2">@(Item.Id is null ? "New hotstring" : "Edit hotstring")</MudText>
             <MudButton Class="commit-edit" Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="@_saving">Save</MudButton>
         </MudStack>
@@ -124,7 +124,7 @@
                                         </MudStack>
                                         <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small"
                                                        OnClick="@(() => CopyTemplateAsync(template))"
-                                                       UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Copy {label} example", ["data-test"] = dataTest })" />
+                                                       UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Copy", ["aria-label"] = $"Copy {label} example", ["data-test"] = dataTest })" />
                                     </MudStack>
                                 </MudListItem>
                             }
@@ -163,7 +163,7 @@
                             <MudButton Size="Size.Small" OnClick="SwitchToMacroFromSuggestion">Switch to Macro</MudButton>
                             <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small"
                                            OnClick="@(() => _macroSuggestionDismissed = true)"
-                                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Dismiss macro suggestion" })" />
+                                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Dismiss", ["aria-label"] = "Dismiss macro suggestion" })" />
                         </MudStack>
                     </MudStack>
                 </MudAlert>
@@ -178,7 +178,7 @@
                             <MudButton Size="Size.Small" OnClick="SwitchToRawFromSuggestion">Switch to Raw</MudButton>
                             <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small"
                                            OnClick="@(() => _scriptSuggestionDismissed = true)"
-                                           UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = "Dismiss raw suggestion" })" />
+                                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Dismiss", ["aria-label"] = "Dismiss raw suggestion" })" />
                         </MudStack>
                     </MudStack>
                 </MudAlert>

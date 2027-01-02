@@ -253,11 +253,16 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
         IRenderedComponent<Hotkeys> cut = RenderPageWith(OneRunHotkey());
         cut.WaitForAssertion(() => cut.FindAll(DesktopMarker).Should().ContainSingle());
 
+        // These names pass through a parameter, so IconTooltipGuardTests cannot read them (backlog 277).
+        cut.Find(".desktop-branch button.start-edit").GetAttribute("data-tooltip").Should().Be("Edit");
+
         // The inline row renders the full ShortcutWarning alert, so an icon would say the same
         // thing twice.
         await cut.InvokeAsync(() => cut.Find(".desktop-branch button.start-edit").Click());
 
         cut.WaitForAssertion(() => cut.FindAll(DesktopMarker).Should().BeEmpty());
+        cut.Find(".desktop-branch button.commit-edit").GetAttribute("data-tooltip").Should().Be("Save");
+        cut.Find(".desktop-branch button.cancel-edit").GetAttribute("data-tooltip").Should().Be("Cancel");
     }
 
     [Fact]

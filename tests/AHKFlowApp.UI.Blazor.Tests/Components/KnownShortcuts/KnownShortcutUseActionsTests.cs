@@ -3,8 +3,6 @@ using AHKFlowApp.UI.Blazor.DTOs;
 using AngleSharp.Dom;
 using Bunit;
 using FluentAssertions;
-using Microsoft.AspNetCore.Components.Web;
-using MudBlazor;
 using MudBlazor.Services;
 using Xunit;
 
@@ -12,19 +10,13 @@ namespace AHKFlowApp.UI.Blazor.Tests.Components.KnownShortcuts;
 
 public sealed class KnownShortcutUseActionsTests : BunitContext, IAsyncLifetime
 {
-    private IRenderedComponent<MudPopoverProvider>? _popovers;
-
     public KnownShortcutUseActionsTests()
     {
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
-    Task IAsyncLifetime.InitializeAsync()
-    {
-        _popovers = Render<MudPopoverProvider>();
-        return Task.CompletedTask;
-    }
+    Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
 
     async Task IAsyncLifetime.DisposeAsync() => await DisposeAsync();
 
@@ -76,28 +68,22 @@ public sealed class KnownShortcutUseActionsTests : BunitContext, IAsyncLifetime
     }
 
     [Theory]
-    // MudBlazor sets pointer-events: none on a disabled button, so a title on the button itself
-    // would never fire. The tooltip root is a plain div, it is never disabled, and it still
-    // receives the hover. Busy is true here because that is the state the fix is for.
+    // MudBlazor sets pointer-events: none on a disabled button, so the button itself gets no mouse.
+    // The element around it is never disabled, and data-tooltip-area tells iconTooltip.js to use it.
+    // Busy is true here because that is the state the element is for.
     [InlineData(ShortcutRecordOrigin.BuiltIn, false, "ignore-use", "Stop warning about this")]
     [InlineData(ShortcutRecordOrigin.BuiltIn, true, "restore-use", "Warn about this again")]
     [InlineData(ShortcutRecordOrigin.Owner, false, "delete-use", "Delete this record")]
-    public void WhileBusy_HoveringTheWrapper_ShowsTheShortText(
+    public void WhileBusy_TheElementAroundTheButton_TakesTheMouseForItsName(
         ShortcutRecordOrigin origin, bool ignored, string cssClass, string expectedText)
     {
         IRenderedComponent<KnownShortcutUseActions> cut = Render<KnownShortcutUseActions>(p => p
             .Add(c => c.Row, Row(origin, ignored, origin == ShortcutRecordOrigin.Owner ? Guid.NewGuid() : null))
             .Add(c => c.Busy, true));
 
-        IElement wrapper = cut.Find("[data-test=\"use-action-tooltip\"]");
-        IElement? button = wrapper.QuerySelector($"button.{cssClass}");
-        button.Should().NotBeNull();
-        button!.HasAttribute("disabled").Should().BeTrue();
-
-        wrapper.PointerEnter(new PointerEventArgs());
-
-        _popovers!.WaitForAssertion(() =>
-            _popovers!.Find(".use-action-tooltip-text").TextContent.Should().Contain(expectedText));
+        IElement button = cut.Find($"[data-tooltip-area] > button.{cssClass}");
+        button.HasAttribute("disabled").Should().BeTrue();
+        button.GetAttribute("data-tooltip").Should().Be(expectedText);
     }
 
     [Theory]

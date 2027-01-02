@@ -39,7 +39,8 @@
                                Color="Color.Inherit" Ripple="false" OnClick="ToggleMenu"
                                UserAttributes="@(new Dictionary<string, object?>
                                                {
-                                                   ["aria-label"] = MenuIsOpen ? "Close navigation menu" : "Open navigation menu",
+                                                   ["aria-label"] = MenuName,
+                                                   ["data-tooltip"] = MenuName,
                                                    ["aria-expanded"] = MenuIsOpen ? "true" : "false",
                                                })" />
                 <div class="brand-corner @(CornerIsFolded ? "brand-corner-folded" : null)">
@@ -51,7 +52,7 @@
                     <EnvironmentLabel />
                     <MudIconButton Class="dark-mode-toggle" Icon="@(_isDarkMode ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)"
                                    Color="Color.Inherit" Ripple="false" OnClick="ToggleDarkMode"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _isDarkMode ? "Switch to light mode" : "Switch to dark mode" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = ThemeButtonName, ["data-tooltip"] = ThemeButtonName })" />
                     <span class="bar-line" aria-hidden="true"></span>
                     <LoginDisplay IsPhone="@(_isPhone == true)" OnAccountMenuOpening="ClosePhoneMenu" />
                 </div>
@@ -100,6 +101,10 @@
     private MudIconButton? _menuButton;
 
     private bool MenuIsOpen => _isPhone == true ? _phoneMenuOpen : _menuOpen;
+
+    private string MenuName => MenuIsOpen ? "Close navigation menu" : "Open navigation menu";
+
+    private string ThemeButtonName => _isDarkMode ? "Switch to light mode" : "Switch to dark mode";
 
     // A phone has no menu beside the page, so its corner is never folded.
     private bool CornerIsFolded => _isPhone == false && !_menuOpen;

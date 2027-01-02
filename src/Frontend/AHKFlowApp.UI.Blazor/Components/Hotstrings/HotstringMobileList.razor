@@ -8,7 +8,7 @@
         <MudIconButton Class="toggle-select-mode"
                        Icon="@(_selectMode ? Icons.Material.Outlined.Close : Icons.Material.Outlined.CheckBox)"
                        OnClick="() => SetSelectModeAsync(!_selectMode)"
-                       UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = _selectMode ? "Exit select mode" : "Select hotstrings" })" />
+                       UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = SelectButtonName, ["aria-label"] = SelectButtonName })" />
         <MudText Typo="Typo.subtitle2">@(_selectMode ? $"{_selectedIds.Count} selected" : "")</MudText>
     </MudStack>
 
@@ -145,6 +145,8 @@
 </MudStack>
 
 @code {
+    private string SelectButtonName => _selectMode ? "Exit select mode" : "Select hotstrings";
+
     [Parameter] public IReadOnlyList<HotstringEditModel> Items { get; set; } = [];
     [Parameter] public IReadOnlyList<ProfileDto> Profiles { get; set; } = [];
     [Parameter] public IReadOnlyList<CategoryDto> Categories { get; set; } = [];

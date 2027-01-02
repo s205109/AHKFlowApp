@@ -87,7 +87,7 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
         cut.Find("td.replacement-cell").GetAttribute("title").Should().Be("Signature with more lines");
-        cut.Find("button.toggle-details").GetAttribute("title").Should().Be("Details");
+        cut.Find("button.toggle-details").GetAttribute("data-tooltip").Should().Be("Details");
 
         await cut.InvokeAsync(() => cut.Find("tr.mobile-row").Click());
 
@@ -206,10 +206,12 @@ public sealed class HotkeyMobileListTests : BunitContext, IAsyncLifetime
             .Add(c => c.Categories, (IReadOnlyList<CategoryDto>)[]));
 
         cut.FindAll(".row-checkbox input").Should().BeEmpty();
+        cut.Find("button.toggle-select-mode").GetAttribute("data-tooltip").Should().Be("Select hotkeys");
 
         await cut.InvokeAsync(() => cut.Find("button.toggle-select-mode").Click());
 
         cut.WaitForAssertion(() => cut.FindAll(".row-checkbox input").Should().NotBeEmpty());
+        cut.Find("button.toggle-select-mode").GetAttribute("data-tooltip").Should().Be("Exit select mode");
     }
 
     [Fact]

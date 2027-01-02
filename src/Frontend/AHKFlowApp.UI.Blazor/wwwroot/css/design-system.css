@@ -1220,6 +1220,22 @@ button.skip-link:focus {
     width: min(320px, calc(100vw - 16px));
 }
 
+/* The label with the name of an icon button (backlog 277). js/iconTooltip.js moves it, and MudTooltip's own
+   classes give it its look. */
+.icon-tooltip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+    pointer-events: none;
+}
+
+/* As wide as the button in it, because the mouse anywhere on it shows the name of that button. */
+[data-tooltip-area] {
+    display: inline-block;
+}
+
 /* Toasts (backlog 262). Services/AppSnackbar.cs has the times, the limit and the variant. MudBlazor puts
    its own box at 24px from the edges, and a toast there is never less than 288px wide. */
 #mud-snackbar-container {

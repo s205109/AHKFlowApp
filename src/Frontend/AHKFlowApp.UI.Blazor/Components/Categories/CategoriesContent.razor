@@ -49,10 +49,10 @@
                 <MudTd>
                     <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
                                    Color="Color.Success" OnClick="() => CommitEditAsync(context.Id)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Save {RowName(context)}" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Save", ["aria-label"] = $"Save {RowName(context)}" })" />
                     <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
                                    Color="Color.Default" OnClick="() => CancelEditAsync(context.Id)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Cancel editing {RowName(context)}" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Cancel", ["aria-label"] = $"Cancel editing {RowName(context)}" })" />
                 </MudTd>
             }
             else
@@ -63,10 +63,10 @@
                 <MudTd>
                     <MudIconButton Class="start-edit" Icon="@Icons.Material.Outlined.Edit"
                                    OnClick="() => StartEdit(context)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Edit {RowName(context)}" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(context)}" })" />
                     <MudIconButton Class="delete" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
                                    OnClick="() => DeleteAsync(context)"
-                                   UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Delete {RowName(context)}" })" />
+                                   UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Delete", ["aria-label"] = $"Delete {RowName(context)}" })" />
                 </MudTd>
             }
         </RowTemplate>
