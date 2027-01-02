@@ -16,3 +16,5 @@
 - Gate green at `cb27349e`.
 - Task 2, the open line: the user allowed the edit on 2027-01-02, and the frontend `CLAUDE.md` now says how an icon
   button gets its name. The last box is ticked, and nothing is left from Task 2.
+- Gate green at `94513d92`. Only Markdown changed since `cb27349e`, so all 78 PowerShell suites and the diff check ran
+  again, and both passed.
