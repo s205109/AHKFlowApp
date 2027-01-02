@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AHKFlowApp.UI.Blazor.Components.Hotstrings;
 using AHKFlowApp.UI.Blazor.DTOs;
+using AHKFlowApp.UI.Blazor.Helpers;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
 using AHKFlowApp.UI.Blazor.Tests.Components.Common;
@@ -47,10 +48,13 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
-    private IRenderedComponent<Hotstrings> RenderPage()
+    private IRenderedComponent<Hotstrings> RenderPage() => RenderPage(out _);
+
+    /// <summary>Also gives the root of the dialogs, because assertions on the page never see a dialog.</summary>
+    private IRenderedComponent<Hotstrings> RenderPage(out IRenderedComponent<MudDialogProvider> dialogs)
     {
         Render<MudPopoverProvider>();
-        Render<MudDialogProvider>();
+        dialogs = Render<MudDialogProvider>();
         return Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
     }
 
@@ -1174,19 +1178,37 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() => cut.Find(".kind-legend-help").Should().NotBeNull());
     }
 
-    [Fact]
-    public async Task Page_SelectedRow_GetsSelectedRowClass()
+    // Backlog 280. The chip and its signs are one image, and the keyboard reaches it.
+    [Theory]
+    [InlineData(HotstringKind.Text, "Text · Typed · Triggers inside words")]
+    [InlineData(HotstringKind.DateTime, "Date & time")]
+    [InlineData(HotstringKind.Macro, "Macro")]
+    [InlineData(HotstringKind.Raw, "Raw · " + HotstringKindDisplay.ScriptWarningText)]
+    public void KindCell_IsOneNamedImage_InARowAndInTheRowInEdit(HotstringKind kind, string name)
     {
-        var dto = new HotstringDto(Guid.NewGuid(), [], true, "btw", "by the way", null, true, true,
-            DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
-        StubList(Page(dto));
-
+        StubList(Page(Row() with
+        {
+            Kind = kind,
+            IsTriggerInsideWord = kind == HotstringKind.Text,
+            DateTimeFormat = kind == HotstringKind.DateTime ? "yyyy-MM-dd" : null,
+        }));
         IRenderedComponent<Hotstrings> cut = RenderPage();
-        cut.WaitForAssertion(() => cut.Find("tbody tr"));
+        cut.WaitForElement("button.edit");
 
-        await cut.InvokeAsync(() => cut.Find("tbody tr input[type=\"checkbox\"]").Change(true));
+        IsOneNamedImage(cut.Find(".hotstrings-grid tbody .kind-cell"));
 
-        cut.WaitForAssertion(() => cut.Find("tbody tr.selected-row").Should().NotBeNull());
+        if (kind != HotstringKind.Text)
+            return;
+
+        cut.Find("button.edit").Click();
+        IsOneNamedImage(cut.WaitForElement("tr.edit-row .kind-cell"));
+
+        void IsOneNamedImage(AngleSharp.Dom.IElement cell)
+        {
+            cell.GetAttribute("role").Should().Be("img");
+            cell.GetAttribute("tabindex").Should().Be("0");
+            cell.GetAttribute("aria-label").Should().Be(name);
+        }
     }
 
     [Fact]
@@ -2011,6 +2033,39 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("typed");
     }
 
+    // The newest hotstring comes first, so a new one can push the row in edit to the next page.
+    [Theory]
+    [InlineData("button.add-hotstring-fab")]
+    [InlineData("button.import-hotstrings")]
+    public async Task NewHotstring_WhileARowIsInEdit_KeepsTheTypedText(string opener)
+    {
+        HotstringDto added = Row("added");
+        _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(ApiResult<HotstringDto>.Ok(added));
+        StubList(Page(Row("old")));
+        IRenderedComponent<Hotstrings> cut = RenderPage(out IRenderedComponent<MudDialogProvider> dialogs);
+        cut.WaitForElement("button.edit").Click();
+        FillRequiredFields(cut, "old", "typed");
+
+        StubList(Page(added));
+        await cut.InvokeAsync(() => cut.Find(opener).Click());
+        if (opener == "button.import-hotstrings")
+        {
+            dialogs.WaitForComponent<HotstringImportDialog>();
+            IMudDialogInstance import = dialogs.FindComponent<MudDialogContainer>().Instance;
+            await dialogs.InvokeAsync(() => import.Close(DialogResult.Ok(true)));
+        }
+        else
+        {
+            dialogs.WaitForElement(".hotstring-edit-dialog input[data-test=\"trigger-input\"]").Input("added");
+            dialogs.Find(".hotstring-edit-dialog textarea[data-test=\"replacement-input\"]").Input("text");
+            dialogs.Find(".hotstring-edit-dialog button.commit-edit").Click();
+        }
+        cut.WaitForElement("button.edit[aria-label=\"Edit added\"]");
+
+        cut.Find(".resume-edit p").TextContent.Should().Be("You are editing \"old\".");
+        cut.Find("textarea[data-test=\"replacement-input\"]").GetAttribute("value").Should().Be("typed");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -2049,6 +2104,29 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("other");
     }
 
+    // Add is off while the new row waits for its dialog. So Cancel cannot give it the focus yet.
+    [Fact]
+    public async Task Promote_WhenTheUserCancelsANewRowBeforeTheDialogOpens_GivesTheFocusToAdd()
+    {
+        TaskCompletionSource<ApiResult<IReadOnlyList<ProfileDto>>> profiles = new();
+        _profilesApi.ListAsync(Arg.Any<CancellationToken>()).Returns(profiles.Task);
+        StubList(Page(Row()));
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+        cut.WaitForElement("button.edit");
+        bool AddIsOn() => !cut.Find("button.add-in-row").HasAttribute("disabled");
+
+        StartDraftEdit(cut);
+        await cut.InvokeAsync(() => cut.Find("button.promote-edit").Click());
+        await cut.InvokeAsync(() => cut.Find("button.cancel-edit").Click());
+        AddIsOn().Should().BeFalse();
+        int before = FocusCalls();
+        await cut.InvokeAsync(() => profiles.SetResult(ApiResult<IReadOnlyList<ProfileDto>>.Ok([])));
+
+        cut.WaitForAssertion(() => AddIsOn().Should().BeTrue());
+        FocusCalls().Should().Be(before + 1);
+        JSInterop.Invocations["ahkFlowFocus.goToFirstShown"][^1].Arguments[0].Should().BeEquivalentTo(new[] { "[data-focus=\"add\"]" });
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -2081,55 +2159,92 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         dialogs.HasComponent<HotstringEditDialog>().Should().BeFalse();
     }
 
+    // Backlog 280. One row at a time, so the typed text of the first row never looks saved.
     [Theory]
-    [InlineData(true, "other row")]
-    [InlineData(true, "other row under its dialog")]
-    [InlineData(false, "other row")]
-    [InlineData(false, "other row under its dialog")]
-    [InlineData(false, "new row")]
-    public async Task Save_WhenItsAnswerComesAfterAnotherEditStarted_KeepsThatEdit(bool saveNewRow, string next)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Edit_OnAnotherRow_WhileARowIsInEdit_IsOffAndSaysWhy(bool newRow)
     {
-        bool underDialog = next == "other row under its dialog";
-        HotstringDto saved = Row("saved");
-        StubList(Page(saved, Row("other")));
+        StubList(Page(Row("first"), Row("other"), Row("now") with { Kind = HotstringKind.DateTime, DateTimeFormat = "yyyy-MM-dd" }));
+        IRenderedComponent<Hotstrings> cut = RenderPage(out IRenderedComponent<MudDialogProvider> dialogs);
+        const string other = "button.edit[aria-label=\"Edit other\"]";
+        string? TextInEdit() => cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value");
+        bool[] AddIsOn() => [.. cut.FindAll("button.add-in-row, button.add-in-editor").Select(button => !button.HasAttribute("disabled"))];
+        cut.WaitForElement("button.edit");
+        if (newRow)
+            StartDraftEdit(cut);
+        else
+            cut.Find("button.edit[aria-label=\"Edit first\"]").Click();
+        cut.WaitForElement("input[data-test=\"trigger-input\"]").Input("typed");
+
+        cut.Find(other).GetAttribute("aria-disabled").Should().Be("true");
+        cut.Find($"#{cut.Find(other).GetAttribute("aria-describedby")}").TextContent.Should().Be("Save or cancel the other row first");
+        await cut.InvokeAsync(() => cut.Find(other).Click());
+        cut.FindAll("tr.row-in-edit").Should().ContainSingle();
+        TextInEdit().Should().Be("typed");
+
+        await cut.InvokeAsync(() => cut.Find("button.edit[aria-label=\"Edit now\"]").Click());
+        dialogs.WaitForElement(".hotstring-edit-dialog button.cancel-edit").Click();
+        dialogs.WaitForAssertion(() => dialogs.HasComponent<HotstringEditDialog>().Should().BeFalse());
+        TextInEdit().Should().Be("typed");
+        AddIsOn().Should().Equal(false, false);
+
+        await cut.InvokeAsync(() => cut.Find("button.cancel-edit").Click());
+        AddIsOn().Should().Equal(true, true);
+        await cut.InvokeAsync(() => cut.Find(other).Click());
+        TextInEdit().Should().Be("other");
+    }
+
+    private int FocusCalls() => JSInterop.Invocations.Count(call => call.Identifier == "ahkFlowFocus.goToFirstShown");
+
+    // Only a saved row can leave the table during its save. A search takes it away.
+    [Theory]
+    [InlineData("other row")]
+    [InlineData("other row under its dialog")]
+    [InlineData("new row")]
+    [InlineData("editor of another row")]
+    public async Task Save_WhenItsAnswerComesAfterAnotherEditStarted_KeepsThatEdit(string next)
+    {
+        bool inRow = next != "editor of another row";
+        bool underDialog = next is "other row under its dialog" or "editor of another row";
+        HotstringDto saved = Row("saved"), other = Row("other");
+        StubList(Page(saved, other));
+        _api.ListAsync(Arg.Is<HotstringListRequest>(request => request.Search == "other"), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<PagedList<HotstringDto>>.Ok(Page(other)));
         TaskCompletionSource<ApiResult<HotstringDto>> answer = new();
-        _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
         _api.UpdateAsync(saved.Id, Arg.Any<UpdateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
         Render<MudPopoverProvider>();
         IRenderedComponent<MudDialogProvider> dialogs = Render<MudDialogProvider>();
         IRenderedComponent<Hotstrings> cut = Render<Hotstrings>(p => p.AddCascadingValue(AuthenticatedState));
-        cut.WaitForElement("button.edit");
-        if (saveNewRow)
-        {
-            StartDraftEdit(cut);
-            FillRequiredFields(cut);
-        }
-        else
-        {
-            cut.Find("button.edit").Click();
-        }
+        cut.WaitForElement("button.edit").Click();
         await cut.InvokeAsync(() => cut.Find("button.commit-edit").Click());
+        await SearchFor(cut, "other");
+        cut.FindAll("button.commit-edit").Should().BeEmpty("the search took the saved row away");
 
-        await cut.InvokeAsync(() => cut.FindAll("button.edit")[^1].Click());
         if (next == "new row")
-        {
-            await cut.InvokeAsync(() => cut.Find("button.cancel-edit").Click());
             StartDraftEdit(cut);
-        }
-        cut.Find("input[data-test=\"trigger-input\"]").Input("typed");
-        if (underDialog)
-        {
+        else
+            await cut.InvokeAsync(() => cut.Find(inRow ? "button.edit" : "button.edit-in-editor").Click());
+        if (inRow)
+            cut.Find("input[data-test=\"trigger-input\"]").Input("typed");
+        if (next == "other row under its dialog")
             await cut.InvokeAsync(() => cut.Find("button.promote-edit").Click());
+        if (underDialog)
             dialogs.WaitForElement(".hotstring-edit-dialog button.cancel-edit");
-        }
+
+        int before = FocusCalls();
         await cut.InvokeAsync(() => answer.SetResult(ApiResult<HotstringDto>.Ok(saved)));
+        cut.WaitForAssertion(() => cut.Find("button.reload-hotstrings").HasAttribute("disabled").Should().BeFalse());
+        FocusCalls().Should().Be(before, "an older save must not take the focus from a newer edit");
+
         if (underDialog)
         {
             dialogs.Find(".hotstring-edit-dialog button.cancel-edit").Click();
             dialogs.WaitForAssertion(() => dialogs.HasComponent<HotstringEditDialog>().Should().BeFalse());
         }
 
-        cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("typed");
+        if (inRow)
+            cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("typed");
     }
 
     // Text that the user types after Save, or a dialog opened after it, would be lost when the answer comes.
@@ -2174,7 +2289,7 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("typed");
     }
 
-    // The table still has the old row until it has loaded again. An edit of that row would show the old text.
+    // The table and the phone list still have the old row until they have loaded again. An edit would show the old text.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -2182,10 +2297,12 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
     {
         HotstringDto row = Row("first"), other = Row("other");
         StubList(Page(row, other));
+        _api.ListAsync(Arg.Is<HotstringListRequest>(request => request.Search == "other"), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<PagedList<HotstringDto>>.Ok(Page(other)));
         TaskCompletionSource<ApiResult<HotstringDto>> answer = new();
         _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
         _api.UpdateAsync(row.Id, Arg.Any<UpdateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
-        IRenderedComponent<Hotstrings> cut = RenderPage();
+        IRenderedComponent<Hotstrings> cut = RenderPage(out IRenderedComponent<MudDialogProvider> dialogs);
         cut.WaitForElement("button.edit");
         if (newRow)
             StartDraftEdit(cut);
@@ -2193,20 +2310,36 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
             cut.Find("button.edit").Click();
         FillRequiredFields(cut, "typed");
         await cut.InvokeAsync(() => cut.Find("button.commit-edit").Click());
-        // The row comes first in the table, before the other one.
-        bool EditIsOn() => !cut.FindAll("button.edit")[0].HasAttribute("disabled");
 
-        await cut.InvokeAsync(() => cut.Find("button[aria-label=\"Edit other\"]").Click());
-        EditIsOn().Should().BeFalse("the save is under way");
-        await cut.InvokeAsync(() => cut.Find("button.reload-hotstrings").Click());
-        EditIsOn().Should().BeFalse("the table has another object for the row, with the old text");
+        if (!newRow)
+        {
+            await SearchFor(cut, "other");
+            await SearchFor(cut, "");
+            await cut.InvokeAsync(() => cut.Find("tr.mobile-row").Click());
+            await EveryEditIsOffAsync("first", "the save is under way, and both lists have the old text");
+        }
 
         TaskCompletionSource<ApiResult<PagedList<HotstringDto>>> table = HoldPage(1);
         await cut.InvokeAsync(() => answer.SetResult(ApiResult<HotstringDto>.Ok(row with { Trigger = "typed" })));
-        EditIsOn().Should().BeFalse("the table does not have the saved row yet");
+        await EveryEditIsOffAsync(newRow ? "typed" : "first", "the table does not have the saved row yet");
 
         await cut.InvokeAsync(() => table.SetResult(ApiResult<PagedList<HotstringDto>>.Ok(Page(row with { Trigger = "typed" }, other))));
-        cut.WaitForAssertion(() => EditIsOn().Should().BeTrue());
+        cut.WaitForAssertion(() => EditButtons("typed").Should().HaveCount(newRow ? 2 : 3).And.OnlyContain(isOn => isOn));
+
+        // The two pencils of the row, and Edit in its open row on a phone.
+        bool[] EditButtons(string trigger) =>
+            [.. cut.FindAll($".hotstrings-grid button[aria-label=\"Edit {trigger}\"], button.start-edit").Select(button => !button.HasAttribute("disabled"))];
+
+        async Task EveryEditIsOffAsync(string trigger, string because)
+        {
+            EditButtons(trigger).Should().HaveCount(newRow ? 2 : 3).And.OnlyContain(isOn => !isOn, because);
+            if (newRow)
+                return;
+
+            HotstringMobileList list = cut.FindComponent<HotstringMobileList>().Instance;
+            await cut.InvokeAsync(() => { _ = list.OnEdit.InvokeAsync(list.Items[0]); });
+            dialogs.HasComponent<HotstringEditDialog>().Should().BeFalse(because);
+        }
     }
 
     // The names of the controls in the row in edit that the user can use.
@@ -2256,23 +2389,6 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         await cut.InvokeAsync(() => fullText.SetResult(ApiResult<HotstringDto>.Ok(other with { ReplacementIsTruncated = false })));
 
         cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("first");
-    }
-
-    [Fact]
-    public async Task Edit_OnANewRowAfterAnotherEditWasCancelled_OpensItAgain()
-    {
-        StubList(Page(Row("other")));
-        IRenderedComponent<Hotstrings> cut = RenderPage();
-        cut.WaitForElement("button.edit");
-        StartDraftEdit(cut);
-        cut.Find("input[data-test=\"trigger-input\"]").Input("first");
-        await cut.InvokeAsync(() => cut.Find("button.edit").Click());
-        await cut.InvokeAsync(() => cut.Find("button.cancel-edit").Click());
-
-        // The new row is the first one in the table.
-        await cut.InvokeAsync(() => cut.Find("button.edit").Click());
-
-        cut.WaitForElement("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("first");
     }
 
     // The table still holds the row with the cut-off text until it has loaded again. Save must not send that text.

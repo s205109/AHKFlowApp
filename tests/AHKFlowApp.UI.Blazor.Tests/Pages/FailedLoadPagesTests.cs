@@ -29,6 +29,7 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
     private readonly ICategoriesApiClient _categories = Substitute.For<ICategoriesApiClient>();
     private readonly IKnownShortcutsApiClient _shortcuts = Substitute.For<IKnownShortcutsApiClient>();
     private readonly IDashboardApiClient _dashboard = Substitute.For<IDashboardApiClient>();
+    private IRenderedComponent<MudDialogProvider> _dialogs = default!;
 
     public FailedLoadPagesTests()
     {
@@ -214,6 +215,43 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
             cut.FindAll(field).Select(element => ValueOf(element)).Should().Contain("My long text"));
     }
 
+    // Backlog 280. An expired session has no error text. The rows of before must not stand there then either.
+    [Theory]
+    [InlineData(ApiResultStatus.SessionExpired)]
+    [InlineData(ApiResultStatus.NetworkError)]
+    public async Task Hotstrings_AfterAFailedLoad_HideTheListsAndEndTheSelection(ApiResultStatus failure)
+    {
+        AnswerEveryLoad(null);
+        ApiResult<PagedList<HotstringDto>> good = await _hotstrings.ListAsync(new HotstringListRequest(), default);
+        IRenderedComponent<IComponent> cut = RenderPage(typeof(Hotstrings));
+        cut.WaitForElement("button.delete");
+        await cut.InvokeAsync(() => cut.Find(".hotstrings-grid tbody input[type=checkbox]").Change(true));
+        cut.FindAll("button.bulk-delete-hotstrings").Should().ContainSingle();
+
+        AnswerEveryLoad(failure);
+        await ClickAsync("button.reload-hotstrings");
+        cut.WaitForAssertion(() => AssertLists(shown: false));
+        cut.FindAll(".mud-alert").Any().Should().Be(failure == ApiResultStatus.NetworkError);
+
+        await ClickAsync("button.add-hotstring");
+        _dialogs.WaitForElement(".hotstring-edit-dialog button.cancel-edit").Click();
+        _dialogs.WaitForAssertion(() => _dialogs.HasComponent<HotstringEditDialog>().Should().BeFalse());
+
+        _hotstrings.ListAsync(default!, default).ReturnsForAnyArgs(good);
+        await ClickAsync("button.reload-hotstrings");
+        cut.WaitForAssertion(() => AssertLists(shown: true));
+        cut.FindAll(".hotstrings-grid tbody input[type=checkbox]").Should().ContainSingle()
+            .Which.HasAttribute("checked").Should().BeFalse();
+
+        Task ClickAsync(string selector) => cut.InvokeAsync(() => cut.Find(selector).Click());
+        void AssertLists(bool shown)
+        {
+            (cut.Find(".hotstrings-grid").GetAttribute("style") ?? "").Contains("display: none").Should().Be(!shown);
+            cut.HasComponent<HotstringMobileList>().Should().Be(shown);
+            cut.FindAll("button.bulk-delete-hotstrings").Should().BeEmpty("the selected row is not in view");
+        }
+    }
+
     // The rule that keeps the row must not bring a deleted row back.
     [Theory]
     [InlineData("bulk")]
@@ -263,13 +301,17 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
         AnswerEveryLoad(null);
         IRenderedComponent<IComponent> cut = RenderPage(typeof(Hotstrings));
         await cut.InvokeAsync(() => cut.WaitForElement("button.edit").Click());
-        AnswerEveryLoad(ApiResultStatus.NetworkError);
+        // The table loads first, and only that load fails. The phone list is still there, so its row can be deleted.
+        ApiResult<PagedList<HotstringDto>> good = await _hotstrings.ListAsync(new HotstringListRequest(), default);
+        _hotstrings.ListAsync(default!, default).ReturnsForAnyArgs(ApiResult<PagedList<HotstringDto>>.Failure(ApiResultStatus.NetworkError, null), good);
         await cut.InvokeAsync(() => cut.Find("button.reload-hotstrings").Click());
         cut.WaitForElement("textarea[data-test=replacement-input]");
+        cut.FindAll(".desktop-branch .mud-alert").Should().ContainSingle();
+        cut.FindAll(".mobile-branch .mud-alert").Should().BeEmpty();
+        HotstringMobileList mobile = cut.FindComponent<HotstringMobileList>().Instance;
 
         HotstringEditModel row = cut.FindComponent<MudDataGrid<HotstringEditModel>>().Instance.FilteredItems.Single();
         _hotstrings.ListAsync(default!, default).ReturnsForAnyArgs(ApiResult<PagedList<HotstringDto>>.Ok(new([], 1, 10, 0, 0, false, false)));
-        HotstringMobileList mobile = cut.FindComponent<HotstringMobileList>().Instance;
         if (way == "mobile")
             await cut.InvokeAsync(() => mobile.OnDelete.InvokeAsync(row));
         else if (way == "mobile bulk")
@@ -316,7 +358,7 @@ public sealed class FailedLoadPagesTests : BunitContext, IAsyncLifetime
     private IRenderedComponent<IComponent> RenderPage(Type page)
     {
         Render<MudPopoverProvider>();
-        Render<MudDialogProvider>();
+        _dialogs = Render<MudDialogProvider>();
         return Render(builder =>
         {
             builder.OpenComponent<CascadingValue<Task<AuthenticationState>>>(0);

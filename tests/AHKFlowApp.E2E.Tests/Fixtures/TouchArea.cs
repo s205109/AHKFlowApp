@@ -1,3 +1,4 @@
+using FluentAssertions;
 using Microsoft.Playwright;
 
 namespace AHKFlowApp.E2E.Tests.Fixtures;
@@ -22,4 +23,15 @@ internal static class TouchArea
 
     /// <summary>The width and the height of that area, in pixels.</summary>
     internal static Task<double[]> OfAsync(ILocator button) => button.EvaluateAsync<double[]>(Measure);
+
+    /// <summary>Each of these buttons reacts in 44 by 44px.</summary>
+    internal static async Task ShouldBe44PixelsAsync(ILocator buttons)
+    {
+        foreach (ILocator button in await buttons.AllAsync())
+        {
+            double[] area = await OfAsync(button);
+            // The script walks in steps of 0.25px, and beside this area the area of the next button starts.
+            area.Should().OnlyContain(side => side >= 43.5, "a finger needs 44 by 44px, and this area is {0} by {1}px", area[0], area[1]);
+        }
+    }
 }

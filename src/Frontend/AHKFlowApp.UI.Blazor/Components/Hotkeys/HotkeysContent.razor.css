@@ -41,17 +41,6 @@
     white-space: nowrap;
 }
 
-/* The two fields stay together, on the right or on a line of their own. */
-.toolbar-fields {
-    display: flex;
-    gap: 8px;
-    margin-left: auto;
-}
-
-.toolbar-fields ::deep .mud-input-control.mud-input-control-margin-dense {
-    margin: 0;
-}
-
 .toolbar-fields ::deep .action-filter {
     flex: none;
     width: 180px;
@@ -78,11 +67,6 @@
 
 ::deep .hotkeys-grid .context-icon {
     color: var(--mud-palette-drawer-icon);
-}
-
-/* After a failed load only the row in edit shows, so the numbers of the pager do not fit it. */
-::deep .hotkeys-grid.load-failed .mud-table-pagination {
-    display: none;
 }
 
 /* 1 select, 2 Description, 3 Hotkey, 4 Action, 5 Profiles, 6 Categories, 7 row buttons. The table has
@@ -173,33 +157,14 @@
     }
 }
 
-/* The row in edit holds fields and warnings, so its cells must not cut off their content. */
-::deep .hotkeys-grid :is(.edit-row, .edit-warning-row) > .mud-table-cell {
-    overflow: visible;
-    white-space: normal;
-}
-
 /* MudStack sets this with !important too. */
 ::deep .hotkeys-grid .edit-row .action-cell {
     align-items: flex-start !important;
 }
 
-/* Every field, chip, checkbox and button has its middle at the same height as the first field. */
-::deep .hotkeys-grid .edit-row .mud-input-control.mud-input-control-margin-dense {
-    margin: 0;
-}
-
+/* The middle of a chip stands at the height of the first field. */
 ::deep .hotkeys-grid .edit-row .action-chip-host {
     margin-top: 8px;
-}
-
-::deep .hotkeys-grid .edit-row .row-buttons {
-    margin-top: 2px;
-}
-
-/* At 16px the word "Ctrl" touches the next checkbox. */
-::deep .hotkeys-grid .edit-row .mud-checkbox .mud-typography {
-    font-size: 14px;
 }
 
 /* The column is narrow. With less space around the icon, the text of the button stays on one line. */

@@ -20,6 +20,9 @@
     --ahk-border-strong: #C6CEC2;
     --ahk-focus-ring: #3B8FC2;
     --ahk-row-edit: rgba(59, 143, 194, 0.09);
+    --ahk-row-draft: rgba(106, 168, 79, 0.10);
+    --ahk-chip-ink: 0.52;
+    --ahk-chip-ink-raw: 0.50;
     --ahk-chart-bar: #4C7939;
     --ahk-brand-text: #2D5720;
     --ahk-brand-wash: #EEF7E9;
@@ -48,6 +51,9 @@
     --ahk-border-strong: #5C6058;
     --ahk-focus-ring: #56A6D6;
     --ahk-row-edit: rgba(59, 143, 194, 0.14);
+    --ahk-row-draft: rgba(106, 168, 79, 0.16);
+    --ahk-chip-ink: 0.78;
+    --ahk-chip-ink-raw: 0.76;
     --ahk-chart-bar: #74B85C;
     --ahk-brand-text: #8FCB78;
     --ahk-brand-wash: rgba(116, 184, 92, 0.14);
@@ -899,9 +905,8 @@ kbd {
 /* Focus ring policy (backlog 168). The one place that decides how a focused control looks.
    - Covered: nav links, the entries of the account menu, and every MudBlazor button, including the
      buttons that hold a checkbox or a switch. Also the "No profile" chip, which shows its reason
-     on focus.
-   - Colour: --ahk-focus-ring, also in a toast. In the app bar: its own text colour. In a row with
-     the class selected-row: ink, because the blue has only 2.8:1 on the green of such a row.
+     on focus, and the Kind cell on Hotstrings, which shows its meaning.
+   - Colour: --ahk-focus-ring, also in a toast. In the app bar: its own text colour.
    - Offset: 2px outside a button. 2px inside a nav link and a menu entry, because the drawer and
      the menu cut off anything outside them. Also inside the Close button of a toast on a touch screen.
    - Not covered: text fields and selects keep MudBlazor's 2px underline or border. A field with
@@ -913,6 +918,7 @@ kbd {
 a.mud-nav-link:focus-visible,
 .account-menu .mud-menu-item:focus-visible,
 .no-profile-chip:focus-visible,
+.kind-cell:focus-visible,
 .category-filter-strip .mud-chip:focus-visible,
 .mud-button-root:focus-visible,
 .radio-tiles .mud-radio:has(input:focus-visible),
@@ -928,12 +934,6 @@ a.mud-nav-link:focus-visible,
 
 .mud-appbar .mud-button-root:focus-visible {
     outline-color: currentColor;
-}
-
-.selected-row .no-profile-chip:focus-visible,
-.selected-row .mud-button-root:focus-visible,
-.selected-row .mud-button-root:has(input:focus-visible) {
-    outline-color: var(--mud-palette-text-primary);
 }
 
 #main-content:focus {
@@ -1069,8 +1069,8 @@ button.skip-link:focus {
     min-width: 0;
 }
 
-/* A fill is a mix with the surface and not a see-through tint. On the green of a selected row the text of
-   a see-through chip reads as low as 3.7:1. */
+/* A fill is a mix with the surface and not a see-through tint. In dark, the text of a see-through "Yours" chip
+   reads 4.2:1 on a row under the mouse. */
 .mud-chip.entity-chip {
     flex: 0 1 auto;
     min-width: 0;
@@ -1129,10 +1129,6 @@ button.skip-link:focus {
 
 .no-category {
     color: var(--mud-palette-text-secondary);
-}
-
-.selected-row .no-category {
-    color: inherit;
 }
 
 /* The "+2" button and its box. */
@@ -1712,8 +1708,47 @@ button.skip-link:focus {
     background-color: var(--ahk-row-edit);
 }
 
+/* A new row (backlog 280). */
+.mud-table-row.row-in-edit.draft-row {
+    --mud-palette-table-hover: var(--ahk-row-draft);
+    background-color: var(--ahk-row-draft);
+}
+
+/* It holds fields and warnings, so its cells must not cut off their content. */
 .mud-table-row.row-in-edit > .mud-table-cell {
+    overflow: visible;
+    white-space: normal;
     vertical-align: top;
+}
+
+/* Every field and button has its middle at the same height as the first field. */
+.row-in-edit .mud-input-control.mud-input-control-margin-dense {
+    margin: 0;
+}
+
+.row-in-edit .row-buttons {
+    margin-top: 2px;
+}
+
+/* At 16px the words beside a checkbox do not fit the narrow columns. */
+.row-in-edit .mud-checkbox .mud-typography {
+    font-size: 14px;
+}
+
+/* After a failed load the table has only the row in edit, so the numbers of the pager do not fit it. */
+.load-failed .mud-table-pagination {
+    display: none;
+}
+
+/* The fields of a toolbar stay together, on the right or on a line of their own. */
+.toolbar-fields {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.toolbar-fields .mud-input-control.mud-input-control-margin-dense {
+    margin: 0;
 }
 
 /* The owner's own record on Known shortcuts (backlog 265). */

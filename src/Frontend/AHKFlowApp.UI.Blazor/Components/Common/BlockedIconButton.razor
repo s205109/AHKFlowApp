@@ -10,7 +10,7 @@
 
    The look is not free. MudBlazor hangs its disabled styling off the :disabled selector, so
    .blocked-action in wwwroot/css/app.css repeats it, without the pointer-events rule. *@
-<MudTooltip Text="@Reason" Class="blocked-action-text" UserAttributes="@TooltipAttributes()">
+<MudTooltip Text="@Reason" Placement="@Placement" Class="blocked-action-text" UserAttributes="@TooltipAttributes()">
     <MudIconButton Icon="@Icon" Class="@ButtonClass" Ripple="false"
                    OnClick="Explain" UserAttributes="@ButtonAttributes()" />
 </MudTooltip>
@@ -30,6 +30,9 @@
 
     /// <summary>Extra CSS classes for the button, so a page keeps its own test selector.</summary>
     [Parameter] public string? Class { get; set; }
+
+    /// <summary>Where the reason shows. It must not cover the buttons that it names.</summary>
+    [Parameter] public Placement Placement { get; set; } = Placement.Bottom;
 
     private string _reasonId = default!;
 

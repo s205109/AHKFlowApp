@@ -193,10 +193,11 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         await Assertions.Expect(button).ToBeFocusedAsync();
 
         // Tab alone does not close the box. A key on the second button closes the first box.
+        // The Kind cell stands between the two buttons.
         ILocator second = page.Locator(".desktop-branch button[aria-label='2 more categories']").First;
         await page.Keyboard.PressAsync("Space");
         await Open("true");
-        await page.Keyboard.PressAsync("Tab");
+        await PressAsync(page, "Tab", 2);
         await Assertions.Expect(second).ToBeFocusedAsync();
         await Open("true");
         await page.Keyboard.PressAsync("Space");
@@ -253,7 +254,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         await Assertions.Expect(lastName).Not.ToBeInViewportAsync();
         (await page.EvaluateAsync<double>("window.scrollY")).Should().Be(scrollY, "the arrow keys scroll only the list");
 
-        await page.Keyboard.PressAsync("Tab");
+        await PressAsync(page, "Tab", 2);
         await Assertions.Expect(row.Locator("button[aria-label='2 more categories']")).ToBeFocusedAsync();
         await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
         await page.Keyboard.PressAsync("Escape");
@@ -352,7 +353,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         }
 
         await AssertReasonFitsTheWindowAsync(page, Row(page, NoProfile), "td:first-child input[type=checkbox]");
-        await AssertRingsInSelectedRowsAsync(page, "button.edit");
+        await AssertRingsInSelectedRowsAsync(page, "button.edit-in-editor");
 
         await page.Locator("a.mud-nav-link", new() { HasTextString = "Hotkeys" }).ClickAsync();
         await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("Hotkeys");
@@ -360,7 +361,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
 
         await using IBrowserContext phone = await NewContextAsync(375, 812);
         IPage phonePage = await FirstPageLoad.OpenAsync(phone, $"{fixture.Spa.BaseUrl}/hotstrings");
-        await phonePage.Locator(".mobile-branch tr.mobile-row", new() { HasTextString = NoProfile }).ClickAsync();
+        await phonePage.Locator(".mobile-branch tr.mobile-row", new() { HasTextString = NoProfile }).Locator(".toggle-details").ClickAsync();
         await AssertReasonFitsTheWindowAsync(phonePage, phonePage.Locator(".mobile-branch tr.mobile-row-expanded"), startAt: null);
     }
 

@@ -10,7 +10,7 @@ namespace AHKFlowApp.E2E.Tests;
 //
 // Seconds measured on 2026-11-05: each class's median over five warm runs (backlog 194).
 
-/// <summary>Group A — 58.54 s. ShortcutWarningFlowTests 38.44, ProfileScriptDownloadFlowTests 9.22, ProductAndPageNamesFlowTests 4.74, HotstringImportPasteFlowTests 4.44, DashboardFirstViewFlowTests 1.69. Added later, not yet measured: ShellFlowTests (backlog 253), HotkeysDesignFlowTests (backlog 273).</summary>
+/// <summary>Group A — 58.54 s. ShortcutWarningFlowTests 38.44, ProfileScriptDownloadFlowTests 9.22, ProductAndPageNamesFlowTests 4.74, HotstringImportPasteFlowTests 4.44, DashboardFirstViewFlowTests 1.69. Added later, not yet measured: ShellFlowTests (backlog 253), HotkeysDesignFlowTests (backlog 273), HotstringsDesignFlowTests (backlog 280).</summary>
 public sealed class StackFixtureA() : StackFixture("AHKFlowApp.E2E.Tests.A") { }
 
 /// <summary>Group B — 56.99 s. HotkeysCrudFlowTests 23.90, HotstringsMobileFlowTests 11.08, KnownShortcutsMobileFlowTests 10.19, BootFailureFlowTests 7.96, MacroHotstringFlowTests 3.85, PublishFreshnessTests 0.01. Added later, not yet measured: NoProfileNoticeFlowTests (backlog 211), ActionsCellTests (backlog 243), CategoryChipsLayoutFlowTests (backlog 244), SignInGateFlowTests (backlog 257), HotkeyDialogsFlowTests (backlog 274).</summary>

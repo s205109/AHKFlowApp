@@ -4,13 +4,20 @@
 @using AHKFlowApp.UI.Blazor.Validation
 @using MudBlazor
 @implements IDisposable
+@inject IJSRuntime JS
 
 <div class="desktop-branch">
     <MudPaper Class="pa-4">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
-            <MudButton Class="add-hotstring" Variant="Variant.Filled" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
-                       Disabled="@(_pendingCreate is not null || _editingItem is not null)">
+            @* One for a wide window and one for a narrow one. The style sheet shows one of the two. *@
+            <MudButton Class="add-hotstring add-in-row" Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Outlined.Add" OnClick="@(HideGrid ? OpenCreateDialogAsync : StartAddAsync)"
+                       Disabled="@(_dialogOpen || _editingItem is not null)" UserAttributes="@AddAttributes">
+                Add
+            </MudButton>
+            <MudButton Class="add-in-editor" Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Outlined.Add" OnClick="OpenCreateDialogAsync"
+                       Disabled="@(_dialogOpen || _editingItem is not null)" UserAttributes="@AddAttributes">
                 Add
             </MudButton>
             <MudButton Class="reload-hotstrings" Variant="Variant.Filled" Color="Color.Secondary"
@@ -30,34 +37,40 @@
                     Delete @_selected.Count selected
                 </MudButton>
             }
-            <MudSpacer />
-            <MudSelect T="HotstringKind?" @bind-Value="_selectedKind" @bind-Value:after="OnKindFilterChangedAsync"
-                       Label="Kind" Placeholder="All" Clearable="true"
-                       Class="kind-filter" Style="max-width: 200px;"
-                       UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "kind-filter" })">
-                <MudSelectItem T="HotstringKind?" Value="HotstringKind.Text">Text</MudSelectItem>
-                <MudSelectItem T="HotstringKind?" Value="HotstringKind.DateTime">Date &amp; time</MudSelectItem>
-                <MudSelectItem T="HotstringKind?" Value="HotstringKind.Macro">Macro</MudSelectItem>
-                <MudSelectItem T="HotstringKind?" Value="HotstringKind.Raw">Raw</MudSelectItem>
-            </MudSelect>
-            <MudTextField T="string" @bind-Value="_search" @bind-Value:after="OnSearchChangedAsync"
-                          DebounceInterval="300"
-                          Placeholder="Search For Hotstrings"
-                          Adornment="Adornment.Start"
-                          AdornmentIcon="@Icons.Material.Outlined.Search"
-                          Class="search-hotstrings"
-                          Style="max-width: 360px;"
-                          Clearable="true" Immediate="true" />
+            <div class="toolbar-fields">
+                <MudSelect T="HotstringKind?" @bind-Value="_selectedKind" @bind-Value:after="OnKindFilterChangedAsync"
+                           Label="Kind" Placeholder="All" Clearable="true" ShrinkLabel="true"
+                           Class="bordered-field kind-filter" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "kind-filter" })">
+                    <MudSelectItem T="HotstringKind?" Value="HotstringKind.Text">Text</MudSelectItem>
+                    <MudSelectItem T="HotstringKind?" Value="HotstringKind.DateTime">Date &amp; time</MudSelectItem>
+                    <MudSelectItem T="HotstringKind?" Value="HotstringKind.Macro">Macro</MudSelectItem>
+                    <MudSelectItem T="HotstringKind?" Value="HotstringKind.Raw">Raw</MudSelectItem>
+                </MudSelect>
+                <MudTextField T="string" @bind-Value="_search" @bind-Value:after="OnSearchChangedAsync"
+                              DebounceInterval="300"
+                              Placeholder="Search For Hotstrings"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Outlined.Search"
+                              Class="bordered-field search-hotstrings" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Clearable="true" Immediate="true" />
+            </div>
         </MudStack>
-
-            <ErrorAlert Text="@_tableError" Class="mb-3" />
 
             <CategoryFilterChips Categories="_categoryOptions"
                                  SelectedIds="_selectedCategoryIds"
                                  SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
+            <ErrorAlert Text="@_tableError" Class="mb-3" />
+            @* The API refuses a filter text that is too long, and the button of that filter is hidden with the table. *@
+            @if (HideGrid && _hasColumnFilter && !string.IsNullOrEmpty(_tableError))
+            {
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Class="clear-filters"
+                           OnClick="ClearFiltersAsync">Clear filters</MudButton>
+            }
+
             <MudDataGrid @ref="_grid" T="HotstringEditModel" ServerData="LoadServerData"
-                         Class="hotstrings-grid"
+                         Class="@GridClass" Style="@(HideGrid ? "display: none" : null)"
                          MultiSelection="true" SelectOnRowClick="false"
                          SelectedItems="_selected" SelectedItemsChanged="OnSelectedItemsChanged"
                          Dense="true" Hover="true" RowsPerPage="_rowsPerPage"
@@ -76,6 +89,7 @@
                             @if (IsEditing(context.Item))
                             {
                                 <MudTextField @bind-Value="context.Item.Trigger"
+                                              Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense"
                                               Validation="@(new Func<string, string?>(ValidateTrigger))"
                                               Error="@(_commitAttempted && ValidateTrigger(context.Item.Trigger) is not null)"
                                               ErrorText="@(_commitAttempted ? ValidateTrigger(context.Item.Trigger) : null)"
@@ -85,7 +99,7 @@
                             }
                             else
                             {
-                                @context.Item.Trigger
+                                <span class="ahk-code" title="@context.Item.Trigger">@context.Item.Trigger</span>
                             }
                         </CellTemplate>
                     </PropertyColumn>
@@ -94,6 +108,7 @@
                             @if (IsEditing(context.Item))
                             {
                                 <MudTextField @bind-Value="context.Item.Replacement"
+                                              Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense"
                                               Validation="@(new Func<string, string?>(context.Item.ValidateReplacement))"
                                               Error="@(_commitAttempted && context.Item.ValidateReplacement(context.Item.Replacement) is not null)"
                                               ErrorText="@(_commitAttempted ? context.Item.ValidateReplacement(context.Item.Replacement) : null)"
@@ -104,19 +119,19 @@
                             }
                             else if (context.Item.Kind == HotstringKind.DateTime)
                             {
-                                <span style="white-space: pre-wrap">@context.Item.DateTimeSummary</span>
+                                <span class="replacement-text" title="@context.Item.DateTimeSummary">@context.Item.DateTimeSummary</span>
                             }
                             else if (context.Item.Kind == HotstringKind.Macro)
                             {
-                                <span style="white-space: pre-wrap"><MacroReplacementDisplay Replacement="@context.Item.Replacement" /></span>
+                                <span class="replacement-text" title="@context.Item.Replacement"><MacroReplacementDisplay Replacement="@context.Item.Replacement" /></span>
                             }
                             else if (context.Item.Kind == HotstringKind.Raw)
                             {
-                                <span class="script-summary ahk-code">@context.Item.RawSummary</span>
+                                <span class="script-summary ahk-code" title="@context.Item.Replacement">@context.Item.RawSummary</span>
                             }
                             else
                             {
-                                <span style="white-space: pre-wrap">@context.Item.ReplacementPreview</span>
+                                <span class="replacement-text" title="@context.Item.ReplacementPreview">@context.Item.ReplacementPreview</span>
                             }
                         </CellTemplate>
                     </PropertyColumn>
@@ -125,12 +140,13 @@
                             @if (IsEditing(context.Item))
                             {
                                 <MudTextField @bind-Value="context.Item.Description"
+                                              Class="bordered-field" Variant="Variant.Outlined" Margin="Margin.Dense"
                                               Immediate="true" MaxLength="200" Disabled="@IsSaving(context.Item)"
                                               UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "description-input", ["aria-label"] = "Description" })" />
                             }
                             else
                             {
-                                @context.Item.Description
+                                <span title="@context.Item.Description">@context.Item.Description</span>
                             }
                         </CellTemplate>
                     </PropertyColumn>
@@ -158,7 +174,11 @@
                             </MudStack>
                         </HeaderTemplate>
                         <CellTemplate>
-                            <MudTooltip Text="@OptionsTooltip(context.Item)">
+                            <MudTooltip Text="@OptionsTooltip(context.Item)" RootClass="kind-cell"
+                                        UserAttributes="@(new Dictionary<string, object?> {
+                                            ["role"] = "img",
+                                            ["aria-label"] = KindName(context.Item),
+                                            ["tabindex"] = "0" })">
                                 <span class="kind-badge">
                                     @RenderKindChip(context.Item)
                                     <span class="option-glyphs ahk-code">@OptionGlyphs(context.Item)</span>
@@ -182,11 +202,7 @@
                             }
                         </CellTemplate>
                     </TemplateColumn>
-                    @* Three 48 px buttons and two 4 px gaps take 152 px. The cell adds 16 px of
-                       padding on each side, so the column needs 184 px. The right padding also holds
-                       the focus ring, which reaches 4 px past the button. Under table-layout:fixed
-                       the header cell sets the column width. *@
-                    <TemplateColumn Title="Actions" Sortable="false" Filterable="false" HeaderStyle="width:184px">
+                    <TemplateColumn Title="Actions" Sortable="false" Filterable="false">
                         <CellTemplate>@RenderActions(context.Item)</CellTemplate>
                     </TemplateColumn>
                 </Columns>
@@ -209,17 +225,28 @@
             <MudSpacer />
         </MudStack>
 
+            @* The phone view hides the table, and with it the row in edit. *@
+            @if (_editingItem is { } draft)
+            {
+                <div class="resume-edit @(draft.Id is null ? "resume-draft" : null)">
+                    <MudText Typo="Typo.body2">@ResumeText(draft)</MudText>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="ResumeEditAsync"
+                               Disabled="@(_dialogOpen || IsSaving(draft))">Resume edit</MudButton>
+                </div>
+            }
+
             <MudTextField T="string" @bind-Value="_search" @bind-Value:after="OnSearchChangedAsync"
                           DebounceInterval="300"
                           Placeholder="Search hotstrings"
                           Adornment="Adornment.Start"
                           AdornmentIcon="@Icons.Material.Outlined.Search"
-                          Class="search-hotstrings mb-2"
+                          Class="bordered-field search-hotstrings mb-3" Variant="Variant.Outlined" Margin="Margin.Dense"
                           FullWidth="true" Clearable="true" Immediate="true" />
 
             <MudSelect T="HotstringKind?" @bind-Value="_selectedKind" @bind-Value:after="OnKindFilterChangedAsync"
-                       Label="Kind" Placeholder="All" Clearable="true"
-                       Class="kind-filter-mobile mb-2" FullWidth="true"
+                       Label="Kind" Placeholder="All" Clearable="true" ShrinkLabel="true"
+                       Class="bordered-field kind-filter-mobile mb-2" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       FullWidth="true"
                        UserAttributes="@(new Dictionary<string, object?> { ["data-test"] = "kind-filter-mobile" })">
                 <MudSelectItem T="HotstringKind?" Value="HotstringKind.Text">Text</MudSelectItem>
                 <MudSelectItem T="HotstringKind?" Value="HotstringKind.DateTime">Date &amp; time</MudSelectItem>
@@ -238,16 +265,20 @@
                 <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
             }
 
-            <HotstringMobileList Items="_mobileItems"
-                                 Profiles="_profiles"
-                                 Categories="_categories"
-                                 EmptyReason="_mobileEmptyReason"
-                                 OnClearFilters="ClearFiltersAsync"
-                                 Loading="Loading"
-                                 OnEdit="OpenEditDialogAsync"
-                                 OnDelete="DeleteAsync"
-                                 OnBulkDelete="MobileBulkDeleteAsync"
-                                 SelectModeChanged="@(on => _mobileSelectMode = on)" />
+            @if (_mobileError is null)
+            {
+                <HotstringMobileList @ref="_mobileList" Items="_mobileItems"
+                                     Profiles="_profiles"
+                                     Categories="_categories"
+                                     EmptyReason="_mobileEmptyReason"
+                                     OnClearFilters="ClearFiltersAsync"
+                                     Loading="Loading"
+                                     IsSaving="IsSaving"
+                                     OnEdit="OpenEditDialogAsync"
+                                     OnDelete="DeleteAsync"
+                                     OnBulkDelete="MobileBulkDeleteAsync"
+                                     SelectModeChanged="@(on => _mobileSelectMode = on)" />
+            }
 
             @if (_mobileTotalPages > 1)
             {
@@ -267,7 +298,7 @@
                         StartIcon="@Icons.Material.Outlined.Add"
                         OnClick="OpenCreateDialogAsync"
                         Disabled="@_dialogOpen"
-                        aria-label="Add hotstring" data-tooltip="Add hotstring" />
+                        aria-label="Add hotstring" data-tooltip="Add hotstring" data-focus="add" />
             </div>
     </MudPaper>
 </div>
@@ -287,7 +318,6 @@
     [Parameter] public EventCallback<ListCount?> MobileCountChanged { get; set; }
 
     private MudDataGrid<HotstringEditModel>? _grid;
-    private HotstringEditModel? _pendingCreate;
     private HotstringEditModel? _editingItem;
     private HashSet<HotstringEditModel> _selected = [];
     private bool _commitAttempted;
@@ -309,11 +339,23 @@
     // error, a good load of the one would hide the failed load of the other.
     private string? _tableError;
 
-    // The row that was in edit when a load failed. The user typed its text, and MudDataGrid 9.3.0 goes to its first
-    // page after a failed load. So this row stays in the table, on every page, until the edit ends.
+    // After a failed load the error takes the place of the table. The table stays in the page, so it keeps its sorting,
+    // filters and page number. An expired session gives an empty text, and hides the table too.
+    private bool HideGrid => _tableError is not null && _editingItem is null;
+
+    private string GridClass => _tableError is null ? "hotstrings-grid roomy-table" : "hotstrings-grid roomy-table load-failed";
+
+    // The total of the last good load. A failed load answers with it, because MudDataGrid 9.3.0 goes to its first page
+    // when its page starts past the total.
+    private int _tableTotal;
+    private bool _hasColumnFilter;
+
+    // The row that was in edit when a load failed, or when other hotstrings were saved or imported. The user typed its
+    // text. So this row stays in the table, on every page, until the edit ends.
     private HotstringEditModel? _keptItem;
     private string? _mobileError;
     private bool _mobileSelectMode;
+    private HotstringMobileList? _mobileList;
 
     // Why the last good load has no rows. Null before the first load and after a failed one.
     private EmptyListReason? _tableEmptyReason;
@@ -334,8 +376,13 @@
     private int _cacheGeneration;
     private bool _dialogOpen;
     private HotstringEditModel? _promotedItem;
-    // Edit, Add and "More options" each take a number. The full text for an older click must not start its edit.
+    // Each start and each end of an edit takes a number. The answer to an older one can come late. It must not start
+    // its edit then, or take the focus.
     private readonly LoadSequence _editClicks = new();
+
+    // Gets the keyboard focus after the next render. The browser takes the focus away from a button that goes away.
+    private string[]? _focusNext;
+
     // The rows that are being saved. Each is locked until the table has loaded the saved row. Without the lock,
     // the answer would end an edit in which the user has typed more, or whose dialog is open.
     private readonly List<HotstringEditModel> _saving = [];
@@ -364,6 +411,15 @@
             return;
 
         await LoadMobileAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusNext is not { } selectors)
+            return;
+
+        _focusNext = null;
+        await JS.InvokeVoidAsync("ahkFlowFocus.goToFirstShown", (object)selectors);
     }
 
     private async Task LoadReferenceDataAsync()
@@ -399,10 +455,10 @@
         string? triggerFilter = StringFilter(state, "trigger");
         string? replacementFilter = StringFilter(state, "replacement");
         string? descriptionFilter = StringFilter(state, "description");
-        EmptyListReason emptyReason = EmptyReason(hasColumnFilter:
-            !string.IsNullOrWhiteSpace(triggerFilter)
+        _hasColumnFilter = !string.IsNullOrWhiteSpace(triggerFilter)
             || !string.IsNullOrWhiteSpace(replacementFilter)
-            || !string.IsNullOrWhiteSpace(descriptionFilter));
+            || !string.IsNullOrWhiteSpace(descriptionFilter);
+        EmptyListReason emptyReason = EmptyReason(_hasColumnFilter);
 
         ApiResult<PagedList<HotstringDto>> result = await ListAsync(
             new HotstringListRequest(
@@ -424,10 +480,12 @@
         {
             _tableError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _tableEmptyReason = null;
+            // The selected rows are not in view any more.
+            _selected = [];
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
             _keptItem = _editingItem;
-            return new GridData<HotstringEditModel> { Items = _editingItem is not null ? [_editingItem] : [], TotalItems = 0 };
+            return new GridData<HotstringEditModel> { Items = _editingItem is not null ? [_editingItem] : [], TotalItems = _tableTotal };
         }
 
         // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its
@@ -445,31 +503,23 @@
 
         List<HotstringEditModel> items = [.. result.Value.Items.Select(MapItem)];
 
-        // On every page, also when the table leaves the page where the user selected Add.
-        if (_pendingCreate is not null)
-            items.Insert(0, _pendingCreate);
-
-        if (_editingItem is not null && (EditIsPromoted || ReferenceEquals(_editingItem, _keptItem)) && !items.Contains(_editingItem))
+        // A new row stands on every page, also when the table leaves the page where the user selected Add.
+        if (_editingItem is not null && (_editingItem.Id is null || EditIsPromoted || ReferenceEquals(_editingItem, _keptItem))
+            && !items.Contains(_editingItem))
+        {
             items.Insert(0, _editingItem);
+        }
 
         ClearEditingIfMissing(items);
 
-        int totalItems = result.Value.TotalCount + (_pendingCreate is not null ? 1 : 0);
-        return new GridData<HotstringEditModel> { Items = items, TotalItems = totalItems };
+        _tableTotal = result.Value.TotalCount + (_editingItem is { Id: null } ? 1 : 0);
+        return new GridData<HotstringEditModel> { Items = items, TotalItems = _tableTotal };
     }
 
     private void ClearEditingIfMissing(IReadOnlyCollection<HotstringEditModel> items)
     {
-        if (_editingItem is null)
-            return;
-
-        bool visible = _editingItem switch
-        {
-            { Id: Guid id } => items.Any(item => item.Id == id),
-            _ => items.Any(item => ReferenceEquals(item, _editingItem)),
-        };
-
-        if (visible)
+        // A new row has no id, and it is always there.
+        if (_editingItem?.Id is not { } id || items.Any(item => item.Id == id))
             return;
 
         EndEdit(_editingItem);
@@ -479,14 +529,12 @@
     // Ends the edit of this row only. The answer to a save can come when another row is in edit already.
     private void EndEdit(HotstringEditModel item)
     {
-        if (ReferenceEquals(_pendingCreate, item))
-            _pendingCreate = null;
-
         if (!ReferenceEquals(_editingItem, item))
             return;
 
         _editingItem = null;
         _promotedItem = null;
+        _keptItem = null;
     }
 
     private static (string? SortField, bool SortDescending) GetSort(GridState<HotstringEditModel> state)
@@ -539,15 +587,10 @@
     private bool IsSaving(HotstringEditModel item) =>
         _saving.Any(saving => ReferenceEquals(saving, item) || (item.Id is not null && saving.Id == item.Id));
 
-    private string GetRowClass(HotstringEditModel item, int _)
-    {
-        List<string> classes = [];
-        if (IsEditing(item))
-            classes.Add(ReferenceEquals(item, _pendingCreate) ? "draft-row" : "edit-row");
-        if (_selected.Contains(item))
-            classes.Add("selected-row");
-        return string.Join(" ", classes);
-    }
+    private string GetRowClass(HotstringEditModel item, int _) =>
+        !IsEditing(item) ? ""
+        : item.Id is null ? "draft-row row-in-edit"
+        : "edit-row row-in-edit";
 
     private async Task ReloadAsync()
     {
@@ -562,19 +605,19 @@
 
     private async Task StartAddAsync()
     {
-        _editClicks.Start();
-        _pendingCreate = new HotstringEditModel();
-        _editingItem = _pendingCreate;
+        int click = _editClicks.Start();
+        _editingItem = new HotstringEditModel();
         _commitAttempted = false;
 
         if (_grid is not null)
             await _grid.ReloadServerData();
+        Focus(TriggerInRow, click);
     }
 
     private async Task StartEditAsync(HotstringEditModel item)
     {
-        // A row that waits for its dialog must stay the row in edit. A row that is opening already needs no second click.
-        if (EditIsPromoted || (_editingItem is not null && _editingItem.Id == item.Id))
+        // One row at a time. The typed text is in the object of its row, so a second edit would show it as saved.
+        if (_editingItem is not null)
             return;
 
         int click = _editClicks.Start();
@@ -590,10 +633,32 @@
 
         if (requiresGridReload && _grid is not null)
             await _grid.ReloadServerData();
+        Focus(TriggerInRow, click);
     }
+
+    private static readonly string[] TriggerInRow = [".hotstrings-grid [data-test=\"trigger-input\"]"];
+    private static readonly string[] SaveInRow = [".hotstrings-grid button.commit-edit"];
+    private static readonly string[] MoreOptionsInRow = [".hotstrings-grid button.promote-edit"];
+
+    private const string AddButton = "[data-focus=\"add\"]";
+    private static readonly Dictionary<string, object?> AddAttributes = new() { ["data-focus"] = "add" };
+
+    private void Focus(string[] selectors, int click)
+    {
+        if (_editClicks.IsNewest(click))
+            _focusNext = selectors;
+    }
+
+    // In an open row of the phone list, Edit comes before the button of the row itself. Add is off while another row is
+    // in edit, and then the focus goes to that row.
+    private void FocusRow(Guid? id, int click) => Focus(
+        id is null ? [AddButton]
+            : [$"[data-focus=\"{HotstringFocusKey.Edit(id)}\"]", $"[data-focus=\"{HotstringFocusKey.Row(id)}\"]", AddButton, .. TriggerInRow], click);
 
     private async Task CancelEditAsync()
     {
+        int click = _editClicks.Start();
+        Guid? id = _editingItem?.Id;
         if (_editingItem is not null)
             EndEdit(_editingItem);
 
@@ -601,6 +666,7 @@
 
         if (_grid is not null)
             await _grid.ReloadServerData();
+        FocusRow(id, click);
     }
 
     private static string? ValidateTrigger(string? value)
@@ -620,7 +686,7 @@
         _saving.Add(item);
         try
         {
-            await SaveInlineAsync(item);
+            await SaveInlineAsync(item, _editClicks.Start());
         }
         finally
         {
@@ -628,33 +694,35 @@
         }
     }
 
-    private async Task SaveInlineAsync(HotstringEditModel item)
+    private async Task SaveInlineAsync(HotstringEditModel item, int click)
     {
-        if (item.Id is null)
+        ApiResult<HotstringDto> result = item.Id is { } id
+            ? await Api.UpdateAsync(id, item.ToUpdateDto(), _cts.Token)
+            : await Api.CreateAsync(item.ToCreateDto(), _cts.Token);
+        if (!result.IsSuccess)
         {
-            ApiResult<HotstringDto> result = await Api.CreateAsync(item.ToCreateDto(), _cts.Token);
-            if (result.IsSuccess)
-            {
-                EndEdit(item);
-                Snackbar.Add("Hotstring created.", Severity.Success);
+            Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+            Focus(SaveInRow, click);
+            return;
+        }
 
-                // Both branches are in the DOM at once, so reloading the grid alone leaves the mobile
-                // list stale. ReloadAllAsync clears the cache itself, so no separate call is needed.
-                await ReloadAllAsync();
-            }
-            else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
-        }
-        else
-        {
-            ApiResult<HotstringDto> result = await Api.UpdateAsync(item.Id.Value, item.ToUpdateDto(), _cts.Token);
-            if (result.IsSuccess)
-            {
-                EndEdit(item);
-                Snackbar.Add("Hotstring updated.", Severity.Success);
-                await ReloadAllAsync();
-            }
-            else Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
-        }
+        EndEdit(item);
+        await ShowSavedAsync(isNew: item.Id is null, item.Id ?? result.Value!.Id, click);
+    }
+
+    // Both branches are in the DOM at once, so reloading the grid alone leaves the mobile list stale.
+    private async Task ShowSavedAsync(bool isNew, Guid? id, int click)
+    {
+        Snackbar.Add(isNew ? "Hotstring created." : "Hotstring updated.", Severity.Success);
+        await ReloadAndKeepEditAsync();
+        FocusRow(id, click);
+    }
+
+    // Another row can be in edit, and a new hotstring can push it to the next page.
+    private Task ReloadAndKeepEditAsync()
+    {
+        _keptItem = _editingItem;
+        return ReloadAllAsync();
     }
 
     // The table keeps a row in edit that waits for its dialog, or that was in edit when a load failed. It must not
@@ -777,6 +845,8 @@
             _mobileError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _mobileItems = [];
             _mobileTotalPages = 0;
+            // The list is gone, so its select mode is too.
+            _mobileSelectMode = false;
             _mobileEmptyReason = null;
             await MobileCountChanged.InvokeAsync(null);
             return;
@@ -809,6 +879,7 @@
             return;
 
         _dialogOpen = true;
+        int click = _editClicks.Start();
         try
         {
             await _referenceData;
@@ -826,10 +897,9 @@
 
             DialogResult? result = await dialog.Result;
             if (result?.Canceled == false)
-            {
-                Snackbar.Add("Hotstring created.", Severity.Success);
-                await ReloadAllAsync();
-            }
+                await ShowSavedAsync(isNew: true, (result.Data as HotstringDto)?.Id, click);
+            else
+                Focus([AddButton], click);
         }
         finally
         {
@@ -858,7 +928,7 @@
 
             DialogResult? result = await dialog.Result;
             if (result?.Canceled == false)
-                await ReloadAllAsync();
+                await ReloadAndKeepEditAsync();
         }
         finally
         {
@@ -872,13 +942,13 @@
     /// untouched until save. The row stays in edit, and in the table, under the dialog, so a cancel loses nothing;
     /// on save the dialog's normal create/update path runs, the inline edit ends and the grid reloads.
     /// </summary>
-    private async Task PromoteInlineRowAsync(HotstringEditModel item)
+    private async Task PromoteInlineRowAsync(HotstringEditModel item, bool closeEndsTheEdit = false)
     {
-        if (_dialogOpen)
+        if (_dialogOpen || IsSaving(item))
             return;
 
         _dialogOpen = true;
-        _editClicks.Start();
+        int click = _editClicks.Start();
         _promotedItem = item;
         try
         {
@@ -886,9 +956,14 @@
 
             // The user can end the edit during the wait, with Cancel in the row.
             if (!EditIsPromoted)
+            {
+                // Add was off during the wait, so Cancel of a new row could not give it the focus.
+                if (_editingItem is null)
+                    _focusNext = [AddButton];
                 return;
+            }
 
-            bool isDraft = ReferenceEquals(item, _pendingCreate);
+            bool isNew = item.Id is null;
             DialogParameters parameters = new()
             {
                 [nameof(HotstringEditDialog.Item)] = item.Clone(),
@@ -897,7 +972,7 @@
             };
 
             IDialogReference dialog = await DialogService.ShowAsync<HotstringEditDialog>(
-                isDraft ? "New hotstring" : "Edit hotstring", parameters,
+                isNew ? "New hotstring" : "Edit hotstring", parameters,
                 new DialogOptions { FullScreen = true, CloseButton = false });
 
             DialogResult? result = await dialog.Result;
@@ -905,8 +980,15 @@
             if (result?.Canceled == false)
             {
                 EndEdit(item);
-                Snackbar.Add(isDraft ? "Hotstring created." : "Hotstring updated.", Severity.Success);
-                await ReloadAllAsync();
+                await ShowSavedAsync(isNew, (result.Data as HotstringDto)?.Id, click);
+            }
+            else if (closeEndsTheEdit)
+            {
+                await CancelEditAsync();
+            }
+            else
+            {
+                Focus(MoreOptionsInRow, click);
             }
         }
         finally
@@ -916,13 +998,39 @@
         }
     }
 
+    // The phone view has no other Cancel. So "Close without saving" ends the edit there. Select mode hides every button
+    // that gets the focus after that, so it ends first.
+    private async Task ResumeEditAsync()
+    {
+        if (_editingItem is not { } draft)
+            return;
+
+        if (_mobileSelectMode && _mobileList is not null)
+            await _mobileList.EndSelectModeAsync();
+        await PromoteInlineRowAsync(draft, closeEndsTheEdit: true);
+    }
+
+    private static string ResumeText(HotstringEditModel draft) =>
+        draft.Id is null ? "You are adding a hotstring."
+        : string.IsNullOrWhiteSpace(draft.Trigger) ? "You are editing a hotstring."
+        : $"You are editing \"{draft.Trigger}\".";
+
     private async Task OpenEditDialogAsync(HotstringEditModel item)
     {
         DialogOptions options = new() { FullScreen = true, CloseButton = false };
-        if (_dialogOpen || item.Id is null)
+        // The editor of a row that is being saved would show the text from before the save.
+        if (_dialogOpen || item.Id is null || IsSaving(item))
             return;
 
+        // The same hotstring must not open next to its own draft. The last save would win.
+        if (_editingItem?.Id == item.Id)
+        {
+            await ResumeEditAsync();
+            return;
+        }
+
         _dialogOpen = true;
+        int click = _editClicks.Start();
         try
         {
             HotstringEditModel? editable = await LoadEditableItemAsync(item);
@@ -943,10 +1051,7 @@
 
             DialogResult? result = await dialog.Result;
             if (result?.Canceled == false)
-            {
-                Snackbar.Add("Hotstring updated.", Severity.Success);
-                await ReloadAllAsync();
-            }
+                await ShowSavedAsync(isNew: false, item.Id, click);
         }
         finally
         {
@@ -1098,7 +1203,7 @@
             <EntityMultiSelect Options="_profileOptions"
                                SelectedIds="edit.ProfileIds"
                                SelectedIdsChanged="@(ids => edit.ProfileIds = [.. ids])"
-                               Dense="true" Placeholder="Select profiles" Disabled="@IsSaving(edit)"
+                               Bordered="true" Dense="true" Placeholder="Select profiles" Disabled="@IsSaving(edit)"
                                DataTest="profile-select" AriaLabel="Profiles" />
         }
     </MudStack>;
@@ -1115,7 +1220,7 @@
         @<EntityMultiSelect Options="_categoryOptions"
                             SelectedIds="edit.CategoryIds"
                             SelectedIdsChanged="@(ids => edit.CategoryIds = [.. ids])"
-                            Dense="true" Placeholder="Select categories" Disabled="@IsSaving(edit)"
+                            Bordered="true" Dense="true" Placeholder="Select categories" Disabled="@IsSaving(edit)"
                             Compact="true"
                             DataTest="category-select" AriaLabel="Categories" />;
 
@@ -1161,37 +1266,57 @@
         return string.Join(" · ", parts);
     }
 
+    // A screen reader says this name for the chip and its signs. The hover text of a Text starts with its delivery.
+    private static string KindName(HotstringEditModel item) => item.Kind == HotstringKind.Text
+        ? $"{HotstringKindDisplay.Label(item.Kind)} · {OptionsTooltip(item)}"
+        : OptionsTooltip(item);
+
     private RenderFragment RenderActions(HotstringEditModel item) => @<text>
-        @* A flex row, so the buttons sit 4 px apart and never wrap. Without it the line breaks
-           between them render as spaces, whose width depends on the font, and the edit row lets
-           the third button wrap onto a second line. *@
-        <MudStack Row="true" Spacing="1" Wrap="Wrap.NoWrap">
+        <div class="row-buttons">
             @if (IsEditing(item))
             {
-                <MudIconButton Class="commit-edit" Icon="@Icons.Material.Outlined.Check"
+                <MudIconButton Class="row-button commit-edit" Ripple="false" Icon="@Icons.Material.Outlined.Check"
                                Color="Color.Success" OnClick="() => CommitEditAsync(item)" Disabled="@(EditIsPromoted || IsSaving(item))"
                                UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Save", ["aria-label"] = $"Save {RowName(item)}" })" />
-                <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.Close"
+                <MudIconButton Class="row-button cancel-edit" Ripple="false" Icon="@Icons.Material.Outlined.Close"
                                Color="Color.Default" OnClick="CancelEditAsync" Disabled="@IsSaving(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Cancel", ["aria-label"] = $"Cancel editing {RowName(item)}" })" />
-                <MudIconButton Class="promote-edit" Icon="@Icons.Material.Outlined.Tune"
+                <MudIconButton Class="row-button promote-edit" Ripple="false" Icon="@Icons.Material.Outlined.Tune"
                                OnClick="() => PromoteInlineRowAsync(item)" Disabled="@(_dialogOpen || IsSaving(item))"
                                UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "More options / change kind", ["aria-label"] = "More options / change kind" })" />
             }
             else
             {
-                <MudIconButton Class="edit" Icon="@Icons.Material.Outlined.Edit"
-                               OnClick="() => (item.IsInlineEditable ? StartEditAsync(item) : OpenEditDialogAsync(item))"
-                               Disabled="@IsSaving(item)"
-                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}" })" />
-                <MudIconButton Class="show-history" Icon="@Icons.Material.Outlined.History"
+                @if (item.IsInlineEditable)
+                {
+                    @* One pencil for a wide window and one for a narrow one. The style sheet shows one of the two. *@
+                    <div class="edit-in-row">
+                        @if (_editingItem is null)
+                        {
+                            <MudIconButton Class="row-button edit" Ripple="false" Icon="@Icons.Material.Outlined.Edit"
+                                           OnClick="() => StartEditAsync(item)" Disabled="@IsSaving(item)"
+                                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = HotstringFocusKey.Row(item.Id) })" />
+                        }
+                        else
+                        {
+                            <BlockedIconButton Class="row-button edit" Icon="@Icons.Material.Outlined.Edit"
+                                               AriaLabel="@($"Edit {RowName(item)}")"
+                                               Reason="Save or cancel the other row first" Placement="Placement.Left" />
+                        }
+                    </div>
+                }
+                <MudIconButton Class="@(item.IsInlineEditable ? "row-button edit-in-editor" : "row-button edit")" Ripple="false"
+                               Icon="@Icons.Material.Outlined.Edit"
+                               OnClick="() => OpenEditDialogAsync(item)" Disabled="@IsSaving(item)"
+                               UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Edit", ["aria-label"] = $"Edit {RowName(item)}", ["data-focus"] = HotstringFocusKey.Row(item.Id) })" />
+                <MudIconButton Class="row-button show-history" Ripple="false" Icon="@Icons.Material.Outlined.History"
                                OnClick="() => ShowHistoryAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "History", ["aria-label"] = $"Show history for {RowName(item)}" })" />
-                <MudIconButton Class="delete" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
+                <MudIconButton Class="row-button delete" Ripple="false" Icon="@Icons.Material.Outlined.Delete" Color="Color.Tertiary"
                                OnClick="() => DeleteAsync(item)"
                                UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Delete", ["aria-label"] = $"Delete {RowName(item)}" })" />
             }
-        </MudStack>
+        </div>
     </text>;
 
     // Names the row in its buttons' labels, by trigger. A new row has no trigger yet.

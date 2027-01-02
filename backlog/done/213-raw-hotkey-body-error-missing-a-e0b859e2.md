@@ -56,7 +56,7 @@ request. It failed again when that line was taken out.
 
 The hotstring edit dialog does not have this bug. It clears its preview errors before every new
 request:
-(`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringEditDialog.razor:875`, "_previewFieldErrors.Clear();").
+(`src/Frontend/AHKFlowApp.UI.Blazor/Components/Hotstrings/HotstringEditDialog.razor:882`, "_previewFieldErrors.Clear();").
 
 ## Acceptance criteria
 

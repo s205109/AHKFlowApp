@@ -24,7 +24,9 @@ public static class ActionsCell
                 const rect = element.getBoundingClientRect();
                 return { X: rect.x, Y: rect.y, Width: rect.width, Height: rect.height };
             };
-            return { Cell: box(td), Buttons: Array.from(td.querySelectorAll('button'), box) };
+            // A row can hold a button for another width of the window. A hidden button has a box of 0 by 0.
+            const shown = button => button.getClientRects().length > 0;
+            return { Cell: box(td), Buttons: [...td.querySelectorAll('button')].filter(shown).map(box) };
         }
         """;
 
@@ -36,8 +38,6 @@ public static class ActionsCell
         // The browser gives an element that is not rendered a box of 0 by 0.
         if (IsEmpty(layout.Cell))
             throw new InvalidOperationException($"The Actions cell that holds {buttonInCell} is not visible.");
-        if (layout.Buttons.Any(IsEmpty))
-            throw new InvalidOperationException($"A button in the Actions cell that holds {buttonInCell} is not visible.");
 
         return layout;
     }

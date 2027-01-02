@@ -39,15 +39,6 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
         }
         """;
 
-    // The answer of an API that refuses to load the list.
-    private static readonly RouteFulfillOptions _refused = new()
-    {
-        Status = 400,
-        Body = "{}",
-        ContentType = "application/problem+json",
-        Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" },
-    };
-
     private sealed class TableMetrics
     {
         public double Overflow { get; init; }
@@ -210,7 +201,7 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
 
         bool fails = true;
         await page.RouteAsync(url => url.Contains("/api/v1/hotkeys?", StringComparison.OrdinalIgnoreCase), route => fails
-            ? route.FulfillAsync(_refused)
+            ? route.FulfillAsync(ApiAnswer.Refused)
             : route.ContinueAsync());
         Task ReloadAsync(bool fail) { fails = fail; return page.ClickAsync("button.reload-hotkeys"); }
         async Task FilterDescriptionAsync(string text)
@@ -312,7 +303,7 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
         // The list goes with a failed load, so its select mode goes too.
         await page.ClickAsync("button.toggle-select-mode");
         await Assertions.Expect(add).ToHaveCountAsync(0);
-        await page.RouteAsync(url => url.Contains("/api/v1/hotkeys?", StringComparison.OrdinalIgnoreCase), route => route.FulfillAsync(_refused));
+        await page.RouteAsync(url => url.Contains("/api/v1/hotkeys?", StringComparison.OrdinalIgnoreCase), route => route.FulfillAsync(ApiAnswer.Refused));
         await page.ClickAsync("button.reload-hotkeys-mobile");
         await Assertions.Expect(page.Locator(".mobile-branch .mud-alert")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".mobile-branch .mobile-list")).ToHaveCountAsync(0);
@@ -331,13 +322,7 @@ public sealed class HotkeysDesignFlowTests(StackFixtureA fixture) : IAsyncLifeti
         IPage page = await OpenAsync(ctx);
         ILocator buttons = page.Locator($"{Table} tbody tr", new() { HasTextString = "Second" }).Locator(".row-buttons button");
         await Assertions.Expect(buttons).ToHaveCountAsync(4);
-
-        foreach (ILocator button in await buttons.AllAsync())
-        {
-            double[] area = await TouchArea.OfAsync(button);
-            // The script walks in steps of 0.25px, and beside this area the area of the next button starts.
-            area.Should().OnlyContain(side => side >= 43.5, "a finger needs 44 by 44px, and this area is {0} by {1}px", area[0], area[1]);
-        }
+        await TouchArea.ShouldBe44PixelsAsync(buttons);
 
         TableMetrics table = await page.EvaluateAsync<TableMetrics>(MeasureTable);
         table.BadCells.Should().Be(0);

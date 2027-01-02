@@ -1,33 +1,34 @@
 /* Type chips read as data, not actions. The toolbar already owns saturated fill in the brand
    triad (Primary green, Secondary blue, Tertiary copper, see AhkFlowTheme.cs), so these hues
    are picked off that triad and kept as soft tints. Mixing against theme variables tracks
-   light/dark without needing a dark-mode selector.
+   light/dark for the fill. The ink has a lighter step in dark, from design-system.css.
+   Text is the usual kind, so it has no hue.
 
    These live here rather than in HotstringsContent.razor.css because the mobile list is a separate
    component: page-scoped rules keyed on .hotstrings-grid never reached it, which is why mobile
    Type chips rendered grey. */
 .kind-chip-host ::deep .mud-chip.kind-chip--text {
-    background-color: color-mix(in oklch, var(--mud-palette-surface) 84%, oklch(0.62 0.19 300));
-    color: color-mix(in oklch, var(--mud-palette-text-primary) 35%, oklch(0.52 0.19 300));
+    background-color: var(--mud-palette-background-gray);
+    color: var(--mud-palette-text-secondary);
 }
 
 .kind-chip-host ::deep .mud-chip.kind-chip--datetime {
     background-color: color-mix(in oklch, var(--mud-palette-surface) 84%, oklch(0.65 0.13 200));
-    color: color-mix(in oklch, var(--mud-palette-text-primary) 35%, oklch(0.52 0.13 200));
+    color: color-mix(in oklch, var(--mud-palette-text-primary) 35%, oklch(var(--ahk-chip-ink) 0.13 200));
 }
 
 .kind-chip-host ::deep .mud-chip.kind-chip--macro {
     background-color: color-mix(in oklch, var(--mud-palette-surface) 84%, oklch(0.63 0.20 350));
-    color: color-mix(in oklch, var(--mud-palette-text-primary) 35%, oklch(0.52 0.20 350));
+    color: color-mix(in oklch, var(--mud-palette-text-primary) 35%, oklch(var(--ahk-chip-ink) 0.20 350));
 }
 
 .kind-chip-host ::deep .mud-chip.kind-chip--raw {
     background-color: color-mix(in oklch, var(--mud-palette-surface) 84%, oklch(0.70 0.15 70));
-    color: color-mix(in oklch, var(--mud-palette-text-primary) 35%, oklch(0.50 0.15 70));
+    color: color-mix(in oklch, var(--mud-palette-text-primary) 35%, oklch(var(--ahk-chip-ink-raw) 0.15 70));
 }
 
 .kind-chip-host ::deep .delivery-icon {
-    opacity: 0.6;
+    color: var(--mud-palette-drawer-icon);
     margin-left: 4px;
     vertical-align: middle;
 }
