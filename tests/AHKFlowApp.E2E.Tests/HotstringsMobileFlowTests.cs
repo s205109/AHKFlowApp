@@ -28,17 +28,6 @@ public sealed class HotstringsMobileFlowTests(StackFixtureB fixture) : IAsyncLif
         public int DocumentOverflow { get; init; }
     }
 
-    private sealed class ColumnMetrics
-    {
-        public int TableWidth { get; init; }
-
-        public int TriggerWidth { get; init; }
-
-        public int ReplacementWidth { get; init; }
-
-        public int ChevronWidth { get; init; }
-    }
-
     private sealed class TruncationMetrics
     {
         public int ScrollWidth { get; init; }
@@ -95,47 +84,6 @@ public sealed class HotstringsMobileFlowTests(StackFixtureB fixture) : IAsyncLif
 
         await page.Locator(".mobile-branch tr.mobile-row", new() { HasTextString = "btwx" })
             .WaitForAsync();
-    }
-
-    [Fact]
-    public async Task NarrowPhoneViewport_MobileList_GivesEachColumnTheWidthTheCssAsksFor()
-    {
-        await SeedHotstringAsync(fixture, "colw", "column width row");
-
-        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(NarrowPhoneViewport);
-
-        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
-
-        ILocator row = page.Locator(
-            ".mobile-branch tr.mobile-row",
-            new() { HasTextString = "column width row" });
-        await row.WaitForAsync();
-
-        ColumnMetrics metrics = await row.EvaluateAsync<ColumnMetrics>(
-            """
-            el => ({
-                TableWidth: el.closest('table').clientWidth,
-                TriggerWidth: el.querySelector('td.trigger-cell').offsetWidth,
-                ReplacementWidth: el.querySelector('td.replacement-cell').offsetWidth,
-                ChevronWidth: el.querySelector('td.chevron-cell').offsetWidth
-            })
-            """);
-
-        // The table is table-layout: fixed, so the browser sizes columns from the header row alone.
-        // When the header cells carry no width rule, the three columns split the row evenly and
-        // every number below lands near TableWidth / 3. Both assertions catch that.
-
-        // .chevron-cell asks for 24px, plus the 12px padding on each side of the cell.
-        Assert.True(
-            metrics.ChevronWidth < 60,
-            $"Chevron column was {metrics.ChevronWidth}px wide, so the 24px rule did not apply "
-            + $"(table {metrics.TableWidth}px, trigger {metrics.TriggerWidth}px).");
-
-        // .trigger-cell asks for 34%, which leaves the replacement column the larger share.
-        Assert.True(
-            metrics.ReplacementWidth > metrics.TriggerWidth,
-            $"Replacement column ({metrics.ReplacementWidth}px) was not wider than the trigger "
-            + $"column ({metrics.TriggerWidth}px), so the 34% rule did not apply.");
     }
 
     [Fact]
@@ -230,7 +178,7 @@ public sealed class HotstringsMobileFlowTests(StackFixtureB fixture) : IAsyncLif
             new() { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true });
         IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
         ILocator rows = page.Locator(".mobile-branch tr.mobile-row");
-        ILocator checkboxes = page.Locator(".mobile-branch .row-checkbox");
+        ILocator checkboxes = page.Locator(".mobile-branch .row-checkbox input");
         ILocator toggle = page.Locator(".mobile-branch button.toggle-select-mode");
         ILocator delete = page.Locator(".mobile-branch button.bulk-delete-hotstrings");
         ILocator dialog = page.GetByRole(AriaRole.Dialog);

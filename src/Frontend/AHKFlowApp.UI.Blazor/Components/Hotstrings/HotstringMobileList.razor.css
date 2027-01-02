@@ -15,7 +15,7 @@
 }
 
 .mobile-list .checkbox-column {
-    width: 36px;
+    width: 44px;
 }
 
 .mobile-list .mobile-row {
@@ -24,24 +24,17 @@
 }
 
 .mobile-list .mobile-row td {
-    padding: 10px 12px;
+    height: 45px;
+    padding: 4px 12px;
     vertical-align: middle;
 }
 
-/* Trigger and its kind chip stack, so the replacement column keeps the full remaining width
-   instead of collapsing to an ellipsis at phone widths. */
+/* The trigger names the row, so it is never cut off. A long one goes on to a next line. Its kind chip stands under it,
+   so the replacement keeps the rest of the width. */
 .mobile-list .trigger-cell {
-    width: 34%;
-    white-space: nowrap;
-}
-
-/* The code box is as wide as its text. A trigger too long for the column ends in an ellipsis. */
-.mobile-list .trigger-cell code {
-    display: block;
-    width: fit-content;
-    max-width: 100%;
+    width: 51%;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .mobile-list .replacement-cell {
@@ -51,14 +44,19 @@
     max-width: 0;
 }
 
-.mobile-list .chevron-cell {
-    width: 24px;
+/* A button of 36px, with 4px at each side for its touch area and its focus ring. */
+.mobile-list .details-cell {
+    width: 44px;
     text-align: right;
-    color: var(--mud-palette-text-secondary);
+}
+
+.mobile-list :is(.details-cell, .mobile-row .checkbox-cell) {
+    padding: 4px;
 }
 
 .mobile-list .mobile-row-expanded {
     background: var(--mud-palette-background-gray);
+    overflow-wrap: anywhere;
 }
 
 .mobile-list {
@@ -66,7 +64,7 @@
 }
 
 .mobile-list .checkbox-cell {
-    width: 36px;
+    width: 44px;
     text-align: center;
 }
 
@@ -75,11 +73,6 @@
 .mobile-list ::deep .kind-chip-host {
     display: block;
     margin-top: 2px;
-}
-
-.script-body {
-    overflow-wrap: break-word;
-    max-width: 100%;
 }
 
 .select-action-bar {

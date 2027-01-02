@@ -11,7 +11,7 @@
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Class="mb-4">
             @* One for a wide window and one for a narrow one. The style sheet shows one of the two. *@
             <MudButton Class="add-hotstring add-in-row" Variant="Variant.Filled" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Outlined.Add" OnClick="StartAddAsync"
+                       StartIcon="@Icons.Material.Outlined.Add" OnClick="@(HideGrid ? OpenCreateDialogAsync : StartAddAsync)"
                        Disabled="@(_editingItem is not null)" UserAttributes="@AddAttributes">
                 Add
             </MudButton>
@@ -57,14 +57,20 @@
             </div>
         </MudStack>
 
-            <ErrorAlert Text="@_tableError" Class="mb-3" />
-
             <CategoryFilterChips Categories="_categoryOptions"
                                  SelectedIds="_selectedCategoryIds"
                                  SelectedIdsChanged="OnCategoryFilterChangedAsync" />
 
+            <ErrorAlert Text="@_tableError" Class="mb-3" />
+            @* The API refuses a filter text that is too long, and the button of that filter is hidden with the table. *@
+            @if (HideGrid && _hasColumnFilter && !string.IsNullOrEmpty(_tableError))
+            {
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Class="clear-filters"
+                           OnClick="ClearFiltersAsync">Clear filters</MudButton>
+            }
+
             <MudDataGrid @ref="_grid" T="HotstringEditModel" ServerData="LoadServerData"
-                         Class="hotstrings-grid roomy-table"
+                         Class="@GridClass" Style="@(HideGrid ? "display: none" : null)"
                          MultiSelection="true" SelectOnRowClick="false"
                          SelectedItems="_selected" SelectedItemsChanged="OnSelectedItemsChanged"
                          Dense="true" Hover="true" RowsPerPage="_rowsPerPage"
@@ -249,17 +255,20 @@
                 <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
             }
 
-            <HotstringMobileList Items="_mobileItems"
-                                 Profiles="_profiles"
-                                 Categories="_categories"
-                                 EmptyReason="_mobileEmptyReason"
-                                 OnClearFilters="ClearFiltersAsync"
-                                 Loading="Loading"
-                                 IsSaving="IsSaving"
-                                 OnEdit="OpenEditDialogAsync"
-                                 OnDelete="DeleteAsync"
-                                 OnBulkDelete="MobileBulkDeleteAsync"
-                                 SelectModeChanged="@(on => _mobileSelectMode = on)" />
+            @if (_mobileError is null)
+            {
+                <HotstringMobileList Items="_mobileItems"
+                                     Profiles="_profiles"
+                                     Categories="_categories"
+                                     EmptyReason="_mobileEmptyReason"
+                                     OnClearFilters="ClearFiltersAsync"
+                                     Loading="Loading"
+                                     IsSaving="IsSaving"
+                                     OnEdit="OpenEditDialogAsync"
+                                     OnDelete="DeleteAsync"
+                                     OnBulkDelete="MobileBulkDeleteAsync"
+                                     SelectModeChanged="@(on => _mobileSelectMode = on)" />
+            }
 
             @if (_mobileTotalPages > 1)
             {
@@ -321,8 +330,19 @@
     // error, a good load of the one would hide the failed load of the other.
     private string? _tableError;
 
-    // The row that was in edit when a load failed. The user typed its text, and MudDataGrid 9.3.0 goes to its first
-    // page after a failed load. So this row stays in the table, on every page, until the edit ends.
+    // After a failed load the error takes the place of the table. The table stays in the page, so it keeps its sorting,
+    // filters and page number. An expired session gives an empty text, and hides the table too.
+    private bool HideGrid => _tableError is not null && _editingItem is null;
+
+    private string GridClass => _tableError is null ? "hotstrings-grid roomy-table" : "hotstrings-grid roomy-table load-failed";
+
+    // The total of the last good load. A failed load answers with it, because MudDataGrid 9.3.0 goes to its first page
+    // when its page starts past the total.
+    private int _tableTotal;
+    private bool _hasColumnFilter;
+
+    // The row that was in edit when a load failed. The user typed its text. So this row stays in the table, on every
+    // page, until the edit ends.
     private HotstringEditModel? _keptItem;
     private string? _mobileError;
     private bool _mobileSelectMode;
@@ -425,10 +445,10 @@
         string? triggerFilter = StringFilter(state, "trigger");
         string? replacementFilter = StringFilter(state, "replacement");
         string? descriptionFilter = StringFilter(state, "description");
-        EmptyListReason emptyReason = EmptyReason(hasColumnFilter:
-            !string.IsNullOrWhiteSpace(triggerFilter)
+        _hasColumnFilter = !string.IsNullOrWhiteSpace(triggerFilter)
             || !string.IsNullOrWhiteSpace(replacementFilter)
-            || !string.IsNullOrWhiteSpace(descriptionFilter));
+            || !string.IsNullOrWhiteSpace(descriptionFilter);
+        EmptyListReason emptyReason = EmptyReason(_hasColumnFilter);
 
         ApiResult<PagedList<HotstringDto>> result = await ListAsync(
             new HotstringListRequest(
@@ -450,10 +470,12 @@
         {
             _tableError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _tableEmptyReason = null;
+            // The selected rows are not in view any more.
+            _selected = [];
             await TableCountChanged.InvokeAsync(null);
             await InvokeAsync(StateHasChanged);
             _keptItem = _editingItem;
-            return new GridData<HotstringEditModel> { Items = _editingItem is not null ? [_editingItem] : [], TotalItems = 0 };
+            return new GridData<HotstringEditModel> { Items = _editingItem is not null ? [_editingItem] : [], TotalItems = _tableTotal };
         }
 
         // The rows of this page are gone, but the list is not empty. MudDataGrid 9.3.0 then goes back to its
@@ -480,8 +502,8 @@
 
         ClearEditingIfMissing(items);
 
-        int totalItems = result.Value.TotalCount + (_pendingCreate is not null ? 1 : 0);
-        return new GridData<HotstringEditModel> { Items = items, TotalItems = totalItems };
+        _tableTotal = result.Value.TotalCount + (_pendingCreate is not null ? 1 : 0);
+        return new GridData<HotstringEditModel> { Items = items, TotalItems = _tableTotal };
     }
 
     private void ClearEditingIfMissing(IReadOnlyCollection<HotstringEditModel> items)
@@ -822,6 +844,8 @@
             _mobileError = ApiErrorMessageFactory.Build(result.Status, result.Problem);
             _mobileItems = [];
             _mobileTotalPages = 0;
+            // The list is gone, so its select mode is too.
+            _mobileSelectMode = false;
             _mobileEmptyReason = null;
             await MobileCountChanged.InvokeAsync(null);
             return;

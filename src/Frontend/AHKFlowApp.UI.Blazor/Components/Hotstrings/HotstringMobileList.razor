@@ -9,7 +9,9 @@
                        Icon="@(_selectMode ? Icons.Material.Outlined.Close : Icons.Material.Outlined.CheckBox)"
                        OnClick="() => SetSelectModeAsync(!_selectMode)"
                        UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = SelectButtonName, ["aria-label"] = SelectButtonName })" />
-        <MudText Typo="Typo.subtitle2">@(_selectMode ? $"{_selectedIds.Count} selected" : "")</MudText>
+        @* Always in the page, so a screen reader hears the first change of the text too. *@
+        <MudText Typo="Typo.subtitle2"
+                 UserAttributes="@(new Dictionary<string, object?> { ["aria-live"] = "polite", ["data-test"] = "selected-count" })">@(_selectMode ? $"{_selectedIds.Count} selected" : "")</MudText>
     </MudStack>
 
     @if (Items.Count == 0 && !Loading)
@@ -31,7 +33,10 @@
                        row evenly and the data-row classes do nothing. *@
                     <th class="trigger-cell">Trigger</th>
                     <th class="replacement-cell">Replacement</th>
-                    <th class="chevron-cell"></th>
+                    @if (!_selectMode)
+                    {
+                        <th class="details-cell"></th>
+                    }
                 </tr>
             </thead>
             <tbody>
@@ -41,10 +46,11 @@
                     <tr class="mobile-row" @onclick="() => OnRowClick(item)">
                         @if (_selectMode)
                         {
-                            <td class="checkbox-cell" @onclick:stopPropagation="true">
-                                <input type="checkbox" class="row-checkbox"
-                                       checked="@(item.Id is { } checkboxId && _selectedIds.Contains(checkboxId))"
-                                       @onchange="e => OnRowCheckboxChanged(item, IsChecked(e))" />
+                            <td class="checkbox-cell">
+                                <MudCheckBox T="bool" Class="row-checkbox" Dense="true"
+                                             Value="@(item.Id is { } checkboxId && _selectedIds.Contains(checkboxId))"
+                                             ValueChanged="on => OnRowCheckboxChanged(item, on)"
+                                             UserAttributes="@(new Dictionary<string, object?> { ["aria-label"] = $"Select {item.Trigger}" })" />
                             </td>
                         }
                         @* Same chip as the desktop grid's Kind column — kind for every row, tinted per
@@ -52,11 +58,23 @@
                            rather than beside the replacement: at 390px a word-width chip in the
                            replacement cell left that column only wide enough for an ellipsis. *@
                         <td class="trigger-cell">
-                            <code>@item.Trigger</code>
+                            <span class="ahk-code">@item.Trigger</span>
                             <HotstringKindChip Kind="item.Kind" EffectiveDelivery="item.EffectiveDelivery" />
                         </td>
-                        <td class="replacement-cell">@RenderReplacementCell(item)</td>
-                        <td class="chevron-cell">@(expanded ? "▾" : "▸")</td>
+                        <td class="replacement-cell" title="@CollapsedText(item)">@CollapsedText(item)</td>
+                        @if (!_selectMode)
+                        {
+                            <td class="details-cell">
+                                <MudIconButton Class="row-button toggle-details" Ripple="false"
+                                               Icon="@(expanded ? Icons.Material.Outlined.ExpandMore : Icons.Material.Outlined.ChevronRight)"
+                                               OnClick="() => OnRowClick(item)"
+                                               UserAttributes="@(new Dictionary<string, object?> {
+                                                   ["data-tooltip"] = "Details",
+                                                   ["aria-label"] = $"Details of {item.Trigger}",
+                                                   ["aria-expanded"] = expanded ? "true" : "false",
+                                                   ["data-focus"] = $"row-{item.Id}" })" />
+                            </td>
+                        }
                     </tr>
                     @if (expanded)
                     {
@@ -184,11 +202,11 @@
 
     // Collapsed rows keep a single ellipsized line for list density — Macro rows show the
     // raw replacement text here; the token-chip rendering lives in the expanded details.
-    private RenderFragment RenderReplacementCell(HotstringEditModel item) => item.Kind switch
+    private static string? CollapsedText(HotstringEditModel item) => item.Kind switch
     {
-        HotstringKind.DateTime => @<text>@item.DateTimeSummary</text>,
-        HotstringKind.Raw => @<text>@item.RawSummary</text>,
-        _ => @<text>@item.ReplacementPreview</text>,
+        HotstringKind.DateTime => item.DateTimeSummary,
+        HotstringKind.Raw => item.RawSummary,
+        _ => item.ReplacementPreview,
     };
 
     private void OnRowClick(HotstringEditModel item)
@@ -214,14 +232,6 @@
     {
         if (!_selectedIds.Add(id)) _selectedIds.Remove(id);
     }
-
-    private static bool IsChecked(ChangeEventArgs e) =>
-        e.Value switch
-        {
-            bool value => value,
-            string value when bool.TryParse(value, out bool parsed) => parsed,
-            _ => false,
-        };
 
     private Task SetSelectModeAsync(bool on)
     {

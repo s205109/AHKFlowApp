@@ -3,6 +3,7 @@ using AHKFlowApp.E2E.Tests.Fixtures;
 using AHKFlowApp.Infrastructure.Persistence;
 using AHKFlowApp.TestUtilities.Builders;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Xunit;
@@ -61,6 +62,15 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
             return color;
         }
         """;
+
+    // An answer of the API that refuses a request. Chromium needs the header, because the API has another port.
+    private static readonly RouteFulfillOptions _refused = new()
+    {
+        Status = 400,
+        Body = "{}",
+        ContentType = "application/problem+json",
+        Headers = new Dictionary<string, string> { ["access-control-allow-origin"] = "*" },
+    };
 
     private sealed class TableMetrics
     {
@@ -310,6 +320,160 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
             await rowInEdit.Locator("td:nth-child(6)").HoverAsync();
             await page.WaitForTimeoutAsync(400);
             await Assertions.Expect(rowInEdit).ToHaveCSSAsync("background-color", color);
+        }
+    }
+
+    [Fact]
+    public async Task FailedReload_HidesTheTableAndTheSelection_AndAGoodOneBringsThePageBack()
+    {
+        await SeedAsync([.. Enumerable.Range(1, 25).Select(number => Hotstring($"row{number:00}"))]);
+        await using IBrowserContext ctx = await NewContextAsync(1440);
+        IPage page = await OpenAsync(ctx);
+        ILocator grid = page.Locator(Table), rows = page.Locator($"{Table} tbody tr"), pager = page.Locator($"{Table} .mud-table-pagination");
+        ILocator alert = page.Locator(".desktop-branch .mud-alert"), clear = page.Locator(".desktop-branch button.clear-filters");
+        ILocator delete = page.Locator(".desktop-branch button.bulk-delete-hotstrings");
+        ILocator description = page.Locator($"{EditRow} [data-test=\"description-input\"]");
+        ILocator next = pager.GetByRole(AriaRole.Button, new() { Name = "Next page" });
+        await page.Locator($"{Table} thead .column-header", new() { HasTextString = "Trigger" }).Locator(".sortable-column-header").ClickAsync();
+        await Assertions.Expect(rows.First).ToContainTextAsync("row01");
+        await next.ClickAsync();
+        await Assertions.Expect(rows.First).ToContainTextAsync("row11");
+        await next.ClickAsync();
+        string[] lastPage = ["row21", "row22", "row23", "row24", "row25"];
+        await Assertions.Expect(rows).ToContainTextAsync(lastPage);
+
+        bool fails = true;
+        await page.RouteAsync(url => url.Contains("/api/v1/hotstrings?", StringComparison.OrdinalIgnoreCase),
+            route => fails ? route.FulfillAsync(_refused) : route.ContinueAsync());
+        Task ReloadAsync(bool fail)
+        {
+            fails = fail;
+            return page.ClickAsync("button.reload-hotstrings");
+        }
+
+        await rows.First.Locator("input[type=checkbox]").CheckAsync();
+        await Assertions.Expect(delete).ToHaveTextAsync("Delete 1 selected");
+        await ReloadAsync(fail: true);
+        await Assertions.Expect(alert).ToBeVisibleAsync();
+        await Assertions.Expect(grid).ToBeHiddenAsync();
+        await Assertions.Expect(pager).ToBeHiddenAsync();
+        await Assertions.Expect(delete).ToHaveCountAsync(0);
+        await Assertions.Expect(clear).ToHaveCountAsync(0);
+
+        await ReloadAsync(fail: false);
+        await Assertions.Expect(alert).ToHaveCountAsync(0);
+        await Assertions.Expect(rows).ToContainTextAsync(lastPage);
+        await Assertions.Expect(pager).ToContainTextAsync("21-25 of 25");
+        await Assertions.Expect(delete).ToHaveCountAsync(0);
+
+        await ReloadAsync(fail: true);
+        await Assertions.Expect(grid).ToBeHiddenAsync();
+        await using (AsyncServiceScope scope = fixture.Api.Services.CreateAsyncScope())
+        {
+            AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Hotstrings.Where(hotstring => lastPage.Contains(hotstring.Trigger)).ExecuteDeleteAsync();
+        }
+
+        await ReloadAsync(fail: false);
+        await Assertions.Expect(pager).ToContainTextAsync("1-10 of 20");
+        await Assertions.Expect(rows.First).ToContainTextAsync("row01");
+
+        await Button(page, "Edit row02").ClickAsync();
+        await description.FillAsync("typed");
+        await ReloadAsync(fail: true);
+        await Assertions.Expect(alert).ToBeVisibleAsync();
+        await Assertions.Expect(rows).ToHaveCountAsync(1);
+        await Assertions.Expect(description).ToBeVisibleAsync();
+        await Assertions.Expect(description).ToHaveValueAsync("typed");
+        await Assertions.Expect(pager).ToBeHiddenAsync();
+        await page.ClickAsync($"{EditRow} button.cancel-edit");
+        await Assertions.Expect(grid).ToBeHiddenAsync();
+        await ReloadAsync(fail: false);
+        await Assertions.Expect(rows).ToHaveCountAsync(10);
+
+        // The API refuses a filter of more than 200 characters. The button of that filter is hidden with the table.
+        await page.Locator($"{Table} thead .filter-button").First.ClickAsync();
+        await page.GetByPlaceholder("Filter value").FillAsync(new string('x', 201));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Filter", Exact = true }).ClickAsync();
+        await Assertions.Expect(alert).ToContainTextAsync("must be 200 characters or fewer");
+        await Assertions.Expect(grid).ToBeHiddenAsync();
+        await clear.ClickAsync();
+        await Assertions.Expect(alert).ToHaveCountAsync(0);
+        await Assertions.Expect(rows).ToHaveCountAsync(10);
+
+        await Button(page, "Edit row02").ClickAsync();
+        await description.FillAsync("saved");
+        fails = true;
+        await page.ClickAsync($"{EditRow} button.commit-edit");
+        await Assertions.Expect(grid).ToBeHiddenAsync();
+        await Assertions.Expect(Button(page, "Add")).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task PhoneList_OpensWithTheKeyboard_AndSelectModeHidesTheArrows()
+    {
+        string longTrigger = new('w', 50), path = $@"C:\{new string('p', 187)}";
+        await SeedAsync([.. Enumerable.Range(1, 10).Select(number => Hotstring($"row{number:00}"))]);
+        await SeedAsync(Hotstring(longTrigger, path));
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(new()
+        {
+            ViewportSize = new() { Width = 375, Height = 900 },
+            HasTouch = true,
+        });
+        IPage page = await FirstPageLoad.OpenAsync(ctx, $"{fixture.Spa.BaseUrl}/hotstrings");
+        const string list = ".mobile-branch .mobile-list";
+        ILocator longRow = page.Locator($"{list} tr.mobile-row", new() { HasTextString = longTrigger });
+        ILocator opened = page.Locator($"{list} tr.mobile-row-expanded"), pages = page.Locator(".mobile-branch .mud-pagination");
+        ILocator details = Button(page, $"Details of {longTrigger}"), arrows = page.Locator($"{list} .toggle-details");
+        ILocator add = page.Locator("button.add-hotstring-fab"), import = page.Locator("button.import-hotstring-fab");
+        ILocator selected = page.Locator(".mobile-branch [data-test=\"selected-count\"]");
+
+        // The newest hotstring comes first, and the list has two pages.
+        await Assertions.Expect(pages).ToBeVisibleAsync();
+        await IsOpenAsync(false);
+        await details.TapAsync();
+        await IsOpenAsync(true);
+        (await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - innerWidth")).Should().Be(0, "nothing scrolls sideways");
+        await details.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await IsOpenAsync(false);
+        await page.Keyboard.PressAsync("Space");
+        await IsOpenAsync(true);
+        await longRow.Locator("td.replacement-cell").TapAsync();
+        await IsOpenAsync(false);
+
+        float table = (await page.Locator(list).BoundingBoxAsync())!.Width;
+        (await longRow.Locator("td").First.BoundingBoxAsync())!.Width.Should().BeApproximately(table * 0.51f, table * 0.01f);
+        (await longRow.Locator("td").Last.BoundingBoxAsync())!.Width.Should().BeApproximately(44, 0.1f);
+        ILocator replacement = longRow.Locator("td.replacement-cell");
+        await Assertions.Expect(replacement).ToHaveAttributeAsync("title", path);
+        (await replacement.EvaluateAsync<int>(
+            "cell => { const text = document.createRange(); text.selectNodeContents(cell); return new Set([...text.getClientRects()].map(part => part.top)).size; }"))
+            .Should().Be(1, "the replacement has one line");
+        foreach (string field in new[] { ".search-hotstrings", ".kind-filter-mobile" })
+            await HasSizeAsync(page.Locator($".mobile-branch {field} .mud-input"), table, 40);
+
+        await page.TapAsync("button.toggle-select-mode");
+        await Assertions.Expect(arrows).ToHaveCountAsync(0);
+        await Assertions.Expect(add).ToBeHiddenAsync();
+        await Assertions.Expect(import).ToBeHiddenAsync();
+        await Assertions.Expect(selected).ToHaveAttributeAsync("aria-live", "polite");
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = $"Select {longTrigger}" }).TapAsync();
+        await Assertions.Expect(selected).ToHaveTextAsync("1 selected");
+
+        // The list goes with a failed load, so its select mode goes too.
+        await page.RouteAsync(url => url.Contains("/api/v1/hotstrings?", StringComparison.OrdinalIgnoreCase), route => route.FulfillAsync(_refused));
+        await page.TapAsync("button.reload-hotstrings-mobile");
+        await Assertions.Expect(page.Locator(".mobile-branch .mud-alert")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(list)).ToHaveCountAsync(0);
+        await Assertions.Expect(pages).ToHaveCountAsync(0);
+        await Assertions.Expect(add).ToBeVisibleAsync();
+        await Assertions.Expect(import).ToBeVisibleAsync();
+
+        async Task IsOpenAsync(bool open)
+        {
+            await Assertions.Expect(details).ToHaveAttributeAsync("aria-expanded", open ? "true" : "false");
+            await Assertions.Expect(opened).ToHaveCountAsync(open ? 1 : 0);
         }
     }
 

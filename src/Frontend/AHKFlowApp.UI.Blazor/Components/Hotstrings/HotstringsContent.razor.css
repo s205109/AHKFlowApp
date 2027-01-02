@@ -164,6 +164,11 @@
     vertical-align: bottom;
 }
 
+/* After a failed load the table has only the row in edit, so the numbers of the pager do not fit it. */
+::deep .hotstrings-grid.load-failed .mud-table-pagination {
+    display: none;
+}
+
 /* The row in edit holds fields, so its cells must not cut off their content. */
 ::deep .hotstrings-grid .row-in-edit > .mud-table-cell {
     overflow: visible;
