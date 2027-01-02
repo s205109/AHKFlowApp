@@ -2034,8 +2034,10 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
     }
 
     // The newest hotstring comes first, so a new one can push the row in edit to the next page.
-    [Fact]
-    public async Task Add_WithTheRoundButton_WhileARowIsInEdit_KeepsTheTypedText()
+    [Theory]
+    [InlineData("button.add-hotstring-fab")]
+    [InlineData("button.import-hotstrings")]
+    public async Task NewHotstring_WhileARowIsInEdit_KeepsTheTypedText(string opener)
     {
         HotstringDto added = Row("added");
         _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(ApiResult<HotstringDto>.Ok(added));
@@ -2045,10 +2047,19 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         FillRequiredFields(cut, "old", "typed");
 
         StubList(Page(added));
-        await cut.InvokeAsync(() => cut.Find("button.add-hotstring-fab").Click());
-        dialogs.WaitForElement(".hotstring-edit-dialog input[data-test=\"trigger-input\"]").Input("added");
-        dialogs.Find(".hotstring-edit-dialog textarea[data-test=\"replacement-input\"]").Input("text");
-        dialogs.Find(".hotstring-edit-dialog button.commit-edit").Click();
+        await cut.InvokeAsync(() => cut.Find(opener).Click());
+        if (opener == "button.import-hotstrings")
+        {
+            dialogs.WaitForComponent<HotstringImportDialog>();
+            IMudDialogInstance import = dialogs.FindComponent<MudDialogContainer>().Instance;
+            await dialogs.InvokeAsync(() => import.Close(DialogResult.Ok(true)));
+        }
+        else
+        {
+            dialogs.WaitForElement(".hotstring-edit-dialog input[data-test=\"trigger-input\"]").Input("added");
+            dialogs.Find(".hotstring-edit-dialog textarea[data-test=\"replacement-input\"]").Input("text");
+            dialogs.Find(".hotstring-edit-dialog button.commit-edit").Click();
+        }
         cut.WaitForElement("button.edit[aria-label=\"Edit added\"]");
 
         cut.Find(".resume-edit p").TextContent.Should().Be("You are editing \"old\".");
@@ -2091,6 +2102,29 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() => cut.Find("button.import-hotstrings").HasAttribute("disabled").Should().BeFalse());
         dialogs.HasComponent<HotstringEditDialog>().Should().BeFalse();
         cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("other");
+    }
+
+    // Add is off while the new row waits for its dialog. So Cancel cannot give it the focus yet.
+    [Fact]
+    public async Task Promote_WhenTheUserCancelsANewRowBeforeTheDialogOpens_GivesTheFocusToAdd()
+    {
+        TaskCompletionSource<ApiResult<IReadOnlyList<ProfileDto>>> profiles = new();
+        _profilesApi.ListAsync(Arg.Any<CancellationToken>()).Returns(profiles.Task);
+        StubList(Page(Row()));
+        IRenderedComponent<Hotstrings> cut = RenderPage();
+        cut.WaitForElement("button.edit");
+        bool AddIsOn() => !cut.Find("button.add-in-row").HasAttribute("disabled");
+
+        StartDraftEdit(cut);
+        await cut.InvokeAsync(() => cut.Find("button.promote-edit").Click());
+        await cut.InvokeAsync(() => cut.Find("button.cancel-edit").Click());
+        AddIsOn().Should().BeFalse();
+        int before = FocusCalls();
+        await cut.InvokeAsync(() => profiles.SetResult(ApiResult<IReadOnlyList<ProfileDto>>.Ok([])));
+
+        cut.WaitForAssertion(() => AddIsOn().Should().BeTrue());
+        FocusCalls().Should().Be(before + 1);
+        JSInterop.Invocations["ahkFlowFocus.goToFirstShown"][^1].Arguments[0].Should().BeEquivalentTo(new[] { "[data-focus=\"add\"]" });
     }
 
     [Theory]

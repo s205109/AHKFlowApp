@@ -301,6 +301,18 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         await Assertions.Expect(page.Locator(Editor)).ToHaveCountAsync(0);
         await Assertions.Expect(above).ToBeFocusedAsync();
         await Assertions.Expect(description).ToHaveValueAsync("typed");
+
+        // The saved row does not match the search any more, and Add is off during an edit.
+        await search.FillAsync("by the way");
+        await Assertions.Expect(page.Locator($"{Table} tbody button.delete")).ToHaveCountAsync(2);
+        await above.ClickAsync();
+        await page.Locator($"{Editor} [data-test=\"replacement-input\"]").FillAsync("another text");
+        await page.Locator($"{Editor} button.commit-edit").ClickAsync();
+        await Assertions.Expect(above).ToHaveCountAsync(0);
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+        await Assertions.Expect(description).ToHaveValueAsync("typed");
+        await search.FillAsync("");
+        await Assertions.Expect(above).ToBeVisibleAsync();
         await page.SetViewportSizeAsync(1280, 900);
         await Assertions.Expect(above).ToHaveAttributeAsync("aria-disabled", "true");
         await Assertions.Expect(above).ToHaveAccessibleDescriptionAsync("Save or cancel the other row first");

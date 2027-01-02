@@ -350,8 +350,8 @@
     private int _tableTotal;
     private bool _hasColumnFilter;
 
-    // The row that was in edit when a load failed, or when another hotstring was saved. The user typed its text. So this
-    // row stays in the table, on every page, until the edit ends.
+    // The row that was in edit when a load failed, or when other hotstrings were saved or imported. The user typed its
+    // text. So this row stays in the table, on every page, until the edit ends.
     private HotstringEditModel? _keptItem;
     private string? _mobileError;
     private bool _mobileSelectMode;
@@ -649,9 +649,11 @@
             _focusNext = selectors;
     }
 
-    // In an open row of the phone list, Edit comes before the button of the row itself.
+    // In an open row of the phone list, Edit comes before the button of the row itself. Add is off while another row is
+    // in edit, and then the focus goes to that row.
     private void FocusRow(Guid? id, int click) => Focus(
-        id is null ? [AddButton] : [$"[data-focus=\"{HotstringFocusKey.Edit(id)}\"]", $"[data-focus=\"{HotstringFocusKey.Row(id)}\"]", AddButton], click);
+        id is null ? [AddButton]
+            : [$"[data-focus=\"{HotstringFocusKey.Edit(id)}\"]", $"[data-focus=\"{HotstringFocusKey.Row(id)}\"]", AddButton, .. TriggerInRow], click);
 
     private async Task CancelEditAsync()
     {
@@ -712,10 +714,15 @@
     private async Task ShowSavedAsync(bool isNew, Guid? id, int click)
     {
         Snackbar.Add(isNew ? "Hotstring created." : "Hotstring updated.", Severity.Success);
-        // Another row can be in edit. The saved one can push it to the next page.
-        _keptItem = _editingItem;
-        await ReloadAllAsync();
+        await ReloadAndKeepEditAsync();
         FocusRow(id, click);
+    }
+
+    // Another row can be in edit, and a new hotstring can push it to the next page.
+    private Task ReloadAndKeepEditAsync()
+    {
+        _keptItem = _editingItem;
+        return ReloadAllAsync();
     }
 
     // The table keeps a row in edit that waits for its dialog, or that was in edit when a load failed. It must not
@@ -921,7 +928,7 @@
 
             DialogResult? result = await dialog.Result;
             if (result?.Canceled == false)
-                await ReloadAllAsync();
+                await ReloadAndKeepEditAsync();
         }
         finally
         {
@@ -949,7 +956,12 @@
 
             // The user can end the edit during the wait, with Cancel in the row.
             if (!EditIsPromoted)
+            {
+                // Add was off during the wait, so Cancel of a new row could not give it the focus.
+                if (_editingItem is null)
+                    _focusNext = [AddButton];
                 return;
+            }
 
             bool isNew = item.Id is null;
             DialogParameters parameters = new()
