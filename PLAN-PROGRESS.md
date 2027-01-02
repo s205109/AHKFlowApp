@@ -26,3 +26,4 @@
   test now opens the row with that button.
 - Document: done in `8732092c`. The 25 boxes are ticked. Changed: `docs/design/README.md`, the kit pictures, the Blazor
   `CLAUDE.md` and `CHANGELOG.md`.
+- Gate green at `57187946`. All five steps passed.
