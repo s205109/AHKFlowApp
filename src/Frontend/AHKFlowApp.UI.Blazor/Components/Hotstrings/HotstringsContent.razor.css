@@ -41,83 +41,86 @@
     white-space: nowrap;
 }
 
-::deep .hotstrings-grid th:nth-child(1),
-::deep .hotstrings-grid td:nth-child(1) {
-    width: 56px;
+/* The two fields stay together, on the right or on a line of their own. */
+.toolbar-fields {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
 }
 
-::deep .hotstrings-grid th:nth-child(2),
-::deep .hotstrings-grid td:nth-child(2) {
-    width: 12%;
+.toolbar-fields ::deep .mud-input-control.mud-input-control-margin-dense {
+    margin: 0;
 }
 
-::deep .hotstrings-grid th:nth-child(3),
-::deep .hotstrings-grid td:nth-child(3) {
-    width: 15%;
+.toolbar-fields ::deep .kind-filter {
+    flex: none;
+    width: 180px;
 }
 
-/* Replacement column: multi-line imports (continuation sections, converted Send
-   bodies) can contain real line breaks — wrap instead of collapsing them. */
-::deep .hotstrings-grid td:nth-child(3) {
-    white-space: pre-wrap;
-    overflow-wrap: break-word;
+.toolbar-fields ::deep .search-hotstrings {
+    flex: none;
+    width: 360px;
 }
 
-::deep .hotstrings-grid th:nth-child(4),
-::deep .hotstrings-grid td:nth-child(4) {
-    width: 13%;
+/* 1 select, 2 Trigger, 3 Replacement, 4 Description, 5 Profiles, 6 Kind, 7 Categories, 8 row buttons. The table has
+   table-layout: fixed, so the header row sets the width of each column. The five columns in percent share what the other
+   three leave. The width of column 1 is in HotstringsContent.razor. */
+.desktop-branch {
+    --row-buttons-width: 132px;
 }
 
-/* Profiles and Categories hold one chip and a "+2" button, so they have the same width. The two need the
-   room that MudBlazor's padding of 16px and 24px takes. 4px is also what the focus ring of the button
-   needs. In an edit row, Categories holds a select, which needs the width for "N selected". */
-::deep .hotstrings-grid :is(th, td):is(:nth-child(5), :nth-child(7)) {
-    width: 15%;
+::deep .hotstrings-grid :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) {
+    padding-left: 8px;
+    padding-right: 4px;
+}
+
+::deep .hotstrings-grid :is(th, td):is(:nth-child(5), :nth-child(6), :nth-child(7)) {
     padding-left: 4px;
     padding-right: 4px;
 }
 
-/* The column names are in capitals, so they are wider. In a narrow window they get the padding. */
-@media (max-width: 1599.95px) {
-    ::deep .hotstrings-grid :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) {
-        padding-left: 8px;
-        padding-right: 4px;
+::deep .hotstrings-grid :is(th, td):nth-child(2) { width: 22%; }
+::deep .hotstrings-grid :is(th, td):nth-child(3) { width: 27%; }
+::deep .hotstrings-grid :is(th, td):nth-child(4) { width: 15%; }
+::deep .hotstrings-grid :is(th, td):nth-child(5) { width: 19%; }
+::deep .hotstrings-grid :is(th, td):nth-child(6) { width: 112px; text-align: center; }
+::deep .hotstrings-grid :is(th, td):nth-child(7) { width: 17%; }
+::deep .hotstrings-grid :is(th, td):nth-child(8) { width: var(--row-buttons-width); padding-left: 8px; padding-right: 8px; }
+
+@media (min-width: 1280px) {
+    .desktop-branch {
+        --row-buttons-width: 152px;
+    }
+
+    ::deep .hotstrings-grid :is(th, td):nth-child(2) { width: 20%; }
+    ::deep .hotstrings-grid :is(th, td):nth-child(3) { width: 28%; }
+    ::deep .hotstrings-grid :is(th, td):nth-child(4) { width: 20%; }
+    ::deep .hotstrings-grid :is(th, td):nth-child(5) { width: 17%; }
+    ::deep .hotstrings-grid :is(th, td):nth-child(6) { width: 130px; }
+    ::deep .hotstrings-grid :is(th, td):nth-child(7) { width: 15%; }
+    ::deep .hotstrings-grid :is(th, td):nth-child(8) { padding-left: 16px; padding-right: 16px; }
+}
+
+/* On a touch screen the buttons stand further apart. */
+@media (any-pointer: coarse) {
+    ::deep .hotstrings-grid :is(th, td):nth-child(8) {
+        width: calc(var(--row-buttons-width) + 8px);
     }
 }
 
-/* The cell rule above sets white-space: nowrap, so the edit-mode checkbox label cannot wrap and
-   would clip its last letter once the column tightens. Let this one label wrap onto a second line.
-   That holds at any zoom, where adding a few pixels of column width would not. */
-::deep .hotstrings-grid td:nth-child(5) .mud-checkbox {
-    white-space: normal;
+/* A replacement keeps its line breaks, and shows at most three lines. */
+::deep .hotstrings-grid .replacement-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 
-::deep .hotstrings-grid th:nth-child(6),
-::deep .hotstrings-grid td:nth-child(6) {
-    width: 130px;
-    text-align: center;
-}
-
-/* Actions column holds icon buttons, not text — the shared ellipsis rule above would clip
-   them behind a fake "..." once the fixed-width column can't fit all icons at higher zoom.
-   Its width comes from the column's HeaderStyle in HotstringsContent.razor: under table-layout:fixed
-   the header row sizes the column, so an inline header width beats any rule set here. */
-::deep .hotstrings-grid td:nth-child(8) {
+/* The focus ring of a button and of the Kind cell reaches past the cell. */
+::deep .hotstrings-grid td:is(:nth-child(6), :nth-child(8)) {
     overflow: visible;
-}
-
-/* The focus ring of the Kind cell reaches past its column. */
-::deep .hotstrings-grid td:nth-child(6) {
-    overflow: visible;
-}
-
-/* Inline editors must not inherit the read-only cell clipping above — that rule is what
-   truncated the category MudSelect to "C...". The edit-row/draft-row classes come from
-   GetRowClass, so this only relaxes the row currently being edited. */
-::deep .hotstrings-grid .edit-row .mud-table-cell,
-::deep .hotstrings-grid .draft-row .mud-table-cell {
-    overflow: visible;
-    white-space: normal;
 }
 
 /* Kind chip tints live in HotstringKindChip.razor.css so the mobile list gets them too. */
@@ -142,4 +145,28 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: bottom;
+}
+
+/* The row in edit holds fields, so its cells must not cut off their content. */
+::deep .hotstrings-grid .row-in-edit > .mud-table-cell {
+    overflow: visible;
+    white-space: normal;
+}
+
+/* Every field, chip and button has its middle at the same height as the first field. */
+::deep .hotstrings-grid .row-in-edit .mud-input-control.mud-input-control-margin-dense {
+    margin: 0;
+}
+
+::deep .hotstrings-grid .row-in-edit :is(.kind-badge, .mud-checkbox) {
+    margin-top: 4px;
+}
+
+/* At 16px the words "All profiles" do not fit the column in a window of 1280px. */
+::deep .hotstrings-grid .row-in-edit .mud-checkbox .mud-typography {
+    font-size: 14px;
+}
+
+::deep .hotstrings-grid .row-in-edit .row-buttons {
+    margin-top: 2px;
 }

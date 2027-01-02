@@ -17,6 +17,37 @@ namespace AHKFlowApp.E2E.Tests;
 public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLifetime
 {
     private const string Table = ".desktop-branch .hotstrings-grid";
+    private const string EditRow = Table + " tr.edit-row";
+
+    // A bad part is a chip, a sign or a button that ends outside its cell or outside the window.
+    private const string MeasureTable =
+        """
+        () => {
+            const table = document.querySelector('.desktop-branch table');
+            return {
+                overflow: table.parentElement.scrollWidth - table.parentElement.clientWidth
+                    + document.documentElement.scrollWidth - innerWidth,
+                badParts: [...table.querySelectorAll('tbody :is(.mud-chip, .option-glyphs, button, svg)')]
+                    .filter(part => part.getClientRects().length)
+                    .filter(part => {
+                        const [box, cell] = [part, part.closest('td')].map(element => element.getBoundingClientRect());
+                        return box.left < cell.left - 0.5 || box.right > Math.min(cell.right, innerWidth) + 0.5
+                            || box.top < cell.top - 0.5 || box.bottom > cell.bottom + 0.5;
+                    })
+                    .map(part => `${part.className.baseVal ?? part.className} in ${part.closest('tr').innerText}`),
+            };
+        }
+        """;
+
+    // How far a text reaches past the room that its cell has for it.
+    private const string CutOffBy =
+        """
+        text => {
+            const cell = text.closest('td');
+            return text.getBoundingClientRect().right
+                - (cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight));
+        }
+        """;
 
     // The color that the browser makes of a variable, in the theme that is on.
     private const string ColorOfVariable =
@@ -29,6 +60,13 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
             return color;
         }
         """;
+
+    private sealed class TableMetrics
+    {
+        public double Overflow { get; init; }
+
+        public string[] BadParts { get; init; } = [];
+    }
 
     public Task InitializeAsync() => fixture.ResetDataAsync();
 
@@ -74,6 +112,101 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         await Assertions.Expect(cell).ToHaveCSSAsync("outline-style", "solid");
         await Assertions.Expect(cell).ToHaveCSSAsync("outline-width", "2px");
         await Assertions.Expect(meaning).ToBeVisibleAsync();
+    }
+
+    [Theory]
+    [InlineData(960, false)]
+    [InlineData(1279, false)]
+    [InlineData(1280, true)]
+    [InlineData(1440, true)]
+    public async Task Table_AtEachWidth_KeepsEveryPartInView_AndEditsInTheRowFrom1280(int width, bool inRow)
+    {
+        string longTrigger = new('w', 50), longText = new('W', 190), longDescription = new('d', 200);
+        const string raw = ":*:ver::\n{\n}";
+        await SeedAsync(
+            Hotstring("recieve", "receive"),
+            Hotstring(longTrigger, longText).WithDescription(longDescription),
+            Hotstring("lines", "one\ntwo\nthree\nfour\nfive"),
+            Hotstring("now").WithKind(HotstringKind.DateTime).WithDateTimeFormat("yyyy-MM-dd").WithEndingCharacterRequired(false)
+                .WithTriggerInsideWord(true).WithCaseSensitive(true).WithContext(WindowMatchType.Executable, "notepad.exe"),
+            Hotstring("ver", raw).WithKind(HotstringKind.Raw));
+        await using IBrowserContext ctx = await NewContextAsync(width);
+        IPage page = await OpenAsync(ctx);
+
+        // Consolas is narrow, and only Windows has it. This font is as wide as the code font of the other systems.
+        await page.EvaluateAsync("() => document.documentElement.style.setProperty('--ahk-font-code', '\"Courier New\", monospace')");
+
+        TableMetrics table = await page.EvaluateAsync<TableMetrics>(MeasureTable);
+        table.Overflow.Should().Be(0, "nothing scrolls sideways");
+        table.BadParts.Should().BeEmpty("each chip, sign and button stays inside its cell");
+
+        ILocator usual = Row(page, "recieve");
+        (await usual.BoundingBoxAsync())!.Height.Should().BeApproximately(45, 0.1f);
+        foreach (string trigger in new[] { longTrigger, "lines" })
+            (await Row(page, trigger).BoundingBoxAsync())!.Height.Should().BeInRange(60, 72, "{0} shows three lines", trigger);
+        (await usual.Locator("td:nth-child(2) span").EvaluateAsync<double>(CutOffBy)).Should().BeLessThanOrEqualTo(0, "a usual trigger shows in full");
+
+        await HasSizeAsync(page.Locator(".desktop-branch .toolbar-fields .kind-filter .mud-input"), 180, 40);
+        await HasSizeAsync(page.Locator(".desktop-branch .toolbar-fields .search-hotstrings .mud-input"), 360, 40);
+        ILocator buttons = usual.Locator(".row-buttons button:visible");
+        await Assertions.Expect(buttons).ToHaveCountAsync(3);
+        foreach (ILocator button in await buttons.AllAsync())
+            await HasSizeAsync(button, 36, 36);
+
+        await Assertions.Expect(Row(page, longTrigger).Locator("td:nth-child(2) span")).ToHaveAttributeAsync("title", longTrigger);
+        await Assertions.Expect(Row(page, longTrigger).Locator("td:nth-child(3) span")).ToHaveAttributeAsync("title", longText);
+        await Assertions.Expect(Row(page, longTrigger).Locator("td:nth-child(4) span")).ToHaveAttributeAsync("title", longDescription);
+        await Assertions.Expect(Row(page, "ver").Locator("td:nth-child(3) span")).ToHaveAttributeAsync("title", raw);
+
+        if (!inRow)
+            return;
+
+        await usual.Locator("button.edit").ClickAsync();
+        foreach (int column in new[] { 2, 4, 7 })
+            (await FieldAsync(column)).Height.Should().BeApproximately(40, 0.1f);
+        (await FieldAsync(3)).Height.Should().BeGreaterThan(70, "Replacement has three lines");
+
+        async Task<LocatorBoundingBoxResult> FieldAsync(int column) =>
+            (await page.Locator($"{EditRow} td:nth-child({column}) .mud-input").BoundingBoxAsync())!;
+    }
+
+    [Fact]
+    public async Task RowButtons_OnATouchScreen_EachReactIn44Pixels()
+    {
+        await SeedAsync(Hotstring("first"), Hotstring("second"), Hotstring("third"));
+        await using IBrowserContext ctx = await fixture.Browser.NewContextAsync(new()
+        {
+            ViewportSize = new() { Width = 1280, Height = 900 },
+            HasTouch = true,
+        });
+        IPage page = await OpenAsync(ctx);
+        ILocator row = Row(page, "second");
+        await ReactIn44PixelsAsync(row);
+        (await row.BoundingBoxAsync())!.Height.Should().BeApproximately(45, 0.1f);
+
+        await row.Locator("button.edit").ClickAsync();
+        await ReactIn44PixelsAsync(page.Locator(EditRow));
+
+        async Task ReactIn44PixelsAsync(ILocator rowOfButtons)
+        {
+            ILocator buttons = rowOfButtons.Locator(".row-buttons button:visible");
+            await Assertions.Expect(buttons).ToHaveCountAsync(3);
+            foreach (ILocator button in await buttons.AllAsync())
+            {
+                double[] area = await TouchArea.OfAsync(button);
+                // The script walks in steps of 0.25px, and beside this area the area of the next button starts.
+                area.Should().OnlyContain(side => side >= 43.5, "a finger needs 44 by 44px, and this area is {0} by {1}px", area[0], area[1]);
+            }
+
+            (await page.EvaluateAsync<TableMetrics>(MeasureTable)).BadParts.Should().BeEmpty();
+        }
+    }
+
+    private static async Task HasSizeAsync(ILocator element, float width, float height)
+    {
+        LocatorBoundingBoxResult box = (await element.BoundingBoxAsync())!;
+        box.Width.Should().BeApproximately(width, 0.1f);
+        box.Height.Should().BeApproximately(height, 0.1f);
     }
 
     private static Task<string> ColorOfAsync(IPage page, string variable) => page.EvaluateAsync<string>(ColorOfVariable, variable);
