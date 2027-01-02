@@ -1059,7 +1059,8 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
 
         StubSearched("match", Page(match) with { UnfilteredTotalCount = 3 });
         cut.Find(".desktop-branch .search-hotkeys input").Input("match");
-        cut.WaitForAssertion(() => Counts().Should().Equal("1 of 3", "1 of 3"));
+        cut.WaitForCounts("1 of 3", "1 of 3")
+            .Should().BeLessThan(20, "a wait that reads the whole page needs hundreds of reads (backlog 278)");
 
         StubSearched("match", Page() with { UnfilteredTotalCount = 2 });
         await cut.InvokeAsync(() => cut.Find(".desktop-branch button.delete").Click());
@@ -1089,7 +1090,10 @@ public sealed class HotkeysPageTests : BunitContext, IAsyncLifetime
 
         StubSearched("new", Page() with { UnfilteredTotalCount = 9 });
         cut.Find(".desktop-branch .search-hotkeys input").Input("new");
-        cut.WaitForAssertion(() => MobileCount().Should().Be("0 of 9"));
+        // A wait on the count itself, for the reason that PageCountWait gives. The table count is not the question here.
+        IRenderedComponent<PageCount> countComponent = cut.FindComponents<PageCount>()
+            .Single(count => count.Instance.Class == "count-of-mobile-list");
+        countComponent.WaitForAssertion(() => countComponent.Find(".page-count").TextContent.Trim().Should().Be("0 of 9"));
 
         await cut.InvokeAsync(() => shortcuts.SetResult(new KnownShortcutCatalogDto([])));
         await olderLoad;
