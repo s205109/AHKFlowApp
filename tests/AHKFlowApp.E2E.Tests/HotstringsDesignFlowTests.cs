@@ -477,6 +477,181 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         }
     }
 
+    [Fact]
+    public async Task Editor_WithTheKeyboard_ReachesEveryButton_AndGivesTheFocusBack()
+    {
+        await SeedAsync(Hotstring("brb", "be right back"), Hotstring("ver", ":*:ver::1.0").WithKind(HotstringKind.Raw));
+        await using IBrowserContext ctx = await NewContextAsync(1000);
+        IPage page = await OpenAsync(ctx);
+        ILocator editor = page.Locator(Editor), save = editor.Locator("button.commit-edit"), close = editor.Locator("button.cancel-edit");
+        ILocator trigger = editor.Locator("[data-test=\"trigger-input\"]"), definition = editor.GetByLabel("Raw definition");
+        ILocator add = Button(page, "Add");
+
+        await add.ClickAsync();
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+        List<string> stops = [];
+        for (int i = 0; i < 60 && stops.Count(stop => stop == "Close without saving") < 2; i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            await page.WaitForFunctionAsync("editor => document.activeElement.closest(editor) !== null", Editor);
+            stops.Add(await page.EvaluateAsync<string>(
+                "() => document.activeElement.dataset.test ?? document.activeElement.getAttribute('aria-label') ?? document.activeElement.innerText"));
+        }
+
+        stops.Should().ContainInOrder("Close without saving", "Save", "trigger-input", "Close without saving");
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(editor).ToBeVisibleAsync();
+        await save.ClickAsync();
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+
+        foreach (string name in new[] { "Date & time", "Raw" })
+        {
+            ILocator kind = editor.Locator(".mud-toggle-item", new() { HasTextString = name });
+            await kind.ClickAsync();
+            await Assertions.Expect(name == "Raw" ? definition : trigger).ToBeVisibleAsync();
+            // A field that comes back could take the focus a moment later.
+            await page.WaitForTimeoutAsync(300);
+            await Assertions.Expect(kind).ToBeFocusedAsync();
+        }
+
+        await close.ClickAsync();
+        await Assertions.Expect(add).ToBeFocusedAsync();
+        await Button(page, "Edit ver").ClickAsync();
+        await Assertions.Expect(definition).ToBeFocusedAsync();
+        await close.ClickAsync();
+        await Assertions.Expect(Button(page, "Edit ver")).ToBeFocusedAsync();
+
+        bool refuses = true;
+        await page.RouteAsync(url => url.Contains("/api/v1/hotstrings/", StringComparison.OrdinalIgnoreCase),
+            route => refuses && route.Request.Method == "PUT" ? route.FulfillAsync(_refused) : route.ContinueAsync());
+        await Button(page, "Edit brb").ClickAsync();
+        await save.ClickAsync();
+        await Assertions.Expect(editor.Locator(".mud-alert-text-error")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(save).ToBeFocusedAsync();
+        refuses = false;
+        await save.ClickAsync();
+        await Assertions.Expect(editor).ToHaveCountAsync(0);
+        await Assertions.Expect(Button(page, "Edit brb")).ToBeFocusedAsync();
+
+        // The saved hotstring does not match the search any more, so it has no pencil.
+        ILocator search = page.Locator(".desktop-branch .search-hotstrings input");
+        await search.FillAsync("brb");
+        await Assertions.Expect(page.Locator($"{Table} tbody button.delete")).ToHaveCountAsync(1);
+        await Button(page, "Edit brb").ClickAsync();
+        await SaveTriggerAsync("gone");
+        await Assertions.Expect(add).ToBeFocusedAsync();
+        await search.FillAsync("gone");
+        await Assertions.Expect(page.Locator($"{Table} tbody button.delete")).ToHaveCountAsync(1);
+
+        await page.SetViewportSizeAsync(375, 900);
+        ILocator opened = page.Locator(".mobile-branch tr.mobile-row-expanded"), edit = Button(page, "Edit");
+        await Button(page, "Details of gone").ClickAsync();
+        await edit.ClickAsync();
+        await close.ClickAsync();
+        await Assertions.Expect(edit).ToBeFocusedAsync();
+        await edit.ClickAsync();
+        await save.ClickAsync();
+        await Assertions.Expect(editor).ToHaveCountAsync(0);
+        await Assertions.Expect(opened).ToHaveCountAsync(1);
+        await Assertions.Expect(edit).ToBeFocusedAsync();
+        await edit.ClickAsync();
+        await SaveTriggerAsync("other");
+        await Assertions.Expect(Button(page, "Add hotstring")).ToBeFocusedAsync();
+
+        async Task SaveTriggerAsync(string text)
+        {
+            await trigger.FillAsync(text);
+            await save.ClickAsync();
+            await Assertions.Expect(editor).ToHaveCountAsync(0);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 900)]
+    [InlineData(false, 375)]
+    [InlineData(true, 375)]
+    public async Task NarrowWindow_DuringAnEdit_ResumesTheTypedText(bool newRow, int width)
+    {
+        string trigger = newRow ? "new" : "brb";
+        await SeedAsync(Hotstring("brb", "be right back"), Hotstring("omw", "on my way"));
+        await using IBrowserContext ctx = await NewContextAsync(1440);
+        IPage page = await OpenAsync(ctx);
+        ILocator rowInEdit = page.Locator($"{Table} tr.row-in-edit"), editor = page.Locator(Editor), bar = page.Locator(".resume-edit");
+        ILocator resume = Button(page, "Resume edit"), details = Button(page, $"Details of {trigger}");
+        ILocator close = editor.Locator("button.cancel-edit"), editorText = editor.Locator("[data-test=\"replacement-input\"]");
+        ILocator triggerInRow = rowInEdit.GetByLabel("Trigger"), textInRow = rowInEdit.GetByLabel("Replacement");
+        ILocator storedText = page.Locator(".mobile-branch tr.mobile-row", new() { HasTextString = trigger }).Locator("td.replacement-cell");
+        Task SetWidthAsync(int pixels) => page.SetViewportSizeAsync(pixels, 900);
+
+        await Button(page, newRow ? "Add" : "Edit brb").ClickAsync();
+        await triggerInRow.FillAsync(trigger);
+        await textInRow.FillAsync("typed text");
+        await rowInEdit.Locator("button.promote-edit").ClickAsync();
+        await close.ClickAsync();
+        await Assertions.Expect(editor).ToHaveCountAsync(0);
+        await Assertions.Expect(textInRow).ToHaveValueAsync("typed text");
+        await Assertions.Expect(bar).ToBeHiddenAsync();
+
+        await SetWidthAsync(width);
+        await Assertions.Expect(bar.Locator("p")).ToHaveTextAsync(newRow ? "You are adding a hotstring." : "You are editing \"brb\".");
+        await Assertions.Expect(bar).ToHaveCSSAsync("background-color", newRow ? "rgba(106, 168, 79, 0.1)" : "rgba(59, 143, 194, 0.09)");
+        await Assertions.Expect(Button(page, "Add hotstring")).ToBeEnabledAsync();
+        await SetWidthAsync(1440);
+        await Assertions.Expect(bar).ToBeHiddenAsync();
+        await Assertions.Expect(textInRow).ToHaveValueAsync("typed text");
+        await SetWidthAsync(width);
+
+        await page.Locator(".mobile-branch .search-hotstrings input").FillAsync(trigger);
+        await Assertions.Expect(page.Locator(".mobile-branch tr.mobile-row")).ToHaveCountAsync(newRow ? 0 : 1);
+        await resume.ClickAsync();
+        await Assertions.Expect(editorText).ToHaveValueAsync("typed text");
+        await editor.Locator("button.commit-edit").ClickAsync();
+        await Assertions.Expect(bar).ToHaveCountAsync(0);
+        await Assertions.Expect(storedText).ToHaveTextAsync("typed text");
+        await Assertions.Expect(details).ToBeFocusedAsync();
+        await SetWidthAsync(1440);
+        await Assertions.Expect(rowInEdit).ToHaveCountAsync(0);
+        if (newRow)
+            return;
+
+        // Edit in the list opens the same draft, and not a second copy of the hotstring.
+        await EditInTheRowAsync("brb");
+        await details.ClickAsync();
+        await Button(page, "Edit").ClickAsync();
+        await CloseWithoutSavingAsync();
+        await details.ClickAsync();
+        await EditInTheRowAsync("brb");
+        await resume.ClickAsync();
+        await CloseWithoutSavingAsync();
+        await Assertions.Expect(details).ToBeFocusedAsync();
+
+        await EditInTheRowAsync("");
+        await Assertions.Expect(bar.Locator("p")).ToHaveTextAsync("You are editing a hotstring.");
+        await SetWidthAsync(1440);
+        await triggerInRow.FillAsync(new string('W', 50));
+        await SetWidthAsync(width);
+        await Assertions.Expect(bar).ToBeVisibleAsync();
+        (await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - innerWidth")).Should().Be(0, "nothing scrolls sideways");
+
+        async Task EditInTheRowAsync(string text)
+        {
+            await SetWidthAsync(1440);
+            await Button(page, "Edit brb").ClickAsync();
+            await triggerInRow.FillAsync(text);
+            await textInRow.FillAsync("never stored");
+            await SetWidthAsync(width);
+        }
+
+        async Task CloseWithoutSavingAsync()
+        {
+            await Assertions.Expect(editorText).ToHaveValueAsync("never stored");
+            await close.ClickAsync();
+            await Assertions.Expect(editor).ToHaveCountAsync(0);
+            await Assertions.Expect(bar).ToHaveCountAsync(0);
+            await Assertions.Expect(storedText).ToHaveTextAsync("typed text");
+        }
+    }
+
     // Only a button that shows has a role, so this finds the one for the width of the window.
     private static ILocator Button(IPage page, string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
 

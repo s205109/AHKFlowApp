@@ -7,16 +7,8 @@
 @using MudBlazor
 @implements IDisposable
 
-<MudDialog Class="hotstring-edit-dialog">
-    <TitleContent>
-        <MudStack Spacing="4" Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="flex-grow-1">
-            <MudIconButton Class="cancel-edit" Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Cancel"
-                           UserAttributes="@(new Dictionary<string, object?> { ["data-tooltip"] = "Close without saving", ["aria-label"] = "Close without saving" })" />
-            <MudText Typo="Typo.h4" HtmlTag="h2">@(Item.Id is null ? "New hotstring" : "Edit hotstring")</MudText>
-            <MudButton Class="commit-edit" Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="@_saving">Save</MudButton>
-        </MudStack>
-    </TitleContent>
-    <DialogContent>
+<EditDialogFrame @ref="_frame" Class="hotstring-edit-dialog" Title="@(Item.Id is null ? "New hotstring" : "Edit hotstring")"
+                 OnBack="Cancel" OnAction="SaveAsync" ActionDisabled="@_saving" DefaultFocus="DefaultFocus.None">
         <MudForm @ref="_form" Model="@Item">
         <MudStack Spacing="4" Class="pa-2">
             @if (_brokenRules.Any)
@@ -54,7 +46,7 @@
 
             @if (Item.Kind != HotstringKind.Raw)
             {
-                <MudTextField T="string" Label="Trigger" @bind-Value="Item.Trigger" Immediate="true"
+                <MudTextField T="string" Label="Trigger" @bind-Value="Item.Trigger" Immediate="true" AutoFocus="@(!_kindChanged)"
                               Required="true" RequiredError="Trigger is required" MaxLength="50"
                               Validation="@(BrokenRuleCheck<string>(nameof(HotstringEditModel.Trigger)))"
                               Error="@(TriggerErrorText is not null)" ErrorText="@TriggerErrorText" ErrorId="hotstring-trigger-error"
@@ -96,6 +88,7 @@
             {
                 <MudTextField T="string" Label="@(Item.Kind == HotstringKind.Raw ? "Raw definition" : "Replacement")"
                               @bind-Value="Item.Replacement" @ref="_replacementField"
+                              AutoFocus="@(Item.Kind == HotstringKind.Raw && !_kindChanged)"
                               Immediate="true" Class="@(Item.Kind == HotstringKind.Raw ? "ahk-mono" : null)"
                               Lines="@(Item.Kind == HotstringKind.Raw ? 8 : 3)" Required="true" RequiredError="Replacement is required"
                               MaxLength="@Item.ReplacementMaxLength"
@@ -321,8 +314,7 @@
             <ErrorAlert Text="@_error" />
         </MudStack>
         </MudForm>
-    </DialogContent>
-</MudDialog>
+</EditDialogFrame>
 
 @code {
     private const string CustomFormatSentinel = "__custom__";
@@ -341,6 +333,12 @@
         ("Code block { }", ":X:run::\n{\nRun \"notepad.exe\"\n}", ":X:run::  { Run \"notepad.exe\" }", "raw-template-braces"),
         ("With options", ":K1000 SE*:ftw::for the win", ":K1000 SE*:ftw::for the win", "raw-template-options"),
     ];
+
+    private EditDialogFrame _frame = default!;
+    private bool _goToFirstMessage;
+
+    // After a change of kind the focus stays on the chosen kind, so a field that comes back must not take it.
+    private bool _kindChanged;
 
     private string? ReplacementHelperText => Item.Kind switch
     {
@@ -487,7 +485,7 @@
         }
     }
 
-    protected override Task OnAfterRenderAsync(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (ShouldAutoPreview)
         {
@@ -499,7 +497,12 @@
             }
         }
 
-        return Task.CompletedTask;
+        // Only a render after the Save shows its messages.
+        if (!_goToFirstMessage || _saving)
+            return;
+
+        _goToFirstMessage = false;
+        await _frame.GoToFirstMessageAsync();
     }
 
     private void Cancel() => Dialog.Cancel();
@@ -508,6 +511,8 @@
     {
         if (newKind == Item.Kind)
             return;
+
+        _kindChanged = true;
 
         // Field-level preview errors and the Raw summary belong to the outgoing kind — drop them so
         // a stale message (e.g. a Raw brace error) can't linger on the incoming kind's fields.
@@ -800,6 +805,7 @@
             return;
 
         _saving = true;
+        _goToFirstMessage = true;
         try
         {
             _error = null;
@@ -836,6 +842,7 @@
                 return;
             }
 
+            _goToFirstMessage = false;
             Dialog.Close(DialogResult.Ok(result.Value));
         }
         finally

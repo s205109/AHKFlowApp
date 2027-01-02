@@ -225,6 +225,16 @@
             <MudSpacer />
         </MudStack>
 
+            @* The phone view hides the table, and with it the row in edit. *@
+            @if (_editingItem is { } draft)
+            {
+                <div class="resume-edit @(draft.Id is null ? "resume-draft" : null)">
+                    <MudText Typo="Typo.body2">@ResumeText(draft)</MudText>
+                    <MudButton Class="resume-edit-button" Variant="Variant.Outlined" Color="Color.Default" OnClick="ResumeEditAsync"
+                               Disabled="@(_dialogOpen || IsSaving(draft))">Resume edit</MudButton>
+                </div>
+            }
+
             <MudTextField T="string" @bind-Value="_search" @bind-Value:after="OnSearchChangedAsync"
                           DebounceInterval="300"
                           Placeholder="Search hotstrings"
@@ -943,7 +953,7 @@
     /// untouched until save. The row stays in edit, and in the table, under the dialog, so a cancel loses nothing;
     /// on save the dialog's normal create/update path runs, the inline edit ends and the grid reloads.
     /// </summary>
-    private async Task PromoteInlineRowAsync(HotstringEditModel item)
+    private async Task PromoteInlineRowAsync(HotstringEditModel item, bool closeEndsTheEdit = false)
     {
         if (_dialogOpen || IsSaving(item))
             return;
@@ -980,6 +990,10 @@
                 await ReloadAllAsync();
                 FocusRow((result.Data as HotstringDto)?.Id, click);
             }
+            else if (closeEndsTheEdit)
+            {
+                await CancelEditAsync();
+            }
         }
         finally
         {
@@ -988,12 +1002,28 @@
         }
     }
 
+    // The phone view has no other Cancel. So "Close without saving" ends the edit there.
+    private Task ResumeEditAsync() =>
+        _editingItem is { } draft ? PromoteInlineRowAsync(draft, closeEndsTheEdit: true) : Task.CompletedTask;
+
+    private static string ResumeText(HotstringEditModel draft) =>
+        draft.Id is null ? "You are adding a hotstring."
+        : string.IsNullOrWhiteSpace(draft.Trigger) ? "You are editing a hotstring."
+        : $"You are editing \"{draft.Trigger}\".";
+
     private async Task OpenEditDialogAsync(HotstringEditModel item)
     {
         DialogOptions options = new() { FullScreen = true, CloseButton = false };
         // The editor of a row that is being saved would show the text from before the save.
         if (_dialogOpen || item.Id is null || IsSaving(item))
             return;
+
+        // The same hotstring must not open next to its own draft. The last save would win.
+        if (_editingItem?.Id == item.Id)
+        {
+            await ResumeEditAsync();
+            return;
+        }
 
         _dialogOpen = true;
         int click = _editClicks.Start();

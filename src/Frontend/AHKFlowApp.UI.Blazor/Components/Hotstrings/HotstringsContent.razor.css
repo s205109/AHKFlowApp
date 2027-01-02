@@ -192,3 +192,21 @@
 ::deep .hotstrings-grid .row-in-edit .row-buttons {
     margin-top: 2px;
 }
+
+/* The phone view hides the table, so this bar brings the owner back to the row in edit. */
+.resume-edit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border-radius: var(--mud-default-borderradius);
+    background-color: var(--ahk-row-edit);
+    overflow-wrap: anywhere;
+}
+
+.resume-edit.resume-draft {
+    background-color: var(--ahk-row-draft);
+}
