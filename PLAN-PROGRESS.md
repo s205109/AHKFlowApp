@@ -63,3 +63,9 @@ The acceptance box about the row in edit asks for the focus on Add after Cancel 
 
 **Recovery task:** Fix 2: after Cancel of a new row that waits for its editor, the focus goes to Add when Add is on again, with a test that fails first. The two optional findings go in the same pass: a place for the focus when Add is off, and a row in edit that stays after an import.
 
+- Fix 2: done in `58d85f9a`. Tests: one new page test, one more case in another, and more steps in the browser test of the row
+  in edit. All three failed before the code. Left for later: nothing.
+- Simplify: I read the diff of the fix myself. The save and the import now share one reload that keeps a row in edit.
+  Nothing else to simplify.
+- Verify: 444 UI tests and 38 browser tests passed. They cover the three findings of round 2.
+- Document: nothing to document. The 25 boxes stay true.
