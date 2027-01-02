@@ -8,3 +8,6 @@
   Task 2; two old theories changed, and `Edit_OnANewRowAfterAnotherEditWasCancelled_OpensItAgain` is gone. The new steps
   failed before the code. Each of the three faults of Step 10 made a test fail. The 195 UI tests and the 25 browser tests
   of this task passed. Left for later: nothing.
+- Task 4: done in `17b55e65`. Tests: one new UI theory and two new browser tests, and all failed before the code. Four old
+  tests changed, and `NarrowPhoneViewport_MobileList_GivesEachColumnTheWidthTheCssAsksFor` is gone. Each of the two
+  faults of Step 9 made a test fail. The 441 UI tests and the 31 browser tests of this task passed. Left for later: nothing.
