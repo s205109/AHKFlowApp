@@ -70,3 +70,16 @@ The acceptance box about the row in edit asks for the focus on Add after Cancel 
 - Verify: 444 UI tests and 38 browser tests passed. They cover the three findings of round 2.
 - Document: nothing to document. The 25 boxes stay true.
 - Gate green at `1774530f`. All five steps passed.
+
+## Failure edge to 4-execute (2027-01-02)
+
+**Red evidence:**
+
+```
+Review round 3 at 54a10947. One required finding of the Claude review, CONFIRMED in the code and by the probe of the reviewer.
+Claude review round 3, finding 1: Edit on a saved row, then "More options / change kind", then Cancel in the row, while the profiles or categories still load. When they arrive before the table has loaded again, Add gets the focus, and the pencil of that row does not.
+The acceptance box about the row in edit asks for the focus on the pencil after Cancel of a saved row. The fix of round 2 caused this, because PromoteInlineRowAsync does not look at the kind of row.
+```
+
+**Recovery task:** Fix 3: after Cancel of a saved row that waits for its editor, the focus goes to its pencil, with a test that fails first. The optional finding goes in the same pass: a delete keeps the typed text of a row in edit. ReloadAllAsync keeps that row for every caller.
+
