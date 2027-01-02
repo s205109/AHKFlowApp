@@ -247,8 +247,15 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         await Assertions.Expect(rowInEdit).ToHaveCountAsync(0);
         await Assertions.Expect(pencil).ToBeFocusedAsync();
 
+        bool refuses = true;
+        await page.RouteAsync(url => url.Contains("/api/v1/hotstrings/", StringComparison.OrdinalIgnoreCase),
+            route => refuses && route.Request.Method == "PUT" ? route.FulfillAsync(ApiAnswer.Refused) : route.ContinueAsync());
         await pencil.ClickAsync();
         await description.FillAsync("saved in the row");
+        await save.ClickAsync();
+        await Assertions.Expect(page.Locator(".mud-snackbar")).ToBeVisibleAsync();
+        await Assertions.Expect(save).ToBeFocusedAsync();
+        refuses = false;
         await save.ClickAsync();
         await Assertions.Expect(rowInEdit).ToHaveCountAsync(0);
         await Assertions.Expect(pencil).ToBeFocusedAsync();
@@ -505,6 +512,11 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         await close.ClickAsync();
         await Assertions.Expect(Button(page, "Edit ver")).ToBeFocusedAsync();
 
+        await add.ClickAsync();
+        await editor.Locator("[data-test=\"replacement-input\"]").FillAsync("text");
+        await SaveTriggerAsync("new");
+        await Assertions.Expect(Button(page, "Edit new")).ToBeFocusedAsync();
+
         bool refuses = true;
         await page.RouteAsync(url => url.Contains("/api/v1/hotstrings/", StringComparison.OrdinalIgnoreCase),
             route => refuses && route.Request.Method == "PUT" ? route.FulfillAsync(ApiAnswer.Refused) : route.ContinueAsync());
@@ -541,6 +553,9 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         await edit.ClickAsync();
         await SaveTriggerAsync("other");
         await Assertions.Expect(Button(page, "Add hotstring")).ToBeFocusedAsync();
+        await Button(page, "Add hotstring").ClickAsync();
+        await close.ClickAsync();
+        await Assertions.Expect(Button(page, "Add hotstring")).ToBeFocusedAsync();
 
         async Task SaveTriggerAsync(string text)
         {
@@ -572,7 +587,7 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         await textInRow.FillAsync("typed text");
         await rowInEdit.Locator("button.promote-edit").ClickAsync();
         await close.ClickAsync();
-        await Assertions.Expect(editor).ToHaveCountAsync(0);
+        await Assertions.Expect(rowInEdit.Locator("button.promote-edit")).ToBeFocusedAsync();
         await Assertions.Expect(textInRow).ToHaveValueAsync("typed text");
         await Assertions.Expect(bar).ToBeHiddenAsync();
 
@@ -605,6 +620,13 @@ public sealed class HotstringsDesignFlowTests(StackFixtureA fixture) : IAsyncLif
         await CloseWithoutSavingAsync();
         await details.ClickAsync();
         await EditInTheRowAsync("brb");
+        await resume.ClickAsync();
+        await CloseWithoutSavingAsync();
+        await Assertions.Expect(details).ToBeFocusedAsync();
+
+        // Select mode hides the arrows and the round Add button, so it must end here.
+        await EditInTheRowAsync("brb");
+        await Button(page, "Select hotstrings").ClickAsync();
         await resume.ClickAsync();
         await CloseWithoutSavingAsync();
         await Assertions.Expect(details).ToBeFocusedAsync();

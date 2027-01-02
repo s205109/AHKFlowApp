@@ -2033,6 +2033,28 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.Find("input[data-test=\"trigger-input\"]").GetAttribute("value").Should().Be("typed");
     }
 
+    // The newest hotstring comes first, so a new one can push the row in edit to the next page.
+    [Fact]
+    public async Task Add_WithTheRoundButton_WhileARowIsInEdit_KeepsTheTypedText()
+    {
+        HotstringDto added = Row("added");
+        _api.CreateAsync(Arg.Any<CreateHotstringDto>(), Arg.Any<CancellationToken>()).Returns(ApiResult<HotstringDto>.Ok(added));
+        StubList(Page(Row("old")));
+        IRenderedComponent<Hotstrings> cut = RenderPage(out IRenderedComponent<MudDialogProvider> dialogs);
+        cut.WaitForElement("button.edit").Click();
+        FillRequiredFields(cut, "old", "typed");
+
+        StubList(Page(added));
+        await cut.InvokeAsync(() => cut.Find("button.add-hotstring-fab").Click());
+        dialogs.WaitForElement(".hotstring-edit-dialog input[data-test=\"trigger-input\"]").Input("added");
+        dialogs.Find(".hotstring-edit-dialog textarea[data-test=\"replacement-input\"]").Input("text");
+        dialogs.Find(".hotstring-edit-dialog button.commit-edit").Click();
+        cut.WaitForElement("button.edit[aria-label=\"Edit added\"]");
+
+        cut.Find(".resume-edit p").TextContent.Should().Be("You are editing \"old\".");
+        cut.Find("textarea[data-test=\"replacement-input\"]").GetAttribute("value").Should().Be("typed");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

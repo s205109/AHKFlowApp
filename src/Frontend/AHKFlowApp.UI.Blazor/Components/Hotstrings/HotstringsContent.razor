@@ -12,12 +12,12 @@
             @* One for a wide window and one for a narrow one. The style sheet shows one of the two. *@
             <MudButton Class="add-hotstring add-in-row" Variant="Variant.Filled" Color="Color.Primary"
                        StartIcon="@Icons.Material.Outlined.Add" OnClick="@(HideGrid ? OpenCreateDialogAsync : StartAddAsync)"
-                       Disabled="@(_editingItem is not null)" UserAttributes="@AddAttributes">
+                       Disabled="@(_dialogOpen || _editingItem is not null)" UserAttributes="@AddAttributes">
                 Add
             </MudButton>
             <MudButton Class="add-in-editor" Variant="Variant.Filled" Color="Color.Primary"
                        StartIcon="@Icons.Material.Outlined.Add" OnClick="OpenCreateDialogAsync"
-                       Disabled="@(_editingItem is not null)" UserAttributes="@AddAttributes">
+                       Disabled="@(_dialogOpen || _editingItem is not null)" UserAttributes="@AddAttributes">
                 Add
             </MudButton>
             <MudButton Class="reload-hotstrings" Variant="Variant.Filled" Color="Color.Secondary"
@@ -267,7 +267,7 @@
 
             @if (_mobileError is null)
             {
-                <HotstringMobileList Items="_mobileItems"
+                <HotstringMobileList @ref="_mobileList" Items="_mobileItems"
                                      Profiles="_profiles"
                                      Categories="_categories"
                                      EmptyReason="_mobileEmptyReason"
@@ -350,11 +350,12 @@
     private int _tableTotal;
     private bool _hasColumnFilter;
 
-    // The row that was in edit when a load failed. The user typed its text. So this row stays in the table, on every
-    // page, until the edit ends.
+    // The row that was in edit when a load failed, or when another hotstring was saved. The user typed its text. So this
+    // row stays in the table, on every page, until the edit ends.
     private HotstringEditModel? _keptItem;
     private string? _mobileError;
     private bool _mobileSelectMode;
+    private HotstringMobileList? _mobileList;
 
     // Why the last good load has no rows. Null before the first load and after a failed one.
     private EmptyListReason? _tableEmptyReason;
@@ -533,6 +534,7 @@
 
         _editingItem = null;
         _promotedItem = null;
+        _keptItem = null;
     }
 
     private static (string? SortField, bool SortDescending) GetSort(GridState<HotstringEditModel> state)
@@ -635,6 +637,8 @@
     }
 
     private static readonly string[] TriggerInRow = [".hotstrings-grid [data-test=\"trigger-input\"]"];
+    private static readonly string[] SaveInRow = [".hotstrings-grid button.commit-edit"];
+    private static readonly string[] MoreOptionsInRow = [".hotstrings-grid button.promote-edit"];
 
     private const string AddButton = "[data-focus=\"add\"]";
     private static readonly Dictionary<string, object?> AddAttributes = new() { ["data-focus"] = "add" };
@@ -696,6 +700,7 @@
         if (!result.IsSuccess)
         {
             Snackbar.Add(ApiErrorMessageFactory.Build(result.Status, result.Problem), Severity.Error);
+            Focus(SaveInRow, click);
             return;
         }
 
@@ -707,6 +712,8 @@
     private async Task ShowSavedAsync(bool isNew, Guid? id, int click)
     {
         Snackbar.Add(isNew ? "Hotstring created." : "Hotstring updated.", Severity.Success);
+        // Another row can be in edit. The saved one can push it to the next page.
+        _keptItem = _editingItem;
         await ReloadAllAsync();
         FocusRow(id, click);
     }
@@ -884,6 +891,8 @@
             DialogResult? result = await dialog.Result;
             if (result?.Canceled == false)
                 await ShowSavedAsync(isNew: true, (result.Data as HotstringDto)?.Id, click);
+            else
+                Focus([AddButton], click);
         }
         finally
         {
@@ -965,6 +974,10 @@
             {
                 await CancelEditAsync();
             }
+            else
+            {
+                Focus(MoreOptionsInRow, click);
+            }
         }
         finally
         {
@@ -973,9 +986,17 @@
         }
     }
 
-    // The phone view has no other Cancel. So "Close without saving" ends the edit there.
-    private Task ResumeEditAsync() =>
-        _editingItem is { } draft ? PromoteInlineRowAsync(draft, closeEndsTheEdit: true) : Task.CompletedTask;
+    // The phone view has no other Cancel. So "Close without saving" ends the edit there. Select mode hides every button
+    // that gets the focus after that, so it ends first.
+    private async Task ResumeEditAsync()
+    {
+        if (_editingItem is not { } draft)
+            return;
+
+        if (_mobileSelectMode && _mobileList is not null)
+            await _mobileList.EndSelectModeAsync();
+        await PromoteInlineRowAsync(draft, closeEndsTheEdit: true);
+    }
 
     private static string ResumeText(HotstringEditModel draft) =>
         draft.Id is null ? "You are adding a hotstring."

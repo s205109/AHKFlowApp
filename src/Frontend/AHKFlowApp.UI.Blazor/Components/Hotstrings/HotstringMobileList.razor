@@ -233,6 +233,9 @@
         if (!_selectedIds.Add(id)) _selectedIds.Remove(id);
     }
 
+    /// <summary>Ends select mode, and nothing stays selected.</summary>
+    public Task EndSelectModeAsync() => SetSelectModeAsync(false);
+
     private Task SetSelectModeAsync(bool on)
     {
         _selectMode = on;
