@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AHKFlowApp.UI.Blazor.Components.Hotstrings;
 using AHKFlowApp.UI.Blazor.DTOs;
+using AHKFlowApp.UI.Blazor.Helpers;
 using AHKFlowApp.UI.Blazor.Pages;
 using AHKFlowApp.UI.Blazor.Services;
 using AHKFlowApp.UI.Blazor.Tests.Components.Common;
@@ -1174,19 +1175,37 @@ public sealed class HotstringsPageTests : BunitContext, IAsyncLifetime
         cut.WaitForAssertion(() => cut.Find(".kind-legend-help").Should().NotBeNull());
     }
 
-    [Fact]
-    public async Task Page_SelectedRow_GetsSelectedRowClass()
+    // Backlog 280. The chip and its signs are one image, and the keyboard reaches it.
+    [Theory]
+    [InlineData(HotstringKind.Text, "Text · Typed · Triggers inside words")]
+    [InlineData(HotstringKind.DateTime, "Date & time")]
+    [InlineData(HotstringKind.Macro, "Macro")]
+    [InlineData(HotstringKind.Raw, "Raw · " + HotstringKindDisplay.ScriptWarningText)]
+    public void KindCell_IsOneNamedImage_InARowAndInTheRowInEdit(HotstringKind kind, string name)
     {
-        var dto = new HotstringDto(Guid.NewGuid(), [], true, "btw", "by the way", null, true, true,
-            DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
-        StubList(Page(dto));
-
+        StubList(Page(Row() with
+        {
+            Kind = kind,
+            IsTriggerInsideWord = kind == HotstringKind.Text,
+            DateTimeFormat = kind == HotstringKind.DateTime ? "yyyy-MM-dd" : null,
+        }));
         IRenderedComponent<Hotstrings> cut = RenderPage();
-        cut.WaitForAssertion(() => cut.Find("tbody tr"));
+        cut.WaitForElement("button.edit");
 
-        await cut.InvokeAsync(() => cut.Find("tbody tr input[type=\"checkbox\"]").Change(true));
+        IsOneNamedImage(cut.Find(".hotstrings-grid tbody .kind-cell"));
 
-        cut.WaitForAssertion(() => cut.Find("tbody tr.selected-row").Should().NotBeNull());
+        if (kind != HotstringKind.Text)
+            return;
+
+        cut.Find("button.edit").Click();
+        IsOneNamedImage(cut.WaitForElement("tr.edit-row .kind-cell"));
+
+        void IsOneNamedImage(AngleSharp.Dom.IElement cell)
+        {
+            cell.GetAttribute("role").Should().Be("img");
+            cell.GetAttribute("tabindex").Should().Be("0");
+            cell.GetAttribute("aria-label").Should().Be(name);
+        }
     }
 
     [Fact]

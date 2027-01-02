@@ -193,10 +193,11 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         await Assertions.Expect(button).ToBeFocusedAsync();
 
         // Tab alone does not close the box. A key on the second button closes the first box.
+        // The Kind cell stands between the two buttons.
         ILocator second = page.Locator(".desktop-branch button[aria-label='2 more categories']").First;
         await page.Keyboard.PressAsync("Space");
         await Open("true");
-        await page.Keyboard.PressAsync("Tab");
+        await PressAsync(page, "Tab", 2);
         await Assertions.Expect(second).ToBeFocusedAsync();
         await Open("true");
         await page.Keyboard.PressAsync("Space");
@@ -253,7 +254,7 @@ public sealed class TablePatternsFlowTests(StackFixtureC fixture) : IAsyncLifeti
         await Assertions.Expect(lastName).Not.ToBeInViewportAsync();
         (await page.EvaluateAsync<double>("window.scrollY")).Should().Be(scrollY, "the arrow keys scroll only the list");
 
-        await page.Keyboard.PressAsync("Tab");
+        await PressAsync(page, "Tab", 2);
         await Assertions.Expect(row.Locator("button[aria-label='2 more categories']")).ToBeFocusedAsync();
         await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
         await page.Keyboard.PressAsync("Escape");

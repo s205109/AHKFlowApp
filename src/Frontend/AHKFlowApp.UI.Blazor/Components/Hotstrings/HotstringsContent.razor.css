@@ -106,10 +106,9 @@
     overflow: visible;
 }
 
-/* 12% read as barely-there against the dark surface; 18% stays subtle in light while being
-   unambiguous in dark. */
-::deep .hotstrings-grid .selected-row {
-    background-color: color-mix(in srgb, var(--mud-palette-primary) 18%, transparent);
+/* The focus ring of the Kind cell reaches past its column. */
+::deep .hotstrings-grid td:nth-child(6) {
+    overflow: visible;
 }
 
 /* Inline editors must not inherit the read-only cell clipping above — that rule is what
@@ -123,15 +122,17 @@
 
 /* Kind chip tints live in HotstringKindChip.razor.css so the mobile list gets them too. */
 
-::deep .hotstrings-grid .option-glyphs {
-    opacity: 0.6;
-    margin-left: 4px;
+/* Signs that do not fit beside the chip go on to a second line. */
+::deep .hotstrings-grid .kind-badge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 4px;
 }
 
-::deep .hotstrings-grid .context-icon {
-    opacity: 0.6;
-    margin-left: 4px;
-    vertical-align: middle;
+::deep .hotstrings-grid :is(.option-glyphs, .context-icon) {
+    color: var(--mud-palette-drawer-icon);
 }
 
 ::deep .hotstrings-grid .script-summary {

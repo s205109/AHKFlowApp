@@ -158,7 +158,11 @@
                             </MudStack>
                         </HeaderTemplate>
                         <CellTemplate>
-                            <MudTooltip Text="@OptionsTooltip(context.Item)">
+                            <MudTooltip Text="@OptionsTooltip(context.Item)" RootClass="kind-cell"
+                                        UserAttributes="@(new Dictionary<string, object?> {
+                                            ["role"] = "img",
+                                            ["aria-label"] = KindName(context.Item),
+                                            ["tabindex"] = "0" })">
                                 <span class="kind-badge">
                                     @RenderKindChip(context.Item)
                                     <span class="option-glyphs ahk-code">@OptionGlyphs(context.Item)</span>
@@ -539,15 +543,10 @@
     private bool IsSaving(HotstringEditModel item) =>
         _saving.Any(saving => ReferenceEquals(saving, item) || (item.Id is not null && saving.Id == item.Id));
 
-    private string GetRowClass(HotstringEditModel item, int _)
-    {
-        List<string> classes = [];
-        if (IsEditing(item))
-            classes.Add(ReferenceEquals(item, _pendingCreate) ? "draft-row" : "edit-row");
-        if (_selected.Contains(item))
-            classes.Add("selected-row");
-        return string.Join(" ", classes);
-    }
+    private string GetRowClass(HotstringEditModel item, int _) =>
+        !IsEditing(item) ? ""
+        : ReferenceEquals(item, _pendingCreate) ? "draft-row row-in-edit"
+        : "edit-row row-in-edit";
 
     private async Task ReloadAsync()
     {
@@ -1160,6 +1159,11 @@
         if (item.ContextMatchType is not null) parts.Add($"Only in {item.ContextSummary}");
         return string.Join(" · ", parts);
     }
+
+    // A screen reader says this name for the chip and its signs. The hover text of a Text starts with its delivery.
+    private static string KindName(HotstringEditModel item) => item.Kind == HotstringKind.Text
+        ? $"{HotstringKindDisplay.Label(item.Kind)} · {OptionsTooltip(item)}"
+        : OptionsTooltip(item);
 
     private RenderFragment RenderActions(HotstringEditModel item) => @<text>
         @* A flex row, so the buttons sit 4 px apart and never wrap. Without it the line breaks
